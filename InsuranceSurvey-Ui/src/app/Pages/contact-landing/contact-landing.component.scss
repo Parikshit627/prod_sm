@@ -1,0 +1,42 @@
+////CONTACT
+.custom-send-button {
+    padding: 0.75rem 2rem;
+    background: linear-gradient(135deg, #264aa5, #2b66c3);
+    color: #fff;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(38, 74, 165, 0.3);
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .custom-send-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(38, 74, 165, 0.4);
+    background: linear-gradient(135deg, #2b66c3, #264aa5);
+  }
+  
+  .custom-send-button:disabled {
+    background: #ccc;
+    color: #666;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .drag-drop-area {
+  border: 2px dashed #90caf9;
+  padding: 2rem;
+  text-align: center;
+  border-radius: 10px;
+  background-color: #e3f2fd;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.drag-drop-area.uploading {
+  background-color: #bbdefb;
+  border-color: #1976d2;
+}

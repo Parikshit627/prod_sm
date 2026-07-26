@@ -1,0 +1,186 @@
+<div class="verification-dialog">
+  <!-- HEADER -->
+  <div class="dialog-header">
+    <div class="header-left">
+      <div class="icon-wrapper">
+        <mat-icon class="header-icon">verified_user</mat-icon>
+      </div>
+
+      <div class="header-text">
+        <h2>Transport Verification</h2>
+        <p>{{ data.type }} Verification via National Register</p>
+      </div>
+    </div>
+
+    <div class="type-badge">
+      {{ data.type }}
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <mat-dialog-content class="dialog-content">
+    <!-- INPUT SECTION -->
+    <div *ngIf="!apiResponse && !isLoading" class="input-section">
+      <div class="gov-alert">
+        <mat-icon>shield</mat-icon>
+        <span>Connected to Government Verification Sandbox</span>
+      </div>
+
+      <mat-form-field appearance="outline" class="full-width custom-field">
+        <mat-label>{{ data.type }} Number</mat-label>
+
+        <input
+          matInput
+          [(ngModel)]="data.id"
+          placeholder="Enter {{ data.type }} Number"
+        />
+
+        <mat-icon matSuffix>badge</mat-icon>
+      </mat-form-field>
+
+      <div class="verify-info">
+        Official records will be fetched securely using mParivahan protocols.
+      </div>
+
+      <!-- ERROR -->
+      <div *ngIf="errorMessage" class="error-box">
+        <mat-icon>error</mat-icon>
+        <span>{{ errorMessage }}</span>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="isLoading" class="loading-container">
+      <mat-spinner diameter="55"></mat-spinner>
+
+      <h3>Verifying Records...</h3>
+
+      <p>Please wait while we fetch official transport data.</p>
+    </div>
+
+    <!-- RESPONSE -->
+    <div *ngIf="apiResponse && !isLoading" class="response-section">
+      <div class="success-banner">
+        <mat-icon>check_circle</mat-icon>
+
+        <div>
+          <h4>Verification Successful</h4>
+          <p>Official transport record found successfully</p>
+        </div>
+      </div>
+
+      <table class="verification-table">
+        <!-- DL -->
+        <tbody *ngIf="data.type === 'DL'">
+          <tr>
+            <td>Driver Name</td>
+            <td>{{ apiResponse.name }}</td>
+          </tr>
+
+          <tr>
+            <td>Status</td>
+            <td>
+              <span class="status-chip active">
+                {{ apiResponse.status }}
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td>Expiry Date</td>
+            <td>{{ apiResponse.expiryDate }}</td>
+          </tr>
+
+          <tr>
+            <td>Date of Birth</td>
+            <td>{{ apiResponse.dob }}</td>
+          </tr>
+
+          <tr>
+            <td>Issued At</td>
+            <td>{{ apiResponse.issuedAt }}</td>
+          </tr>
+        </tbody>
+
+        <!-- RC / FITNESS -->
+        <tbody *ngIf="data.type === 'RC' || data.type === 'Fitness'">
+          <tr>
+            <td>Owner Name</td>
+            <td>{{ apiResponse.name }}</td>
+          </tr>
+
+          <tr>
+            <td>Make / Model</td>
+            <td>
+              {{ apiResponse.vehicleMake }}
+              /
+              {{ apiResponse.vehicleModel }}
+            </td>
+          </tr>
+
+          <tr>
+            <td>Engine Number</td>
+            <td>{{ apiResponse.engineNo }}</td>
+          </tr>
+
+          <tr>
+            <td>Fuel Type</td>
+            <td>{{ apiResponse.fuelType }}</td>
+          </tr>
+
+          <tr *ngIf="data.type === 'Fitness'">
+            <td>Fitness Valid Upto</td>
+            <td>
+              <strong>{{ apiResponse.fitnessValidUpto }}</strong>
+            </td>
+          </tr>
+
+          <tr>
+            <td>Status</td>
+            <td>
+              <span class="status-chip active">
+                {{ apiResponse.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </mat-dialog-content>
+
+  <!-- FOOTER -->
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button mat-dialog-close class="cancel-btn">
+      Cancel
+    </button>
+
+    <button
+      mat-raised-button
+      class="verify-btn"
+      *ngIf="!apiResponse"
+      (click)="verify()"
+      [disabled]="isLoading"
+    >
+      <mat-icon>search</mat-icon>
+      Verify Now
+    </button>
+    <button
+      mat-raised-button
+      class="download-btn"
+      *ngIf="apiResponse && data.type === 'Fitness'"
+      (click)="downloadCertificate()"
+    >
+      <mat-icon>download</mat-icon>
+      Download Fitness Certificate
+    </button>
+    <button
+      mat-raised-button
+      class="apply-btn"
+      *ngIf="apiResponse"
+      (click)="updateForm()"
+    >
+      <mat-icon>task_alt</mat-icon>
+      Apply to Survey
+    </button>
+  </mat-dialog-actions>
+</div>

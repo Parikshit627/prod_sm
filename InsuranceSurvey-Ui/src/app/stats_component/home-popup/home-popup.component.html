@@ -1,0 +1,19 @@
+<div class="dialog-container">
+  <div class="dialog-header">
+    <h2>Success</h2>
+    <button mat-icon-button class="close-btn" (click)="closeDialog()" aria-label="Close dialog">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  <div class="dialog-content">
+    <mat-icon class="success-icon">check_circle</mat-icon>
+    <p>{{ successMessage }}</p>
+    <div *ngIf="userId || regCode" class="user-info">
+      <p *ngIf="userId"><strong>User ID:</strong> {{ userId }}</p>
+      <p *ngIf="regCode"><strong>Registration Code:</strong> {{ regCode }}</p>
+    </div>
+  </div>
+  <div class="dialog-actions">
+    <button mat-raised-button color="primary" (click)="closeDialog()">OK</button>
+  </div>
+</div>

@@ -1,0 +1,129 @@
+/* Container for the entire panel content */
+.status-panel {
+  background-color: #fff;
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  /* Remove default padding if the parent container handles it */
+  box-sizing: border-box;
+}
+
+/* The main layout grid holding the 3 segments side-by-side */
+.dashboard-grid {
+  display: flex;
+  width: 100%;
+  border: 1px solid #d1d5db; /* Outer border */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* Each Segment (Estimate, Type Base, GST Based) */
+.segment {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #d1d5db;
+}
+
+/* Remove border from the very last segment */
+.segment:last-child {
+  border-right: none;
+}
+
+/* FLEX RATIOS: 
+   Adjust these to match the column width needs.
+   Estimate gets 1 part, Middle gets 1.4 parts, Right gets 1 part 
+*/
+.segment:nth-child(1) { flex: 1; }
+.segment:nth-child(2) { flex: 1.4; }
+.segment:nth-child(3) { flex: 1; }
+
+/* --- HEADERS --- */
+.segment-header {
+  padding: 10px;
+  text-align: center;
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dark-header {
+  background-color: #1f2937; /* Dark Charcoal */
+}
+
+.blue-header {
+  background-color: #3b82f6; /* Bright Blue */
+}
+
+.purple-header {
+  background-color: #9333ea; /* Purple */
+}
+
+/* --- DATA TABLES --- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed; /* Ensures columns respect width */
+}
+
+.data-table th, 
+.data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  border-right: 1px solid #e5e7eb; /* Vertical grid lines */
+  color: #333;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  border-right: none;
+}
+
+.data-table th {
+  background-color: #f3f4f6;
+  font-weight: 700;
+  text-align: right; /* Headers align right generally for numbers */
+  color: #111;
+}
+
+.data-table th:first-child {
+  text-align: left; /* First column header align left */
+}
+
+.data-table td {
+  text-align: right; /* Numbers align right */
+}
+
+.data-table td:first-child {
+  text-align: left; /* Labels align left */
+  font-weight: 500;
+  color: #4b5563;
+}
+
+/* --- ROW HIGHLIGHTS --- */
+
+/* Mint/Green row for Totals */
+.mint-row {
+  background-color: #ecfdf5; /* Light mint */
+}
+
+.mint-row td {
+  border-top: 1px solid #10b981; /* Green top border for emphasis */
+  color: #065f46;
+}
+
+/* Text Colors */
+.txt-blue { color: #2563eb; font-weight: 600; }
+.txt-pink { color: #db2777; font-weight: 600; }
+.txt-green { color: #059669; font-weight: 600; }
+
+/* Responsive Fix: If screen is too small, stack them */
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    flex-direction: column;
+  }
+  .segment {
+    border-right: none;
+    border-bottom: 1px solid #d1d5db;
+  }
+}

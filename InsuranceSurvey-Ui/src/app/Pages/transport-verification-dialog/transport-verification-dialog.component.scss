@@ -1,0 +1,303 @@
+.verification-dialog {
+  width: 100%;
+  max-width: 720px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+/* HEADER */
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 22px 24px;
+
+  background: linear-gradient(
+    135deg,
+    #4f46e5,
+    #4338ca
+  );
+
+  color: white;
+
+  border-radius: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.icon-wrapper {
+  width: 58px;
+  height: 58px;
+
+  border-radius: 50%;
+
+  background: rgba(255,255,255,0.18);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.header-text h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.header-text p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  opacity: 0.92;
+}
+
+.type-badge {
+  background: rgba(255,255,255,0.18);
+
+  padding: 10px 18px;
+
+  border-radius: 30px;
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* CONTENT */
+
+.dialog-content {
+  padding: 26px !important;
+}
+
+/* GOV ALERT */
+
+.gov-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  background: #eef4ff;
+
+  color: #304ffe;
+
+  padding: 14px 16px;
+
+  border-radius: 12px;
+
+  margin-bottom: 24px;
+
+  font-weight: 600;
+}
+
+.gov-alert mat-icon {
+  font-size: 24px;
+}
+
+/* FORM FIELD */
+
+.full-width {
+  width: 100%;
+}
+
+.custom-field ::ng-deep .mat-mdc-text-field-wrapper {
+  border-radius: 12px !important;
+}
+
+.verify-info {
+  margin-top: 12px;
+
+  color: #666;
+
+  font-size: 14px;
+
+  line-height: 1.5;
+}
+
+/* ERROR */
+
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  background: #ffebee;
+
+  color: #d32f2f;
+
+  padding: 14px;
+
+  border-radius: 10px;
+
+  margin-top: 20px;
+
+  font-size: 14px;
+}
+
+/* LOADING */
+
+.loading-container {
+  text-align: center;
+  padding: 50px 20px;
+}
+
+.loading-container h3 {
+  margin-top: 22px;
+
+  font-size: 24px;
+
+  color: #4338ca;
+}
+
+.loading-container p {
+  color: #777;
+  margin-top: 10px;
+}
+
+/* SUCCESS */
+
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  background: #ecfdf3;
+
+  border: 1px solid #b7ebc6;
+
+  color: #15803d;
+
+  padding: 16px;
+
+  border-radius: 12px;
+
+  margin-bottom: 24px;
+}
+
+.success-banner mat-icon {
+  font-size: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.success-banner h4 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.success-banner p {
+  margin: 3px 0 0;
+  font-size: 13px;
+}
+
+/* TABLE */
+
+.verification-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.verification-table tr {
+  transition: 0.2s;
+}
+
+.verification-table tr:hover {
+  background: #fafafa;
+}
+
+.verification-table td {
+  padding: 16px;
+
+  border-bottom: 1px solid #eeeeee;
+
+  font-size: 14px;
+}
+
+.verification-table td:first-child {
+  width: 38%;
+
+  font-weight: 600;
+
+  color: #555;
+}
+
+/* STATUS */
+
+.status-chip {
+  padding: 6px 14px;
+
+  border-radius: 20px;
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-chip.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+/* FOOTER */
+
+.dialog-actions {
+  padding: 20px 24px !important;
+
+  border-top: 1px solid #f0f0f0;
+
+  gap: 12px;
+}
+
+/* BUTTONS */
+
+.cancel-btn {
+  border-radius: 10px;
+  padding: 0 22px;
+}
+
+.verify-btn {
+  background: linear-gradient(
+    135deg,
+    #4f46e5,
+    #4338ca
+  ) !important;
+
+  color: white !important;
+
+  border-radius: 10px !important;
+
+  padding: 0 24px !important;
+
+  box-shadow: 0 6px 18px rgba(67,56,202,0.3);
+}
+
+.apply-btn {
+  background: linear-gradient(
+    135deg,
+    #ec4899,
+    #db2777
+  ) !important;
+
+  color: white !important;
+
+  border-radius: 10px !important;
+
+  padding: 0 24px !important;
+
+  box-shadow: 0 6px 18px rgba(219,39,119,0.25);
+}
+::ng-deep .mat-mdc-dialog-surface {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  background: transparent !important;
+}

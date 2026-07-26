@@ -1,0 +1,88 @@
+{
+    "userId": "admin@allied.co.in",
+    "companyGenId": "admin@allied.co.in",
+    "invoiceNo": "ATLS/26-27/00025",
+    "date": "20/01/2026",
+    "referenceNumber": "SM0012/ATLS/2025-26/66",
+    "subjectMatter": "MR NANA POPATRAO HAKE",
+    "billToOption": "Deputing-office",
+    "shippedToOption": "Deputing-office",
+    "consigner": {
+        "name": "Allied Technical Services",
+        "address": "E-2/14, Sec-11, Rohini , North West Delhi , DL , 110085",
+        "email": "admin@allied.co.in",
+        "contact": "Arun sir",
+        "phone": 9999038635,
+        "gstin": "07AAZFA4062B1ZH",
+        "state": "DL",
+        "stateCode": "07"
+    },
+    "receiver": {
+        "insurerName": "UNITED INDIA INSURANCE COMPANY LTD.",
+        "officeCode": "220095",
+        "officeName": "Policy Bazar CL",
+        "address": "HaryanaVipul Trade Centre, 34,35,6A,6B, Ground Floor, Gurugram, Haryana, 122001",
+        "gstn": "06AAACU5552C1ZN",
+        "state": "Haryana",
+        "stateCode": "06",
+        "pan": "A",
+        "gst": "",
+        "city": "Gurugram",
+        "pincode": 122001
+    },
+    "consignee": {
+        "insurerName": "UNITED INDIA INSURANCE COMPANY LTD.",
+        "officeCode": "220095",
+        "officeName": "Policy Bazar CL",
+        "address": "HaryanaVipul Trade Centre, 34,35,6A,6B, Ground Floor, Gurugram, Haryana, 122001",
+        "gstn": "06AAACU5552C1ZN",
+        "state": "Haryana",
+        "stateCode": "06",
+        "city": "Gurugram",
+        "pincode": 122001
+    },
+    "insuranceInfo": {
+        "reportRefNumber": "SM0012/ATLS/2025-26/66",
+        "insuredName": "MR NANA POPATRAO HAKE",
+        "policyNumber": "2230003124P115499819",
+        "policyStartDate": "2025-01-02",
+        "claimNumber": "2230003125C064695001",
+        "dateOfLoss": "2025-08-08",
+        "surveyor": "Arun sir",
+        "asset": "MH-13CS-4145"
+    },
+    "estimate": 150000,
+    "assessment": 75000,
+    "items": [
+        {
+            "id": 415,
+            "description": " ",
+            "hsn": "9971",
+            "qty": 1,
+            "price": 0,
+            "taxable": 0,
+            "gst": "18",
+            "total": 0
+        },
+        {
+            "id": 416,
+            "description": "Survey fee",
+            "hsn": "223",
+            "qty": 1,
+            "price": 1000,
+            "taxable": 1000,
+            "gst": "18",
+            "total": 1180
+        }
+    ],
+    "subtotal": 1000,
+    "sgst": 0,
+    "cgst": 0,
+    "igst": 180,
+    "totalValue": 1180,
+    "roundoff": 1180,
+    "totalValueWords": "One Thousand One Hundred Eighty Rupees",
+    "paymentInfo": "Allied Technical Services<br>Account: 50200004036082<br>Bank: HDFC Bank Ltd.<br>IFSC: HDFC0000393",
+    "letterType": "Bill Invoice",
+    "fileData": "JVBERi0xLjMK..."
+}

@@ -1,0 +1,184 @@
+server:
+  port: 4001
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+                 # defaultZone: http://45.195.159.228:8761/eureka
+#      defaultZone: http://localhost:8761/eureka
+      #       defaultZone: http://10.131.0.5:8761/eureka
+      defaultZone: http://45.195.159.227:8761/eureka
+
+spring:
+  application:
+    name: API_GATEWAY
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          "[/**]":
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+            allowedHeaders:
+              - "*"
+
+      routes:
+        - id: INSURETECH-AUTHSERVICE
+          uri: lb://INSURETECH-AUTHSERVICE
+          predicates:
+            - Path=/authenticate/**, /registration/**, /resetPassword/**, /knowledge/**
+
+        - id: INSURETECH-SURVEYSERVICE
+          uri: lb://INSURETECH-SURVEYSERVICE
+          predicates:
+            - Path=/userSurveyor/**, /defineDataIntimation/**, /account/**, /saveDefineDataIntimation/**, /report/**, /email/**, /invoice/**, /motor/**, /surveyWizad/**, /calc/**, /apk/**, /aiData/**,/insurenceCompany/**,/ticket/**
+
+        - id: INSURETECH-MISCSERVICE
+          uri: lb://INSURETECH-MISCSERVICE
+          predicates:
+            - Path=/cattle/**, /marine/**, /inspection/**
+    
+
+        # - id: alfresco-dms
+        #   uri: lb://alfresco-dms
+        #   predicates:
+        #     - Path=/api/alfresco/**
+
+        # - id: SERVICE-DMS
+        #   uri: lb://SERVICE-DMS
+        #   predicates:
+        #     - Path=/dms/**
+
+        - id: derby-jackrabbit
+          uri: lb://derby-jackrabbit
+          predicates:
+            - Path=/apache/**
+
+        - id: dbt-service
+          uri: lb://dbt
+          predicates:
+            - Path=/dbt/enrollment/**, /dbt/workAssignment/**, /dbt/workDashboard/**
+
+        - id: AttentrakAttendanceService
+          uri: lb://AttentrakAttendanceService
+          predicates:
+            - Path=/attentrak/attendance/**, /attentrak/empLoginHistory/**, /attentrak/otp/**, /attentrak/updateEmp/**, /attentrak/leave/**, /attentrak/deptLoginHistory/**, /attentrak/employeeReg/**, /attentrak/Dashboard/**, /attentrak/category/**, /attentrak/excel/**, /attentrak/student/studentsLoginHistory/**, /attentrak/dept/deptRegistration/**, /attentrak/dept/update/**, /attentrak/emp/empLoginHistory/**, /attentrak/emp/updateEmp/**, /attentrak/dept/deptLoginHistory/**, /attentrak/common/otp/**, /attentrak/parent/parentsLoginHistory/**, /attentrak/hierarchy/**, /attentrak/scheduler/**
+
+        - id: ERP-LOGIN-SERVICE
+          uri: lb://ERP-LOGIN-SERVICE
+          predicates:
+            - Path=/erp/student/studentsLoginHistory/**, /erp/dept/deptRegistration/**, /erp/dept/update/**, /erp/emp/empLoginHistory/**, /erp/emp/updateEmp/**, /erp/dept/deptLoginHistory/**, /erp/common/otp/**, /erp/parent/parentsLoginHistory/**, /erp/students/studentRegistration/**, /erp/emp/empRegistration/**, /erp/parent/parentRegistration/**
+
+        - id: ERP-DASHBOARDS-SERVICE
+          uri: lb://ERP-DASHBOARDS-SERVICE
+          predicates:
+            - Path=/erp/admin/dashboard/**, /erp/reports/**, /erp/teacher/dashboard/**, /excel/**, /erp/parent/dashboard/**, /erp/student/dashboard/**
+
+        - id: ERP-ADMIN-SERVICE
+          uri: lb://ERP-ADMIN-SERVICE
+          predicates:
+            - Path=/erp/admin/**, /erp/settings/**, /erp/update/teacher/**, /erp/update/student/**, /erp/category/**
+
+        - id: ERP-PAYMENT-SERVICE
+          uri: lb://ERP-PAYMENT-SERVICE
+          predicates:
+            - Path=/erp/payment/**
+
+        - id: FILESSTORAGE-SERVICE
+          uri: lb://FILESSTORAGE-SERVICE
+          predicates:
+            - Path=/restore/**
+
+        - id: external-ai-service
+          uri: http://103.189.88.179:5000 # Direct URL
+          predicates:
+            - Path=/make-predictions/**
+
+        # -------------------------
+        # Added New Services Below
+        # -------------------------
+
+        - id: STATECONCERN-FLAT-SERVICE
+          uri: lb://STATECONCERN-FLAT-SERVICE
+          predicates:
+            - Path=/BoringDrillingMachine/**, /boringMachineRequest/**, /flatBooking/**, /flatInfo/**, /findFlat/**, /flatRegistration/**, /parking/**
+
+        - id: NOTIFICATION-SERVICE
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/notifications/**
+
+        - id: STATECONCER-ADMIN-SERVICE
+          uri: lb://STATECONCER-ADMIN-SERVICE
+          predicates:
+            - Path=/deptRegistration/**, /update/**, /loginHistory/**, /otp/**
+
+        - id: STATECONCER-HIERARCHY-SERVICE
+          uri: lb://STATECONCER-HIERARCHY-SERVICE
+          predicates:
+            - Path=/complaintStatistics/**, /MIS/**, /workAssignmentForSenior/** , /workHierarchyDashboard/**, /workHierarchyAssignment/**
+
+        - id: STATECONCERN-CERTIFICATE-SERVICE
+          uri: lb://STATECONCERN-CERTIFICATE-SERVICE
+          predicates:
+            - Path=/birthCertificate/**, /deathCertificate/**
+
+        - id: STATECONCERN-COMPLAINTS-SERVICE
+          uri: lb://STATECONCERN-COMPLAINTS-SERVICE
+          predicates:
+            - Path=/comments/**, /complaints/**, /feedback/**, /hindiCategory/**, /category/**
+
+        - id: STATECONCERN-SCHEDULER-SERVICE
+          uri: lb://STATECONCERN-SCHEDULER-SERVICE
+          predicates:
+            - Path=/schedular/**
+
+        - id: STATECONCERN-USER-SERVICE
+          uri: lb://STATECONCERN-USER-SERVICE
+          predicates:
+            - Path=/userService/**, /swachhataActivity/**, /user/**, /login/**, /emergencyContacts/**
+
+        - id: FILEPROCESSOR-SERVICE
+          uri: lb://FILEPROCESSOR-SERVICE
+          predicates:
+            - Path=/credentials/**, /regularization/**, /findAll/**, /letter/**, /NOC/**, /OC/**, /plinth/**, /revised/**, /revalidation/**, /additionAlteration/**, /nma/**, /djb/**, /DMRC/**, /obps1/**
+
+        - id: USER-SERVICE
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/save/**, /publicSearch/**, /publicDashboard/**, /credential/**, /forgot/**, /complaint/**, /renewalHistory/**
+
+        - id: PAYMENT-SERVICE
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/payment/**
+
+        - id: HIERARCHY-SERVICE
+          uri: lb://HIERARCHY-SERVICE
+          predicates:
+            - Path=/letterGeneration/**, /workNnoc/**, /workAssignment/**, /workDashboard/**
+
+logging:
+  #  level:
+  #    org.springframework.cloud.gateway: DEBUG
+  #    org.springframework.cloud.gateway.handler.RoutePredicateHandlerMapping: TRACE
+  #    org.springframework.web.reactive.DispatcherHandler: TRACE
+  #    reactor.netty: DEBUG
+  file:
+    name: /opt/appsApi/apilog/APIGatewayApplication.log
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - hystrix.stream

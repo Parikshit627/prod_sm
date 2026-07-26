@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <!-- =====================================================
+       MAIN LANDING PAGE
+  ====================================================== -->
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- =====================================================
+       PUBLIC PAGES
+  ====================================================== -->
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/contact_us</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/faq</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/privacy_policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/company_Registration</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/individual_registration</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/home/sm-statement-record</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- =====================================================
+       BUSINESS / SERVICE PAGES
+  ====================================================== -->
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/download-center</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/insurer-list</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- =====================================================
+       CORE SEO LANDING PAGES
+  ====================================================== -->
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/motor-claim-software</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/motor-survey-report-software</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/motor-survey-software</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/insurance-survey-software</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/claim-management-system</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- =====================================================
+       AI / INSPECTION SEO PAGES
+  ====================================================== -->
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/ai-damage-detection</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/vehicle-inspection-app</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/vehicle-damage-detection-ai</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/insurance-claim-automation</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/digital-inspection-platform</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/ai-insurance-inspection</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/blog/ai-insurance-claims</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/blog/motor-insurance-inspection</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/blog/vehicle-damage-assessment-ai</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://surveymaster.in/insuretech/blog/insurance-survey-process</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+</urlset>

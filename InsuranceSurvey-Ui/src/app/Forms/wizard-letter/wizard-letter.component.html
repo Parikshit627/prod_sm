@@ -1,0 +1,796 @@
+
+<div class="layout-header-container">
+  <mat-radio-group 
+    [value]="'simple'" 
+    (change)="onLayoutChange($event)"
+    class="layout-radio-group" 
+    aria-label="Select Layout Type">
+
+    <mat-radio-button class="layout-radio-btn" value="simple">
+      Simple Letter Layout
+    </mat-radio-button>
+    <mat-radio-button class="layout-radio-btn" value="advanced">
+      Advanced Layout
+    </mat-radio-button>
+    <mat-radio-button class="layout-radio-btn" value="other">
+      Other Letter Layout
+    </mat-radio-button>
+  </mat-radio-group>
+
+  <!-- Right corner download button with text and icon -->
+  <button mat-raised-button color="primary" (click)="downloadAsPDF()" class="download-btn" style="margin: 100px 100px 100px 100px;">
+    <mat-icon>download</mat-icon>
+    Download
+  </button>
+</div>
+
+
+<div class="mainletter" #pdfTable style="margin: 100px 100px 100px 100px;">
+  <!-- Letterhead -->
+  <div class="letterhead"  *ngIf="selectedLayoutType=='simple'">
+    <div class="top-row">
+      <div class="left-section">
+        <h1 >Task Inssurance</h1>
+        <div class="tagline">Surveyors & Loss Assessors</div>
+        <div class="tagline">Motor | Fire | Marine Cargo | Engineering | Misc.</div>
+       
+   
+        <div class="info">
+          <p style="font-size: 14px;"><strong></strong>IRDA/CORP/SLA-200063 Validity: 10th of Nov. 2025</p>
+          <p style="font-size: 13px;"><strong>Reg. Off:</strong> 2E/10, Sec-11, Rohini, Delhi-110085 (India)</p>
+          <p style="font-size: 13px;"><strong>Mob:</strong> +91-9837575722, 9560490100, 8130308385</p>
+          <p style="font-size: 13px;"><strong>Email:</strong>tasksurveyorsgmail.com</p>
+        </div>
+      </div>
+      <div class="right-section">
+        <img src="assets/Act_logo/updatedactlogo.png" alt="Logo">
+        <br>
+        <a href="http://www.allied.org.in" target="_blank">www.allied.org.in</a>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <div><strong>Ref:</strong> {{wizardView.userSurveyorBasicDetails.referenceNo || 'NA'}}</div>
+      <div><strong>Date:</strong> {{ today | date: 'dd-MM-yyyy' }}</div>
+    </div>
+  </div>
+
+  
+   <!-- Advance Letterhead -->
+<div style="padding: 10px; font-family: Arial, sans-serif; font-size: 16px;" *ngIf="selectedLayoutType=='advanced'" style="margin: 108px 164px 109px 164px;">
+  <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h2 style="margin: 0; color: darkred; display: inline; font-size: 24px;">TASK</h2>
+      <h2 style="margin: 0; color: #0074c1; display: inline; font-size: 24px;"> Insurance</h2>
+      <div style="font-weight: bold; font-size: 15px;">SURVEYORS & LOSS ASSESSORS</div>
+      <div style="color: #b03a2e; font-size: 15px;">Fire | Marine-Cargo | Motor | Engg. | Misc.</div>
+      <div style="margin-top: 5px; font-size: 14px;"><strong>IRDA/CORP/SLA-200063</strong> Validity: 10th of Nov. 2025</div>
+      <div style="font-size: 14px;"><strong>Reg. Off:</strong> 2E/10, Sec-11, Rohini, Delhi-110085 (India)</div>
+      <div style="font-size: 14px;"><strong>Mob:</strong> +91 9837575722, +91 9811130932, +91 9560490100</div>
+      <div style="font-size: 14px;"><strong>Email:</strong> tasksurveyorsgmail.com</div>
+    </div>
+    <div style="text-align: right;">
+      <a href="http://www.xyz.co.in" target="_blank" style="color: blue; font-size: 14px;">www.xyz.co.in</a>
+      <br />
+      <img src="assets/Act_logo/updatedactlogo.png" alt="Logo" style="height: 80px; margin-top: 5px;" />
+    </div>
+  </div>
+  <div style="margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px;">
+    <div><strong>Ref:</strong> {{wizardView.userSurveyorBasicDetails.referenceNo || 'NA'}}</div>
+    <div><strong>Date:</strong> {{ today | date: 'dd-MM-yyyy' }}</div>
+  </div>
+</div>
+
+    <!--Other LetterHead-->
+    <div style="border: 1px solid #000; padding: 10px; font-family: Arial, sans-serif; font-size: 13px;"  *ngIf="selectedLayoutType=='other'" style="margin: 108px 164px 109px 164px;">
+      <!-- Header Section -->
+      <div style="text-align: center;">
+        <span style="color: darkred; font-weight: bold; font-size: 20px;">TASK</span>
+        <span style="color: #0074c1; font-weight: bold; font-size: 20px;"> Insurance</span>
+        <span style="font-weight: bold; font-size: 17px;"> Surveyors & Loss Assessors</span>
+      </div>
+    
+      <!-- IRDA + Categories -->
+      <div style="text-align: center; color: #6c6c6c; font-size: 12px;">
+        IRDA/CORP/SLA-200063 Validity: 10-11-2025 &nbsp; in <span style="color: #b03a2e;">Fire | Marine-Cargo | Motor | Engg. | Misc.</span>
+      </div>
+    
+      <!-- Office Address - Centered -->
+      <div style="margin-top: 10px; text-align: center;">
+        <strong>Reg. Off:</strong> 2E/10, Sec-11, Behind G3S Cinema Com Rohini, Delhi-110085 (India)
+      </div>
+    
+      <!-- Mobile and Email Line - Centered -->
+      <div style="margin-top: 5px; text-align: center;">
+        <strong>Mob:</strong> +91 9837575722, +91 9811130932, +91 9560490100,
+        <strong>Email:</strong> tasksurveyorsgmail.com
+      </div>
+    
+      <!-- Second Email Line - Centered -->
+      <div style="margin-top: 5px; text-align: center;">
+        <strong>Email:</strong> <span style="color: #0074c1;">tasksurveyorsgmail.com</span>
+      </div>
+    
+      <hr style="margin-top: 10px; margin-bottom: 8px;" />
+    
+      <!-- Reference and Date Row -->
+      <div style="display: flex; justify-content: space-between; font-size: 13px;">
+       <div><strong>Ref:</strong> {{wizardView.userSurveyorBasicDetails.referenceNo || 'NA'}}</div>
+        <div><strong>Date:</strong> {{ today | date: 'dd-MM-yyyy' }}</div>
+      </div>
+    </div>
+
+    <div style="margin-top: -110px;">
+<!-- Final Survey UI -->
+<div *ngIf="surveyType === 'final'" style="margin-top: -3%;">
+  <h2 class="report-title">MOTOR-Final-SURVEY</h2>
+  <p class="confidential-text">
+    [Strictly Confidential & privileged for the use of concerned insurer & their legal advisors only]
+  </p>
+  <p class="disclaimer">
+    This report is issued by us as Licensed Corp Surveyor without prejudice & bias, in respect of cause, nature & extent of loss & subject to the terms & conditions of the issued insurance policy.
+  </p>
+</div>
+
+<!-- Spot Survey UI -->
+<div style="margin-top: 9%; align-items: center;">
+  <h2 class="report-title" style="text-align: center;font-size: 15pt;">MOTOR-SPOT-SURVEY</h2>
+  <p class="confidential-text" style="line-height: 0.1px; text-align: right; font-size: 10pt;">
+    [Strictly Confidential & privileged for the use of concerned insurer & their legal advisors only]
+  </p>
+  <p class="disclaimer" style="font-size: 10pt; text-align: right; font-family: 'Arial';">
+    This report is issued by us as Licensed Corp Surveyor without prejudice & bias, in respect of cause, nature & extent of loss & subject to the terms & conditions of the issued insurance policy.
+  </p>
+</div>
+<div style="margin-bottom: 20px;">
+  <!-- <h2 class="report-title">SPOT SURVEY REPORT</h2> -->
+
+  <!-- DEPUTATION DETAILS -->
+  <div class="herosection"style="margin-bottom: 30px; padding: 15px; border-radius: 5px;">
+    <h3 style="margin-top: 0; margin-bottom: 15px; color: #007bff; border-bottom: 1px solid #007bff; padding-bottom: 5px; font-size: 13pt;">DEPUTATION DETAILS</h3>
+    <div style="display: flex; flex-direction: column;">
+      <!-- Row 1 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px;  font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Insurer</div>
+        <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">{{ wizardView.policyForm.insurer || 'NA' }}</div>
+      </div>
+       <!-- Row 1 -->
+       <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Address</div>
+        <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">{{ wizardView.policyForm.deputingAddress || 'NA' }}</div>
+      </div>
+      
+      <!-- Row 2 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Appointed on</div>
+        <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">{{ wizardView.policyForm.deputationDate | date:'dd/MM/yyyy' : 'NA' }}</div>
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; padding-left: 20px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Claim No</div>
+        <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">{{ wizardView.policyForm.claimNo || 'NA' }} </div>
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Other Ref</div>
+        <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">{{ wizardView.policyForm.otherRefNo || 'NA' }}</div>
+      </div>
+</div>
+</div>
+ 
+
+
+ <!--Insurance details-->
+<div class="herosection">
+  <h3 style="margin-top: 0; margin-bottom: 15px; color: #007bff; border-bottom: 1px solid #007bff; padding-bottom: 5px; font-size: 13pt">INSURANCE DETAILS</h3>
+  <div style="display: flex; flex-direction: column;">
+    <!-- Row 1 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Underwriting:</div>
+        <div style=" font-size: 10pt;">{{ (wizardView.userSurveyorBasicDetails.underwritingOfficeCode || '') + ' ' + (wizardView.userSurveyorBasicDetails.underwritingOfficeName || '') + ' ' + (wizardView.userSurveyorBasicDetails.underwritingOfficeAddress) || 'NA'}}</div>
+      </div>
+    </div>
+    
+    <!-- Row 2 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Policy No</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.policyNo}}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">From:</div>
+        <div style=" font-size: 10pt;">{{ wizardView.policyForm.policyFromTo || 'NA' }} to {{ wizardView.policyForm.policyTo || 'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">IDV</div>
+        <div style=" font-size: 10pt;">:Rs{{wizardView.policyForm.idv || 'NA' }}</div>
+      </div>
+    </div>
+    
+    <!-- Row 3 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Endorsement</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.driverParticularsForm.endorsement ||  'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <!-- Empty space -->
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Nil Dep</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.nilDep || 'NA' }}</div>
+      </div>
+    </div>
+
+    <!-- Row 4 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Insured</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.insuredName}}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <!-- Empty space -->
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px;  font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Break in</div>
+        <div style=" font-size: 10pt;">:{{wizardView.policyForm.breakIn || 'NA' }}</div>
+      </div>
+    </div>
+
+    <!-- Row 5 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px;  font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Address</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.address ||  'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <!-- Empty space -->
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px;  font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Tp Policy</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.asPerPolicy || 'NA' }}</div>
+      </div>
+    </div>
+
+    <!-- Row 6 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px;  font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Contact</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.contact || 'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Email</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.email || 'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">NCB</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.ncb || 'NA' }}</div>
+      </div>
+    </div>
+
+    <!-- Row 7 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">HPA</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.userSurveyorBasicDetails.address ||  'NA' }}</div>
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <!-- Empty space -->
+      </div>
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Claim sr.</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.claimSr || 'NA' }}</div>
+      </div>
+    </div>
+    
+    <!-- Row 8 -->
+    <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+      <div style="display: flex;  min-width: 300px; align-items: baseline;">
+        <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Comment</div>
+        <div style=" font-size: 10pt;">:{{ wizardView.policyForm.comment ||  'NA' }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+  <!--Insured Ass Details-->
+
+  <div class="section" style="padding: 10px; position: relative; margin-bottom: 20px;">
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between;">
+      <div style="margin-top: 0; margin-bottom: 15px; color: #007bff; border-bottom: 1px solid #007bff; padding-bottom: 5px; font-size: 13pt">INSURED ASSET DETAIL:</div>
+      <div>
+        RC Active ? <span style="background-color: #ffff00; border: 1px solid #000; padding: 2px 6px;font-size: 10pt;">{{ wizardView.driverParticularsForm.dlActive}}</span>
+      </div>
+    </div>
+  
+    <!-- Main content -->
+    <div style="display: flex; flex-direction: column;">
+      <!-- Row 1 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Reg. No</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.regNo || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">DOR</div>
+          <div style="font-size: 10pt;">{{ wizardView.vehicleForm.dor ? (wizardView.vehicleForm.dor | date:'dd/MM/yyyy') : 'NA' }}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Vechile Type</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.vehicleType || 'NA'}}</div>
+        </div>
+      </div>
+      
+      <!-- Row 2 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Reg. Owner</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.regOwner || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Owner sr</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.ownerSr || 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 3 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Make/variant</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.makeVariant || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Model</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.model || 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 4 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Color</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.colour || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Fuel</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.fuel || 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 5 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Chassis no.</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.chassisNo || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Seating Capicity</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.seatingCapacity || 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 6 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Eng/Motor no.</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.motorNo || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Area of Operation</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.areaOfOperation || 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 7 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Cubic Cap</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.cubicCap || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Pucc</div>
+          <div style="font-size: 10pt;">
+            :{{ wizardView.vehicleForm.pucc ? (wizardView.vehicleForm.pucc | date:'dd/MM/yyyy') : 'NA' }}
+          </div>
+
+        </div>
+      </div>
+  
+      <!-- Row 8 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Odometer</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.odometer || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Tax up to</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.taxUpto ? (wizardView.vehicleForm.taxUpto | date:'dd/MM/yyyy') : 'NA' }}</div>
+        </div>
+      </div>
+  
+      <!-- Row 9 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Laden Weight</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.unladenWt || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Fitness valid upto</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.taxUpto ? (wizardView.vehicleForm.permitValidity | date:'dd/MM/yy ') : 'NA' }}</div>
+        </div>
+      </div>
+  
+      <!-- Row 10 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Unladen Weight</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.unladenWt || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Permit No</div>
+          <div style="font-size: 10pt;"></div>
+        </div>
+      </div>
+  
+      <!-- Row 11 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Pre Accident</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.preAccident || 'NA'}}</div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Permit Validity</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.taxUpto ? (wizardView.vehicleForm.permitValidity | date:'dd/MM/yy ') : 'NA' }}</div>
+        </div>
+      </div>
+  
+      <!-- Row 12 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Remark</div>
+          <div style="font-size: 10pt;"><i style="color: #000;">{{ wizardView.vehicleForm.remark || 'NA'}}</i></div>
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;  min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Auth Validity</div>
+          <div style="font-size: 10pt;">:{{ wizardView.vehicleForm.permitAuthorization ? (wizardView.vehicleForm.permitAuthorization | date:'dd/MM/yy ') : 'NA' }}</div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- DRIVER DETAIL SECTION -->
+    <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+      <div style="margin-top: 0; margin-bottom: 15px; color: #007bff; padding-bottom: 5px;">DRIVER DETAIL:</div>
+      <div>
+        DL Active ? <span style="background-color: #ffff00; border: 1px solid #000; padding: 2px 6px;font-size: 10pt;">{{ wizardView.driverParticularsForm.dlActive}}</span>
+      </div>
+    </div>
+  
+    <div style="display: flex; flex-direction: column;">
+      <!-- Row 1 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Driver Name</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.driverName || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Date Of Birth</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.dob ? (wizardView.driverParticularsForm.dob | date:'dd/MM/yyyy') : 'NA' }}</div>
+        </div>
+      </div>
+      
+      <!-- Row 2 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Address</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.remark || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+      </div>
+  
+      <!-- Row 3 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">DL No.</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.dlNo || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Issued on</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.issuedOn ? (wizardView.driverParticularsForm.issuedOn | date:'dd/MM/yyyy') : 'NA' }}</div>
+        </div>
+      </div>
+  
+      <!-- Row 4 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Type of License</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.licenceType || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Valid upto[NA]</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.validUptoNt  ? (wizardView.driverParticularsForm.validUptoNt | date:'dd/MM/yyyy ') : 'NA'}} </div>
+        </div>
+      </div>
+  
+      <!-- Row 5 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Endorsement</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.endorsement || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Valid upto[NT]</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.validUptoTv ? (wizardView.driverParticularsForm.validUptoTv | date:'dd/MM/yyyy ' ) : 'NA'}}</div>
+        </div>
+      </div>
+  
+      <!-- Row 6 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Issuing Authority</div>
+          <div style="font-size: 10pt;">:{{ wizardView.driverParticularsForm.issuingAuthority || 'NA'}}</div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+      </div>
+  
+      <!-- Row 7 -->
+      <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Remark</div>
+          <div style="font-size: 10pt;"><b>{{ wizardView.driverParticularsForm.remarkAccident || 'NA'}}</b></div>
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+        <div style="display: flex;min-width: 300px; align-items: baseline;">
+          <!-- Empty space -->
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="section" style=" padding: 10px; position: relative;">
+  
+      <!-- Top Header -->
+      <div style="display: flex; justify-content: space-between;">
+        <div style="margin-top: 0; margin-bottom: 15px; color: #007bff; border-bottom: 1px solid #007bff; padding-bottom: 5px; font-size: 13pt">LOSS/INCIDENT DETAILS:</div>
+        <div>
+          Type of loss  <span style="background-color: #ffff00; border: 1px solid #000; padding: 2px 6px;font-size: 10pt;">{{ wizardView.lossDetailsForm.injury}}</span>
+        </div>
+      </div>
+  
+      <!-- Main content split into two columns -->
+      
+  
+
+
+
+      <div style="display: flex; flex-direction: column;">
+      
+        <!-- Row 1 -->
+        <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline; justify-content: space-between;">
+          <div style="display: flex;  min-width: 300px; align-items: baseline;">
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Date of Loss</div>
+            <div style="font-size: 10pt;">
+              :{{ wizardView.lossDetailsForm.dateOfLoss ? (wizardView.lossDetailsForm.dateOfLoss | date:'dd/MM/yyyy') : 'NA' }}
+            </div>
+            
+          </div>
+          <div style="display: flex;  min-width: 300px; align-items: baseline;">
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">at</div>
+            <div style=" font-size: 10pt;">{{ wizardView.lossDetailsForm.location || 'NA' }}</div>
+          </div>
+          <div style="display: flex;  min-width: 300px; align-items: baseline;">
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Spot Survey</div>
+            <div style=" font-size: 10pt;">:{{ wizardView.lossDetailsForm.spotSurvey || 'NA' }}</div>
+          </div>
+        </div>
+        
+          <!-- Row 2 -->
+          <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Cause of Loss</div>
+            <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">:{{ wizardView.lossDetailsForm.causeOfLoss || 'NA'}}</div>
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px; padding-left: 20px;"></div>
+            <div style=" min-width: 200px; padding-right: 20px;"></div>
+            <div style="font-weight: bold; min-width: 120px; padding-right: 10px;"></div>
+            <div style=" min-width: 200px; padding-right: 20px;"></div>
+          </div>
+
+             <!-- Row 3 -->
+             <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+              <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">Reported to</div>
+              <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">:{{ wizardView.lossDetailsForm.reportedTo || 'NA'}}</div>
+              <div style="font-weight: bold; min-width: 120px; padding-right: 10px; padding-left: 20px;"></div>
+              <div style=" min-width: 200px; padding-right: 20px;"></div>
+              <div style="font-weight: bold; min-width: 120px; padding-right: 10px;"></div>
+              <div style=" min-width: 200px; padding-right: 20px;"></div>
+            </div>
+  
+               <!-- Row 4 -->
+               <div style="display: flex; flex-wrap: wrap; margin-bottom: 8px; align-items: baseline;">
+                <div style="font-weight: bold; min-width: 120px; padding-right: 10px; font-family:'Arial Narrow'; font-size: 11pt; color: lightslategray;">TPPD/Injury</div>
+                <div style=" min-width: 200px; padding-right: 20px;font-size: 10pt;">:{{ wizardView.lossDetailsForm.injury || 'NA'}}</div>
+              </div>
+
+
+
+    </div>
+    </div>
+    <div>
+     
+    </div>
+   
+    <div class="report-container">
+  
+
+      <div class="section">
+        <h3 style="margin-top: 0; margin-bottom: 15px; color: #007bff; border-bottom: 1px solid #007bff; padding-bottom: 5px; font-size: 13pt;">DEPUTATION DETAILS</h3>
+        <div class="field">
+          <div class="label">Deputation Date:</div>
+          <div>{{ wizardView.policyForm.deputationDate || 'NA' | date: 'dd/MM/yyyy' }}</div>
+        </div>
+        <div class="field">
+          <p>
+            Pursuant to the instructions received from the esteemed office of THE ORIENTAL INSURANCE CO. LTD. SVC-1 Delhi, on 19-
+06-2024, the undersigned aproached the spot location and conducted a thorough inspection of the vehicle faced the
+accident. The circumstances & cause of loss were briefly discussed with the representative. The undersigned meticulously
+examined the vehiclethrough our AI-DMS Portal, documented all visible damages. Further, photographs & video collected
+with date & time and live location from various angles including the surrounding area for reference. the same are enclosed
+herewith this report.
+          </p>
+        </div>
+      </div>
+      <div class="footer" >Pg-1 of 2</div>
+            <!-- Header Section -->
+  <div class="section" style="display: flex; justify-content: space-between; align-items: center; background: none; border: none; padding: 0; margin-top: 6%;">
+    
+    <!-- Left Side: Report Title -->
+    <div class="report-title" style="margin: 0; text-align: left; font-size: 14px;">
+      Motor Spot Survey Report
+    </div>
+    
+    <!-- Right Side: Vehicle Number -->
+    <div class="field" style="font-size: 16px; font-weight: bold; color: #333; text-align: right;">
+      Vehicle No: {{ wizardView.userSurveyorBasicDetails.asset || 'NA' }}
+    </div>
+
+  </div>
+
+  <!-- Blue Line below header -->
+  <hr style="margin: 10px 0 5px; border: none; border-top: 1px solid #007bff; margin-top: -37px;">
+    
+      <div class="section">
+        <h3>COMMERCIAL DETAILS</h3>
+        <div class="field">
+          <div class="label">Goods Carried:</div>
+          <div>?</div>
+        </div>
+        <div class="field">
+          <div class="label">GRN Details:</div>
+          <div>?</div>
+        </div>
+        <div class="field">
+          <div class="label">Wn. Carried:</div>
+          <div>?</div>
+        </div>
+        <div class="field">
+          <div class="label">Passenger inside?</div>
+          <div>5</div>
+        </div>
+      </div>
+    
+      <div class="section">
+        <h3>DAMAGES OBSERVED</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+          <tr *ngFor="let item of damageDetails; let i = index">
+            <td style="border: 1px solid #ccc; padding: 6px; width: 30px;">{{ i + 1 }}.</td>
+            <td style="border: 1px solid #ccc; padding: 6px; width: 200px; font-size: 11px"><strong>{{ item.partsName }}</strong></td>
+            <td style="border: 1px solid #ccc; padding: 6px; font-size: 10px" >{{ item.description }}</td>
+          </tr>
+        </table>
+        <div class="field" style="margin-top: 10px;">
+          <p>
+            During the survey, utmost care and caution were exercised to ensure proper reporting of damages.
+          </p>
+        </div>
+      </div>
+    
+      <div class="section">
+        <h3>OBSERVATION & FINDINGS</h3>
+        <ul style="padding-left: 20px; margin: 0; font-size: 11px;">
+          <li *ngFor="let item of conclusionDetailsObservations">{{ item }}</li>
+        </ul>
+      </div>
+      
+      <div class="section">
+        <h3>NOTES</h3>
+        <ul style="padding-left: 20px; margin: 0; font-size: 11px;">
+          <li *ngFor="let item of conclusionDetailsNotes">{{ item }}</li>
+        </ul>
+      </div>
+    
+      <div class="section">
+        <h3>CONCLUDING REMARK</h3>
+        <p style="margin: 0;">
+         {{conclusionDetailsRemark}}
+        </p>
+        <p style="margin: 0; margin-top: 10px; font-size: 11px;">
+          <strong>This report is issued without prejudice.</strong><br>
+          Thanking you and assuring you of our best and unbiased services always.
+        </p>
+      </div>
+    
+      <div class="section" style="text-align: right;">
+        <p><strong>For Allied Technical Services</strong><br>Survey & Investigation Agency</p>
+        <img src="assets/qrScreenshot_2025-03-20_170708.png" alt="Signature QR" style="width: 100px; height: auto; margin-top: 10px;">
+      </div>
+      <div style="margin-top: 20px; font-size: 11px;">
+        <strong>Enclosure:</strong>
+        <div style="display: flex; gap: 15px; margin-top: 8px; flex-wrap: wrap;">
+          <div *ngFor="let item of conclusionDetailsEnclousre; let i = index" 
+               style="border: 1px solid #ccc; padding: 8px 12px; border-radius: 6px; background: #f9f9f9; min-width: 120px; text-align: center;">
+            {{ item }}
+          </div>
+        </div>
+      </div>
+      
+      
+      
+      <div class="section" style="display: flex; justify-content: space-between; font-weight: bold; margin-top: 2%">
+        <div>Footer</div>
+        <div>Page 2</div>
+      </div>
+    
+    </div>
+    
+</div>
+</div>
+</div>

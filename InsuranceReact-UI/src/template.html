@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Upload Media Modal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#4F46E5", // Indigo-600
+                        "primary-hover": "#4338CA", // Indigo-700
+                        "background-light": "#F3F4F6", // Gray-100
+                        "background-dark": "#0f172a", // Slate-900
+                        "surface-light": "#FFFFFF",
+                        "surface-dark": "#1E293B", // Slate-800
+                        "border-light": "#E5E7EB", // Gray-200
+                        "border-dark": "#334155", // Slate-700
+                        "accent-green": "#10B981", // Emerald-500
+                        "accent-blue": "#3B82F6", // Blue-500
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                        sans: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #CBD5E1;
+            border-radius: 20px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background-color: #475569;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark min-h-screen flex items-center justify-center p-4 transition-colors duration-200">
+<div class="w-full max-w-5xl bg-white dark:bg-surface-dark rounded-xl shadow-2xl border border-border-light dark:border-border-dark overflow-hidden flex flex-col h-[85vh] md:h-[800px]">
+<header class="bg-primary px-6 py-4 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-4">
+<div class="bg-white/20 p-2 rounded-lg text-white">
+<span class="material-icons-round text-2xl">photo_library</span>
+</div>
+<div class="text-white">
+<h1 class="text-lg font-bold leading-tight">Survey Wizard</h1>
+<p class="text-xs text-white/80 font-medium">Media Management System</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors border border-white/10">
+<span class="material-icons-round text-lg">movie</span>
+<span>Move to Photo Wizard</span>
+</button>
+<button class="text-white hover:bg-white/10 p-2 rounded-full transition-colors">
+<span class="material-icons-round">close</span>
+</button>
+</div>
+</header>
+<div class="bg-white dark:bg-surface-dark border-b border-border-light dark:border-border-dark px-6 flex items-center gap-6 shrink-0 overflow-x-auto">
+<button class="py-4 px-2 text-primary border-b-2 border-primary font-semibold text-sm flex items-center gap-2 whitespace-nowrap">
+<span class="material-icons-round text-base">add_a_photo</span>
+                Upload Media
+            </button>
+<button class="py-4 px-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium text-sm flex items-center gap-2 transition-colors whitespace-nowrap">
+<span class="material-icons-round text-base">description</span>
+                Documents
+            </button>
+<button class="py-4 px-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium text-sm flex items-center gap-2 transition-colors whitespace-nowrap">
+<span class="material-icons-round text-base">smart_toy</span>
+                AI Processed
+            </button>
+<button class="py-4 px-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium text-sm flex items-center gap-2 transition-colors whitespace-nowrap">
+<span class="material-icons-round text-base">notes</span>
+                Remarks
+            </button>
+</div>
+<div class="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-[#0f172a] space-y-6">
+<div class="bg-white dark:bg-surface-dark rounded-xl border border-border-light dark:border-border-dark shadow-sm overflow-hidden group">
+<div class="bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 px-6 py-4 flex items-center gap-3">
+<span class="material-icons-round text-primary text-xl">cloud_upload</span>
+<h2 class="text-gray-900 dark:text-white font-semibold">Upload Images &amp; Videos</h2>
+</div>
+<div class="p-8">
+<div class="flex flex-wrap gap-4">
+<button class="bg-primary hover:bg-primary-hover text-white px-6 py-2.5 rounded-lg shadow-sm font-medium flex items-center gap-2 transition-all transform active:scale-95">
+<span class="material-icons-round text-lg">upload_file</span>
+                            Choose Files
+                        </button>
+<button class="bg-accent-green hover:bg-emerald-600 text-white px-6 py-2.5 rounded-lg shadow-sm font-medium flex items-center gap-2 transition-all transform active:scale-95">
+<span class="material-icons-round text-lg">check_circle</span>
+                            Submit Media
+                        </button>
+</div>
+<div class="mt-6 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center bg-gray-50 dark:bg-gray-800/50 group-hover:border-primary/50 transition-colors">
+<span class="material-icons-round text-gray-400 text-4xl mb-2">cloud_upload</span>
+<p class="text-gray-500 dark:text-gray-400 text-sm">Or drag and drop files here to upload</p>
+</div>
+</div>
+</div>
+<div class="bg-white dark:bg-surface-dark rounded-xl border border-border-light dark:border-border-dark shadow-sm overflow-hidden">
+<div class="bg-blue-50 dark:bg-blue-900/20 border-b border-blue-100 dark:border-blue-800/30 px-6 py-4 flex items-center gap-3">
+<span class="material-icons-round text-accent-blue text-xl">perm_media</span>
+<h2 class="text-gray-900 dark:text-white font-semibold">Media Gallery</h2>
+</div>
+<div class="p-8">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+<button class="bg-accent-blue hover:bg-blue-600 text-white px-6 py-2.5 rounded-lg shadow-sm font-medium flex items-center gap-2 w-fit transition-all transform active:scale-95">
+<span class="material-icons-round text-lg">download</span>
+                            Fetch Media
+                        </button>
+<div class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2">
+<span class="material-icons-round text-base">info</span>
+<span>No media currently loaded from server.</span>
+</div>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+<div class="aspect-square bg-gray-100 dark:bg-gray-700/50 rounded-lg animate-pulse"></div>
+<div class="aspect-square bg-gray-100 dark:bg-gray-700/50 rounded-lg animate-pulse delay-75"></div>
+<div class="aspect-square bg-gray-100 dark:bg-gray-700/50 rounded-lg animate-pulse delay-100"></div>
+<div class="aspect-square bg-gray-100 dark:bg-gray-700/50 rounded-lg animate-pulse delay-150"></div>
+<div class="aspect-square bg-gray-100 dark:bg-gray-700/50 rounded-lg animate-pulse delay-200"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white dark:bg-surface-dark border-t border-border-light dark:border-border-dark px-6 py-3 flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 shrink-0">
+<div>System Ready</div>
+<div>v2.4.0</div>
+</div>
+</div>
+<div class="fixed bottom-4 right-4 z-50">
+<button class="bg-white dark:bg-slate-700 text-gray-800 dark:text-white p-3 rounded-full shadow-lg hover:shadow-xl transition-all border border-gray-200 dark:border-gray-600" onclick="document.documentElement.classList.toggle('dark')">
+<span class="material-icons-round dark:hidden">dark_mode</span>
+<span class="material-icons-round hidden dark:inline">light_mode</span>
+</button>
+</div>
+
+</body></html>

@@ -1,0 +1,12 @@
+<!-- Loader -->
+<div class="loader" *ngIf="isLoading" role="alert" aria-live="assertive">
+  <div class="vehicle-spinner"></div>
+  <p>Loading...</p>
+</div>
+<div class="display">
+  <app-side-bar *ngIf="isHeaderVisible"></app-side-bar>
+  <div class="route" [ngClass]="{'full-width': !isHeaderVisible}">
+    <app-header-bar *ngIf="isHeaderVisible"></app-header-bar>
+    <router-outlet></router-outlet>
+  </div>
+</div>

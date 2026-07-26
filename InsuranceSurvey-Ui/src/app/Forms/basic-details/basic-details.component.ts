@@ -1,0 +1,992 @@
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators, FormControl, AsyncValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
+import { Router } from '@angular/router';
+import { CommonService } from 'src/app/service/common.service';
+import { API_PATH } from 'src/environment/api-constant';
+import { MatDialog } from '@angular/material/dialog';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, startWith, switchMap } from 'rxjs';
+import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
+import { HttpParams } from '@angular/common/http';
+
+export class MaxDateErrorMatcher implements ErrorStateMatcher {
+  isErrorState(control: any, form: any): boolean {
+    return (control?.hasError('maxDate') || control?.hasError('notWithinPolicyPeriod') || control?.hasError('intimationBeforeLoss')) && control.touched;
+  }
+}
+
+@Component({
+  selector: 'app-basic-details',
+  templateUrl: './basic-details.component.html',
+  styleUrls: ['./basic-details.component.scss'],
+})
+export class BasicDetailsComponent implements OnInit {
+  claimForm!: FormGroup;
+  userId: any;
+  apiConstant = API_PATH;
+  datasave: any = false;
+  insureName: any;
+  address: any;
+  city: any;
+  state: any;
+  pincode: any;
+  filteredInsurers: any[] = [];
+  insurerAbbreviation: string = '';
+  formattedAddress: any;
+  filteredOffices: any[] = [];
+  allOffices: any[] = [];
+  officeSearchControl = new FormControl('');
+  deputingOfficeCode: string = '';
+  filteredUnderwritingOffices: any[] = [];
+  allUnderwritingOffices: any[] = []; // Store all underwriting offices for filtering
+  underwritingOfficeSearchControl = new FormControl(''); // Search control for underwriting dropdown
+  companyGenId: any;
+  services: String[] = [];
+  displayStartDate: string = '';
+  displayEndDate: string = '';
+  matcher = new MaxDateErrorMatcher();
+  duplicateMessage: string | null = null;
+  role: any;
+  roleId: any[] = [];
+
+  isWithinStart7Days: boolean = false;
+  isWithinEnd7Days: boolean = false;
+  branchIdList: any[] = [];
+  surveyorList: any[] = [];
+  assistantList: any[] = [];
+  filteredWorkshops: any[] = [];
+  regCode: any;
+  isLoadingOffices: boolean = false;
+  isLoadingUnderwritingOffices: boolean = false;
+  private hasFetchedWorkshops: boolean = false;
+
+  generatedSurveyLink: string = '';
+  rowData: any = {};
+
+  today = new Date();
+
+  constructor(
+    private fb: FormBuilder,
+    private route: Router,
+    private service: CommonService,
+    private dialog: MatDialog
+  ) {}
+
+  ngOnInit(): void {
+    this.userId = localStorage.getItem('userName');
+    this.companyGenId = localStorage.getItem('companyGenId');
+    this.services = localStorage.getItem('service')?.split(',').map(service => service.toUpperCase()) || [];
+    this.regCode = localStorage.getItem('regCode');
+    this.role = localStorage.getItem('role');
+    this.roleId = (localStorage.getItem('roleId') || '').split(',').map((id: string) => id.trim());
+    this.claimForm = this.fb.group({
+       // Change -- Aman -- Start
+      surveyType: ['', Validators.required],
+      // surveyMode: ['', Validators.required],
+      selfSurvey: [false, Validators.required],
+          // Change -- Aman -- End
+      dateOfIntimation: ['', [Validators.required, this.dateOfIntimationValidator.bind(this)]],
+      dateOfloss: ['', [Validators.required, this.dateOfLossValidator.bind(this)]],
+      timeOfloss: ['', Validators.required],
+      addharNo: [''],
+      gstNo: [''],
+      bankName: [''],
+      accountNo: [''],
+      ifscCode: [''],
+      panNo: [''],
+      department: ['MOTOR'],
+      insurerAbbreviation: ['', Validators.required],
+      insurerName: ['', Validators.required],
+      deputingOfficeCode: [''],
+      deputingOfficeName: [''],
+      deputingOfficeAddress: [''],
+      underwritingOfficeCode: [''],
+      underwritingOfficeName: [''],
+      underwritingOfficeAddress: [''],
+      asset: [''],
+      address: [''],
+      claimNo: ['', {
+        validators: [Validators.required],
+        asyncValidators: [this.claimNoDuplicateValidator()],
+        updateOn: 'blur'  // ensures API is called only after leaving field
+      }],
+      policyNo: [''],
+      policyStartDate: [''],
+      policyEndDate: ['', [this.maxDateValidator.bind(this)]],
+      insuredName: [''],
+      insuredAddress: [''],
+      insuredMobile: ['', [Validators.pattern('^[0-9]{10}$')]],
+      insuredEmail: ['', [Validators.email]],
+      surveyLocationName: ['', Validators.required],
+      surveyLocationAddress: [''],
+      surveyLocationMobile: [''],
+      surveyLocationEmail: ['', [Validators.email]],
+      
+      // Change -- Aman -- Start
+      branch: ['', Validators.required],
+      branchId: [''],
+      surveyor: ['', Validators.required],
+      surveyorRegId: [''],
+      surveyorEmail: ['', Validators.required],
+      assistantEmail: ['', Validators.required],
+          // Change -- Aman -- End
+      officer: [''],
+      officerRegId: [''],
+      estimateAmount: ['', [Validators.pattern('^[0-9]+(.[0-9]{1,2})?$')]],
+      provisionAmount: ['', [Validators.pattern('^[0-9]+(.[0-9]{1,2})?$')]],
+      createdBy: [this.userId, Validators.required],
+      companyGenId: [this.companyGenId, Validators.required],
+     // Change -- Aman -- Start
+      // regCode: [this.regCode, Validators.required],
+      // Change -- Aman -- End
+      surveyorAppointedDate: ['', Validators.required],
+      surveyLocationGST: ['', [
+  Validators.required]],
+natureOfLoss: ['Accidental', Validators.required],
+expectedDateOfCompletionOfRepair: ['', Validators.required],
+    });
+    if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
+      const surveyorFields = ['branch', 'surveyor', 'surveyorEmail', 'assistantEmail'];
+      
+      surveyorFields.forEach(field => {
+        this.claimForm.get(field)?.clearValidators();
+        this.claimForm.get(field)?.updateValueAndValidity();
+      });
+    }
+
+    this.claimForm.get('policyStartDate')?.valueChanges.subscribe(() => {
+      this.updateDateOfLossValidation();
+      this.check7DayFlags();
+      this.checkProximityAlert();
+    });
+    this.claimForm.get('policyEndDate')?.valueChanges.subscribe(() => {
+      this.updateDateOfLossValidation();
+      this.check7DayFlags();
+      this.checkProximityAlert();
+    });
+    this.claimForm.get('dateOfloss')?.valueChanges.subscribe(() => {
+      this.check7DayFlags();
+      this.updateDateOfIntimationValidation();
+      this.checkProximityAlert();
+    });
+    this.claimForm.get('dateOfIntimation')?.valueChanges.subscribe(() => {
+      this.updateDateOfIntimationValidation();
+    });
+// Add these to trigger duplicate check on changes (with debounce to avoid too many API calls)
+    // this.claimForm.get('dateOfloss')?.valueChanges.subscribe(() => this.checkDuplicate());
+    // this.claimForm.get('asset')?.valueChanges.subscribe(() => this.checkDuplicate());
+    this.claimForm.get('asset')?.valueChanges.subscribe((val: string) => {
+  const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+  if (val && val.replace(/-/g, '').trim().length >= 8 && dateOfloss) {
+    this.checkDuplicate();
+  }
+});
+
+this.claimForm.get('dateOfloss')?.valueChanges.subscribe((val: string) => {
+  const vehicleNo = this.claimForm.get('asset')?.value;
+  if (vehicleNo && vehicleNo.replace(/-/g, '').trim().length >= 8 && val) {
+    this.checkDuplicate();
+  }
+});
+
+    // Initialize office search
+    this.officeSearchControl.valueChanges
+      .pipe(
+        startWith(''),
+        map(value => this._filterOffices(value || ''))
+      )
+      .subscribe(filtered => {
+        this.filteredOffices = filtered;
+      });
+
+    // Initialize underwriting office search
+    this.underwritingOfficeSearchControl.valueChanges
+      .pipe(
+        startWith(''),
+        map(value => this._filterUnderwritingOffices(value || ''))
+      )
+      .subscribe(filtered => {
+        this.filteredUnderwritingOffices = filtered;
+      });
+
+    this.getBranchList(this.companyGenId);
+  }
+// public checkDuplicate(): void {
+//   let vehicleNo = this.claimForm.get('asset')?.value;
+//   const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+
+//   if (!vehicleNo || !dateOfloss) {
+//     this.claimForm.get('asset')?.setErrors(null);
+//     this.claimForm.get('dateOfloss')?.setErrors(null);
+//     return;
+//   }
+
+//   // Clean vehicle no
+//   vehicleNo = vehicleNo.replace(/-/g, '').trim();
+
+//   // Format date: yyyy-M-d
+//   const date = new Date(dateOfloss);
+//   const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+//   // ✅ Build HttpParams correctly
+//   const params = new HttpParams()
+//     .set('vehicleNo', vehicleNo)
+//     .set('dol', formattedDol);
+
+//   this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
+//     next: (res: any) => {
+//       console.log("Duplicate API response:", res);
+
+//       if (res.httpStatus === 'CONFLICT') {
+//         this.duplicateMessage = res.message;
+//         this.claimForm.get('asset')?.setErrors({ duplicate: true });
+//         this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
+//       } else if (res.httpStatus === 'OK') {
+//         this.duplicateMessage = null;
+//         this.claimForm.get('asset')?.setErrors(null);
+//         this.claimForm.get('dateOfloss')?.setErrors(null);
+//       }
+//     },
+//     error: (err) => {
+//       console.error("Duplicate check API error:", err);
+//       this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
+//     }
+//   });
+// }
+
+
+
+private checkDuplicate(): void {
+  let vehicleNo = this.claimForm.get('asset')?.value;
+  const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+
+  if (!vehicleNo || !dateOfloss || vehicleNo.length < 8) {
+    return; //  Ab agar length < 8 hai toh API call hi nahi hogi
+  }
+
+  // Clean vehicle no
+ // vehicleNo = vehicleNo.replace(/-/g, '').trim();
+
+  // Format date
+  const date = new Date(dateOfloss);
+  const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+  const params = new HttpParams()
+    .set('vehicleNo', vehicleNo)
+    .set('dol', formattedDol);
+
+  this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
+    next: (res: any) => {
+      if (res.httpStatus === 'CONFLICT') {
+        this.duplicateMessage = res.message;
+        this.claimForm.get('asset')?.setErrors({ duplicate: true });
+        this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
+        
+      } else {
+        this.duplicateMessage = null;
+        this.claimForm.get('asset')?.setErrors(null);
+        this.claimForm.get('dateOfloss')?.setErrors(null);
+      }
+    },
+    error: () => {
+      this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
+    }
+  });
+}
+
+
+
+
+
+  private _filterOffices(value: string): any[] {
+    const filterValue = value.toLowerCase();
+    return this.allOffices.filter(office =>
+      office.office_code.toLowerCase().includes(filterValue) ||
+      office.office_name.toLowerCase().includes(filterValue)
+    );
+  }
+
+  private _filterUnderwritingOffices(value: string): any[] {
+    const filterValue = value.toLowerCase();
+    return this.allUnderwritingOffices.filter(office =>
+      office.office_code.toLowerCase().includes(filterValue) ||
+      office.office_name.toLowerCase().includes(filterValue)
+    );
+  }
+
+  dateOfIntimationValidator(control: FormControl) {
+    const dateOfIntimation = control.value;
+    const dateOfLoss = this.claimForm?.get('dateOfloss')?.value;
+
+    if (dateOfIntimation && dateOfLoss) {
+      const intimationDate = new Date(dateOfIntimation);
+      const lossDate = new Date(dateOfLoss);
+
+      if (intimationDate < lossDate) {
+        return { intimationBeforeLoss: true };
+      }
+    }
+    return null;
+  }
+
+  dateOfLossValidator(control: FormControl) {
+    const dateOfLoss = control.value;
+    const startDate = this.claimForm?.get('policyStartDate')?.value;
+    const endDate = this.claimForm?.get('policyEndDate')?.value;
+
+    if (startDate && endDate && dateOfLoss) {
+      const lossDate = new Date(dateOfLoss);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      if (lossDate < start || lossDate > end) {
+        return { notWithinPolicyPeriod: true };
+      }
+    }
+    return null;
+  }
+
+  preventTyping(event: KeyboardEvent): void {
+    event.preventDefault();
+  }
+
+  maxDateValidator(control: any) {
+    const startDate = this.claimForm?.get('policyStartDate')?.value;
+    const endDate = control.value;
+    if (startDate && endDate) {
+      const maxEndDate = new Date(startDate);
+      maxEndDate.setFullYear(maxEndDate.getFullYear() + 1);
+      maxEndDate.setDate(maxEndDate.getDate() - 1);
+      maxEndDate.setHours(23, 59, 59);
+
+      if (new Date(endDate) > maxEndDate) {
+        return { maxDate: true };
+      }
+    }
+    return null;
+  }
+
+  check7DayFlags(): void {
+    const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
+    const startDate = this.claimForm.get('policyStartDate')?.value;
+    const endDate = this.claimForm.get('policyEndDate')?.value;
+
+    this.isWithinStart7Days = false;
+    this.isWithinEnd7Days = false;
+
+    if (dateOfLoss && startDate && endDate) {
+      const lossDate = new Date(dateOfLoss);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      const startPlus7Days = new Date(start);
+      startPlus7Days.setDate(start.getDate() + 7);
+
+      const endMinus7Days = new Date(end);
+      endMinus7Days.setDate(end.getDate() - 7);
+
+      this.isWithinStart7Days = lossDate >= start && lossDate <= startPlus7Days;
+      this.isWithinEnd7Days = lossDate >= endMinus7Days && lossDate <= end;
+    }
+  }
+
+  updateDateOfLossValidation(): void {
+    const dateOfLossControl = this.claimForm.get('dateOfloss');
+    dateOfLossControl?.updateValueAndValidity();
+  }
+
+  updateDateOfIntimationValidation(): void {
+    const dateOfIntimationControl = this.claimForm.get('dateOfIntimation');
+    dateOfIntimationControl?.updateValueAndValidity();
+  }
+
+  onPolicyStartDateChange(start: Date): void {
+    if (start) {
+      const startDate = new Date(start);
+      this.claimForm.get('policyStartDate')?.setValue(startDate);
+      this.displayStartDate = this.formatDateTime(startDate);
+
+      const endDate = new Date(startDate);
+      endDate.setFullYear(endDate.getFullYear() + 1);
+      endDate.setDate(endDate.getDate() - 1);
+      endDate.setHours(23, 59, 59);
+      this.claimForm.get('policyEndDate')?.setValue(endDate);
+      this.displayEndDate = this.formatDateTime(endDate);
+    }
+  }
+
+  onPolicyEndDateChange(end: Date): void {
+    if (end) {
+      const endDate = new Date(end);
+      this.claimForm.get('policyEndDate')?.setValue(endDate);
+      this.displayEndDate = this.formatDateTime(endDate);
+    }
+  }
+
+  private formatDateTime(date: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+           `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  }
+
+  onAbbreviationInput(event: any): void {
+    const abbreviation = event.target.value;
+    if (abbreviation) {
+      this.fetchInsurerAbbreviationData(abbreviation);
+    } else {
+      this.filteredInsurers = [];
+      this.allOffices = [];
+      this.filteredOffices = [];
+      this.allUnderwritingOffices = [];
+      this.filteredUnderwritingOffices = [];
+      this.claimForm.patchValue({
+        insurerName: '',
+        address: '',
+        deputingOfficeCode: '',
+        deputingOfficeName: '',
+        deputingOfficeAddress: '',
+        underwritingOfficeCode: '',
+        underwritingOfficeName: '',
+        underwritingOfficeAddress: ''
+      });
+    }
+  }
+
+  fetchInsurerAbbreviationData(abbreviation: string): void {
+    this.service
+      .getService(this.apiConstant.Basic_Abbreviation, abbreviation)
+      .subscribe(
+        (res: any) => {
+          if (res.httpStatus === 'OK' && res.data?.length > 0) {
+            this.filteredInsurers = res.data.filter((item: any) =>
+              item.abbreviation.toLowerCase().includes(abbreviation.toLowerCase())
+            );
+          } else {
+            this.filteredInsurers = [];
+            this.openConfirmationPopup('warning', 'No matching abbreviations found.');
+          }
+        },
+        (error: any) => {
+          console.error('Error during insurer abbreviation API call:', error);
+          this.filteredInsurers = [];
+          this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+        }
+      );
+  }
+
+  onAbbreviationSelected(event: any): void {
+    const selectedAbbreviation = event.option.value;
+    const selectedInsurer = this.filteredInsurers.find(
+      (insurer) => insurer.abbreviation === selectedAbbreviation
+    );
+
+    if (selectedInsurer) {
+      this.insureName = selectedInsurer.insurer;
+      this.formattedAddress = `${selectedInsurer.address} District:${selectedInsurer.city} State:${selectedInsurer.state} ${selectedInsurer.pincode}`;
+      this.claimForm.patchValue({
+        insurerName: this.insureName,
+        address: this.formattedAddress,
+        deputingOfficeCode: '',
+        deputingOfficeName: '',
+        deputingOfficeAddress: '',
+        underwritingOfficeCode: '',
+        underwritingOfficeName: '',
+        underwritingOfficeAddress: ''
+      });
+
+      this.fetchOfficeCodeData(selectedAbbreviation);
+      this.fetchUnderwritingOfficeCodeData(selectedAbbreviation);
+    }
+  }
+
+  onOfficeCodeInputClick(): void {
+    const insurerAbbreviation = this.claimForm.get('insurerAbbreviation')?.value;
+    if (insurerAbbreviation && this.allOffices.length === 0) {
+      this.fetchOfficeCodeData(insurerAbbreviation);
+    }
+  }
+
+  fetchOfficeCodeData(searchValue: string): void {
+    this.isLoadingOffices = true;
+    this.service
+      .getService(this.apiConstant.Basic_Office_Code, searchValue)
+      .subscribe(
+        (res: any) => {
+          this.isLoadingOffices = false;
+          if (res.httpStatus === 'OK' && res.data?.length > 0) {
+            this.allOffices = res.data;
+            this.filteredOffices = [...this.allOffices];
+            this.officeSearchControl.setValue('');
+          } else {
+            this.allOffices = [];
+            this.filteredOffices = [];
+            this.openConfirmationPopup('warning', 'No matching office codes found.');
+          }
+        },
+        (error: any) => {
+          this.isLoadingOffices = false;
+          console.error('Error during deputing office API call:', error);
+          this.allOffices = [];
+          this.filteredOffices = [];
+          this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+        }
+      );
+  }
+
+  onOfficeCodeSelected(event: any): void {
+    const selectedOfficeCode = event.option.value;
+    const selectedOffice = this.allOffices.find(
+      (office) => office.office_code === selectedOfficeCode
+    );
+
+    if (selectedOffice) {
+      this.claimForm.patchValue({
+        deputingOfficeName: selectedOffice.office_name,
+        deputingOfficeAddress: selectedOffice.address
+      });
+    }
+    this.officeSearchControl.setValue('');
+  }
+
+  onUnderwritingOfficeCodeInputClick(): void {
+    const insurerAbbreviation = this.claimForm.get('insurerAbbreviation')?.value;
+    if (insurerAbbreviation && this.allUnderwritingOffices.length === 0) {
+      this.fetchUnderwritingOfficeCodeData(insurerAbbreviation);
+    }
+  }
+
+  fetchUnderwritingOfficeCodeData(searchValue: string): void {
+    this.isLoadingUnderwritingOffices = true;
+    this.service
+      .getService(this.apiConstant.Basic_Underwritting_Office_Code, searchValue)
+      .subscribe(
+        (res: any) => {
+          this.isLoadingUnderwritingOffices = false;
+          if (res.httpStatus === 'OK' && res.data?.length > 0) {
+            this.allUnderwritingOffices = res.data; // Store all underwriting offices
+            this.filteredUnderwritingOffices = [...this.allUnderwritingOffices]; // Initialize filtered list
+            this.underwritingOfficeSearchControl.setValue(''); // Reset search
+          } else {
+            this.allUnderwritingOffices = [];
+            this.filteredUnderwritingOffices = [];
+            this.openConfirmationPopup('warning', 'No matching underwriting office codes found.');
+          }
+        },
+        (error: any) => {
+          this.isLoadingUnderwritingOffices = false;
+          console.error('Error during underwriting office API call:', error);
+          this.allUnderwritingOffices = [];
+          this.filteredUnderwritingOffices = [];
+          this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+        }
+      );
+  }
+
+  onUnderwritingOfficeCodeSelected(event: any): void {
+    const selectedOfficeCode = event.option.value;
+    const selectedOffice = this.allUnderwritingOffices.find(
+      (office) => office.office_code === selectedOfficeCode
+    );
+
+    if (selectedOffice) {
+      this.claimForm.patchValue({
+        underwritingOfficeName: selectedOffice.office_name,
+        underwritingOfficeAddress: selectedOffice.address
+      });
+    }
+    this.underwritingOfficeSearchControl.setValue(''); // Reset search after selection
+  }
+
+  onLocationNameFocus(): void {
+    this.isAutocompleteInteraction = true;
+    if (!this.hasFetchedWorkshops) {
+      this.fetchWorkshopData('');
+      this.hasFetchedWorkshops = true;
+    }
+  }
+
+  onLocationNameInput(event: any): void {
+    const inputValue = event.target.value;
+    this.isAutocompleteInteraction = false;
+    if (inputValue) {
+      this.fetchWorkshopData(inputValue);
+    } else {
+      this.fetchWorkshopData('');
+    }
+  }
+
+  private isAutocompleteInteraction: boolean = false;
+
+  fetchWorkshopData(searchText: string): void {
+    this.service.getService(this.apiConstant.Workshop_Details, searchText).subscribe(
+      (res: any) => {
+        if (res.httpStatus === 'OK' && res.data) {
+          this.filteredWorkshops = res.data.filter((item: any) =>
+            item.workshop_name.toLowerCase().includes(searchText.toLowerCase())
+          );
+          if (this.filteredWorkshops.length === 0 && this.isAutocompleteInteraction && searchText) {
+            this.openConfirmationPopup('warning', 'No matching workshop names found.');
+          }
+        } else {
+          this.filteredWorkshops = [];
+          if (this.isAutocompleteInteraction && searchText) {
+            this.openConfirmationPopup('warning', 'No matching workshop names found.');
+          }
+        }
+      },
+      (error: any) => {
+        console.error('Error during workshop API call:', error);
+        this.filteredWorkshops = [];
+        if (this.isAutocompleteInteraction && searchText) {
+          this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+        }
+      }
+    );
+  }
+
+  onLocationNameSelected(event: any): void {
+    this.isAutocompleteInteraction = true;
+    const selectedWorkshopName = event.option.value;
+    const selectedWorkshop = this.filteredWorkshops.find(
+      (item) => item.workshop_name === selectedWorkshopName
+    );
+
+    if (selectedWorkshop) {
+      const formattedAddress = `${selectedWorkshop.address}, District: ${selectedWorkshop.city}, State: ${selectedWorkshop.state}, ${selectedWorkshop.pincode}`;
+      this.claimForm.patchValue({
+        surveyLocationName: selectedWorkshop.workshop_name,
+        surveyLocationAddress: formattedAddress,
+        surveyLocationMobile: selectedWorkshop.phnNo || '',
+        surveyLocationEmail: selectedWorkshop.email || '',
+        surveyLocationGST: selectedWorkshop.gstn || ''
+      });
+    }
+  }
+
+  onSubmit(): void {
+    if (this.claimForm.valid) {
+      const formData = this.claimForm.value;
+      // 2. OVERRIDE FOR INDIVIDUAL SURVEYOR - Force assign to self!
+      if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
+        formData.surveyor = localStorage.getItem('fullName') || 'Self';
+        formData.surveyorEmail = this.userId; 
+        formData.assignTo = this.userId;      
+        formData.selfSurvey = true;          
+      }
+      const proceedSave = () => {
+
+  this.service
+    .postService(this.apiConstant.Basic_save_Details, formData)
+    .subscribe(
+      (res: any) => {
+
+        if (res.httpStatus === 'OK') {
+
+          const refNo = res?.data?.referenceNo || '';
+          this.rowData = res.data;
+
+          this.linkSurveyor();
+
+          this.saveLinksToDB();
+
+          const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            data: {
+              action: 'success',
+              message: `Reference No: ${refNo}\n\nData saved successfully.`
+            },
+            panelClass: 'custom-dialog-container'
+          });
+
+          dialogRef.afterClosed().subscribe(() => {
+            this.resetForm();
+          });
+
+        } else {
+
+          this.datasave = false;
+
+          this.openConfirmationPopup(
+            'error',
+            'Failed to save data. Please try again.'
+          );
+        }
+      },
+      (error: any) => {
+
+        console.error('Error during API call:', error);
+
+        this.openConfirmationPopup(
+          'error',
+          'Something went wrong with the API call.'
+        );
+      }
+    );
+};
+
+  proceedSave();
+
+    } else {
+      this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
+    }
+  }
+
+  openConfirmationPopup(action: string, message: string): void {
+    this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        action: action,
+        message: message,
+      },
+      panelClass: 'custom-dialog-container'
+    });
+  }
+
+  calculateAge(startDate: Date): string {
+    const validityDate = new Date(startDate);
+    validityDate.setFullYear(validityDate.getFullYear() + 1);
+    validityDate.setDate(validityDate.getDate() - 1);
+    validityDate.setHours(23, 59, 59, 999);
+    return (
+      validityDate.toLocaleDateString() +
+      ' ' +
+      validityDate.toLocaleTimeString()
+    );
+  }
+
+  resetForm() {
+     // Change -- Aman -- Start --10-09-2025
+    //  setTimeout(() => {
+    //  window.location.reload();
+    //  }, 1500);
+     // Change -- Aman -- End --10-09-2025
+    this.claimForm.reset();
+    this.isWithinStart7Days = false;
+    this.isWithinEnd7Days = false;
+    this.filteredInsurers = [];
+    this.allOffices = [];
+    this.filteredOffices = [];
+    this.allUnderwritingOffices = [];
+    this.filteredUnderwritingOffices = [];
+    this.filteredWorkshops = [];
+    this.hasFetchedWorkshops = false;
+  }
+
+  toUpperCase(controlName: string) {
+    const control = this.claimForm.get(controlName);
+    if (control) {
+      const value = control.value?.toUpperCase() || '';
+      control.setValue(value, { emitEvent: false });
+    }
+  }
+
+getBranchList(companyGenId: String): void {
+    const request = `${companyGenId}&branchName=${''}`;
+    this.service.getService(this.apiConstant.Get_Branch_Details, request).subscribe(
+      (response: any) => {
+        if (response.httpStatus === 'OK') {
+          this.branchIdList = response.data
+            .map((item: { branchGenId: any; branchName: any }) => ({
+              branchGenId: item.branchGenId,
+              branchName: item.branchName
+            }));
+          console.log('Branch List:', this.branchIdList);
+        } 
+        if (response.httpStatus === 'NO_CONTENT') {
+          // NEW FIX: Skip warning for Individual Surveyor
+          if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
+            console.log('Individual Surveyor has no branch, skipping warning.');
+          } else {
+            this.openConfirmationPopup('warning', 'No Branch Register for this company, Please register a branch.');
+          }
+          console.log('no branch data found');
+        }
+      },
+      (error) => {
+        // Also skip the error popup for Individual Surveyors if the API fails entirely
+        if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
+          console.log('Individual Surveyor branch API error bypassed.');
+        } else {
+          this.openConfirmationPopup('error', 'Issue in branch API.');
+        }
+      }
+    );
+  }
+  onBranchChange(event: any): void {
+    const selectedBranch = event.value;
+    if (selectedBranch) {
+      this.claimForm.get('branch')?.setValue(selectedBranch.branchName);
+      this.claimForm.get('branchId')?.setValue(selectedBranch.branchGenId);
+      console.log('Selected Branch:', this.claimForm.get('branch')?.value);
+          // Change -- Aman -- Start
+      this.getUserList(selectedBranch.branchGenId, this.companyGenId, 'Surveyor')
+        .subscribe((userList) => {
+          this.surveyorList = userList;
+          console.log('Surveyor List:', this.surveyorList);
+        });
+          // Change -- Aman -- End
+
+      this.getUserList(selectedBranch.branchGenId, this.companyGenId, 'back-office')
+        .subscribe((userList) => {
+          this.assistantList = userList;
+          console.log('Assistant List:', this.assistantList);
+        });
+    } else {
+      this.claimForm.get('branch')?.setValue('');
+    }
+  }
+
+  getUserList(branchGenId: Number, companyGenId: String, professionalType: String): Observable<any[]> {
+    const request = `${branchGenId}&companyGenId=${companyGenId}&professionalType=${professionalType}`;
+    return this.service.getService(this.apiConstant.Get_Add_User_List, request).pipe(
+      map((response: any) => {
+        if (response.httpStatus === 'OK') {
+          return response.data.map((item: { regId: any; fullName: any; professionalType: any; emailId: any }) => ({
+            regId: item.regId,
+            fullName: item.fullName,
+            professionalType: item.professionalType,
+            emailId: item.emailId
+          }));
+        } else {
+          if (response.httpStatus === 'NO_CONTENT') {
+            console.log(`no ${professionalType} data found`);
+          }
+          return [];
+        }
+      })
+    );
+  }
+
+  onSurveyorChange(event: any): void {
+    const selectedSurveyor = event.value;
+    if (selectedSurveyor) {
+      this.claimForm.get('surveyor')?.setValue(selectedSurveyor.fullName);
+      this.claimForm.get('surveyorEmail')?.setValue(selectedSurveyor.emailId);
+      this.claimForm.get('surveyorRegId')?.setValue(selectedSurveyor.regId);
+      console.log('Selected Surveyor:', this.claimForm.get('surveyor')?.value);
+    } else {
+      this.claimForm.get('surveyor')?.setValue('');
+    }
+  }
+
+  onAssistantChange(event: any): void {
+    const selectedAssistant = event.value;
+    if (selectedAssistant) {
+      this.claimForm.get('officer')?.setValue(selectedAssistant.fullName);
+      this.claimForm.get('officerRegId')?.setValue(selectedAssistant.regId);
+          // Change -- Aman -- Start
+      this.claimForm.get('assistantEmail')?.setValue(selectedAssistant.emailId);
+          // Change -- Aman -- End
+      console.log('Selected Assistant:', this.claimForm.get('officer')?.value);
+    }
+  }
+
+  claimNoDuplicateValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      if (!control.value) {
+        return of(null); // skip if empty
+      }
+
+      const request = control.value;
+
+      return this.service.getService(this.apiConstant.checkDuplicateBasicDetails, request).pipe(
+        map((res: any) => {
+          return res?.httpStatus === 'CONFLICT' ? { duplicateClaimNo: res.message } : null;
+        }),
+        catchError(() => of(null))
+      );
+    };
+  }
+
+  linkSurveyor(): void {
+
+  this.generatedSurveyLink =
+    `${this.apiConstant.linkUrl}/survey` +
+    `?vehicleNumber=${this.rowData.asset}` +
+    `&companyGenId=${this.rowData.companyGenId}` +
+    `&referenceNo=${this.rowData.referenceNo}` +
+    `&insuranceGenId=${this.rowData.insuranceClaimId}`;
+
+  console.log('Generated Survey Link:', this.generatedSurveyLink);
+}
+
+getPhotoWizardLink(): string {
+
+  const baseUrl = this.apiConstant.reactApplicationLink;
+
+  return `${baseUrl}photowizardView` +
+    `?assetNumber=${encodeURIComponent(this.rowData.asset || '')}` +
+    `&companyGenId=${encodeURIComponent(this.rowData.companyGenId || '')}` +
+    `&referenceNo=${encodeURIComponent(this.rowData.referenceNo || '')}` +
+    `&insuranceGenId=${encodeURIComponent(this.rowData.insuranceClaimId || '')}` +
+    `&applicationType=motor`;
+}
+
+saveLinksToDB() {
+
+  if (!this.generatedSurveyLink) return;
+
+  const payload = {
+    referenceNo: this.rowData.referenceNo,
+    surveyLink: this.generatedSurveyLink,
+    photoWizardLink: this.getPhotoWizardLink()
+  };
+
+  this.service.postService(this.apiConstant.Save_Survey_Links, payload)
+  .subscribe({
+    next: (res: any) => {
+      console.log("Links saved successfully", res);
+    },
+    error: (err) => {
+      console.error("Error saving links", err);
+    }
+  });
+}
+
+
+/////////////////////////////////////// PROXIMITY ALERT LOGIC STARTS HERE
+private proximityPopupShown = false;
+
+checkProximityAlert(): void {
+
+  const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
+  const policyStartDate = this.claimForm.get('policyStartDate')?.value;
+  const policyEndDate = this.claimForm.get('policyEndDate')?.value;
+
+  if (!dateOfLoss || !policyStartDate || !policyEndDate) {
+    return;
+  }
+
+  const dol = new Date(dateOfLoss);
+  const start = new Date(policyStartDate);
+  const end = new Date(policyEndDate);
+
+  dol.setHours(0, 0, 0, 0);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+
+  const diffStart =
+    Math.abs(dol.getTime() - start.getTime()) /
+    (1000 * 60 * 60 * 24);
+
+  const diffEnd =
+    Math.abs(end.getTime() - dol.getTime()) /
+    (1000 * 60 * 60 * 24);
+
+  const isCloseProximity = diffStart <= 5 || diffEnd <= 5;
+
+  // popup only once
+  if (isCloseProximity && !this.proximityPopupShown) {
+
+    this.proximityPopupShown = true;
+
+    this.openConfirmationPopup(
+      'warning',
+      'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+    );
+  }
+
+  // reset if user changes to non-proximity date
+  if (!isCloseProximity) {
+    this.proximityPopupShown = false;
+  }
+}
+}

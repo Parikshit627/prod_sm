@@ -1,0 +1,303 @@
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <main>
+      <div class="container">
+        <div class="card">
+
+          <!-- FORM & TOOLS -->
+          <form [formGroup]="invoiceForm" *ngIf="currentTable === 'parts'">
+            <div class="invoice-row">
+              <div class="field">
+                <label>Invoice Number</label>
+                <input type="text" id="invoiceNumber" formControlName="invoiceNumber" placeholder="Invoice Number">
+              </div>
+              <div class="field">
+                <label>Invoice Amount</label>
+                <input type="number" id="invoiceAmount" formControlName="amount" placeholder="Amount" step="0.01">
+              </div>
+              <div class="field">
+                <label>Invoice Date</label>
+                <input type="date" id="invoiceDate" formControlName="issuedOn" placeholder="Issued On">
+              </div>
+              <div class="field">
+                <label>Bill Received On</label>
+                <input type="date" id="billReceivedOn" formControlName="receivedOn" placeholder="Received On">
+              </div>
+            </div>
+            <button type="submit" style="display: none;"></button>
+          </form>
+
+          <div class="tools-row" style="margin-top:10px">
+            <div class="left-tools" style="display:flex;gap:8px;align-items:center">
+  
+  <button class="part-btn switch-btn" 
+          [class.active]="currentTable === 'parts'" 
+          (click)="showParts() ; toggleTablePanel('parts'); scrollToPanel()">
+    <i class="fas fa-cog"></i>&nbsp;Parts Assessment
+  </button>
+
+  <button class="labour-btn switch-btn" 
+          [class.active]="currentTable === 'labour'" 
+          (click)="showLabour() ; toggleTablePanel('labour'); scrollToPanel()">
+    <i class="fas fa-tools"></i>&nbsp;Labour Assessment
+  </button>
+
+</div>
+
+            <div style="margin-left:12px;">
+              <input id="globalSearch" type="text" placeholder="Search all columns..."
+                    [(ngModel)]="quickFilterText" (input)="onQuickFilterChanged()" [ngModelOptions]="{standalone: true}" />
+            </div>
+
+
+
+            <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+              <button class="small-btn ocr-btn" title="Extract Details from PDF/Excel" (click)="openOcrComponent()">
+                  <i class="fas fa-file-invoice"></i>&nbsp;Extract Details
+              </button>
+
+              <button id="downloadBtn" class="small-btn" title="Download Excel Template" (click)="downloadTemplate()">
+                  <i class="fas fa-download"></i>&nbsp;Download Excel Template
+               </button>
+
+              <button id="importBtn" class="small-btn" title="Import Data" (click)="openImportDialog()">
+                  <i class="fas fa-file-import"></i>&nbsp;Import Data
+              </button>
+            </div>
+          </div>
+
+          <!-- TABLE WRAPPER -->
+          <div class="table-wrap">
+            <div class="table-toolbar">
+              <div class="left">
+                <div class="summary-inline">
+                  <i class="fas fa-car" style="color:var(--blue)"></i>
+                  <div><strong></strong>&nbsp;<span class="age-value"></span></div>
+                  
+                  <div class="toggles-inline">
+                    <label style="font-size:13px" *ngIf="currentTable === 'parts'">
+                      <input id="zeroDep" type="checkbox" [checked]="isZeroDepPolicy" (change)="togglePolicyType()"> Zero Dep
+                    </label>
+                    <label style="font-size:13px" *ngIf="currentTable === 'parts'">
+                      <input id="taxPaidEstimate" type="checkbox" [(ngModel)]="gstOnEstimate" (change)="onToggleGST()"> Est. Tax
+                    </label>
+                    <label style="font-size:13px" *ngIf="currentTable === 'parts'">
+                        <input id="imt23Global" type="checkbox" [(ngModel)]="isIMT23" (change)="onToggleIMT23()"> IMT23
+                    </label>
+                    <label style="font-size:13px" *ngIf="currentTable === 'parts'">
+  <input type="checkbox"
+         [(ngModel)]="gstEnabled"
+         [ngModelOptions]="{standalone: true}" (change)="onTogglePartGST()">
+  GST
+</label>
+
+<div *ngIf="currentTable === 'parts' && gstEnabled"
+     style="display:flex; gap:12px; align-items:center; margin-left:10px;">
+
+  <label style="font-size:13px">
+    <input type="radio"
+           name="partsGSTType"
+           value="CGST & SGST"
+           [(ngModel)]="gstType"
+           [ngModelOptions]="{standalone: true}">
+    CGST & SGST
+  </label>
+  <label style="font-size:13px">
+    <input type="radio"
+           name="partsGSTType"
+           value="IGST"
+           [(ngModel)]="gstType"
+           [ngModelOptions]="{standalone: true}">
+    IGST
+  </label>
+
+  
+
+</div>
+
+
+                    <label style="font-size:13px" *ngIf="currentTable === 'labour'">
+                      <input id="accidentalLabour" type="checkbox" [(ngModel)]="accidentalLabour" (change)="onAccidentalToggle()" > Labour GST
+                    </label>
+                    <label style="font-size:13px" *ngIf="currentTable === 'labour'">
+                      <input id="paintLabour" type="checkbox" [(ngModel)]="paintLabour" (change)="onPaintLabourToggle()"> Paint GST
+                    </label>
+                    <label style="font-size:13px" *ngIf="currentTable === 'labour'">
+  <input type="checkbox"
+         [(ngModel)]="labourGSTEnabled"
+         [ngModelOptions]="{standalone: true}" (change)="onToggleLabourGST()">
+ Labour GST
+</label>
+
+<div *ngIf="currentTable === 'labour' && labourGSTEnabled"
+     style="display:flex; gap:12px; align-items:center; margin-left:10px;">
+
+      <label style="font-size:13px">
+    <input type="radio"
+           name="labourGSTType"
+           value="CGST & SGST"
+           [(ngModel)]="labourGSTType"
+           [ngModelOptions]="{standalone: true}"  >
+    CGST & SGST
+  </label>
+  <label style="font-size:13px">
+    <input type="radio"
+           name="labourGSTType"
+           value="IGST"
+           [(ngModel)]="labourGSTType"
+           [ngModelOptions]="{standalone: true}">
+    IGST
+  </label>
+
+ 
+
+</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="right grid-controls">
+                <button id="toggleBreakdownCols" class="small-btn" 
+                  [class.active]="isBreakdownVisible"
+                  (click)="toggleBreakdownColumns()" 
+                  title="Show/Hide breakdown columns">
+                  <i class="fas fa-columns"></i> Breakdown
+                </button>
+                <button id="exportBtn" class="small-btn" (click)="exportToExcel()">
+                     <i class="fas fa-file-export"></i>&nbsp;Export Data
+                </button>
+                <button id="savePartsBtn" class="small-btn" title="Save"
+                      (click)="currentTable === 'parts' ? saveParts() : saveLabour()">
+                  <i class="fas fa-save"></i> Save
+                </button>
+                  <button  *ngIf="currentTable === 'parts'" class="delete-btn" (click)="deleteSelectedRows()">
+                    Delete Selected
+                  </button>
+                
+              </div>
+            </div>
+
+              <div class="ag-theme-balham" style="height: 600px; width: 100%;" [hidden]="!currentTable">
+              <ag-grid-angular
+                [hidden]="!currentTable"
+                id="partsGrid"
+                style="width: 100%; height: 100%;" 
+                [gridOptions]="gridOptions" 
+                [rowData]="currentData"
+                [columnDefs]="currentColumnDefs"
+                [defaultColDef]="defaultColDef"
+                [rowSelection]="'multiple'"
+                [suppressRowClickSelection]="true"
+                [enableRangeSelection]="true"
+                [enableFillHandle]="true"
+                [undoRedoCellEditing]="true"
+                [enableCellTextSelection]="true"
+                [pagination]="true"
+                [paginationPageSize]="20"
+                [statusBar]="statusBar"
+                [sideBar]="sideBar"
+                [rowDragManaged]="true"
+                (gridReady)="onGridReady($event)"
+                (cellClicked)="onCellClicked($event)"
+                (cellValueChanged)="onCellValueChanged($event)"
+                (cellKeyDown)="onCellKeyDown($event)"
+                [getRowHeight]="getRowHeight"
+                [tabIndex]="0"
+                [headerHeight]="44"
+                [rowHeight]="38"
+                [animateRows]="true"
+                [tooltipShowDelay]="500"
+                [suppressClipboardPaste]="false"
+              
+                [stopEditingWhenCellsLoseFocus]="true"
+                [ensureDomOrder]="true"
+                [enableCellChangeFlash]="true"
+                (cellFocused)="onCellFocused($event)"
+             
+              ></ag-grid-angular>
+              </div>
+
+            <div class="footer-actions">
+              <button id="add-row-footer" class="small-btn" 
+                      (click)="addRow()" *ngIf="currentTable === 'parts'">
+                <i class="fas fa-plus-circle"></i> &nbsp;+1 Rows
+              </button>
+             <button id="savePartsBtn" class="small-btn" title="Save"
+                      (click)="currentTable === 'parts' ? saveParts() : saveLabour()">
+                  <i class="fas fa-save"></i> Save
+                </button>
+            </div>
+          </div> 
+          
+          <!-- ============================================================== -->
+          <!-- INLINE STATUS PANEL: Now passes [tableData]                    -->
+          <!-- ============================================================== -->
+          <div class="inline-status-panel" id="statusPanelAnchor" *ngIf="showPartsPanel || showLabourPanel">
+              <div class="panel-inner-container">
+                  
+  <!-- Parts Panel with Data Binding -->
+  <app-statuspannel 
+    #statusPanelParts
+    *ngIf="currentTable === 'parts' && showPartsPanel" 
+    panelType="parts" 
+  [tableData]="liveTotals"  [gstOnEstimate]="gstOnEstimate">
+  </app-statuspannel>
+
+  <app-statuspannel 
+    #statusPanelLabour
+    *ngIf="currentTable === 'labour' && showLabourPanel" 
+    panelType="labour" 
+  [tableData]="liveTotals" [gstOnEstimate]="gstOnEstimate" 
+    [accidentalLabour]="accidentalLabour" 
+    [paintLabour]="paintLabour">
+  </app-statuspannel>
+              </div>
+          </div>
+
+        </div> <!-- Close CARD -->
+      </div> <!-- Close CONTAINER -->
+
+      <!-- ============================================================== -->
+      <!-- FIXED FOOTER BAR                                               -->
+      <!-- ============================================================== -->
+      <div class="bottom-action-bar-static">
+        <div class="left">
+          <!-- <button class="nav-btn dark-btn">
+            <i class="fas fa-chevron-left"></i> Back to Driver Particulars
+          </button> -->
+        </div>
+
+        <div class="center-actions"> 
+          <button class="nav-btn purple-btn" 
+                  (click)="toggleTablePanel('parts'); scrollToPanel()"
+                  [class.active]="currentTable === 'parts' && showPartsPanel">
+            Parts Status Panel
+          </button>
+
+          <button class="nav-btn purple-btn" 
+                  (click)="toggleTablePanel('labour'); scrollToPanel()"
+                  [class.active]="currentTable === 'labour' && showLabourPanel">
+            Labour Status Panel
+          </button>
+          
+          <button class="nav-btn purple-btn" 
+                  (click)="currentTable === 'parts' ? saveParts() : saveLabour()">
+            Save and Continue
+          </button>
+        </div>
+
+        <div class="right">
+          <!-- <button class="nav-btn blue-btn">
+            Next: Assessment-Summary <i class="fas fa-chevron-right"></i>
+          </button> -->
+        </div>
+      </div>
+
+    </main>
+
+    <button class="fab" title="Add New Row"><i class="fa fa-plus"></i></button>
+    <div class="toast" id="toast"></div>
+
+    <!-- <div style="background: yellow; padding: 10px; margin-top: 20px;">
+    <strong>DEBUG DATA:</strong> {{ liveTotals | json }}
+  </div> -->

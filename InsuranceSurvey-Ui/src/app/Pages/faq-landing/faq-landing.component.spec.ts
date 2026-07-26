@@ -1,0 +1,23 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { FaqLandingComponent } from './faq-landing.component';
+
+describe('FaqLandingComponent', () => {
+  let component: FaqLandingComponent;
+  let fixture: ComponentFixture<FaqLandingComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ FaqLandingComponent ]
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(FaqLandingComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

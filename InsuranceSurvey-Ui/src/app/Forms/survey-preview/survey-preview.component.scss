@@ -1,0 +1,252 @@
+.main-wrapper {
+  padding: 24px;
+  background-color: #f4f6f9;
+  width: 100%;
+  box-sizing: border-box; 
+  overflow-x: hidden;    
+  display: block;        
+}
+
+.audit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 16px 24px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+
+  .title-section {
+    display: flex;
+    align-items: center; gap: 16px;
+    h1 { margin: 0; font-size: 1.4rem; font-weight: 700; color: #1a202c; }
+    p { margin: 0; color: #718096; font-size: 0.85rem; }
+    .icon-box { background: #e8eaf6; color: #3f51b5; padding: 10px; border-radius: 10px; }
+  }
+}
+
+.comparison-table-container {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  width: 100%;
+}
+
+.table-header-row, .comparison-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.table-header-row {
+  background: #3f51b5;
+  color: white;
+  padding: 15px 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.comparison-row {
+  padding: 10px 20px;
+  border-bottom: 1px solid #edf2f7;
+  &:hover { background-color: #f8fafc; }
+}
+
+/* Symmetrical Column Logic */
+.col-label {
+  flex: 0 0 180px; 
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.col-side {
+  flex: 1;         
+  min-width: 0;    
+  padding: 0 10px;
+}
+
+
+$row-height: 45px;
+
+.premium-field {
+  width: 100%;
+  font-size: 0.85rem;
+  
+  ::ng-deep .mat-form-field-wrapper {
+    padding-bottom: 0 !important;
+    margin: 0 !important;
+  }
+  
+  ::ng-deep .mat-form-field-flex {
+    min-height: $row-height !important;
+    align-items: center !important;
+    background-color: #fff !important;
+  }
+
+  ::ng-deep .mat-form-field-outline {
+    top: 0 !important;
+  }
+}
+
+.ref-badge {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 0 15px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #334155;
+  font-weight: 600;
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  height: $row-height; 
+  box-sizing: border-box;
+  
+  &.match-bg {
+    background: #ecfdf5;
+    border-color: #10b981;
+    color: #065f46;
+  }
+}
+
+.text-success { color: #10b981 !important; }
+.text-danger { color: #ef4444 !important; }
+
+.header-actions { display: flex; gap: 12px; }
+.btn-view-doc { background: #ff9800 !important; color: white !important; font-weight: 600 !important;}
+.btn-verify { background: #3f51b5 !important; color: white !important; font-weight: 600 !important;}
+
+.loader-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px 0;
+}
+
+
+.footer-action-bar {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+  border-top: 1px solid #e0e0e0;
+  margin-top: 30px;
+  background: linear-gradient(to bottom, #ffffff, #f9f9f9);
+}
+
+.btn-sync-bottom {
+  height: 50px; /* Fixed height prevents jumping when spinner appears */
+  padding: 0 40px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border-radius: 30px; /* Pill shape looks more modern */
+  background: linear-gradient(45deg, #3f51b5, #5c6bc0);
+  box-shadow: 0 4px 14px 0 rgba(63, 81, 181, 0.39);
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px; // Space between spinner and text
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(63, 81, 181, 0.23);
+  }
+
+  &:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+  }
+
+  .inline-spinner {
+    margin: 0;
+  }
+
+}
+/* 1. Fixes the default Material Dialog behavior */
+::ng-deep .mat-mdc-dialog-container {
+  border-radius: 24px !important; // Softer corners
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 2. Premium Success/Confirm Container */
+.dialog-container {
+  padding: 40px 30px;
+  text-align: center;
+  background: #ffffff;
+  position: relative;
+
+  // Header Icon styling - centered and large
+  .success-icon {
+    font-size: 90px !important;
+    height: 90px !important;
+    width: 90px !important;
+    color: #4caf50;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8f5e9; // Soft green circle background
+    border-radius: 50%;
+    padding: 20px;
+    box-shadow: 0 10px 20px rgba(76, 175, 80, 0.15);
+    animation: premiumPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #1a237e; // Deep professional indigo
+    margin-bottom: 15px;
+    letter-spacing: -0.5px;
+  }
+
+  p {
+    font-size: 16px;
+    color: #546e7a;
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+}
+
+/* 3. Action Buttons - Premium Indigo Gradient */
+::ng-deep .mat-mdc-dialog-actions {
+  padding: 0 30px 40px !important;
+  justify-content: center !important;
+  border: none !important;
+
+  button.mat-flat-button {
+    height: 48px;
+    padding: 0 35px !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    background: linear-gradient(135deg, #3f51b5 0%, #1a237e 100%) !important;
+    box-shadow: 0 8px 15px rgba(26, 35, 126, 0.2) !important;
+    transition: all 0.3s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 20px rgba(26, 35, 126, 0.3) !important;
+    }
+  }
+
+  // Cancel button specific style
+  button.mat-button {
+    color: #90a4ae !important;
+    font-weight: 500;
+    &:hover { background: #f5f7f8; }
+  }
+}
+
+/* Professional Animation */
+@keyframes premiumPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}

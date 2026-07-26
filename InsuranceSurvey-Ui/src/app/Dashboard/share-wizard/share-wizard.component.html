@@ -1,0 +1,102 @@
+<div class="share-panel">
+  <!-- Header -->
+  <div>
+       <button class="close-btn" (click)="onClosePanel()">&times;</button>
+  </div>
+  
+  <div class="panel-header">
+    <div>
+      <div class="ref-no">Ref no: {{ rowData?.referenceNo }}</div>
+      <div class="asset">Asset: <span>{{ rowData?.asset }}</span></div>
+    </div>
+    <span class="curved-box"> Share Wizard </span>
+  </div>
+
+ 
+
+<div class="panel-content">
+    <!-- Send Survey Link -->
+  <!-- <div class="survey-section">
+    <label class="section-title">Send Survey link</label>
+    <mat-slide-toggle [(ngModel)]="surveyToggle"></mat-slide-toggle>
+    <input matInput placeholder="Paste or generate link" />
+    <div class="icon-row">
+      <mat-icon>link</mat-icon>
+      <mat-icon>content_copy</mat-icon>
+      <button mat-icon-button matTooltip="WhatsApp" aria-label="Share via WhatsApp"><i class="fab fa-whatsapp"></i></button>
+      <mat-icon>chat</mat-icon>
+      <mat-icon>email</mat-icon>
+    </div>
+  </div> -->
+   <div class="survey-link-section">
+  <span class="curved-box">Share Link</span>
+  <input type="text" [value]="generatedSurveyLink" readonly style="width: 90%; padding: 8px;border-radius: 5px;" />
+
+  <div class="button-row">
+    <button (click)="copyLink()" mat-icon-button [matTooltip]="isLinkCopy ? 'Link Copied' : 'Copy Link'">
+      <mat-icon>{{ isLinkCopy ? 'check' : 'content_copy' }}</mat-icon>
+    </button>
+    <!-- <button mat-icon-button matTooltip="WhatsApp" aria-label="Share via WhatsApp">
+    <a [href]="whatsappLink" target="_blank" rel="noopener noreferrer">
+      <i class="fab fa-whatsapp" style="font-size: 20px; color: #25d366;"></i>
+    </a>
+  </button> -->
+
+  <button (click)="openWhatsApp()" mat-icon-button matTooltip="WhatsApp" aria-label="Share via WhatsApp">
+    <i class="fab fa-whatsapp" style="font-size: 20px; color: #25d366;"></i>
+  </button>
+    <button mat-icon-button matTooltip="Email" aria-label="Send email">
+      <mat-icon>email</mat-icon>
+    </button>
+    <button mat-icon-button matTooltip="View-uploads" aria-label="View-uploads" (click)="openPhotoWizardView()">
+      <mat-icon>visibility</mat-icon>
+    </button>
+    <button 
+ *ngIf="!isCancelled() && canShowCancelButton()"
+  mat-icon-button 
+  matTooltip="Cancel Request" 
+  (click)="openCancelConfirm()">
+  <mat-icon color="warn">cancel</mat-icon>
+</button>
+  </div>
+</div>
+
+
+  <!-- Stages -->
+  <div class="stages-section">
+    <div class="section-title">Stages:</div>
+    <div *ngFor="let stage of stages" class="stage-row">
+      <span>{{ stage.name }}</span>
+      <span   class="status" [ngClass]="{'yes': stage.status === 'YES', 'no': stage.status === 'NO'}">
+        {{ stage.status }}
+        <mat-icon *ngIf="stage.status === 'YES'">check</mat-icon>
+        <mat-icon *ngIf="stage.status === 'NO'">close</mat-icon>
+      </span>
+      <!-- <input type="text" placeholder="Enter date" style="width: 120px; padding: 4px; border-radius: 4px;" /> -->
+      <span class="curved-Date-box" style="width: 120px; padding: 4px; border-radius: 4px;">
+        {{ stage.date }}
+      </span>
+
+      
+      <button mat-icon-button matTooltip="Email" aria-label="Send email" 
+        (click)="openEmailDialog(stage)">
+        <mat-icon>email</mat-icon>
+      </button>
+
+      
+
+    </div> 
+  </div>
+
+  <!-- Other Mails -->
+  <!-- <div class="other-mails">
+    <div class="section-title">Other Mails:</div>
+    <div class="stage-row">
+      <span>Other Mail Example</span>
+      <span class="yes">YES</span>
+      <button mat-stroked-button>Date</button>
+      <mat-icon>mail</mat-icon>
+    </div>
+  </div> -->
+</div>
+</div>

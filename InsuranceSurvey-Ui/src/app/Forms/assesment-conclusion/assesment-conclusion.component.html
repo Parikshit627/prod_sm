@@ -1,0 +1,53 @@
+<div *ngIf="!isLoading; else loadingTemplate" class="mainassesment">
+  
+  <div style="width: 100%; margin-left: auto; margin-right: auto; padding: 1.5rem; background-color: #f8fafc; display: flex; flex-direction: column; gap: 2rem;">
+    
+
+    <div style="background-color: #ffffff; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; padding: 1.5rem;">
+      <h1 style="font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0;">
+        SURVEY / INSPECTION DETAILS
+      </h1>
+      <app-rich-text-editor [(content)]="surveyDetailsContent" (paste)="onPastePlainText($event)"></app-rich-text-editor>
+    </div>
+    
+    <div style="background-color: #ffffff; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; padding: 1.5rem;">
+      <h1 style="font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0;">
+        OBSERVATION & FINDINGS
+      </h1>
+      <app-rich-text-editor [(content)]="observation" (paste)="onPastePlainText($event)"></app-rich-text-editor>
+    </div>
+
+    
+
+    <div style="background-color: #ffffff; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; padding: 1.5rem;">
+      <h1 style="font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0;">
+        NOTES
+      </h1>
+      <app-rich-text-editor [(content)]="notesContent" (paste)="onPastePlainText($event)"></app-rich-text-editor>
+    </div>
+
+    <div style="background-color: #ffffff; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; padding: 1.5rem;">
+      <h1 style="font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0;">
+        CONCLUDING REMARK
+      </h1>
+      <app-rich-text-editor [(content)]="concludingRemarkContent" (paste)="onPastePlainText($event)"></app-rich-text-editor>
+    </div>
+
+    <div style="display: flex; justify-content: center; padding-top: 1.5rem;">
+      <button 
+        (click)="logDataAsJson()" 
+        style="padding-left: 2rem; padding-right: 2rem; padding-top: 0.75rem; padding-bottom: 0.75rem; background-color: #2563eb; color: #ffffff; font-weight: 700; font-size: 1.125rem; border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); outline: none; transition: transform 0.2s; transform: scale(1);"
+        onmouseover="this.style.backgroundColor='#1e40af'; this.style.transform='scale(1.05)';"
+        onmouseout="this.style.backgroundColor='#2563eb'; this.style.transform='scale(1)';"
+        onfocus="this.style.boxShadow='0 0 0 2px rgba(59, 130, 246, 0.75)';"
+        onblur="this.style.boxShadow='0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';">
+        Submit
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<ng-template #loadingTemplate>
+  <div>Loading data...</div>
+</ng-template>

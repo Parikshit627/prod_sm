@@ -1,0 +1,156 @@
+/* Basic Layout */
+.overview {
+    display: flex;
+    justify-content: space-between;
+    margin-left: 2%;
+    margin-right: 2%;
+    border-radius: 20px;
+    border: 2px solid black;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  /* Additional Flex Layout */
+  .additonal {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  
+  h4:hover {
+    cursor: pointer;
+  }
+////////////my css
+/// /* General form container */
+.form-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* Full-width form row */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* Material input fields */
+.mat-form-field {
+  width: 100%;
+}
+
+/* Field spacing and styling */
+.col-form {
+  flex: 1;
+  min-width: 250px;
+}
+
+/* Adjust for mobile view */
+@media (max-width: 600px) {
+  .form-row {
+    flex-direction: column;
+  }
+
+  .col-form {
+    width: 100%;
+  }
+}
+
+/* Button Container */
+.button-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Style for mat-raised-button */
+.mat-raised-button {
+  width: 48%;
+  padding: 12px;
+}
+
+/* Icon styles for mat-icon inside mat-form-field */
+.mat-form-field .mat-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+}
+
+/* Style for icons when added to input fields */
+.mat-form-field.mat-icon {
+  padding-right: 36px; /* Space for icon */
+}
+
+/* Mat-datepicker styling */
+.mat-datepicker-toggle {
+  margin-top: 4px;
+}
+
+/* Icon and Input field layout */
+.mat-form-field mat-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mat-form-field .mat-input-element {
+  padding-left: 10px;
+}
+
+/* Responsive for small screens */
+@media (max-width: 600px) {
+  .button-container {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mat-form-field {
+    width: 100%;
+  }
+
+  .mat-raised-button {
+    width: 100%;
+  }
+}
+
+/* Floating label adjustment for inputs */
+.mat-form-field-appearance-outline .mat-form-field-outline-start {
+  display: none;
+}
+.mat-form-field-appearance-outline .mat-form-field-outline-end {
+  display: none;
+}
+
+/* Specific form element spacing */
+.mat-form-field {
+  margin-bottom: 20px;
+}
+
+/* For icons in input fields */
+.mat-input-element {
+  padding-left: 40px;
+} 
+
+h2{
+  text-align: center;
+}
+
+/* Adjustments for mobile and smaller screens */
+@media (max-width: 767px) {
+  .mat-form-field {
+    width: 100%;
+  }
+
+  .button-container {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .button-container button {
+    width: 100%;
+  }
+}

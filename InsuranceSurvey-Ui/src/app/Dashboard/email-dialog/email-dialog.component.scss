@@ -1,0 +1,180 @@
+.email-slider {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  font-family: "Segoe UI", sans-serif;
+}
+
+.email-header {
+  background: #4a90e2;
+  color: #fff;
+  padding: 12px 16px;
+  font-size: 18px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0; /* keep header fixed */
+}
+
+.email-header .close-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.email-header .close-btn:hover {
+  color: #ffd3d3;
+}
+
+.email-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;   /* allow vertical scroll */
+  flex-grow: 1;       /* take up remaining height */
+}
+
+/* Optional smooth scrollbar styling */
+.email-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.email-content::-webkit-scrollbar-thumb {
+  background: #bbb;
+  border-radius: 3px;
+}
+
+.email-content::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+.email-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.email-field label {
+  font-size: 14px;
+  color: #444;
+  font-weight: 500;
+}
+
+.email-field input,
+.email-field textarea {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.email-field input:focus,
+.email-field textarea:focus {
+  border-color: #4a90e2;
+}
+
+.email-footer {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #f9f9f9;
+  border-top: 1px solid #eee;
+  flex-shrink: 0; /* keep footer fixed */
+}
+
+.cancel-btn {
+  background: #ddd;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.cancel-btn:hover {
+  background: #c4c4c4;
+}
+
+.send-btn {
+  background: #4a90e2;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.send-btn:hover {
+  background: #357ac8;
+}
+
+
+/* Reminders Section */
+.reminders-section {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #f5f8fc;
+  border: 1px solid #dce6f5;
+  border-radius: 8px;
+  max-height: 220px;   /* keep it compact */
+  overflow-y: auto;    /* scroll if too many reminders */
+}
+
+.reminders-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.reminder-item {
+  padding: 8px 0;
+  border-bottom: 1px dashed #ccc;
+  font-size: 13px;
+  color: #333;
+}
+
+.reminder-item:last-child {
+  border-bottom: none;
+}
+
+.reminder-item b {
+  color: #4a90e2;
+}
+
+.reminder-item small {
+  display: block;
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 4px;
+}
+
+.reminder-btn {
+  background: #eee;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.2s;
+}
+
+.reminder-btn:hover {
+  background: #ddd;
+}

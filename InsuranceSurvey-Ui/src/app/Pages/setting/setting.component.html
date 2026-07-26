@@ -1,0 +1,128 @@
+<div class="dashboard-content">
+  <div class="overview">
+    <div class="additonal">
+      <mat-icon routerLink="/dashboard">arrow_back</mat-icon>
+      <h4 routerLink="/dashboard">Back</h4>
+      <img src="assets/Act_logo/Setting.png" alt="Profile Picture" class="rounded-circle" width="50" height="50" />
+      <h2>Setting</h2>
+    </div>
+  </div>
+
+  <div class="head">
+    <div class="box">
+      <div class="icon">
+        <mat-icon>add</mat-icon>
+        <h3>Enter Master Details</h3>
+      </div>
+      <a class="nav-link" (click)="onLinkClick('Add Insurer Data')">Add Insurer Data</a>
+      <a class="nav-link" (click)="onLinkClick('Add Under Writing Office')">Add Under Writing Office</a>
+      <a class="nav-link" (click)="onLinkClick('Add Claim Processing Office')">Add Claim Processing Office</a>
+      <a class="nav-link" (click)="onLinkClick('Add Workshop')">Add Workshop</a>
+
+    </div>
+
+    <div class="box">
+      <div class="icon">
+        <mat-icon>settings</mat-icon>
+        <h3>Account Details</h3>
+      </div>
+      <a class="nav-link" (click)="onAccountClick('Update Company Profile')">Update Company Profile</a>
+      <a class="nav-link" (click)="onLinkClick('Add Branch')">Add Your Branch</a>
+      <a class="nav-link" (click)="onAccountClick('Update Your Profile')">Update Your Profile</a>
+      <!-- Change -- Aman -- Start - 28-08-25 -->
+      <a class="nav-link" routerLink="/User_Management" *ngIf="roleId.includes('001')">User Management</a>
+      <!-- <a class="nav-link" (click)="onAccountClick('Assign New Role To Registers')">Assign New Role To Registers. </a> -->
+      <!-- Chagne -- Aman -- End - 28-08-25 -->
+    </div>
+
+   <div class="box">
+      <div class="icon">
+        <mat-icon>motorcycle</mat-icon>
+    <h3>Motor Details</h3>
+      </div>
+      <a class="nav-link" (click)="onPrivateVechile()">Private Vehicle</a>
+      <a class="nav-link" (click)="onCommercialvechile()">Commercial Vehicle</a>
+      <a class="nav-link" (click)="onTwoWheelerVechile()">Two-Wheeler</a>
+      <a class="nav-link" (click)="openAddVehicleDialog()">Add Vehicle</a>
+</div>
+
+ <!-- <div class="box">
+      <div class="icon">
+       <mat-icon>account_balance_wallet</mat-icon>
+    <h3>Credit Details</h3>
+      </div>
+      <a class="nav-link" (click)="viewCreditHistory()">
+  View Credit History
+</a>
+
+<a class="nav-link" (click)="viewUsedCredits()">
+  Used Credits
+</a>
+
+<a class="nav-link" (click)="viewAvailableCredits()">
+  Available Credits
+</a>
+
+<a class="nav-link" (click)="goToRecharge()">
+  Recharge Credits
+</a>
+</div> -->
+
+<div class="box">
+
+  <div class="icon">
+    <mat-icon>account_balance_wallet</mat-icon>
+    <h3>Credit Details</h3>
+  </div>
+
+  <div class="credit-list">
+
+    <!-- <div class="credit-item">
+      <span>Total Assigned</span>
+      <strong>{{ totalAssigned }}</strong>
+    </div> -->
+
+    <div class="credit-item">
+      <span>Used Credits</span>
+      <strong>{{ totalUsed }}</strong>
+    </div>
+
+    <div class="credit-item">
+      <span>Available Credits</span>
+      <strong>{{ availableCredits }}</strong>
+    </div>
+
+  </div>
+
+  <a class="nav-link" (click)="viewCreditHistory()">
+    View Credit History
+  </a>
+
+  <a class="nav-link" (click)="goToRecharge()">
+    Recharge Credits
+  </a>
+
+</div>
+
+
+    <div class="box">
+      <h3>Fire Setting</h3>
+    </div>
+
+    <div class="box">
+      <h3>Marine-Cargo Setting</h3>
+    </div>
+
+    <div class="box">
+      <h3>Engineering Setting</h3>
+    </div>
+
+    <div class="box">
+      <h3>Miscellaneous Setting</h3>
+    </div>
+
+    <div class="box">
+      <h3>Others Setting</h3>
+    </div>
+  </div>
+</div>

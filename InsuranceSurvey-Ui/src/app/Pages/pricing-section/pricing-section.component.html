@@ -1,0 +1,180 @@
+<!-- The [class.dark-theme] binding dynamically hooks up style mappings based on parent state -->
+<div class="pricing-container" [class.dark-theme]="isDark">
+    
+  <!-- ── OVERARCHING SECTION TITLE ── -->
+  <div class="section-main-title-box">
+    <h2 class="global-section-title">Pricing Plans</h2>
+    <p class="global-section-subtitle">Flexible pricing options to suit your business needs</p>
+    <div class="title-divider-line"></div>
+  </div>
+
+  <!-- ── Hero with price flag ── -->
+  <div class="hero-area">
+    <span class="hero-badge"><i class="fas fa-charging-station"></i> Pay per case · No monthly fee</span>
+    <div class="hero-price-flag">
+      <span class="currency">₹</span>
+      <span class="amount">10</span>
+      <span class="per">/ case</span>
+    </div>
+    <h2 class="hero-h2-title">Insurance survey pricing <br>built for real workflows</h2>
+    <div class="section-subhead">Start free, scale on demand. Only pay when you close a claim.</div>
+  </div>
+
+  <!-- ── Free banner for new surveyors ── -->
+  <div class="free-banner">
+    <div class="free-banner-text-wrap">
+      <i class="fas fa-graduation-cap interior-decorator-icon"></i> 
+      <strong>Free for newly licensed surveyors</strong> — full platform access. Minimal cloud usage charges only. No case fees during initial practice.
+    </div>
+    <a (click)="navigateToContact()" class="free-link">Start free →</a>
+  </div>
+
+  <!-- ── Three pricing cards ── -->
+  <div class="cards-grid">
+    <!-- Card 1: Basic -->
+    <div class="price-card">
+      <div class="dashboard-feature"><i class="fas fa-chalkboard-user"></i> Dashboard & Analytics · Central Hub</div>
+      <div class="card-content">
+        <div class="card-title">Basic</div>
+        <div class="price-block">
+          <div class="main-price">₹10 <span>/ case</span></div>
+          <div class="price-note">Claim management & billing</div>
+        </div>
+        <ul class="feature-list">
+          <li><i class="fas fa-check-circle"></i> Unified dashboard — case overview, revenues, performance</li>
+          <li><i class="fas fa-check-circle"></i> Digital case intake & record keeping</li>
+          <li><i class="fas fa-check-circle"></i> Share Wizard (secure file sharing)</li>
+          <li><i class="fas fa-check-circle"></i> Automated mailing & communication</li>
+          <li><i class="fas fa-check-circle"></i> Invoicing & billing automation</li>
+          <li><i class="fas fa-check-circle"></i> Android & web app access</li>
+          <li><i class="fas fa-check-circle"></i> Survey via link & statement capture</li>
+        </ul>
+        <button (click)="navigateToContact()" class="btn-card">Get started <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <!-- Card 2: Motor (Popular) -->
+    <div class="price-card">
+      <span class="popular-badge"><i class="fas fa-star"></i> Most Popular</span>
+      <div class="dashboard-feature"><i class="fas fa-chalkboard-user"></i> Dashboard & Analytics · Motor Focus</div>
+      <div class="card-content">
+        <div class="card-title">Motor</div>
+        <div class="price-block">
+          <div class="main-price">₹30 <span>/ case</span></div>
+          <div class="price-note">Private Car · Two Wheelers</div>
+          <div class="motor-tier"><strong><i class="fas fa-truck"></i> Commercial vehicles:</strong> ₹50 / case</div>
+        </div>
+        <ul class="feature-list">
+          <li><i class="fas fa-check-circle"></i> Dedicated dashboard for motor claims & KPIs</li>
+          <li><i class="fas fa-check-circle"></i> Guided Survey Wizard (step‑by‑step)</li>
+          <li><i class="fas fa-check-circle"></i> Photo capture & annotation tools</li>
+          <li><i class="fas fa-check-circle"></i> Instant report generation (insurer ready)</li>
+          <li><i class="fas fa-check-circle"></i> Case tracking & submission support</li>
+          <li><i class="fas fa-check-circle"></i> Real‑time analytics for turnaround time</li>
+        </ul>
+        <button (click)="navigateToContact()" class="btn-card maroon-btn">Assess motor claims <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <!-- Card 3: Non‑Motor -->
+    <div class="price-card">
+      <div class="dashboard-feature"><i class="fas fa-chalkboard-user"></i> Dashboard & Analytics · Non‑Motor</div>
+      <div class="card-content">
+        <div class="card-title">Non‑Motor</div>
+        <div class="price-block">
+          <div class="main-price">₹50 <span>/ case</span></div>
+          <div class="price-note">Cattle · Marine · Fire (min. ₹50 for Marine/Fire)</div>
+        </div>
+        <ul class="feature-list">
+          <li><i class="fas fa-check-circle"></i> Specialised dashboard for large loss cases</li>
+          <li><i class="fas fa-check-circle"></i> Structured claim handling: Cattle, Marine, Fire</li>
+          <li><i class="fas fa-check-circle"></i> Document management & verification</li>
+          <li><i class="fas fa-check-circle"></i> Loss assessment & photo documentation</li>
+          <li><i class="fas fa-check-circle"></i> Custom report formats as per insurer norms</li>
+          <li><i class="fas fa-check-circle"></i> Priority audit trail & compliance</li>
+        </ul>
+        <button (click)="navigateToContact()" class="btn-card">Handle specialised claims <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Why SurveyMaster ── -->
+  <div class="why-section">
+    <div class="why-section-header">
+      <span class="hero-badge secondary-badge-tint"><i class="fas fa-cube"></i> Why SurveyMaster</span>
+      <h2 class="why-h2-title">Built for real survey work</h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-item">
+        <div class="why-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+        <h4>One centralized office</h4>
+        <p>All case records, photos, bills and reports in a single, searchable cloud hub. No scattered files.</p>
+      </div>
+      <div class="why-item">
+        <div class="why-icon"><i class="fas fa-mobile-alt"></i></div>
+        <h4>Work from anywhere</h4>
+        <p>Mobile, tablet, or PC — your survey office is always online, 24×7, wherever you are.</p>
+      </div>
+      <div class="why-item">
+        <div class="why-icon"><i class="fas fa-chart-line"></i></div>
+        <h4>Scale without risk</h4>
+        <p>Pay only per case. No monthly subscription, no lock‑in. Perfect for new and growing surveyors.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Firm enterprise token card ── -->
+  <div class="firm-card">
+    <div class="badge-firm"><i class="fas fa-building"></i> For Firms & High‑Volume Surveyors</div>
+    <h3>Token‑based enterprise infrastructure</h3>
+    <p class="firm-subdescription">One credit system, centralised control — scale across branches and teams.</p>
+    
+    <div class="token-row">
+      <div><span class="token-big">1 Token = ₹10</span><br><span class="token-caption">Consume across ₹10/₹30/₹50 cases</span></div>
+      <div class="token-infinity-badge"><i class="fas fa-infinity"></i> No expiry · Bulk discounts</div>
+    </div>
+
+    <div class="pillar-grid">
+      <div class="pillar-item">
+        <i class="fas fa-database"></i>
+        <div><strong>Server & storage power</strong><p>Dedicated cloud workspace, scalable storage. Auto backup, high availability.</p></div>
+      </div>
+      <div class="pillar-item">
+        <i class="fas fa-code-branch"></i>
+        <div><strong>Multiple branches</strong><p>Add unlimited branches under one master account. Branch‑wise analytics & access.</p></div>
+      </div>
+      <div class="pillar-item">
+        <i class="fas fa-users"></i>
+        <div><strong>Unlimited users (ID + password)</strong><p>Individual logins for surveyors, admins, managers. Role‑based permissions & audit logs.</p></div>
+      </div>
+      <div class="pillar-item">
+        <i class="fas fa-chart-pie"></i>
+        <div><strong>Token consumption flexibility</strong><p>Every case deducts equivalent token value. Predictable costs, no surprise bills.</p></div>
+      </div>
+    </div>
+
+    <div class="firm-capsule-row">
+      <span><i class="fas fa-chart-bar"></i> Real‑time firm dashboard</span>
+      <span><i class="fas fa-shield-alt"></i> Role‑based access control</span>
+      <span><i class="fas fa-cloud"></i> 50 GB base storage + scalable</span>
+      <span><i class="fas fa-mobile-alt"></i> All users: mobile/tablet/PC</span>
+    </div>
+
+    <div class="cta-firm">
+      <div><span class="firm-bold-text">📦 Bulk token discount</span><br><span class="token-caption">1000+ tokens → effective ₹8.5/case · custom packs for 5000+ tokens</span></div>
+      <div class="cta-firm-btn-group">
+        <button [disabled]="true" class="btn-card maroon-btn disabled-btn-style">Buy tokens (Coming Soon) <i class="fas fa-lock"></i></button>
+        <button (click)="navigateToContact()" class="btn-card contact-firm-btn">Contact Now <i class="fas fa-headset"></i></button>
+      </div>
+    </div>
+    <div class="disclaimer-footnote">*One token equals ₹10 consumption. ₹30 case = 3 tokens, ₹50 case = 5 tokens. Server & storage included under fair use.</div>
+  </div>
+
+  <!-- ── Support line ── -->
+  <div class="support-footnote">
+    <span><i class="fas fa-clock"></i> <strong>Dedicated support team</strong> (Office Hours)</span>
+    <span><i class="fas fa-envelope"></i> Need enterprise setup? <a (click)="navigateToContact()">Contact Now</a> for custom onboarding</span>
+    <span><i class="fas fa-chalkboard"></i> Dashboard + analytics across all plans</span>
+  </div>
+
+</div>

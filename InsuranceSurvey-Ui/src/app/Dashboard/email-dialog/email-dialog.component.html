@@ -1,0 +1,77 @@
+<div class="email-slider">
+  <!-- Header -->
+  <div class="email-header">
+    <span>EMAIL</span>
+    <button class="close-btn" mat-dialog-close>&times;</button>
+  </div>
+
+  <!-- Content -->
+  <div class="email-content">
+    <div class="email-field">
+      <label>To</label>
+      <input [(ngModel)]="emailData.to" placeholder="recipient@example.com" required/>
+      <div *ngIf="!emailData.to" class="warning-msg" style="color: red; font-size: 12px; margin-top: 4px;">
+        Please enter a recipient email address.
+      </div>
+    </div>
+    <div class="email-field">
+      <label>CC</label>
+      <input [(ngModel)]="emailData.cc" placeholder="recipient@example.com" />
+    </div>
+
+    <div class="email-field">
+      <label>Subject</label>
+      <input [(ngModel)]="emailData.subject" readonly />
+    </div>
+
+    <div class="email-field" *ngIf="emailData.date">
+      <label>Email Sent Date</label>
+      <input [value]="emailData.date | date:'dd/MM/yyyy'" readonly />
+    </div>
+
+    <div class="email-field" *ngIf="emailData.templateName === 'Documents Requirement'" >
+      <label>Required Document</label>
+      <div class="requirements-list">
+      <div *ngFor="let req of requirements">
+        <input type="checkbox" [(ngModel)]="req.checked"  (change)="updateEmailBody()"/>
+        <span>{{ req.label }}</span>
+      </div>
+      </div>
+    </div>
+    <div class="email-field">
+      <label>Body</label>
+     <div [innerHTML]="emailData.content"></div>
+      <!-- <textarea rows="6" [(ngModel)]="emailData.content"></textarea> -->
+    </div>
+  </div>
+
+<!-- Footer -->
+<div class="email-footer">
+  <button class="cancel-btn" mat-dialog-close>Cancel</button>
+  <button class="send-btn" (click)="sendEmail()" [disabled]="!emailData.to">
+    {{ emailData.date ? "Resend" : "Send" }}
+  </button>
+  <button *ngIf="reminders.length > 0" class="reminder-btn" (click)="toggleReminders()">
+    {{ showReminders ? "Hide Reminders" : "Show Reminders" }}
+  </button>
+  <button *ngIf="showReminders && reminders.length > 0"  class="download-btn" (click)="downloadFullHistoryPDF_Text()">
+  Download Full History
+</button>
+
+</div>
+
+<!-- Reminders Section -->
+<div *ngIf="showReminders && reminders.length > 0" class="reminders-section">
+  <h4>Reminders ({{ reminders.length }})</h4>
+  <div *ngFor="let r of reminders; let i = index" class="reminder-item">
+    <h4>Reminder {{ i + 1 }}</h4>
+    <b>To:</b> {{ r.emailTo }} <br />
+    <b>CC:</b> {{ r.cc }} <br />
+    <b>Subject:</b> {{ r.subject }} <br />
+    <small><b>Date:</b> {{ r.createdDtm | date:'dd/MM/yyyy' }}</small>
+    <p [innerHTML]="r.body"></p>
+  </div>
+</div>
+
+
+</div>

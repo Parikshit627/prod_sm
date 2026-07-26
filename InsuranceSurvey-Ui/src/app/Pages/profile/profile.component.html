@@ -1,0 +1,264 @@
+<div class="overview">
+  <div class="additional">
+    <mat-icon routerLink="/dashboard" class="action-icon">arrow_back</mat-icon>
+    <h4 routerLink="/dashboard">Back</h4>
+<img [src]="logoImage" alt="Profile Picture" class="rounded-circle" width="50" height="50" />    <h2>Your Profile</h2>
+  </div>
+</div>
+
+<div class="form-container">
+  <div class="card-container">
+    <!-- Company Details Section (Left) -->
+    <mat-card class="details-card company-card" *ngIf="isDataLoaded && role !== 'Individual Surveyor' && !roleId.includes('010')">
+      <mat-card-header class="card-header">
+        <mat-card-title>
+          <div class="title-content">
+            <mat-icon>business</mat-icon>
+            Company Details
+          </div>
+          <!-- Change -- Aman -- Start -->
+          <!-- <span class="action-text" (click)="updateProfile('Update Company Profile')" *ngIf="roleId.includes('001')">Edit</span> -->
+          <!-- Change -- Aman -- Start -->
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Name</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.fullName || ''" />
+            <mat-icon matPrefix>business</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>PAN Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.panNumber || ''" />
+            <mat-icon matPrefix>credit_card</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Email</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.emailId || ''" />
+            <mat-icon matPrefix>email</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Mobile Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.phoneNo || ''" />
+            <mat-icon matPrefix>phone</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Pincode</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.pinCode || ''" />
+            <mat-icon matPrefix>location_on</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Type</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.companyType || ''" />
+            <mat-icon matPrefix>category</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>GST Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.gstNumber || ''" />
+            <mat-icon matPrefix>receipt</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.licenseNumber || ''" />
+            <mat-icon matPrefix>badge</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Validity</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.licenseValidity || ''" />
+            <mat-icon matPrefix>event</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Bank Name</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.bankName || ''" />
+            <mat-icon matPrefix>account_balance</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>IFSC</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.ifscCode || ''" />
+            <mat-icon matPrefix>code</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Account Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.accountNumber || ''" />
+            <mat-icon matPrefix>account_balance_wallet</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>District</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.district || ''" />
+            <mat-icon matPrefix>map</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>State</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.state || ''" />
+            <mat-icon matPrefix>location_city</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Location</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.location || ''" />
+            <mat-icon matPrefix>place</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row single-column">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Nearest Landmark</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="companyData.landMark || ''" />
+            <mat-icon matPrefix>near_me</mat-icon>
+          </mat-form-field>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Your Profile Section (Right) -->
+    <mat-card class="details-card profile-card">
+      <mat-card-header class="card-header">
+        <mat-card-title>
+          <div class="title-content">
+            <mat-icon>person</mat-icon>
+            Your Profile: {{role}}
+          </div>
+
+          <!-- Change -- Aman -- Start -->
+          <div class="action-buttons">
+            <!-- <span class="action-text" (click)="updateProfile('Update Your Profile')">Edit</span> -->
+            <span class="action-text" routerLink="/another_registration" *ngIf="roleId.includes('001')">Add New Role</span>
+            <!-- <span class="action-text" (click)="onLinkClick('Add Branch')">Add Branch(Office)</span> -->
+          </div>
+           <!-- Change -- Aman -- End -->
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Full Name</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.fullName || ''" />
+            <mat-icon matPrefix>person</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>PAN Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.panNumber || ''" />
+            <mat-icon matPrefix>credit_card</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Email</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.emailId || ''" />
+            <mat-icon matPrefix>email</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Mobile Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.phoneNo || ''" />
+            <mat-icon matPrefix>phone</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Pincode</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.pinCode || ''" />
+            <mat-icon matPrefix>location_on</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Aadhaar Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.aadharNumber || ''" />
+            <mat-icon matPrefix>badge</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>GST Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.gstNumber || ''" />
+            <mat-icon matPrefix>receipt</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.licenseNumber || ''" />
+            <mat-icon matPrefix>badge</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Validity</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.licenseValidity || ''" />
+            <mat-icon matPrefix>event</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Bank Name</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.bankName || ''" />
+            <mat-icon matPrefix>account_balance</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>IFSC</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.ifscCode || ''" />
+            <mat-icon matPrefix>code</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Account Number</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.accountNumber || ''" />
+            <mat-icon matPrefix>account_balance_wallet</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>District</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.district || ''" />
+            <mat-icon matPrefix>map</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>State</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.state || ''" />
+            <mat-icon matPrefix>location_city</mat-icon>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Nearest Landmark</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.landMark || ''" />
+            <mat-icon matPrefix>near_me</mat-icon>
+          </mat-form-field>  
+        </div>
+
+        <div class="form-row single-column">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Location</mat-label>
+            <input matInput [readonly]="true" [disabled]="true" [value]="registeredData.location || ''" />
+            <mat-icon matPrefix>place</mat-icon>
+          </mat-form-field>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

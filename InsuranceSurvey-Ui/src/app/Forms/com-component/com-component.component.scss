@@ -1,0 +1,950 @@
+/* Toggle Switch Styling */
+.toggle-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 20px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.4s;
+  border-radius: 20px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  bottom: 2px;
+  background-color: white;
+  transition: 0.4s;
+  border-radius: 50%;
+}
+
+input:checked+.slider {
+  background-color: #2196F3;
+}
+
+input:checked+.slider:before {
+  transform: translateX(20px);
+}
+
+.yes-label {
+  font-size: 14px;
+  color: #333;
+}
+
+/* Button Group Styling */
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.button-group button {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.button-group button:hover {
+  opacity: 0.9;
+}
+
+.button-group button.active {
+  font-weight: bold;
+  border: 2px solid #000;
+}
+
+/* Existing styles for other components */
+.ag-container {
+  margin-top: 10px;
+}
+
+.sticky-toggle-btn {
+  position: sticky;
+  bottom: 10px;
+  right: 10px;
+  float: right;
+  background-color: #007bff;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sticky-toggle-btn:hover {
+  background-color: #0056b3;
+}
+
+.sticky-toggle-btn.active {
+  background-color: #28a745;
+}
+
+.calculations-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  height: 100%;
+  background-color: #f8f9fa;
+  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.flex-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.card {
+  flex: 1;
+  min-width: 200px;
+  background-color: white;
+  padding: 15px;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.row label {
+  flex: 1;
+  font-size: 14px;
+}
+
+.row input {
+  flex: 1;
+  padding: 5px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  text-align: right;
+}
+
+.row input.total {
+  font-weight: bold;
+  background-color: #e9ecef;
+}
+
+// ----------------------------------------------om's changes start here ----------------------------------------------------
+
+:root {
+  --black: #0f1724;
+  --maroon: #7f1d1d;
+  --yellow: #ffd966;
+  --blue: #3b82f6;
+  --blue-dark: #1e6bd8;
+  --green: #10b981;
+  --orange: #f59e0b;
+  --panel: #ffffff;
+  --shadow: 0 6px 14px rgba(0, 0, 0, .08);
+}
+
+/* Global Styles */
+::ng-deep html,
+::ng-deep body {
+  height: 100%;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: Inter, system-ui, Arial, sans-serif
+}
+
+/* TOP BARS (fixed) */
+header.topbar {
+  background: var(--black);
+  color: #fff;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 56px;
+  z-index: 1200
+}
+
+header.topbar .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px
+}
+
+header.topbar nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap
+}
+
+header.topbar nav a {
+  color: #fff;
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600
+}
+
+header.topbar .right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap
+}
+
+header.topbar .company {
+  font-size: 13px;
+  color: #e6eef8
+}
+
+header.topbar .company span {
+  font-size: 12px;
+  color: rgba(230, 238, 248, 0.9);
+  margin-left: 8px
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700
+}
+
+.subbar {
+  background: var(--maroon);
+  color: #fff;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 56px;
+  height: 48px;
+  z-index: 1100
+}
+
+.subbar .left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap
+}
+
+.subbar .refno {
+  margin-left: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 600
+}
+
+.subbar .vehicle {
+  margin-left: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.08)
+}
+
+.subbar .vehicle strong {
+  color: #60a5fa
+}
+
+.yellow-tab-bar {
+  background: var(--yellow);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 104px;
+  height: 44px;
+  z-index: 1050;
+  overflow-x: auto;
+  white-space: nowrap
+}
+
+.yellow-tab {
+  min-width: 110px;
+  padding: 0 10px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+  color: #333;
+  border-bottom: 3px solid transparent;
+  cursor: pointer
+}
+
+.yellow-tab.active {
+  background: #e6b800;
+  border-bottom: 3px solid var(--blue);
+  color: #000
+}
+
+/* main below bars */
+main {
+  padding-left: 8px;
+  padding-right: 8px
+}
+
+.container {
+  max-width: calc(100% - 16px);
+  margin: 0 auto
+}
+
+.card {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow)
+}
+
+.invoice-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+  align-items: center;
+  flex-wrap: nowrap
+}
+
+.invoice-row .field {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column
+}
+
+.invoice-row label {
+  font-size: 12px;
+  color: #445;
+  margin-bottom: 6px;
+  font-weight: 500
+}
+
+.invoice-row input {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  width: 100%;
+}
+
+input#billReceivedOn {
+  background: #ffeef0
+}
+
+.tools-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: nowrap
+}
+
+.part-btn {
+  background: #3b82f6;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  color: #fff;
+  font-weight: 700
+}
+
+.labour-btn {
+  background: #d1d5dc;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  color: black;
+  font-weight: 700
+}
+
+.save-btn {
+  background: linear-gradient(180deg, var(--orange), #d88a00);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  color: #fff;
+  font-weight: 700
+}
+
+.small-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #fff
+}
+
+.table-wrap {
+  border-radius: 6px;
+  border: 1px solid #e3e6ea;
+  margin-top: 12px;
+  background: #fff;
+  padding: 8px
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px
+}
+
+.table-toolbar .left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap
+}
+
+.table-toolbar .right {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.status-panel {
+  margin-top: 10px;
+  height: 28px;
+  background: transparent;
+  color: #222;
+  text-align: left;
+  font-size: 13px;
+  line-height: 28px;
+  padding: 0 8px
+}
+
+.footer-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 8px
+}
+
+/* Global search sizing */
+#globalSearch {
+  width: 340px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db
+}
+
+/* Save buttons */
+#saveToolbarBtn,
+#add-save-footer {
+  background: linear-gradient(180deg, var(--blue), var(--blue-dark));
+  color: #fff;
+  border: none
+}
+
+#saveToolbarBtn.saved,
+#add-save-footer.saved {
+  background: linear-gradient(180deg, var(--green), #059669);
+}
+
+/* compact AOV + toggles */
+.summary-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px
+}
+
+.summary-inline .age-value {
+  font-weight: 700
+}
+
+.toggles-inline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.toggles-inline label {
+  font-size: 13px;
+  margin: 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* FAB Button */
+.fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+  border: none;
+  cursor: pointer;
+  z-index: 1000;
+  font-size: 18px;
+}
+
+/* Toast notifications */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--black);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  z-index: 2000;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+@media(max-width:900px) {
+  #globalSearch {
+    width: 160px
+  }
+
+  .invoice-row {
+    flex-wrap: wrap;
+  }
+
+  .invoice-row .field {
+    min-width: calc(50% - 10px);
+  }
+
+  .tools-row {
+    flex-wrap: wrap;
+  }
+}
+
+.small-btn.active {
+  background-color: #0f1724;
+  color: white;
+  border: 1px solid #000;
+}
+
+/* 1. Make space at the bottom of the page */
+main {
+  padding-bottom: 90px;
+}
+
+/* ----------------------------------------------------- */
+/* FIXED FOOTER BAR STYLING WITH POPUP SUPPORT */
+/* ----------------------------------------------------- */
+
+.bottom-action-bar-static {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 30px;
+  padding: 20px 24px;
+  border-top: 1px solid #eee;
+  width: 100%;
+  background-color: #fff;
+
+  .left {
+    flex: 1;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  /* Center Actions - NOW RELATIVE FOR POPUP ANCHORING */
+  .center-actions {
+    position: relative;
+    /* Crucial for popup positioning */
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+
+    /* Styles for the Status Panel Popup */
+    .panel-popover-container {
+      position: absolute;
+      bottom: 115%;
+      /* Pops up above the buttons */
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1500;
+      width: max-content;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+      /* Nice shadow */
+      border: 1px solid #e0e0e0;
+      padding: 5px;
+    }
+  }
+
+  .right {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 0;
+  }
+}
+
+/* --- BUTTON STYLES --- */
+.nav-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  transition: opacity 0.2s;
+}
+
+.nav-btn:hover {
+  opacity: 0.9;
+}
+
+/* Colors */
+.dark-btn {
+  background-color: #34495e;
+}
+
+.blue-btn {
+  background-color: #1a73e8;
+}
+
+/* NEW: Purple Button for Status Panels (Matches your HTML) */
+.purple-btn {
+  background-color: #6f42c1;
+  transition: all 0.2s ease;
+}
+
+.purple-btn.active {
+  background-color: #4a2c85;
+  /* Darker purple when panel is open */
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Keep existing custom classes just in case */
+.parts-btn-custom {
+  background-color: #8a2be2;
+}
+
+.labour-btn-custom {
+  background-color: #4F39F6 !important;
+}
+
+/* 1. Page Padding */
+main {
+  padding-bottom: 120px;
+  /* Space for footer */
+}
+
+/* 2. INLINE STATUS PANEL */
+.inline-status-panel {
+  margin-top: 20px;
+  background-color: #ffffff;
+  padding: 15px;
+  border: 1px solid #e3e6ea;
+  border-radius: 6px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04);
+
+  /* Smooth open animation */
+  animation: fadeIn 0.4s ease-in-out;
+
+  .panel-inner-container {
+    width: 100%;
+  }
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 3. FIXED FOOTER BAR */
+.bottom-action-bar-static {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 85px;
+  background-color: #fff;
+  padding: 0 24px;
+  border-top: 1px solid #ccc;
+  z-index: 1200;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .left {
+    flex: 1;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .center-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    position: static;
+    /* Reset positioning from previous versions */
+  }
+
+  .right {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+/* ... Keep your existing styles (nav-btn, purple-btn, etc.) ... */
+.purple-btn.active {
+  background-color: #5b3cc4;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* 1. Reset Main Padding (Remove space reserved for fixed footer) */
+main {
+  padding-bottom: 40px;
+}
+
+/* 2. Re-styled Static Action Bar */
+.bottom-action-bar-static {
+  /* Position: Relative makes it flow naturally in the document */
+  position: relative;
+  z-index: 1;
+
+  /* Sizing & Spacing */
+  width: 100%;
+  max-width: calc(100% - 16px);
+  /* Matches your .container width */
+  margin: 15px auto 0 auto;
+  /* Centers it and adds space above */
+  padding: 15px 20px;
+
+  /* Visual Styling to match your Card */
+  background-color: var(--panel);
+  /* Uses your white variable */
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  border: 1px solid #e3e6ea;
+
+  /* Flex Layout */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Inner Layout Alignments */
+.bottom-action-bar-static .left {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bottom-action-bar-static .center-actions {
+  flex: 2;
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  position: relative;
+}
+
+.bottom-action-bar-static .right {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Mobile Responsiveness for the bar */
+@media(max-width: 768px) {
+  .bottom-action-bar-static {
+    flex-direction: column;
+    gap: 15px;
+    height: auto;
+  }
+
+  .bottom-action-bar-static .left,
+  .bottom-action-bar-static .right,
+  .bottom-action-bar-static .center-actions {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Add this to your component.scss or global styles.scss */
+::ng-deep .right-aligned-header .ag-header-cell-label {
+  justify-content: flex-end;
+}
+
+::ng-deep .center-aligned-header .ag-header-cell-label {
+  justify-content: center;
+}
+
+::ng-deep .center-aligned-header .ag-header-cell-label {
+  justify-content: center;
+}
+
+/* 1. Base style for the switch buttons (shared styles) */
+.switch-btn {
+  border: 1px solid #d1d5db;
+  /* Light gray border */
+  background-color: #f3f4f6;
+  /* Light gray background */
+  color: #6b7280;
+  /* Dark gray text */
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  /* Smooth transition effect */
+}
+
+/* 2. Hover State (optional feedback) */
+.switch-btn:hover {
+  background-color: #e5e7eb;
+}
+
+/* 3. ACTIVE STATE - This applies when [class.active] is true */
+.switch-btn.active {
+  background-color: #3b82f6;
+  /* Your Primary Blue Color */
+  color: white;
+  border-color: #3b82f6;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+  /* Soft blue shadow */
+  transform: translateY(-1px);
+  /* Slight lift effect */
+}
+
+.table-actions {
+  margin-bottom: 10px;
+}
+
+.delete-btn {
+  background: #d32f2f;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ag-cell-value {
+  user-select: text !important;
+}
+
+.ag-cell {
+  user-select: text !important;
+}
+
+.ag-cell-wrapper {
+  user-select: text !important;
+}
+
+/* Optional: Specific overrides if you want distinct colors per button type */
+/* .part-btn.active { background-color: #3b82f6; } */
+/* .labour-btn.active { background-color: #6366f1; } */

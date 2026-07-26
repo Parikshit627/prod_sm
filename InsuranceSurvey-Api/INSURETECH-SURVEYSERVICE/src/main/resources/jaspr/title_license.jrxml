@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.21.3.final using JasperReports Library version 6.21.3-4a3078d20785ebe464f18037d738d12fc98c13cf  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="title" pageWidth="555" pageHeight="814" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="894043f7-ddd5-429f-bc65-1238973d1677">
+	<parameter name="title_email_id" class="java.lang.String">
+		<defaultValueExpression><![CDATA[" "]]></defaultValueExpression>
+	</parameter>
+	<parameter name="title_license_number" class="java.lang.String">
+		<defaultValueExpression><![CDATA[" "]]></defaultValueExpression>
+	</parameter>
+	<parameter name="title_license_validity" class="java.sql.Date">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="title_phone_no" class="java.lang.String">
+		<defaultValueExpression><![CDATA[" "]]></defaultValueExpression>
+	</parameter>
+	<parameter name="full_name" class="java.lang.String"/>
+	<parameter name="title_pan_card" class="java.lang.String"/>
+	<parameter name="title_gst_no" class="java.lang.String"/>
+	<parameter name="title_address" class="java.lang.String"/>
+	<parameter name="logo" class="java.io.InputStream"/>
+	<parameter name="qr_link" class="java.lang.String"/>
+	<parameter name="title_other_phone_no" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[select email_id,license_number,license_validity,phone_no from insuredb.company_registered where registered_id=11]]>
+	</queryString>
+	<field name="email_id" class="java.lang.String"/>
+	<field name="license_number" class="java.lang.String"/>
+	<field name="license_validity" class="java.sql.Date"/>
+	<field name="phone_no" class="java.lang.Long"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="118" splitType="Stretch">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<frame>
+				<reportElement x="10" y="0" width="539" height="118" uuid="dc5705d8-1a3b-4ef3-af86-e23ef65e4b5f"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#FFFFFF"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textField isBlankWhenNull="true">
+					<reportElement x="54" y="76" width="296" height="13" uuid="7b65883d-e7a0-425a-a7e0-31b5a2477083">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{title_address}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="10" y="2" width="340" height="34" forecolor="#520807" uuid="f137ace3-39e7-4faa-9a8d-14b172a8e544">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Left" verticalAlignment="Bottom">
+						<font size="20" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{full_name} == null ? "" :
+$P{full_name}
+    .replaceAll("(?i)\\bSurveyor(s)?\\s*(and|&)\\s*Loss(\\s*Assessors)?\\b.*$", "")
+    .trim()]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="45" y="89" width="305" height="13" uuid="ae4c6107-fc11-409b-a817-354dbba442e8">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{title_phone_no} 
++ ($P{title_other_phone_no} != null && !$P{title_other_phone_no}.isEmpty() 
+   ? " / " + $P{title_other_phone_no} 
+   : "")]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="10" y="76" width="44" height="13" uuid="11bef269-38e4-4524-ab49-97cad0895d9f">
+						<property name="com.jaspersoft.studio.unit.width" value="px"/>
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Reg. Off:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="10" y="89" width="35" height="13" uuid="155e7c2f-704b-43e6-bd9c-67f547b95ae9">
+						<property name="com.jaspersoft.studio.unit.width" value="px"/>
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Mobile:]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="45" y="102" width="305" height="13" uuid="7b55381a-20c9-4639-884d-9112b4ee91e4">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{title_email_id}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="10" y="102" width="35" height="13" uuid="682b998f-ac12-4f9c-b2f8-324015fb36b8">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial Narrow" size="9.5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Email :]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="10" y="36" width="340" height="14" uuid="2ba8208b-ebea-48bf-823f-8df845f5dd0e">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.width" value="pixel"/>
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Serif" size="11" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{full_name} == null ? "" :
+(
+  $P{full_name}.matches("(?i).*\\bSurveyor(s)?\\s*(and|&)\\s*Loss(\\s*Assessors)?\\b.*")
+  ?
+  $P{full_name}
+      .replaceAll(
+          "(?i).*\\b(Surveyor(s)?\\s*(and|&)\\s*Loss(\\s*Assessors)?)\\b.*",
+          "$1"
+      )
+      .replaceAll("(?i)\\band\\b", "&")
+      .replaceAll("\\s+", " ")
+      .trim()
+  :
+  ""
+)]]></textFieldExpression>
+				</textField>
+				<image>
+					<reportElement x="454" y="28" width="85" height="87" uuid="3b413886-cc0a-44c1-8e6a-97c8883c02e2">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+						<property name="com.jaspersoft.studio.unit.x" value="px"/>
+						<printWhenExpression><![CDATA[$P{logo}!=null]]></printWhenExpression>
+					</reportElement>
+					<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+				</image>
+				<staticText>
+					<reportElement x="10" y="50" width="340" height="13" uuid="994ef98b-721b-4dcf-9d33-c66e01bee218">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					</reportElement>
+					<textElement>
+						<font fontName="Serif" size="10" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Motor | Marine Cargo | Fire | Engg | Misc.]]></text>
+				</staticText>
+				<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+					<reportElement x="10" y="63" width="110" height="13" uuid="2127bdc8-35ad-40f4-bb53-7601acda4149">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Left">
+						<font size="9.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{title_license_number}]]></textFieldExpression>
+					<patternExpression><![CDATA[$F{license_number}]]></patternExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="165" y="63" width="110" height="13" uuid="b329a4f9-63fa-4925-ac7a-c7f213436881">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Left">
+						<font size="9.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{title_license_validity}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="120" y="63" width="45" height="13" uuid="cbf63e0f-0eb7-417b-b314-f27c72148186">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Left">
+						<font size="9.5"/>
+					</textElement>
+					<text><![CDATA[ Validity :    ]]></text>
+				</staticText>
+				<componentElement>
+					<reportElement x="350" y="20" width="99" height="95" uuid="f912de94-201a-4881-8e51-72b6bb2312dc">
+						<printWhenExpression><![CDATA[$P{qr_link}!=null && !$P{qr_link}.isBlank()]]></printWhenExpression>
+					</reportElement>
+					<jr:QRCode xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+						<jr:codeExpression><![CDATA[$P{qr_link}]]></jr:codeExpression>
+					</jr:QRCode>
+				</componentElement>
+			</frame>
+		</band>
+	</title>
+</jasperReport>

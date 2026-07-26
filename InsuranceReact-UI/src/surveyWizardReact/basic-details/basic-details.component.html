@@ -1,0 +1,647 @@
+<form *ngIf="surveyType !== 'final'" [formGroup]="conclusionForm" class="form-section conclusion-form">
+    <h1 class="title">CONCLUSION</h1>
+
+    <div class="observation-box">
+        <b>
+            <h2 class="section-title">OBSERVATION & FINDINGS</h2>
+        </b>
+        <ol formArrayName="observations" class="observation-list">
+            <li *ngFor="let ctrl of observations.controls; let i = index" class="observation-item">
+                <div class="observation-content">
+                    <input [formControlName]="i" placeholder="Enter observation..." class="observation-input" />
+                    <div class="btn-group">
+                        <button type="button" class="icon-btn remove" (click)="removeObservation(i)"
+                            *ngIf="observations.length > 1">−</button>
+                        <button type="button" class="icon-btn add" (click)="addObservation()"
+                            *ngIf="i === observations.length - 1">+</button>
+                    </div>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+
+    <div class="notes-box">
+        <h2 class="section-title">Notes:</h2>
+        <ul formArrayName="notes" class="notes-list">
+            <li *ngFor="let ctrl of notes.controls; let i = index" class="notes-item">
+                <span class="dot">•</span>
+                <input [formControlName]="i" placeholder="Enter note..." class="notes-input" />
+                <div class="btn-group">
+                    <button type="button" class="icon-btn remove" (click)="removeNote(i)"
+                        *ngIf="notes.length > 1">−</button>
+                    <button type="button" class="icon-btn add" (click)="addNote()"
+                        *ngIf="i === notes.length - 1">+</button>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+
+    <div class="box">
+        <h2>CONCLUDING REMARK:</h2>
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <!-- Bold, Italic, Underline Buttons -->
+            <button type="button" (click)="format('bold')" class="toolbar-btn"><b>B</b></button>
+            <button type="button" (click)="format('italic')" class="toolbar-btn"><i>I</i></button>
+            <button type="button" (click)="format('underline')" class="toolbar-btn"><u>U</u></button>
+
+            <!-- Font Size Selection -->
+            <select #fontSizeSelect (change)="format('fontSize', fontSizeSelect.value)" class="toolbar-select">
+                <option value="">Font Size</option>
+                <option value="2">Small</option>
+                <option value="3">Normal</option>
+                <option value="5">Large</option>
+                <option value="7">X-Large</option>
+            </select>
+
+            <!-- Text Color Selection -->
+            <select #colorSelect (change)="format('foreColor', colorSelect.value)" class="toolbar-select">
+                <option value="">Text Color</option>
+                <option value="black">Black</option>
+                <option value="red">Red</option>
+                <option value="blue">Blue</option>
+                <option value="green">Green</option>
+            </select>
+
+            <!-- Alignment Buttons -->
+            <button type="button" (click)="format('alignLeft')" class="toolbar-btn">
+                <i class="fas fa-align-left"></i> Left
+            </button>
+            <button type="button" (click)="format('alignCenter')" class="toolbar-btn">
+                <i class="fas fa-align-center"></i> Center
+            </button>
+            <button type="button" (click)="format('alignRight')" class="toolbar-btn">
+                <i class="fas fa-align-right"></i> Right
+            </button>
+        </div>
+        <!-- Rich Text Area -->
+        <div contenteditable="true" class="text-editor" [innerHTML]="conclusionForm.get('remark')?.value"
+            (input)="onContentInputs($event)"
+            style="min-height: 150px; border: 2px solid #ccc; padding: 12px; transition: all 0.3s ease; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15);">
+        </div>
+
+        <p class="info-text">
+            This Report is issued without prejudice & bias, holding the right to amend/alter unintentional
+            error/omission, if any.
+        </p>
+
+        <p><strong>Declaration:</strong></p>
+        <p>We hereby declare that we have no interest in the subject matter in question and reported on as above. We
+            are
+            neither related to the insured nor the business either by blood, business or share-holding of whatsoever
+            nature. </p>
+    </div>
+
+
+    <div class="signature-section">
+        <p class="thank-text">Thanking you and assuring you our best & unbiased services always.</p>
+
+        <div class="signature-block" *ngIf="signatureUrl">
+            <img [src]="signatureUrl" alt="Digital Signature" class="signature-image" />
+        </div>
+
+        <p class="regards-text"><strong>With Regards,</strong></p>
+        <p class="sign-name">{{ surveyorName }} [{{ licenseNumber }}]</p>
+        <!-- <p class="sign-name"></p> -->
+
+        <!-- <input class="input-field" formControlName="officerId" placeholder="Officer ID (e.g. SLA-72735)" /> -->
+        <strong>{{ fullName }}</strong>
+        <p class="company-text">For
+            <!-- <strong>TASK Insurance Surveyors & Loss Assessors</strong> -->
+        </p>
+        <p class="tagline">"न्यायपूर्वक एवं सेवाभावी"</p>
+    </div>
+
+    <div class="enclosure-box">
+        <h2 class="section-title">Encls:</h2>
+        <div formArrayName="enclosures" class="enclosure-grid">
+            <div *ngFor="let ctrl of enclosures.controls; let i = index" class="enclosure-grid-item">
+                <div class="btn-group">
+                    <div class="enclosure-label">{{ i + 1 }}.</div>
+                    <input [formControlName]="i" placeholder="Enter enclosure..." class="enclosure-input" />
+                    <button type="button" class="icon-btn minus" (click)="removeEnclosure(i)">-</button>
+                    <button type="button" class="icon-btn add" (click)="addEnclosure()"
+                        *ngIf="i === enclosures.length - 1">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="buttons">
+        <button mat-raised-button style="background-color: #4caf50; color: white;" type="button" (click)="onBack()">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+
+        <button type="submit" (click)="onSave('next')" class="btn btn-submit">
+            <i class="fas fa-save"></i> Final Submit
+        </button>
+        <button mat-raised-button type="button" (click)="onNext()">
+            <i class="fas fa-arrow-right"></i> Next
+        </button>
+    </div>
+
+</form>
+<!---final conclusion-->
+<form *ngIf="surveyType === 'final'" [formGroup]="finalconclusionForm" class="form-section conclusion-form">
+    <h1 class="title">Final Conclusion</h1>
+
+    <div class="assessment-body">
+        <div class="container">
+            <!-- Left Section -->
+            <div class="left-section">
+                <div class="title">ESTIMATE DETAILS</div>
+
+
+                <table>
+                    <tr>
+                        <td>Total Parts</td>
+                        <td>
+                            <input type="text" [value]="this.lossDetailsForms?.totalEstimate || '0.00'" readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Paint Material (25%)</td>
+                        <td>
+                            <input type="text" [value]="this.lossDetailsForms?.paintEstimation25Percent || '0.00'"
+                                readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Paint Labour (75%)</td>
+                        <td>
+                            <input type="text" [value]="this.lossDetailsForms?.paintingLabour75percent || '0.00'"
+                                readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Accidental Labour</td>
+                        <td>
+                            <input type="text" [value]="this.lossDetailsForms?.accidentalLabourTotal || '0.00'" readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr class="highlight">
+                        <td>SUB TOTAL</td>
+                        <td>
+                            <input type="text" [value]="getLabourPaintTotal()?.toFixed(2) || '0.00'" readonly
+                                style="width: 80px; font-weight: bold; color: #000; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #aaa; border-radius: 4px; background: #fffbe6;" />
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Other Estimates</td>
+                        <td>
+                            <input type="text" [value]="'0.00'" readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Towing Charges</td>
+                        <td>
+                            <input type="text" [value]="this.lossDetailsForms?.towingEstimate || '0.00'" readonly
+                                style="width: 80px; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;" />
+                        </td>
+                    </tr>
+                    <tr class="total-estimate">
+                        <td>TOTAL ESTIMATE</td>
+                        <td>
+                            <input type="text"
+                                [value]="(getLabourPaintTotal()+getFinalTotalEstimate())?.toFixed(2) || '0.00'" readonly
+                                style="width: 80px; font-weight: bold; color: #2e3192; text-align: right; padding: 2px 4px; font-size: 13px; border: 1px solid #aaa; border-radius: 4px; background: #e6f0ff;" />
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-----right side pannel-->
+            <div style="background-color:#ecf6db;padding:20px;font-family:Arial,sans-serif;width:100%;">
+                <div style="font-weight:bold;font-size:18px;color:#b30000;margin-bottom:10px; text-align: center;">
+                    ASSESSMENT SUMMARY</div>
+
+                <div style="margin-top:20px;display:flex;align-items:center;gap:10px;font-weight:bold;">
+                    <label>Cashless ?</label>
+                    <label style="position:relative;display:inline-block;width:45px;height:22px;">
+                        <input type="checkbox" formControlName="cashless" style="opacity:0;width:0;height:0;" />
+                        <span class="slider"></span>
+                    </label>
+                    <span style="color:#0033cc;">Yes</span>
+                    <span style="color:#888;">No</span>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;">
+                    <thead>
+                        <tr style="background:#dcdcdc;">
+                            <th style="text-align:left;padding:6px;border:1px solid #ccc;">Description</th>
+                            <th style="text-align:left;padding:6px;border:1px solid #ccc;">Amount</th>
+                            <th style="text-align:left;padding:6px;border:1px solid #ccc;">Dep</th>
+                            <th style="text-align:left;padding:6px;border:1px solid #ccc;">GST</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Total Parts Allowed [A]</td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{
+                                (
+                                ((+lossDetailsForms?.gstSummaryAllowedPart || 0) +
+                                (+lossDetailsForms?.gstSummaryGstPart || 0)) -
+                                (+lossDetailsForms?.gstSummaryDepPart || 0)
+                                ).toFixed(2)
+                                }}
+                            </td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ (+this.lossDetailsForms?.gstSummaryDepPart || 0.00).toFixed(2) }}
+                            </td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ (+this.lossDetailsForms?.gstSummaryGstPart || 0.00).toFixed(2) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Painting (As part)</td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ ( +lossDetailsForms?.dep50Percent || 0 ).toFixed(2) }}
+                            </td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ ( +lossDetailsForms?.dep50Percent || 0 ).toFixed(2) }}
+                            </td>
+                            <td style="padding:6px;border:1px solid#ccc;">
+                                {{ ( (+lossDetailsForms?.labourPart25PercentTax)/2 || 0 ).toFixed(2) }}
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Total Labour Allowed [B]</td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ this.lossDetailsForms?.totalLabourAmount || '0.00' }}
+                            </td>
+                            <td style="padding:6px;border:1px solid #ccc;"></td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ this.lossDetailsForms?.totalLabourGST || '0.00' }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Towing Charges</td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ this.lossDetailsForms?.towingAmount || '0.00' }}
+                            </td>
+                            <td style="padding:6px;border:1px solid #ccc;"></td>
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{ this.lossDetailsForms?.towingGST || '0.00' }}
+                            </td>
+                        </tr>
+
+                        <tr style="font-weight:bold;color:#000;background-color:#f5f5f5;">
+                            <td style="padding:6px;border:1px solid #ccc;">Gross Loss Assessed</td>
+
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{
+                                (
+                                ((+lossDetailsForms?.gstSummaryAllowedPart || 0) +
+                                (+lossDetailsForms?.gstSummaryGstPart || 0)) -
+                                (+lossDetailsForms?.gstSummaryDepPart || 0) +
+                                (+lossDetailsForms?.dep50Percent || 0) +
+                                (+lossDetailsForms?.totalLabourAmount || 0) +
+                                (+lossDetailsForms?.towingAmount || 0)
+                                ).toFixed(2)
+                                }}
+                            </td>
+
+                            <!-- ✅ DEPRECIATION -->
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{
+                                (
+                                (+lossDetailsForms?.gstSummaryDepPart || 0) +
+                                (+lossDetailsForms?.dep50Percent || 0)
+                                ).toFixed(2)
+                                }}
+                            </td>
+
+
+                            <!-- ✅ GST -->
+                            <td style="padding:6px;border:1px solid #ccc;">
+                                {{
+                                (
+                                (+lossDetailsForms?.gstSummaryGstPart || 0) +
+                                ((+lossDetailsForms?.labourPart25PercentTax || 0) / 2) +
+                                (+lossDetailsForms?.totalLabourGST || 0) +
+                                (+lossDetailsForms?.towingGST || 0)
+                                ).toFixed(2)
+                                }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Salvage Charges</td>
+                            <td colspan="3" style="padding:6px;border:1px solid #ccc;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input (keydown)="preventNonNumeric($event)" formControlName="salvageCharges"
+                                        (input)="calculateNetLoss($event,'salvageCharges', lossDetailsForms)"
+                                        style="width:20%;padding:4px;background-color:#fffacd;border:1px solid #ccc;" />
+
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <label style="font-weight:bold;">Less</label>
+                                        <input [formControlName]="'lessMetalParts'"
+                                            style="width:60px;text-align:center;background-color:#fffacd;border:1px solid #aaa;" />
+                                        <span style="font-size:12px;">(Of metal parts)</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Average Clause if any?</td>
+                            <td colspan="3" style="padding:6px;border:1px solid #ccc;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input (keydown)="preventNonNumeric($event)" [formControlName]="'averageClause'"
+                                        (input)="calculateNetLoss($event,'averageClause', lossDetailsForms)"
+                                        style="width:20%;padding:4px;background-color:#fffacd;border:1px solid #ccc;" />
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <label style="font-weight:bold;">Less</label>
+                                        <input [formControlName]="'lessMetalParts'"
+                                            style="width:60px;text-align:center;background-color:#fffacd;border:1px solid #aaa;" />
+                                        <span style="font-size:12px;">(Of the assesment)</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Compulsory Excess Clause</td>
+                            <td colspan="3" style="padding:6px;border:1px solid #ccc;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input (keydown)="preventNonNumeric($event)" [formControlName]="'compulsoryClause'"
+                                        (input)="calculateNetLoss($event,'compulsoryClause', lossDetailsForms)"
+                                        style="width:20%;padding:4px;background-color:#fffacd;border:1px solid #ccc;" />
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <label style="font-weight:bold;">Policy Type ?</label>
+                                        <span
+                                            style="background-color:#e0eaff;padding:4px 10px;margin-left:10px;font-weight:bold;color:#0033cc;">Zero
+                                            Dep Policy</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">Other Deductibles any?</td>
+                            <td colspan="3" style="padding:6px;border:1px solid #ccc;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input (keydown)="preventNonNumeric($event)" [formControlName]="'otherDeductibles'"
+                                        (input)="calculateNetLoss($event,'otherDeductibles', lossDetailsForms)"
+                                        style="width:20%;padding:4px;background-color:#fffacd;border:1px solid #ccc;" />
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="padding:6px;border:1px solid #ccc;">NET LOSS ASSESSED?</td>
+                            <td colspan="3" style="padding:6px;border:1px solid #ccc;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input [value]="netLossValue" readonly
+                                        style="width:20%;padding:4px;font-weight:bold;background-color:#7ae494;border:1px solid #ccc;" />
+                                    <span style="font-weight:bold;padding:4px;background-color:#fffacd">+</span>
+                                    <input [value]="netDep" readonly
+                                        style="width:20%;padding:4px;font-weight:bold;background-color:#9ea0ed;border:1px solid #ccc;" />
+                                    <span style="font-weight:bold;padding:4px;">=</span>
+                                    <input [value]="netLossValueWithDep" readonly
+                                        style="width:20%;padding:4px;font-weight:bold;background-color:#f0ea79;border:1px solid #ccc;" />
+                                </div>
+                            </td>
+                        </tr>
+
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+    <div style="padding: 20px; max-width: 1200px; margin: 0 auto; background-color: #f8f9fa;">
+        <!-- Single Toggle Toolbar Button -->
+        <button type="button" (click)="toggleToolbars()"
+            style="margin-bottom: 20px; padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2); font-weight: bold; font-size: 1rem;">
+            {{ showToolbar ? 'Hide Editor Tools' : 'Show Editor Tools' }}
+        </button>
+
+        <!-----Observation and finding-->
+        <div class="box"
+            style="background-color: #ffffff; padding: 20px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); margin-bottom: 20px;">
+            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; color: #2c3e50;">SURVEY/INSPECTION
+                DETAILS:</h2>
+            <!-- Rich Text Area (Observations and Findings) -->
+            <div contenteditable="true" class="text-editor" [innerHTML]="sanitizedFinalObservationsAndFinding"
+                (input)="onContentInputFinalObservationsandFinding($event)" (paste)="onPastePlainText($event)"
+                style="min-height: 150px; border: 2px solid #ccc; padding: 12px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; direction: ltr; text-align: left; unicode-bidi: normal; background-color: #f9f9f9;">
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar" *ngIf="showToolbar"
+                style="margin-top: 15px; background-color: #e8f0fe; padding: 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" (click)="format('undo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Undo</button>
+                <button type="button" (click)="format('redo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Redo</button>
+                <button type="button" (click)="format('bold')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff6b6b; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><b>B</b></button>
+                <button type="button" (click)="format('italic')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><i>I</i></button>
+                <button type="button" (click)="format('underline')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #45b7d1; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><u>U</u></button>
+                <select #fontSizeSelect (change)="format('fontSize', fontSizeSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Font Size</option>
+                    <option value="2">Small</option>
+                    <option value="3">Normal</option>
+                    <option value="5">Large</option>
+                    <option value="7">X-Large</option>
+                </select>
+                <select #colorSelect (change)="format('foreColor', colorSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Text Color</option>
+                    <option value="black">Black</option>
+                    <option value="red">Red</option>
+                    <option value="blue">Blue</option>
+                    <option value="green">Green</option>
+                </select>
+                <button type="button" (click)="format('justifyLeft')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff9f43; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Left</button>
+                <button type="button" (click)="format('justifyCenter')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #00b894; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Center</button>
+                <button type="button" (click)="format('justifyRight')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6c5ce7; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Right</button>
+                <button type="button" (click)="format('insertUnorderedList')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #e84393; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">•
+                    Bullets</button>
+            </div>
+
+            <!-- Rich Text Area (Final Observations) -->
+            <div contenteditable="true" class="text-editor" [innerHTML]="sanitizedFinalObservations"
+                (input)="onContentInputFinalObservations($event)" (paste)="onPastePlainText($event)"
+                style="min-height: 150px; border: 2px solid #ccc; padding: 12px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; direction: ltr; text-align: left; unicode-bidi: normal; background-color: #f9f9f9; margin-top: 15px;">
+            </div>
+        </div>
+
+        <!---Notes-->
+        <!-- Notes Section -->
+        <div class="box"
+            style="background-color: #ffffff; padding: 20px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); margin-bottom: 20px;">
+            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; color: #2c3e50;">Notes:</h2>
+            <!-- Rich Text Area -->
+            <div contenteditable="true" class="text-editor" [innerHTML]="sanitizedFinalNotes"
+                (input)="onContentInputFinalNotes($event)" (paste)="onPastePlainText($event)"
+                style="min-height: 150px; border: 2px solid #ccc; padding: 12px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; direction: ltr; text-align: left; unicode-bidi: normal; background-color: #f9f9f9;">
+            </div>
+            <!-- Toolbar -->
+            <div class="toolbar" *ngIf="showToolbar"
+                style="margin-top: 15px; background-color: #e8f0fe; padding: 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" (click)="format('undo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Undo</button>
+                <button type="button" (click)="format('redo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Redo</button>
+                <button type="button" (click)="format('bold')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff6b6b; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><b>B</b></button>
+                <button type="button" (click)="format('italic')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><i>I</i></button>
+                <button type="button" (click)="format('underline')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #45b7d1; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><u>U</u></button>
+                <select #fontSizeSelect (change)="format('fontSize', fontSizeSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Font Size</option>
+                    <option value="2">Small</option>
+                    <option value="3">Normal</option>
+                    <option value="5">Large</option>
+                    <option value="7">X-Large</option>
+                </select>
+                <select #colorSelect (change)="format('foreColor', colorSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Text Color</option>
+                    <option value="black">Black</option>
+                    <option value="red">Red</option>
+                    <option value="blue">Blue</option>
+                    <option value="green">Green</option>
+                </select>
+                <button type="button" (click)="format('justifyLeft')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff9f43; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Left</button>
+                <button type="button" (click)="format('justifyCenter')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #00b894; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Center</button>
+                <button type="button" (click)="format('justifyRight')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6c5ce7; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Right</button>
+                <button type="button" (click)="format('insertUnorderedList')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #e84393; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">•
+                    Bullets</button>
+            </div>
+        </div>
+
+        <!---Concluding Remark-->
+        <div class="box"
+            style="background-color: #ffffff; padding: 20px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15);">
+            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; color: #2c3e50;">CONCLUDING REMARK:
+            </h2>
+            <!-- Rich Text Area -->
+            <div contenteditable="true" class="text-editor" [innerHTML]="finalconclusionFormRemark"
+                (input)="onContentInput($event)" (paste)="onPastePlainText($event)"
+                style="min-height: 150px; border: 2px solid #ccc; padding: 12px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; direction: ltr; text-align: left; unicode-bidi: normal; background-color: #f9f9f9;">
+            </div>
+            <!-- Toolbar -->
+            <div class="toolbar" *ngIf="showToolbar"
+                style="margin-top: 15px; background-color: #e8f0fe; padding: 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" (click)="format('undo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Undo</button>
+                <button type="button" (click)="format('redo')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Redo</button>
+                <button type="button" (click)="format('bold')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff6b6b; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><b>B</b></button>
+                <button type="button" (click)="format('italic')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><i>I</i></button>
+                <button type="button" (click)="format('underline')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #45b7d1; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);"><u>U</u></button>
+                <select #fontSizeSelect (change)="format('fontSize', fontSizeSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Font Size</option>
+                    <option value="2">Small</option>
+                    <option value="3">Normal</option>
+                    <option value="5">Large</option>
+                    <option value="7">X-Large</option>
+                </select>
+                <select #colorSelect (change)="format('foreColor', colorSelect.value)" class="toolbar-select"
+                    style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; color: #333; min-width: 100px;">
+                    <option value="">Text Color</option>
+                    <option value="black">Black</option>
+                    <option value="red">Red</option>
+                    <option value="blue">Blue</option>
+                    <option value="green">Green</option>
+                </select>
+                <button type="button" (click)="format('justifyLeft')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #ff9f43; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Left</button>
+                <button type="button" (click)="format('justifyCenter')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #00b894; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Center</button>
+                <button type="button" (click)="format('justifyRight')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #6c5ce7; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">Right</button>
+                <button type="button" (click)="format('insertUnorderedList')" class="toolbar-btn"
+                    style="padding: 8px 12px; background-color: #e84393; color: white; border: none; border-radius: 5px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);">•
+                    Bullets</button>
+            </div>
+        </div>
+    </div>
+    <!-- Include Tailwind CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+
+
+
+
+    <div class="signature-section">
+        <p class="thank-text">Thanking you and assuring you our best & unbiased services always.</p>
+
+        <div class="signature-block" *ngIf="signatureUrl">
+            <img [src]="signatureUrl" alt="Digital Signature" class="signature-image" />
+        </div>
+
+        <p class="regards-text"><strong>With Regards,</strong></p>
+
+        <strong>{{ surveyorName }} [{{ licenseNumber }}]</strong>
+
+        <p class="company-text">For
+            <strong>{{ signName }} </strong>
+
+            <!-- <strong>TASK Insurance Surveyors & Loss Assessors</strong> -->
+
+        </p>
+        <p class="tagline">"न्यायार्थ एवं सेवार्थ"</p>
+    </div>
+
+    <div class="enclosure-box">
+        <h2 class="section-title">Encls:</h2>
+        <div formArrayName="finalenclosures" class="enclosure-grid">
+            <div *ngFor="let ctrl of finalenclosures.controls; let i = index" class="enclosure-grid-item">
+                <div class="btn-group">
+                    <div class="enclosure-label">{{ i + 1 }}.</div>
+                    <input [formControlName]="i" placeholder="Enter enclosure..." class="enclosure-input" />
+                    <button type="button" class="icon-btn minus" (click)="removefinalEnclosure(i)">-</button>
+                    <button type="button" class="icon-btn add" (click)="addfinalEnclosure()"
+                        *ngIf="i === finalenclosures.length - 1">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="buttons">
+        <button type="button" (click)="onBack()" class="btn btn-back">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button type="submit" (click)="onSave('final')" class="btn btn-submit">
+            <i class="fas fa-save"></i> Save
+        </button>
+        <button mat-raised-button type="button" (click)="onNext()">
+            <i class="fas fa-arrow-right"></i> Next
+        </button>
+    </div>
+
+</form>

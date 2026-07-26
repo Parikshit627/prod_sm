@@ -1,0 +1,478 @@
+<div class="dashboard-content">
+  <div class="overview">
+    <div class="additonal">
+      <img src="assets/Act_logo/userIcon.jpg" alt="Profile Picture" class="rounded-circle" width="40"
+        height="40" />
+      <span class="userName">Overview of Insurance Details</span>
+    </div>
+    <div class="button-group">
+      <button class="survey-wizard-btn blink" (click)="goToSmStatement()">Statement</button>
+      <button class="survey-wizard-btn blink" (click)="goToClaimSync()">Sync Insurance Claim</button>
+      <!-- Button to Open Popup -->
+      <button class="survey-wizard-btn blink" (click)="linkSurveyor()">Survey Link</button>
+
+      <!-- Popup -->
+      <div class="popup-overlay" *ngIf="showLinkPopup">
+        <div class="popup-content">
+          <h3>Survey Link</h3>
+          <input type="text" [value]="generatedSurveyLink" readonly style="width: 100%; padding: 8px;" />
+
+          <button (click)="copyLink()" class="survey-wizard-btn blink" style="margin-top: 10px;">{{ isLinkCopy ? 'Link
+            Copied' : 'Copy Link' }}</button>
+          <button (click)="openLink()" class="survey-wizard-btn blink" style="margin-left: 10px;">Open</button>
+          <button (click)="closePopup()" class="survey-wizard-btn blink" style="margin-left: 10px;">Close</button>
+        </div>
+      </div>
+
+      <button class="edit-toggle-btn" (click)="toggleEdit()">
+        {{ isEditMode ? 'Save' : 'Edit' }}
+      </button>
+      <!-- // Change -- Aman -- Start -->
+      <button class="survey-wizard-btn blink" (click)="moveWizard()" *ngIf="roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')">
+        Survey Wizard 👉
+      </button>
+      <!-- // Change -- Aman -- End -->
+    </div>
+  </div>
+
+  <form [formGroup]="updateInsuranceForm" (ngSubmit)="saveClaimDetails()">
+    <div class="container">
+      <div class="section">
+        <h3>Date Of Intimation</h3>
+        <div class="grid-container">
+          <mat-form-field appearance="outline">
+            <mat-label>Reference Number</mat-label>
+            <input matInput [value]="claimDetails.referenceNo" readonly />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Date Of Intimation</mat-label>
+            <input matInput formControlName="dateOfIntimation"
+              [value]="claimDetails.dateOfIntimation | date:'dd/MM/yyyy'" readonly />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Date Of Loss</mat-label>
+            <input matInput formControlName="dateOfloss" [value]="claimDetails.dateOfloss | date:'dd/MM/yyyy'"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Time of Loss</mat-label>
+            <input matInput formControlName="timeOfloss" [value]="claimDetails.timeOfloss" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Department</mat-label>
+            <input matInput formControlName="department" [value]="claimDetails.department" [readonly]="!isEditMode" />
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Insurer Details</h3>
+        <div class="grid-container">
+          <mat-form-field appearance="outline">
+            <mat-label>Insurer Abbreviation</mat-label>
+            <input matInput formControlName="insurerAbbreviation" (input)="onAbbreviationInput($event)"
+              [matAutocomplete]="auto" [value]="claimDetails.insurerAbbreviation" [readonly]="!isEditMode" required />
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onAbbreviationSelected($event)">
+              <mat-option *ngFor="let insurer of filteredInsurers" [value]="insurer.abbreviation">
+                {{ insurer.abbreviation }} - {{ insurer.insurer }}
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Insurer Name</mat-label>
+            <input matInput formControlName="insurerName" [value]="claimDetails.insurerName" [readonly]="!isEditMode"
+              [matTooltip]="claimDetails.insurerName" matTooltipPosition="above" required />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+  <mat-label>Surveyor Appointed Date</mat-label>
+  <input matInput
+          formControlName="surveyorAppointedDate"
+         [value]="claimDetails.surveyorAppointedDate | date:'dd/MM/yyyy'"
+         [readonly]="!isEditMode" />
+          </mat-form-field>
+
+          <!-- <mat-form-field appearance="outline">
+            <mat-label>Survey Type</mat-label>
+            <input
+              matInput
+              formControlName="surveyType"
+              [value]="claimDetails.surveyType"
+              [readonly]="!isEditMode"
+            />
+          </mat-form-field> -->
+
+          <mat-form-field appearance="outline">
+  <mat-label>Nature of Loss</mat-label>
+  <input matInput
+         formControlName="natureOfLoss"
+         [value]="claimDetails.natureOfLoss"
+         [readonly]="!isEditMode" />
+</mat-form-field>
+
+          <!-- // Change -- Aman -- Start -->
+          <!-- <mat-form-field appearance="outline">
+            <mat-label>Self Survey</mat-label>
+            <input
+              matInput
+              formControlName="selfSurvey"
+              [value]="claimDetails.selfSurvey"
+              [readonly]="!isEditMode"
+            />
+          </mat-form-field> -->
+          <!-- // Change -- Aman -- End -->
+        </div>
+
+
+          <!-- // Change -- Aman Start -->
+          <div class="survey-radio-block">
+            <mat-label>Survey Type</mat-label>
+            <mat-radio-group formControlName="surveyType" class="survey-radio-group" [disabled]="!isEditMode">
+              <mat-radio-button value="final">Final</mat-radio-button>
+              <mat-radio-button value="spot">Spot</mat-radio-button>
+              <mat-radio-button value="other">Other</mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <div class="survey-radio-block">
+            <mat-checkbox formControlName="selfSurvey" [disabled]="!isEditMode">Self Survey</mat-checkbox>
+          </div>
+          <!-- // Change -- Aman -- End -->
+      </div>
+
+      <div class="section">
+        <h3>Deputing Office</h3>
+        <div class="grid-container">
+          <!-- Office Code with autocomplete, typing blocked -->
+          <mat-form-field appearance="outline">
+            <mat-label>Office Code</mat-label>
+            <input matInput formControlName="deputingOfficeCode" [matAutocomplete]="autoOffice"
+              [value]="claimDetails.deputingOfficeCode" (keydown)="preventTyping($event)"
+              (click)="onOfficeCodeInputClick()" [readonly]="!isEditMode" #officeCodeInput="matAutocompleteTrigger" />
+            <mat-autocomplete #autoOffice="matAutocomplete" (optionSelected)="onOfficeCodeSelected($event)">
+              <!-- Search input inside the dropdown -->
+              <mat-option disabled class="search-option">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Search Deputing Offices</mat-label>
+                  <input matInput [formControl]="officeSearchControl" #searchInput />
+                </mat-form-field>
+              </mat-option>
+              <mat-option *ngFor="let office of filteredOffices" [value]="office.office_code">
+                {{ office.office_code }} - {{ office.office_name }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-spinner *ngIf="isLoadingOffices" diameter="20" matSuffix></mat-spinner>
+          </mat-form-field>
+
+          <!-- Office Name (read-only) -->
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Office Name</mat-label>
+            <input matInput formControlName="deputingOfficeName" [value]="claimDetails.deputingOfficeName" readonly />
+          </mat-form-field>
+
+          <!-- Office Address (read-only) -->
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Office Address</mat-label>
+            <input matInput formControlName="deputingOfficeAddress" [value]="claimDetails.deputingOfficeAddress"
+              readonly />
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Underwriting Office</h3>
+        <div class="grid-container">
+          <!-- Office Code with autocomplete (typing disabled) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Office Code</mat-label>
+            <input matInput formControlName="underwritingOfficeCode" [matAutocomplete]="autoUnderwritingOffice"
+              [value]="claimDetails.underwritingOfficeCode" (keydown)="preventTyping($event)" [readonly]="!isEditMode"
+              (click)="onUnderwritingOfficeCodeInputClick()" #underwritingOfficeCodeInput="matAutocompleteTrigger" />
+            <mat-autocomplete #autoUnderwritingOffice="matAutocomplete"
+              (optionSelected)="onUnderwritingOfficeCodeSelected($event)">
+              <!-- Search input inside the dropdown -->
+              <mat-option disabled class="search-option">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Search Underwriting Offices</mat-label>
+                  <input matInput [formControl]="underwritingOfficeSearchControl" #searchInput />
+                </mat-form-field>
+              </mat-option>
+              <mat-option *ngFor="let office of filteredUnderwritingOffices" [value]="office.office_code">
+                {{ office.office_code }} - {{ office.office_name }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-spinner *ngIf="isLoadingUnderwritingOffices" diameter="20" matSuffix></mat-spinner>
+          </mat-form-field>
+
+          <!-- Underwriting Office Name (view only) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Underwriting Office</mat-label>
+            <input matInput formControlName="underwritingOfficeName" [value]="claimDetails.underwritingOfficeName"
+              readonly />
+          </mat-form-field>
+
+          <!-- Address (view only) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Address</mat-label>
+            <input matInput formControlName="underwritingOfficeAddress" [value]="claimDetails.underwritingOfficeAddress"
+              readonly />
+          </mat-form-field>
+        </div>
+      </div>
+
+
+      <div class="section">
+        <h3>Claim & Policy Details</h3>
+        <div class="grid-container">
+          <mat-form-field appearance="outline">
+            <mat-label>Subject Matter</mat-label>
+            <input matInput formControlName="asset" [value]="claimDetails.asset" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Policy Number</mat-label>
+            <input matInput formControlName="policyNo" [value]="claimDetails.policyNo" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Claim Number</mat-label>
+            <input matInput formControlName="claimNo" [value]="claimDetails.claimNo" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Policy Start Date</mat-label>
+            <input matInput formControlName="policyStartDate" [value]="claimDetails.policyStartDate | date:'dd/MM/yyyy'"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Policy End Date</mat-label>
+            <input matInput formControlName="policyEndDate" [value]="claimDetails.policyEndDate | date:'dd/MM/yyyy'"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Insured Details</h3>
+        <div class="grid-container">
+          <mat-form-field appearance="outline">
+            <mat-label>Insured Name</mat-label>
+            <input matInput formControlName="insuredName" [value]="claimDetails.insuredName" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Insured Address</mat-label>
+            <input matInput formControlName="insuredAddress" [value]="claimDetails.insuredAddress"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Email</mat-label>
+            <input matInput formControlName="insuredEmail" [value]="claimDetails.insuredEmail"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Mobile</mat-label>
+            <input matInput formControlName="insuredMobile" [value]="claimDetails.insuredMobile"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>PAN</mat-label>
+              <!-- View Mode -->
+              <input matInput *ngIf="!isEditMode"[value]="maskPan(updateInsuranceForm.get('panNo')?.value)" readonly>
+              <!-- Edit Mode -->
+              <input matInput *ngIf="isEditMode" formControlName="panNo">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Aadhar No</mat-label>
+              <!-- View Mode -->
+              <input matInput *ngIf="!isEditMode"  [value]="maskAadhaar(updateInsuranceForm.get('addharNo')?.value)" readonly>
+              <!-- Edit Mode -->
+              <input matInput *ngIf="isEditMode" formControlName="addharNo">
+            </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>GST No</mat-label>
+            <input matInput formControlName="gstNo" [value]="claimDetails.gstNo" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Bank Name</mat-label>
+            <input matInput formControlName="bankName" [value]="claimDetails.bankName" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>IFSC Code</mat-label>
+            <input matInput formControlName="ifscCode" [value]="claimDetails.ifscCode" [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Account Number</mat-label>
+            <!-- View Mode -->
+            <input matInput *ngIf="!isEditMode" [value]="maskAccount(updateInsuranceForm.get('accountNo')?.value)" readonly>
+            <!-- Edit Mode -->
+            <input matInput *ngIf="isEditMode" formControlName="accountNo">
+          </mat-form-field>
+        </div>
+      </div>
+
+ <div class="section">
+  <h3>Survey Location Details</h3>
+  <div class="grid-container">
+    <!-- Location Name with Autocomplete -->
+    <mat-form-field appearance="outline">
+      <mat-label>Survey Location Name</mat-label>
+      <input
+        type="text"
+        matInput
+        formControlName="surveyLocationName"
+        [readonly]="!isEditMode"
+        [matAutocomplete]="autoLocation"
+        (input)="onLocationNameInput($event)"
+        (focus)="onLocationNameFocus()"
+      />
+      <mat-autocomplete
+        #autoLocation="matAutocomplete"
+        (optionSelected)="onLocationNameSelected($event)"
+      >
+        <mat-option
+          *ngFor="let workshop of filteredWorkshops"
+          [value]="workshop.workshop_name"
+        >
+          {{ workshop.workshop_name }}
+        </mat-option>
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Address</mat-label>
+      <input
+        matInput
+        formControlName="surveyLocationAddress"
+        [readonly]="!isEditMode"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Mobile</mat-label>
+      <input
+        matInput
+        formControlName="surveyLocationMobile"
+        [readonly]="!isEditMode"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input
+        matInput
+        formControlName="surveyLocationEmail"
+                [readonly]="!isEditMode"
+
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+  <mat-label>Survey Location GST</mat-label>
+  <input matInput
+         formControlName="surveyLocationGST"
+         [value]="claimDetails.surveyLocationGST"
+         [readonly]="!isEditMode" />
+</mat-form-field>
+  </div>
+
+
+</div>
+
+
+
+      <div class="section">
+        <h3>Surveyor Details</h3>
+
+        <div *ngIf="roleId.includes('010')" style="padding: 10px; background-color: #f8f9fa; border-left: 4px solid #3f51b5; border-radius: 4px; margin-bottom: 15px;">
+          <mat-checkbox [checked]="true" [disabled]="true" color="primary">
+            <strong>Assigned to Self</strong>
+          </mat-checkbox>
+          <small class="form-text text-muted" style="display:block; margin-top: 5px;">
+            As an Individual Surveyor, branch and assistant selections are automatically hidden.
+          </small>
+        </div>
+
+        <div class="grid-container" *ngIf="!roleId.includes('010')">
+          <mat-form-field appearance="outline" *ngIf="!isEditMode">
+            <mat-label>Branch</mat-label>
+            <input matInput formControlName="branch" [value]="claimDetails?.branch" [readonly]="!isEditMode" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form" *ngIf="isEditMode">
+            <mat-label>Branch</mat-label>
+            <mat-select placeholder="Branch" (selectionChange)="onBranchChange($event)">
+              <mat-option *ngFor="let option of branchIdList" [value]="option">
+                {{ option.branchName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" *ngIf="!isEditMode">
+            <mat-label>Surveyor</mat-label>
+            <input matInput formControlName="surveyor" [value]="claimDetails?.surveyor" [readonly]="!isEditMode" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form" *ngIf="isEditMode">
+            <mat-label>Surveyor</mat-label>
+            <mat-select placeholder="Surveyor" (selectionChange)="onSurveyorChange($event)">
+              <mat-option *ngFor="let option of surveyorList" [value]="option">
+                {{ option.fullName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Surveyor Email</mat-label>
+            <input matInput formControlName="surveyorEmail" [value]="claimDetails?.surveyorEmail" readonly />
+          </mat-form-field>
+          <mat-form-field appearance="outline" *ngIf="!isEditMode">
+            <mat-label>Assistant</mat-label>
+            <input matInput formControlName="officer" [value]="claimDetails?.officer" [readonly]="!isEditMode" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form" *ngIf="isEditMode">
+            <mat-label>Assistant</mat-label>
+            <mat-select placeholder="Assistant" (selectionChange)="onAssistantChange($event)">
+              <mat-option *ngFor="let option of assistantList" [value]="option">
+                {{ option.fullName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Assistant Email</mat-label>
+            <input matInput formControlName="assistantEmail" readonly />
+          </mat-form-field>
+          </div>
+      </div>
+
+      <div class="section">
+        <h3>Payment Details</h3>
+        <div class="grid-container">
+          <mat-form-field appearance="outline">
+            <mat-label>Estimate Amount in Rs</mat-label>
+            <input matInput formControlName="estimateAmount" [value]="claimDetails.estimateAmount"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Provision Amount in Rs</mat-label>
+            <input matInput formControlName="provisionAmount" [value]="claimDetails.provisionAmount"
+              [readonly]="!isEditMode" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+  <mat-label>Expected Completion Date</mat-label>
+  <input matInput
+          formControlName="expectedDateOfCompletionOfRepair"
+         [value]="claimDetails.expectedDateOfCompletionOfRepair | date:'dd/MM/yyyy'"
+         [readonly]="!isEditMode" />
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="button-container">
+      <button mat-raised-button class="submit-btn" type="submit">Save</button>
+      <button mat-raised-button class="wizard-btn" (click)="moveWizard()" *ngIf="roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')">Move to Survey
+        Wizard</button>
+    </div>
+  </form>
+</div>

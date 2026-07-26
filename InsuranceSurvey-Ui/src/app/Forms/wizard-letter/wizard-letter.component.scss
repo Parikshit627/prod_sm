@@ -1,0 +1,127 @@
+.layout-header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.layout-radio-group {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.layout-radio-btn {
+  padding: 8px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+  transition: all 0.3s ease;
+}
+
+.layout-radio-btn.mat-radio-checked {
+  background-color: #1976d2;
+  color: white;
+  border-color: #1976d2;
+}
+
+.download-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+}
+
+
+.mainletter {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: #000;
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.6;
+    background-color: #fff;
+    font-size: large;
+    font-weight: 600;
+  }
+  
+  .letterhead {
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  
+  .left-section h1 {
+    font-size: 16pt;
+    margin-bottom: 0;
+  }
+  
+  .left-section .tagline {
+    font-style: italic;
+    color: #555;
+    // font-size: 11px;
+    font-size: 14px;
+    margin-top: -5px;
+    
+  }
+  
+  .left-section .info p {
+    margin: 2px 0;
+  }
+  
+  .right-section {
+    text-align: right;
+  }
+  
+  .right-section img {
+    height: 80px;
+    margin-bottom: 5px;
+  }
+  
+  .footer-row {
+    display: flex;
+    justify-content: space-between;
+    // font-weight: bold;
+    margin-top: 10px;
+    font-size: 13pt;
+  }
+
+  .report-container {
+    margin: auto;
+    padding: 20px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #333;
+  }
+  
+  .section {
+    margin-bottom: 40px;
+  
+  }
+  
+  .section h3 {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    background-color: #d9eafd;
+    padding: 5px;
+    border-left: 1px solid #007bff;
+  }
+ 
+.herosection{
+  margin-bottom: 30px;
+  padding: 15px;
+ border-radius: 5px;
+}
+.pdf-font-large {
+  font-size: 20px !important;
+}

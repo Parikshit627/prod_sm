@@ -1,0 +1,52 @@
+server:
+  port: 9003
+  
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true  
+
+spring:
+  application:
+    name: API_GATEWAY
+ 
+
+    
+  cloud:
+    gateway:
+      routes:
+      - id: SARALNEWGENOBPS-SERVICE
+        uri: lb://SARALNEWGENOBPS-SERVICE
+        predicates:
+        - Path=/saral/**
+        - Path=/get/**
+        - Path=/save/**
+        filters:
+            - name: CircuitBreaker
+              args:
+                name: SARALNEWGENOBPS-SERVICE
+                fallbackuri: forward:/userfallbackmethod
+      - id: PAYMENT-NEWGEN-OBPS-SERVICE
+        uri: lb://PAYMENT-NEWGEN-OBPS-SERVICE
+        predicates:
+        - Path=/payment/**
+        - Path=/updatePG/**
+      - id: SERVICE-DMS
+        uri: lb://SERVICE-DMS
+        predicates:
+        - Path=/dms/**
+          
+logging:
+  file:
+    name: opt/appsApi/apilog/APIGatewayApplication.log
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: hystrix.stream
+                
+
+
+  
+ 

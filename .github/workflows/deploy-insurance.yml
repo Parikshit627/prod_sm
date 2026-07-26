@@ -1,0 +1,269 @@
+name: Deploy Insurance App
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Which service to deploy?"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - ui
+          - auth
+          - survey
+          - filesystem
+          - miscservice
+          - backend
+          - all
+      action:
+        description: "Deploy or Revert?"
+        required: true
+        default: "deploy"
+        type: choice
+        options:
+          - deploy
+          - revert
+
+jobs:
+  # =======================
+  # UI Deployment / Revert
+  # =======================
+  ui:
+    runs-on: [self-hosted, ui]
+    if: github.event.inputs.service == 'ui' || github.event.inputs.service == 'all'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy or Revert UI
+        run: |
+          set -euo pipefail
+          APP_NAME="insuretech"
+
+          if [ "${{ github.event.inputs.action }}" == "deploy" ]; then
+            echo "🚀 Deploying new UI build..."
+            
+            cp -r /home/appsuser/Insuretech-ui/tsconfig/* $GITHUB_WORKSPACE/InsuranceSurvey-Ui/src/url/
+
+            # mkdir -p $GITHUB_WORKSPACE/InsuranceSurvey-Ui/ssl
+            # cp -r /home/appsuser/Insuretech-ui/ssl/* $GITHUB_WORKSPACE/InsuranceSurvey-Ui/ssl/
+
+            cd $GITHUB_WORKSPACE/InsuranceSurvey-Ui
+            timestamp=$(date +%Y%m%d-%H%M%S)
+
+            # Backup old Docker image
+            if docker images $APP_NAME:latest | grep $APP_NAME; then
+              docker tag $APP_NAME:latest $APP_NAME:$timestamp
+              docker images "$APP_NAME:*" --format "{{.Repository}}:{{.Tag}}" | sort -r | tail -n +8 | xargs -r docker rmi
+            fi
+
+            # Build new image
+            docker build -t $APP_NAME:latest .
+
+          else
+            echo "♻️ Reverting UI to previous Docker image..."
+            latest_backup=$(docker images insuretech --format "{{.Tag}}" | grep -v latest | sort -r | head -n 1)
+            if [ -z "$latest_backup" ]; then
+              echo "❌ No backup Docker image found!"
+              exit 1
+            fi
+            docker tag insuretech:$latest_backup insuretech:latest
+          fi
+
+          # Restart container
+          docker stop $APP_NAME || true
+          docker rm $APP_NAME || true
+          #docker run -d -p 8081:80 --name $APP_NAME $APP_NAME:latest
+          docker run -d -p 8081:80 --name $APP_NAME -e API_URL="https://motosurvey.in" $APP_NAME:latest
+
+  # =======================
+  # Auth Service Deployment / Revert
+  # =======================
+  auth:
+    runs-on: [self-hosted, backend]
+    if: github.event.inputs.service == 'auth' || github.event.inputs.service == 'backend' || github.event.inputs.service == 'all'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy or Revert Auth Service
+        run: |
+          APP_DIR="/opt/api/INSURETECH-AUTHSERVICE"
+
+          if [ "${{ github.event.inputs.action }}" == "deploy" ]; then
+            echo "🚀 Deploying new Auth build..."
+            cd $GITHUB_WORKSPACE/InsuranceSurvey-Api/INSURETECH-AUTHSERVICE
+            mvn -B clean package -DskipTests
+
+            sudo /usr/bin/systemctl stop auth-service || true
+            sleep 5
+
+            # Backup old JAR
+            if [ -f $APP_DIR/auth-service.jar ]; then
+              timestamp=$(date +%Y%m%d-%H%M%S)
+              mv $APP_DIR/auth-service.jar $APP_DIR/backups/auth-service-$timestamp.jar
+              ls -1t $APP_DIR/backups/auth-service-*.jar | tail -n +8 | xargs -r rm -f
+            fi
+
+            cp target/*.jar $APP_DIR/auth-service.jar
+          else
+            echo "♻️ Reverting Auth service..."
+            latest_backup=$(ls -1t $APP_DIR/backups/auth-service-*.jar 2>/dev/null | head -n 1)
+            if [ -z "$latest_backup" ]; then
+              echo "❌ No backup JAR found!"
+              exit 1
+            fi
+            cp $latest_backup $APP_DIR/auth-service.jar
+          fi
+
+          sudo /usr/bin/systemctl enable auth-service
+          sudo /usr/bin/systemctl restart auth-service
+          sleep 5
+          sudo /usr/bin/systemctl status auth-service --no-pager
+
+  # =======================
+  # Survey Service Deployment / Revert
+  # =======================
+  survey:
+    runs-on: [self-hosted, backend]
+    if: github.event.inputs.service == 'survey' || github.event.inputs.service == 'backend' || github.event.inputs.service == 'all'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy or Revert Survey Service
+        run: |
+          APP_DIR="/opt/api/INSURETECH-SURVEYSERVICE"
+
+          if [ "${{ github.event.inputs.action }}" == "deploy" ]; then
+            echo "🚀 Deploying new Survey build..."
+            cd $GITHUB_WORKSPACE/InsuranceSurvey-Api/INSURETECH-SURVEYSERVICE
+            mvn -B clean package -DskipTests
+
+            sudo /usr/bin/systemctl stop survey-service || true
+            sleep 5
+
+            # Backup old JAR
+            if [ -f $APP_DIR/survey-service.jar ]; then
+              timestamp=$(date +%Y%m%d-%H%M%S)
+              mv $APP_DIR/survey-service.jar $APP_DIR/backups/survey-service-$timestamp.jar
+              ls -1t $APP_DIR/backups/survey-service-*.jar | tail -n +8 | xargs -r rm -f
+            fi
+
+            # Backup jaspr files
+            if ls $APP_DIR/*.jrxml $APP_DIR/*.png >/dev/null 2>&1; then
+              timestamp=$(date +%Y%m%d-%H%M%S)
+              tar -czf $APP_DIR/backups/jaspr-$timestamp.tar.gz $APP_DIR/*.jrxml $APP_DIR/*.png
+              ls -1t $APP_DIR/backups/jaspr-*.tar.gz | tail -n +8 | xargs -r rm -f
+            fi
+
+            # Copy new build
+            cp target/*.jar $APP_DIR/survey-service.jar
+            SRC_DIR="$GITHUB_WORKSPACE/InsuranceSurvey-Api/INSURETECH-SURVEYSERVICE/src/main/resources/jaspr"
+            [ -d "$SRC_DIR" ] && cp $SRC_DIR/*.jrxml $APP_DIR/ || true
+            [ -d "$SRC_DIR" ] && cp $SRC_DIR/*.png $APP_DIR/ || true
+
+          else
+            echo "♻️ Reverting Survey service..."
+            latest_backup=$(ls -1t $APP_DIR/backups/survey-service-*.jar 2>/dev/null | head -n 1)
+            if [ -z "$latest_backup" ]; then
+              echo "❌ No backup JAR found!"
+              exit 1
+            fi
+            cp $latest_backup $APP_DIR/survey-service.jar
+
+            # Restore jaspr files if backup exists
+            latest_jaspr=$(ls -1t $APP_DIR/backups/jaspr-*.tar.gz 2>/dev/null | head -n 1)
+            if [ -n "$latest_jaspr" ]; then
+              tar -xzf $latest_jaspr -C $APP_DIR
+            fi
+          fi
+
+          sudo /usr/bin/systemctl enable survey-service
+          sudo /usr/bin/systemctl restart survey-service
+          sleep 5
+          sudo /usr/bin/systemctl status survey-service --no-pager
+  # =======================
+  # Filesystem Service Deployment / Revert
+  # =======================
+  filesystem:
+    runs-on: [self-hosted, backend]
+    if: github.event.inputs.service == 'filesystem' || github.event.inputs.service == 'backend' || github.event.inputs.service == 'all'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy or Revert filesystem Service
+        run: |
+          APP_DIR="/opt/api/filesystem"
+
+          if [ "${{ github.event.inputs.action }}" == "deploy" ]; then
+            echo "🚀 Deploying new filesystem build..."
+            cd $GITHUB_WORKSPACE/InsuranceSurvey-Api/FILESSTORAGE-SERVICE
+            mvn -B clean package -DskipTests
+
+            sudo /usr/bin/systemctl stop filesystem-service || true
+            sleep 5
+
+            # Backup old JAR
+            if [ -f $APP_DIR/filesystem-service.jar ]; then
+              timestamp=$(date +%Y%m%d-%H%M%S)
+              mv $APP_DIR/filesystem-service.jar $APP_DIR/backups/filesystem-service-$timestamp.jar
+              ls -1t $APP_DIR/backups/filesystem-service-*.jar | tail -n +8 | xargs -r rm -f
+            fi
+
+            cp target/*.jar $APP_DIR/filesystem-service.jar
+          else
+            echo "♻️ Reverting filesystem service..."
+            latest_backup=$(ls -1t $APP_DIR/backups/filesystem-service-*.jar 2>/dev/null | head -n 1)
+            if [ -z "$latest_backup" ]; then
+              echo "❌ No backup JAR found!"
+              exit 1
+            fi
+            cp $latest_backup $APP_DIR/filesystem-service.jar
+          fi
+
+          sudo /usr/bin/systemctl enable filesystem-service
+          sudo /usr/bin/systemctl restart filesystem-service
+          sleep 5
+          sudo /usr/bin/systemctl status filesystem-service --no-pager
+ # =======================
+  # miscservice Service Deployment / Revert
+  # =======================
+  miscservice:
+    runs-on: [self-hosted, backend]
+    if: github.event.inputs.service == 'miscservice' || github.event.inputs.service == 'backend' || github.event.inputs.service == 'all'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy or Revert miscservice Service
+        run: |
+          APP_DIR="/opt/api/INSURETECH-MISCSERVICE"
+
+          if [ "${{ github.event.inputs.action }}" == "deploy" ]; then
+            echo "🚀 Deploying new miscservice build..."
+            cd $GITHUB_WORKSPACE/InsuranceSurvey-Api/INSURETECH-MISCSERVICE
+            mvn -B clean package -DskipTests
+
+            sudo /usr/bin/systemctl stop miscservice-service || true
+            sleep 5
+
+            # Backup old JAR
+            if [ -f $APP_DIR/miscservice-service.jar ]; then
+              timestamp=$(date +%Y%m%d-%H%M%S)
+              mv $APP_DIR/miscservice-service.jar $APP_DIR/backups/miscservice-service-$timestamp.jar
+              ls -1t $APP_DIR/backups/miscservice-service-*.jar | tail -n +8 | xargs -r rm -f
+            fi
+
+            cp target/*.jar $APP_DIR/miscservice-service.jar
+          else
+            echo "♻️ Reverting miscservice service..."
+            latest_backup=$(ls -1t $APP_DIR/backups/miscservice-service-*.jar 2>/dev/null | head -n 1)
+            if [ -z "$latest_backup" ]; then
+              echo "❌ No backup JAR found!"
+              exit 1
+            fi
+            cp $latest_backup $APP_DIR/miscservice-service.jar
+          fi
+
+          sudo /usr/bin/systemctl enable miscservice-service
+          sudo /usr/bin/systemctl restart miscservice-service
+          sleep 5
+          sudo /usr/bin/systemctl status miscservice-service --no-pager

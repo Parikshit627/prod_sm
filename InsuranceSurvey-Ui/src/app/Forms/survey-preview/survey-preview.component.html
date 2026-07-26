@@ -1,0 +1,108 @@
+<div class="main-wrapper">
+  <div class="audit-header">
+    <div class="title-section">
+      <div class="icon-box"><mat-icon>fact_check</mat-icon></div>
+      <div>
+        <h1>Insurance Data Synchronization</h1>
+        <p>
+          Live Audit: Claim <strong>{{ claimNo }}</strong>
+        </p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button mat-flat-button class="btn-view-doc" (click)="viewDocument()">
+        <mat-icon>visibility</mat-icon> View Document
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loader-box">
+    <mat-spinner diameter="40"></mat-spinner>
+    <span>Fetching Data Streams...</span>
+  </div>
+
+  <div class="comparison-table-container" *ngIf="!loading">
+    <div class="table-header-row">
+      <div class="col-label">Field Name</div>
+      <div class="col-side">Survey Master Record</div>
+      <div class="col-side">{{ dynamicInsurerName }}</div>
+    </div>
+
+    <div class="comparison-row" *ngFor="let item of comparisonConfigs">
+      <div class="col-label">{{ item.label }}</div>
+      <div class="col-side">
+        <mat-form-field appearance="outline" class="premium-field no-subscript">
+          <input matInput [value]="previewData[item.sKey] || 'N/A'" readonly />
+          <mat-icon
+            matSuffix
+            [class.text-success]="getCompareStatus(item)"
+            [class.text-danger]="!getCompareStatus(item)"
+          >
+            {{ getCompareStatus(item) ? "check_circle" : "warning" }}
+          </mat-icon>
+        </mat-form-field>
+      </div>
+      <div class="col-side">
+        <div class="ref-badge" [class.match-bg]="getCompareStatus(item)">
+          {{ oicData[item.oKey] ? oicData[item.oKey] : "--" }}
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-action-bar">
+      <button
+        mat-flat-button
+        class="btn-sync-bottom"
+        (click)="openConfirmPopup()"
+        [disabled]="isSyncing"
+      >
+        <mat-spinner
+          *ngIf="isSyncing"
+          diameter="24"
+          class="inline-spinner"
+          color="accent"
+        ></mat-spinner>
+        <mat-icon *ngIf="!isSyncing">cloud_done</mat-icon>
+        <span>{{
+          isSyncing ? "Processing Data..." : "Finalize & Sync to Insurance Company"
+        }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<ng-template #confirmDialog>
+  <div class="dialog-container">
+    <h2 mat-dialog-title>Confirm Synchronization</h2>
+    <mat-dialog-content>
+      <p>
+        Are you sure you want to send this finalized survey data to the Insurance Company
+        ?
+      </p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>Cancel</button>
+      <button mat-flat-button color="primary" (click)="onConfirmSync()">
+        Yes, Sync Now
+      </button>
+    </mat-dialog-actions>
+  </div>
+</ng-template>
+
+<ng-template #successDialog>
+  <div class="dialog-container text-center">
+    <mat-icon class="success-icon">check_circle</mat-icon>
+    <h2 mat-dialog-title>Success!</h2>
+    <mat-dialog-content>
+      <p>
+        Data has been successfully pushed and synchronized with the Oriental
+        Insurance Company records.
+      </p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="center">
+      <button mat-flat-button color="primary" mat-dialog-close>
+        Great, Thanks!
+      </button>
+    </mat-dialog-actions>
+  </div>
+</ng-template>

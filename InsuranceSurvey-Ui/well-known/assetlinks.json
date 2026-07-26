@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.maquib24.insurance_tagging",
+      "sha256_cert_fingerprints": [
+        "0C:CD:1B:B8:C1:0F:AB:19:38:3C:27:8F:E5:81:FE:CD:8B:74:5B:24:E2:F6:31:67:29:62:09:30:34:5D:9E:AC",
+        "5A:90:95:1E:D5:BB:DC:A5:6C:E7:35:13:0F:7E:57:9E:5A:95:A4:32:44:05:62:73:41:3E:77:1A:D4:B4:82:32"
+      ]
+    }
+  }
+]

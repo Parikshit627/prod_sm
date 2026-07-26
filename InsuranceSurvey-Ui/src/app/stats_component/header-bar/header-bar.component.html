@@ -1,0 +1,161 @@
+<header class="header">
+  <!-- Left: Company Logo -->
+  <div class="logo-container">
+    <img
+      src="assets/newlogofornav.png"
+      alt="Company Logo"
+      class="company-logo"
+    />
+  </div>
+
+  <!-- Center: Navigation Links -->
+  <nav class="nav-links" [ngClass]="{ 'nav-open': isSidenavOpen }">
+    <a routerLink="/dashboard" class="nav-link">Dashboard</a>
+    <a
+      *ngIf="services.includes('motor')"
+      routerLink="/moter_dashboard"
+      class="nav-link"
+      >Motor</a
+    >
+    <a
+      *ngIf="services.includes('eng')"
+      [href]="getReactLink('engineering')"
+      class="nav-link"
+      >Engineering</a
+    >
+
+    <a
+      *ngIf="services.includes('fire')"
+      [href]="getReactLink('fire')"
+      class="nav-link"
+      >Fire</a
+    >
+
+    <a
+      *ngIf="services.includes('marine cargo')"
+      [href]="getReactLink('marine')"
+      class="nav-link"
+      >Marine-Cargo</a
+    >
+
+    <a
+      *ngIf="services.includes('misc')"
+      [href]="getReactLink('misc')"
+      class="nav-link"
+      >Cattle</a
+    >
+    <a *ngIf="services.includes('other')" routerLink="/others" class="nav-link"
+      >Others</a
+    >
+    <!-- <a routerLink="/Analytics_Dashboard" class="nav-link">Analytics</a> -->
+    <!-- <a [href]="analyticsApplicationLink" class="nav-link">Analytics</a> -->
+         <a routerLink="/analyticsHtml" class="nav-link">Analytics</a>
+    <a routerLink="/Account_Dashboard" class="nav-link">Accounts</a>
+  </nav>
+
+  <!-- Right: Company Profile Avatar with Dropdown -->
+  <div class="company-profile" (click)="toggleDropdown()">
+    <div class="user-details">
+      <span class="user-name">{{ fullName }}</span>
+      <span class="timestamp">{{ currentTime }}</span>
+    </div>
+    <img [src]="logoImage" alt="Company Avatar" class="company-avatar" />
+    <!-- Dropdown Menu -->
+    <div class="dropdown-menu" [ngClass]="{ show: isDropdownOpen }">
+      <ul class="dropdown-list">
+        <li>
+          <a (click)="navigateToProfile()">
+            <mat-icon>person</mat-icon> Profile
+          </a>
+        </li>
+        <li>
+          <a (click)="navigateToSettings()">
+            <mat-icon>settings</mat-icon> Settings
+          </a>
+        </li>
+        <li>
+          <a (click)="toggleTheme()">
+            <mat-icon>brightness_6</mat-icon> Toggle Theme
+          </a>
+        </li>
+        <li>
+          <a (click)="toggleVisibility()">
+            <mat-icon>{{
+              isVisible ? "visibility" : "visibility_off"
+            }}</mat-icon>
+            {{ isVisible ? "Hide" : "Show" }} Visibility
+          </a>
+        </li>
+        <li>
+          <a (click)="logout()"> <mat-icon>logout</mat-icon> Logout </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SideNav Toggle Button -->
+  <button mat-icon-button class="menu-toggle" (click)="toggleSidebar()">
+    <mat-icon>{{ isSidenavOpen ? "close" : "menu" }}</mat-icon>
+  </button>
+
+  <!-- Sidebar Navigation -->
+  <div class="sidebar" [ngClass]="{ open: sidebarOpen }">
+    <div class="sidebar-content">
+      <div class="sidebar-header">
+        <h3>Menu</h3>
+        <button class="close-sidebar" (click)="toggleSidebar()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <ul class="nav-list">
+        <li>
+          <a routerLink="/dashboard" (click)="toggleSidebar()">
+            <mat-icon>dashboard</mat-icon> Dashboard
+          </a>
+        </li>
+        <li>
+          <a routerLink="/moter_dashboard" (click)="toggleSidebar()">
+            <mat-icon>directions_car</mat-icon> Motor
+          </a>
+        </li>
+        <li>
+          <a routerLink="/engineering" (click)="toggleSidebar()">
+            <mat-icon>build</mat-icon> Engineering
+          </a>
+        </li>
+        <li>
+          <a routerLink="/fire" (click)="toggleSidebar()">
+            <mat-icon>local_fire_department</mat-icon> Fire
+          </a>
+        </li>
+        <li>
+          <a routerLink="/marine-cargo" (click)="toggleSidebar()">
+            <mat-icon>directions_boat</mat-icon> Marine-Cargo
+          </a>
+        </li>
+        <li>
+          <a routerLink="/miscellaneous" (click)="toggleSidebar()">
+            <mat-icon>category</mat-icon> Miscellaneous
+          </a>
+        </li>
+        <li>
+          <a routerLink="/analytics" (click)="toggleSidebar()">
+            <mat-icon>analytics</mat-icon> Analytics
+          </a>
+        </li>
+        <li>
+          <a routerLink="/Account_Dashboard" (click)="toggleSidebar()">
+            <mat-icon>account_balance</mat-icon> Accounts
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- User Info (Credits) -->
+  <!-- <div class="user-info" *ngIf="viewCredit">
+    <span class="user-name">Credits</span>
+    <span class="user-role">{{ creditUsed + " / " + creditAssigned }}</span>
+  </div> -->
+</header>
+<app-footer></app-footer>

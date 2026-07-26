@@ -1,0 +1,384 @@
+<!-- Dashboard Content -->
+<div class="dashboard-wrapper" [ngClass]="{'dark-theme': isDarkTheme}">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <h2>{{ role }} Dashboard</h2>
+      <div class="header-actions">
+
+       <div class="summary-card credit-balance enhanced-card">
+          <div class="card-content">
+            
+            <div class="left-section">
+              <div class="icon-box">
+                <mat-icon>account_balance_wallet</mat-icon>
+              </div>
+
+              <div class="text-section">
+                <span class="label">Credit Balance</span>
+                <span class="sub-label">Available Credits</span>
+              </div>
+            </div>
+
+            <div class="right-section">
+              <span class="value">{{ creditBalance }}</span>
+            </div>
+
+          </div>
+        </div>
+
+
+        <!-- Change -- Aman -- Start -->
+        <div class="form-row" *ngIf="roleId.includes('001')">
+          <mat-form-field appearance="outline" style="color: rgb(0, 255, 30);background-color: rgb(255, 255, 255);">
+            <mat-select placeholder="Branch" [value]="selectedBranch" (selectionChange)="onBranchChange($event)">
+              <mat-option *ngFor="let option of branchIdList" [value]="option">
+                {{ option.branchName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <!-- Change -- Aman -- End -->
+
+        <!-- // Change -- Aman -- Start -- 28-05-25 -->
+        <div class="search-box">
+
+          <!-- // Change -- Aman -- Start -- 03-09-2025 -->
+          <!-- <input class="search-txt" type="text"
+            placeholder="Search Subject-Matter, Insured Name, Reference No., Policy No., or Claim No."
+            [formControl]="searchControl" aria-label="Search"> -->
+
+          <input class="search-txt" type="text" placeholder="Search Subject-Matter, Reference No."
+            [formControl]="searchControl" aria-label="Search" (keyup.enter)="applyFilter(searchControl.value)" />
+
+          <button class="search-btn" aria-label="Search" (click)="applyFilter(searchControl.value)">
+            <i class="fas fa-search"></i>
+          </button>
+
+          <!-- // Change -- Aman -- End -- 03-09-2025 -->
+
+          <button mat-icon-button *ngIf="searchControl.value" class="clear-btn" (click)="clearSearch()"
+            aria-label="Clear search">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+        <!-- // Change -- Aman -- End -- 28-05-25 -->
+
+
+        <div class="action-buttons">
+          <!-- // Change -- Aman -- Start -->
+          <!-- <mat-icon routerLink="/Basic" class="action-icon" matTooltip="New Survey" aria-label="Create new survey"
+            *ngIf="(roleId.includes('003') || roleId.includes('001')) || roleId.includes('010') && (creditBalance > 0)">create_new_folder</mat-icon> -->
+
+           <button
+            mat-raised-button
+            routerLink="/Basic"
+            class="new-survey-btn"
+            matTooltip="Create New Survey"
+            aria-label="Create new survey"
+            *ngIf="(roleId.includes('003') || roleId.includes('001') || roleId.includes('010')) && creditBalance > 0"
+          >
+            <mat-icon class="survey-create-icon">
+              create_new_folder
+            </mat-icon>
+            <span class="survey-label">
+              New Survey
+            </span>
+          </button>
+          <!-- // Change -- Aman -- End -->
+          <mat-icon (click)="onRefresh()" class="action-icon" matTooltip="Refresh"
+            aria-label="Refresh dashboard">refresh</mat-icon>
+          <!-- <mat-icon (click)="onAdjust()" class="action-icon adjust-icon" matTooltip="Adjust Settings" aria-label="Adjust settings">tune</mat-icon> -->
+          <button mat-raised-button color="primary" (click)="exportToExcel()" class="export-btn">Export to
+            Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change -- Aman -- Start -->
+  <!-- Case Summary Section -->
+  <div class="case-summary">
+
+    <div class="summary-card total" (click)="filterCases('all')">
+      <div class="card-content">
+        <div class="left-section">
+          <div class="icon-box">
+            <mat-icon>fact_check</mat-icon>
+          </div>
+          <span class="label">Total Cases</span>
+        </div>
+        <span class="value">{{ dashboardDatas.all_count }}</span>
+      </div>
+    </div>
+
+    <div class="summary-card pending" (click)="filterCases('pending')">
+      <div class="card-content">
+        <div class="left-section">
+          <div class="icon-box">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <span class="label">Pending Cases</span>
+        </div>
+        <span class="value">{{ dashboardDatas.pending_count }}</span>
+      </div>
+    </div>
+
+    <div class="summary-card types" (click)="filterCases('closed')">
+      <div class="card-content">
+        <div class="left-section">
+          <div class="icon-box">
+            <mat-icon>category</mat-icon>
+          </div>
+          <span class="label">Complete Cases</span>
+        </div>
+        <span class="value">{{ dashboardDatas.closed_count }}</span>
+      </div>
+    </div>
+
+    <div class="summary-card types" (click)="filterCases('cancel')">
+      <div class="card-content">
+        <div class="left-section">
+          <div class="icon-box">
+            <mat-icon style="color: red;">cancel</mat-icon>
+          </div>
+          <span class="label">Cancelled</span>
+        </div>
+        <span class="value">{{ dashboardDatas.cancelled_count }}</span>
+      </div>
+    </div>
+
+    <div class="summary-card types" (click)="todayCase()">
+      <div class="card-content">
+        <div class="left-section">
+          <div class="icon-box">
+            <mat-icon style="color: rgb(0, 90, 25);">Today</mat-icon>
+          </div>
+          <span class="label">Today</span>
+        </div>
+        <span class="value">{{ dashboardDatas.today_count }}</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Change -- Aman -- End -->
+
+  <!-- Table Container -->
+  <div class="table-container">
+    <div class="mat-elevation-z8">
+      <table mat-table [dataSource]="dataSource" matSort>
+        <!-- S.No -->
+        <ng-container matColumnDef="sNo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Sr.</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 + dashboardTabCount }}</td>
+       </ng-container>
+
+        <!-- Created On -->
+        <ng-container matColumnDef="creatingDate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Created On</th>
+          <td mat-cell *matCellDef="let element">{{ element.createdDate | date:'dd/MM/yyyy' }}</td>
+        </ng-container>
+
+        <!-- Ref No. -->
+        <ng-container matColumnDef="referenceNo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Ref No.</th>
+          <td mat-cell *matCellDef="let element">
+            <button mat-button (click)="clicked(element)" class="reference-link">{{ element.referenceNo }}</button>
+          </td>
+        </ng-container>
+
+        <!-- Deptt. -->
+        <ng-container matColumnDef="department">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Deptt.</th>
+          <td mat-cell *matCellDef="let element">{{ element.department }}</td>
+        </ng-container>
+         
+        <!-- Category -->
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Category</th>
+          <td mat-cell *matCellDef="let element">{{ element.type || '' }}<br><span
+    [ngStyle]="{
+      'color': element.surveyType?.toUpperCase() === 'FINAL'
+        ? 'green'
+        : element.surveyType?.toUpperCase() === 'SPOT'
+        ? 'maroon'
+        : 'inherit',
+      'font-weight': 'bold'
+    }">
+
+     ({{ element.surveyType | titlecase }})
+
+  </span></td>
+        </ng-container>
+
+        <!-- Insurer -->
+        <ng-container matColumnDef="insurerAbbreviation">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Insurer</th>
+          <td mat-cell *matCellDef="let element">{{ element.insurerAbbreviation }}</td>
+        </ng-container>
+
+        <!-- Deputing Office -->
+        <ng-container matColumnDef="deputingOfficeName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Deputing Office</th>
+          <td mat-cell *matCellDef="let element">{{ element.deputingOfficeName }}</td>
+        </ng-container>
+
+        <!-- Policy No. -->
+        <ng-container matColumnDef="policyNo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Policy No.</th>
+          <td mat-cell *matCellDef="let element">{{ element.policyNo }}</td>
+        </ng-container>
+
+        <!-- TAT -->
+        <ng-container matColumnDef="tat">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>TAT (Days)</th>
+          <td mat-cell *matCellDef="let element">
+            {{ calculateTat(element.closingDate, element.createdDate) }}
+          </td>
+        </ng-container>
+
+        <!-- Vehicle No -->
+        <ng-container matColumnDef="asset">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Asset / Subject Matter</th>
+          <td mat-cell *matCellDef="let element"><b>{{ element.asset }}</b></td>
+        </ng-container>
+
+        <!-- Date of Loss -->
+        <ng-container matColumnDef="dateOfloss">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Date of Loss</th>
+          <td mat-cell *matCellDef="let element">{{ element.dateOfloss | date:'dd/MM/yyyy' }}</td>
+        </ng-container>
+
+        <!-- Insured -->
+        <ng-container matColumnDef="insuredName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Insured</th>
+          <td mat-cell *matCellDef="let element">{{ element.insuredName }}</td>
+        </ng-container>
+
+        <!-- Survey Location -->
+        <ng-container matColumnDef="surveyLocationName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Survey Location</th>
+          <td mat-cell *matCellDef="let element">{{ element.surveyLocationName }}</td>
+        </ng-container>
+
+        <!-- Branch -->
+        <ng-container matColumnDef="branch">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Branch</th>
+          <td mat-cell *matCellDef="let element">{{ element.branch }}</td>
+        </ng-container>
+
+
+        <!-- //Change -- Aman -- Start -->
+
+        <ng-container matColumnDef="createdBy">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Created By</th>
+          <td mat-cell *matCellDef="let element">{{ element.createdBy }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="assignTo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Assign To</th>
+          <td mat-cell *matCellDef="let element">{{ element.assignTo }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let element">{{ element.status }}</td>
+        </ng-container>
+
+        <!-- //Change -- Aman -- End -->
+        <!-- "surveyMode": "Online",
+            "assistantEmail": "delhibackofficetest@gmail.com",
+            "assignTo": "delhibackofficetest@gmail.com",
+            "docSubmitted": null,
+            "status": "User Surveyor Basic Details Filled" -->
+
+        <!-- Actions -->
+        <!-- <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Actions</th>
+        <td mat-cell *matCellDef="let element">
+          <div class="action-icons">
+            <button mat-icon-button matTooltip="Download" aria-label="Download case"><mat-icon>download</mat-icon></button>
+            <a mat-icon-button href="mailto:{{element.insuredEmail}}" matTooltip="Email" aria-label="Send email">
+              <mat-icon>email</mat-icon>
+            </a>
+            <button mat-icon-button (click)="clicked(element)" matTooltip="View" aria-label="View case"><mat-icon>visibility</mat-icon></button>
+            <button mat-icon-button matTooltip="WhatsApp" aria-label="Share via WhatsApp"><i class="fab fa-whatsapp"></i></button>
+            <button mat-icon-button matTooltip="QR Code" aria-label="View QR code"><mat-icon>qr_code</mat-icon></button>
+          </div>
+        </td>
+      </ng-container> -->
+        <!-- Actions Column -->
+
+        <!-- <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header> Actions </th>
+          <td mat-cell *matCellDef="let element" [ngClass]="{'expanded-cell': element.showActions}">
+    <div class="btn_wrap" (mouseenter)="showActions(element)" (mouseleave)="hideActions(element)" [ngClass]="{'active': element.showActions}" aria-label="Share Actions" matTooltip="Share Options">
+              <span>Share</span>
+              <div class="share-container">
+                <i class="fab fa-whatsapp" matTooltip="Share via WhatsApp"></i>
+                <i class="fas fa-envelope" matTooltip="Send Email"></i>
+                <i class="fas fa-download" matTooltip="Download File"></i>
+                <i class="fas fa-eye" (click)="clicked(element)" matTooltip="View Details"></i>
+                <i class="fas fa-qrcode" matTooltip="View QR Code"></i>
+              </div>
+            </div>
+  </td>
+</ng-container> -->
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let element">
+          <button *ngIf="element.department !== 'CATTLE'" 
+            mat-button color="primary" 
+            (click)="openShareWizard(element);linkSurveyor(element)">
+          Share
+          </button>
+    
+          </td>
+        </ng-container>
+
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index" [ngClass]="getRowClass(row, i)"></tr>
+      </table>
+
+
+    </div>
+  </div>
+
+  <!-- Change -- Aman -- Start -->
+  <!-- Paginator -->
+  <mat-paginator [length]="totalItems" [pageSize]="pageSize" [pageSizeOptions]="[50, 100, 200]"
+    showFirstLastButtons aria-label="Select page of cases" (page)="onPageChange($event)"
+    style="margin-bottom:40px"></mat-paginator>
+  <!-- Change -- Aman -- End -->
+
+
+  <!-- Backdrop for Share Panel -->
+  <div *ngIf="isSharePanelOpen" class="backdrop" (click)="closeShareWizard()">
+
+    <!-- Prevent backdrop click from closing when clicking inside -->
+    <div (click)="$event.stopPropagation()">
+      <app-share-wizard [isOpen]="isSharePanelOpen" [rowData]="selectedRowData"
+        [generatedSurveyLink]="generatedSurveyLink" (closePanel)="closeShareWizard()">
+      </app-share-wizard>
+    </div>
+  </div>
+  <div class="claim-sync-section">
+
+  <button
+    mat-raised-button
+    color="primary"
+    class="claim-sync-btn"
+    (click)="goToClaimSync()">
+
+    <mat-icon>sync</mat-icon>
+    Sync Insurance Claim
+
+  </button>
+
+</div>
+
+</div>

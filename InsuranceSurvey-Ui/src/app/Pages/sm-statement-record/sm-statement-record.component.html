@@ -1,0 +1,383 @@
+<div class="statement-record-wrapper">
+
+
+<div class="offline-banner" id="offline-banner">⚠ No internet connection — please reconnect before submitting</div>
+
+<div class="app-shell">
+
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+    <div><div class="logo-name">SurveyMaster</div><div class="logo-sub">Statement Capture</div></div>
+  </div>
+  <div class="sec-badge">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Secured
+  </div>
+</header>
+
+<div class="prog">
+  <div class="steps">
+    <div class="sdot active" id="sd1"><div class="dc" id="dc1">1</div><div class="dlbl">Claim</div></div>
+    <div class="sdot" id="sd2"><div class="dc" id="dc2">2</div><div class="dlbl">Statement</div></div>
+    <div class="sdot" id="sd3"><div class="dc" id="dc3">3</div><div class="dlbl">Review</div></div>
+    <div class="sdot" id="sd4"><div class="dc" id="dc4">4</div><div class="dlbl">Done</div></div>
+  </div>
+</div>
+
+<div class="screens-wrap">
+
+<!-- LOADING -->
+<section class="screen on" id="s0">
+  <div class="ctr"><div class="spin"></div><div class="ctr-title">Verifying link…</div><div class="ctr-sub">Loading your claim securely.</div></div>
+</section>
+
+<!-- ERROR -->
+<section class="screen" id="s-err">
+  <div class="ctr">
+    <div class="big-ico" id="err-ico">🔒</div>
+    <div class="ctr-title" id="err-title">Link Not Valid</div>
+    <div class="ctr-sub" id="err-msg">Please contact your surveyor.</div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 1: CLAIM + CONSENT ══════ -->
+<section class="screen" id="s1">
+  <div class="zt">
+    <div class="claim-card">
+      <div class="claim-top-row">
+        <div class="claim-tag">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Verified Claim
+        </div>
+        <span class="claim-ts" id="open-ts">—</span>
+      </div>
+      <div class="claim-no" id="d-claimno">—</div>
+      <div class="claim-type" id="d-type">Insurance Claim</div>
+      <div class="claim-grid">
+        <div class="cf"><label>Reference No.</label><span id="d-reference">—</span></div>
+        <div class="cf"><label>Asset Detail</label><span id="d-vehicle">—</span></div>
+        <div class="cf"><label>Policy No.</label><span id="d-policy">—</span></div>
+        <div class="cf"><label>Incident Date</label><span id="d-idate">—</span></div>
+        <div class="cf"><label>Surveyor</label><span id="d-surveyor">—</span></div>
+      </div>
+    </div>
+    <div class="person-card">
+      <div class="avatar" id="d-avatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="person-name" id="d-name">—</div>
+        <div class="person-role" id="d-role">—</div>
+        <div class="person-phone" id="d-phone">—</div>
+        <div class="person-addr" id="d-addr">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="btn-green" id="btn-to2" (click)="go(2)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Proceed to Give Statement
+    </button>
+    <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:5px">Claim Ref: <strong id="foot-claim">—</strong> &nbsp;·&nbsp; ↓ Scroll to read consent</div>
+  </div>
+  <div class="zi">
+    <div class="consent-block">
+      <div class="consent-hdr">Declaration of Consent</div>
+      <div class="consent-body">
+        <p>I, <strong id="c-name">—</strong>, voluntarily agree to give a statement for claim <strong id="c-claimno">—</strong>. I understand that:</p>
+        <ul>
+          <li>This statement is voluntary and for claim assessment only.</li>
+          <li>My GPS location, device information, and timestamp will be recorded.</li>
+          <li>The statement once submitted cannot be altered or deleted.</li>
+          <li>This is a legally valid electronic declaration under the IT Act, 2000.</li>
+        </ul>
+        <div class="consent-check">
+          <input type="checkbox" id="consent-cb" checked>
+          <label for="consent-cb">✓ I have read and agree. This statement is given freely and voluntarily.</label>
+        </div>
+      </div>
+    </div>
+    <div class="note blue">
+      <p>This link was sent by your insurance surveyor. Your statement will be attached to your claim file and used for assessment purposes. For queries, contact your surveyor directly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 2: STATEMENT ══════ -->
+<section class="screen" id="s2">
+  <div class="zt" style="padding-bottom:7px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+      <button class="btn-back" (click)="go(1)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Back
+      </button>
+      <span style="font-size:11px;color:var(--muted)">Claim: <strong id="s2-claimno" style="color:var(--navy)">—</strong></span>
+    </div>
+    <div class="voice-card" id="voice-card">
+      <div class="voice-hdr">
+        <span class="voice-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v3M9 21h6"/></svg>
+          Voice to Text
+        </span>
+        <span class="v-badge">Hindi &amp; English</span>
+      </div>
+      <div class="voice-body">
+        <div class="no-voice" id="no-voice">⚠ Voice not supported on this browser. Please type your statement below.</div>
+        <div class="rec-pill" id="rec-pill"><div class="rec-dot"></div><span class="rec-txt">● RECORDING — Speak clearly</span></div>
+        <div class="mic-center">
+          <div class="mic-outer" id="mic-outer" (click)="toggleVoice()" role="button" aria-label="Toggle voice recording" tabindex="0">
+            <div class="mic-idle-ring"></div>
+            <div class="mic-pulse-1"></div>
+            <div class="mic-pulse-2"></div>
+            <div class="mic-circle">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <rect x="9" y="2" width="6" height="13" rx="3" fill="white"/>
+                <path d="M5 10v1a7 7 0 0 0 14 0v-1" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="12" y1="18" x2="12" y2="22" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="8" y1="22" x2="16" y2="22" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mic-label" id="mic-label">Tap to Speak</div>
+          <div class="mic-sub-txt" id="mic-sub">Hindi &amp; English · speak naturally</div>
+        </div>
+        <div class="waveform" id="waveform">
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+        </div>
+        <textarea class="stmt-ta" id="stmt-ta"
+          placeholder="Your words appear here as you speak…&#10;&#10;Or type: Date, time, location, what happened, road conditions, witnesses…"
+          (input)="updCC()" maxlength="5000"></textarea>
+        <div class="char-bar-wrap">
+          <div class="char-bar-row">
+            <span class="char-lbl">Statement length</span>
+            <span class="char-num"><span id="cc">0</span> / 5000 chars · <span id="wc">0</span> words</span>
+          </div>
+          <div class="char-track"><div class="char-fill" id="char-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="btn" (click)="goReview()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Review My Statement
+    </button>
+  </div>
+  <div class="zi">
+    <div class="tips-panel">
+      <div class="tips-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        What to include in your statement
+      </div>
+      <div class="tip-item"><div class="tip-num">1</div><div class="tip-text">Date, time and exact location of the incident</div></div>
+      <div class="tip-item"><div class="tip-num">2</div><div class="tip-text">What you were doing immediately before the incident</div></div>
+      <div class="tip-item"><div class="tip-num">3</div><div class="tip-text">Sequence of events — what happened step by step</div></div>
+      <div class="tip-item"><div class="tip-num">4</div><div class="tip-text">Speed, direction, road and weather conditions</div></div>
+      <div class="tip-item"><div class="tip-num">5</div><div class="tip-text">Names or descriptions of any witnesses present</div></div>
+    </div>
+    <div class="note" style="margin-top:8px">
+      <p>Speak naturally — voice transcribes automatically. You can read and edit before pressing Review. Statement is saved only after you press Submit.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 3: REVIEW + SUBMIT ══════ -->
+<section class="screen" id="s3">
+  <div class="zt" style="padding-bottom:6px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+      <button class="btn-back" (click)="go(2)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Edit Statement
+      </button>
+      <span style="font-size:10px;color:var(--muted)">Read carefully before submitting</span>
+    </div>
+    <div class="meta-grid">
+      <div class="mi"><label>Claimant</label><span id="rv-name">—</span></div>
+      <div class="mi"><label>Claim No.</label><span id="rv-claim">—</span></div>
+      <div class="mi"><label>Role</label><span id="rv-role">—</span></div>
+      <div class="mi"><label>Captured At</label><span id="rv-dt">—</span></div>
+    </div>
+    <div class="gps-bar acq" id="gps-bar"><div class="gps-dot"></div><span id="gps-txt">Acquiring GPS location…</span></div>
+  </div>
+  <div class="za">
+    <button class="btn gold" (click)="doSubmit()" id="btn-sub">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Submit Statement
+    </button>
+    <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:4px">A selfie will be requested for identity verification</div>
+    <button class="btn-link" (click)="go(2)">← Go back and edit statement</button>
+  </div>
+  <div class="zi">
+    <div class="legal-doc">
+      <div class="doc-lh">
+        <div class="doc-brand">
+          <div class="doc-brand-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+          <div><div class="doc-brand-name">SurveyMaster</div><div class="doc-brand-sub">Statement of Fact</div></div>
+        </div>
+        <div class="doc-lh-r"><div class="doc-lh-title">STATEMENT OF FACT</div><div class="doc-sid" id="doc-sid">—</div></div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Claim Information</div>
+        <div class="dr3">
+          <div class="df"><label>Claim No.</label><span id="doc-claimno">—</span></div>
+          <div class="df"><label>Reference No.</label><span id="doc-reference">—</span></div>
+          <div class="df"><label>Policy No.</label><span id="doc-policy">—</span></div>
+          <div class="df"><label>Incident Date</label><span id="doc-idate">—</span></div>
+        </div>
+        <div class="dr3">
+          <div class="df"><label>Claim Type</label><span id="doc-type">—</span></div>
+          <div class="df"><label>Asset Detail</label><span id="doc-vehicle">—</span></div>
+          <div class="df"><label>Surveyor</label><span id="doc-surveyor">—</span></div>
+        </div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Claimant / Witness</div>
+        <div class="dr2">
+          <div class="df"><label>Name</label><span id="doc-name">—</span></div>
+          <div class="df"><label>Role</label><span id="doc-role">—</span></div>
+        </div>
+        <div class="dr2">
+          <div class="df"><label>Mobile</label><span id="doc-phone">—</span></div>
+          <div class="df"><label>Address</label><span id="doc-addr">—</span></div>
+        </div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Statement of Fact <button class="btn-edit-inline" (click)="go(2)">✎ Edit</button></div>
+        <div class="stmt-box"><div class="stmt-box-text" id="doc-stmt-display">—</div></div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Declaration</div>
+        <div class="doc-decl">I, <strong id="doc-decl-name">—</strong>, as the <strong id="doc-decl-role-cap">—</strong> hereby solemnly declare that the statement provided above is true, correct and complete to the best of my knowledge. I have given this statement voluntarily without coercion. I am aware that a false statement may attract legal consequences.</div>
+        <div class="doc-signoff">
+          <div>
+            <div class="sgn-name" id="doc-signer">—</div>
+            <div class="sgn-sub" id="doc-sign-role2">—</div>
+            <div class="sgn-sub" id="doc-sign-phone">—</div>
+            <div class="sgn-sub" id="doc-sign-addr">—</div>
+          </div>
+          <div class="sgn-r">
+            <div class="sgn-dt" id="doc-sign-dt">—</div>
+            <div class="sgn-gps" id="doc-sign-gps">GPS: Acquiring…</div>
+          </div>
+        </div>
+      </div>
+      <div class="audit-strip">
+        <div class="audit-title">Electronic Evidence Record — Immutable Audit Trail</div>
+        <div class="aud-grid">
+          <div class="aud-item"><label>Statement ID</label><span id="aud-sid">—</span></div>
+          <div class="aud-item"><label>Submitted At</label><span id="aud-ts">—</span></div>
+          <div class="aud-item"><label>GPS Coordinates</label><span id="aud-gps">—</span></div>
+          <div class="aud-item"><label>GPS Accuracy</label><span id="aud-acc">—</span></div>
+          <div class="aud-item"><label>Device</label><span id="aud-plat">—</span></div>
+          <div class="aud-item"><label>Browser</label><span id="aud-brw">—</span></div>
+          <div class="aud-item"><label>Screen</label><span id="aud-scr">—</span></div>
+          <div class="aud-item"><label>Language/TZ</label><span id="aud-lang">—</span></div>
+          <div class="aud-item"><label>Link Opened</label><span id="aud-opened">—</span></div>
+          <div class="aud-item"><label>Consent</label><span>Yes — pre-declaration</span></div>
+        </div>
+        <div class="aud-full"><label>Device Fingerprint</label><span id="aud-hash">—</span></div>
+      </div>
+    </div>
+    <div class="note ok"><p><strong>Legally Valid:</strong> Authenticated by mobile <span id="dl-phone">—</span>, device fingerprint, GPS coordinates, and submission timestamp — permanently and immutably recorded.</p></div>
+  </div>
+</section>
+
+<!-- ══════ SELFIE SCREEN ══════ -->
+<section class="screen" id="s-photo">
+  <div class="photo-hdr">
+    <div class="photo-step"><div class="photo-step-dot"></div>Identity Selfie (Optional)</div>
+    <button class="btn-photo-skip" (click)="skipSelfie()">Skip →</button>
+  </div>
+  <div class="cam-wrap" id="cam-wrap">
+    <video id="cam-video" autoplay muted playsinline></video>
+    <img id="cam-preview" alt="Your photo">
+    <div class="face-oval" id="face-oval">
+      <div class="face-oval-label">Look at camera &amp; press Capture</div>
+    </div>
+    <div class="cam-error" id="cam-error" style="display:none">
+      <div class="cam-error-ico">📷</div>
+      <div class="cam-error-txt" id="cam-error-txt">Camera not available.<br>You can continue without a photo.</div>
+      <button class="btn-photo-skip" (click)="skipSelfie()" style="padding:10px 24px;border-radius:var(--r);font-size:13px">Continue without photo</button>
+    </div>
+  </div>
+  <div class="cam-controls" id="cam-controls-capture">
+    <div class="cam-instruction">Position your face in the oval and press the shutter</div>
+    <button class="btn-shutter" (click)="capturePhoto()" id="btn-shutter" aria-label="Capture photo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#1A1A2E" stroke-width="2.5" fill="none"/>
+        <circle cx="16" cy="16" r="8" fill="#1A1A2E"/>
+      </svg>
+    </button>
+  </div>
+  <div class="cam-controls" id="cam-controls-confirm" style="display:none">
+    <div class="cam-instruction">Does this photo look clear and well-lit?</div>
+    <div class="cam-confirm-row">
+      <button class="btn-green" (click)="confirmPhoto()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        OK — Use This Photo
+      </button>
+      <button class="btn-retake" (click)="retakePhoto()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        Retake
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 4: SUCCESS ══════ -->
+<section class="screen" id="s4">
+  <div class="zt">
+    <div class="suc-zone">
+      <div class="suc-check-wrap">
+        <div class="suc-check-circle">
+          <svg class="suc-check-svg" viewBox="0 0 40 40" fill="none">
+            <!-- FIX: pathLength="50" ensures dasharray animation works correctly -->
+            <polyline class="suc-check-path" points="8,21 16,29 32,13" pathLength="50"/>
+          </svg>
+        </div>
+      </div>
+      <div class="suc-thank">Thank You, <span id="suc-person-name">—</span>!</div>
+      <div class="suc-sub">Your statement has been submitted successfully to SurveyMaster.</div>
+      <div class="suc-selfie-row">
+        <div class="suc-selfie-placeholder" id="suc-selfie-placeholder">🙂</div>
+        <img class="suc-selfie-img" id="suc-selfie-img" style="display:none" alt="Your identity photo">
+        <div class="suc-selfie-info">
+          <div class="suc-selfie-label">Identity Record</div>
+          <div class="suc-selfie-name" id="suc-selfie-name">—</div>
+          <div class="suc-selfie-role" id="suc-selfie-role">—</div>
+          <div class="suc-selfie-status" id="suc-selfie-status">✓ Statement recorded</div>
+        </div>
+      </div>
+    </div>
+    <div class="sid-box">
+      <div class="sid-lbl">Statement Reference ID</div>
+      <div class="sid-val" id="f-sid">SM-—</div>
+      <div class="smr"><span>Claim No.</span><span id="f-claim">—</span></div>
+      <div class="smr"><span>Reference No.</span><span id="f-referenceNo">—</span></div>
+      <div class="smr"><span>Submitted By</span><span id="f-name">—</span></div>
+      <div class="smr"><span>Date &amp; Time</span><span id="f-time">—</span></div>
+      <div class="smr"><span>Status</span><span style="color:var(--gold-lt)">✓ Saved to SurveyMaster</span></div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="pdf-btn" id="pdf-btn" (click)="rePDF()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download Statement PDF
+    </button>
+  </div>
+  <div class="zi">
+    <div class="suc-note">✓ Your statement is permanently recorded and attached to the claim file. Please save the Statement ID above for your reference. No further action is required from you.</div>
+    <div class="sec-lbl">Audit Record</div>
+    <div class="aud-grid2">
+      <div class="ai"><label>GPS Location</label><span id="f-gps">—</span></div>
+      <div class="ai"><label>Device</label><span id="f-device">—</span></div>
+      <div class="ai"><label>Verification</label><span id="f-verify">—</span></div>
+      <div class="ai"><label>Timestamp</label><span id="f-ts">—</span></div>
+    </div>
+  </div>
+</section>
+
+</div><!-- screens-wrap -->
+</div><!-- app-shell -->
+<div class="toast" id="toast"></div>
+
+
+</div>

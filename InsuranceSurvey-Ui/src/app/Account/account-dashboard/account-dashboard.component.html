@@ -1,0 +1,182 @@
+
+<!-- Dashboard Content -->
+<div class="container">
+  <div class="header">
+    <h2>Account Dashboard</h2>
+  </div>
+
+  <div class="dashboard-content">
+    <div class="overview">
+      <!-- Profile Info on the Left -->
+      <div class="additional left">
+        <mat-icon routerLink="/dashboard" matTooltip="Back" matTooltipPosition="above">arrow_back</mat-icon>
+        <h4 routerLink="/dashboard">Back</h4>
+        <img src="assets/Act_logo/Account.jpg" alt="Profile Picture" class="rounded-circle" width="50" height="50" />
+        <h2>Accounts</h2>
+      </div>
+
+      <!-- Action Buttons on the Right -->
+      <div class="additional right">
+        <!-- <mat-icon routerLink="/Letter_Head" matTooltip="Create Bill" matTooltipPosition="above">note_add</mat-icon> -->
+         <button
+          mat-raised-button
+          routerLink="/Letter_Head"
+          class="create-bill-btn"
+          matTooltip="Create Bill"
+          matTooltipPosition="above"
+        >
+          <mat-icon class="bill-icon">note_add</mat-icon>
+
+          <span>Create Bill</span>
+        </button>
+        <mat-icon (click)="onRefresh()" matTooltip="Refresh" matTooltipPosition="above">refresh</mat-icon>
+        <button class="export-btn" (click)="exportToExcel()">
+          <mat-icon>file_download</mat-icon>
+          Export to Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <div class="table-wrapper">
+        <table mat-table [dataSource]="dataSource" matSort>
+          <!-- Define each column -->
+          <ng-container matColumnDef="sNo">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Sr.</th>
+            <td mat-cell *matCellDef="let element">{{ element.sNo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="invoiceNo">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Invoice No</th>
+            <td mat-cell *matCellDef="let element">{{ element.invoiceNo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="invoiceDate">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Invoice Date</th>
+            <td mat-cell *matCellDef="let element">{{ element.invoiceDate }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
+            <td mat-cell *matCellDef="let element">{{ element.type }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="reportRef">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Report Ref</th>
+            <td mat-cell *matCellDef="let element">
+              <a (click)="goToLetterHead(element.reportRef,element.subjectMatter)" class="link">{{ element.reportRef }}</a>
+            </td>
+          </ng-container>
+           <!-- <ng-container matColumnDef="subjectMatter">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Vechile No</th>
+            <td mat-cell *matCellDef="let element">
+              <a (click)="goToLetterHead(element.subjectMatter)" class="link">{{ element.subjectMatter }}</a>
+            </td>
+          </ng-container> -->
+
+          <ng-container matColumnDef="companyName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Company/Customer Name</th>
+            <td mat-cell *matCellDef="let element">{{ element.companyName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="companyCode">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Company Code</th>
+            <td mat-cell *matCellDef="let element">{{ element.companyCode }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="officeName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Office Name</th>
+            <td mat-cell *matCellDef="let element">{{ element.officeName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="gstnNo">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>GSTN No</th>
+            <td mat-cell *matCellDef="let element">{{ element.gstnNo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Code</th>
+            <td mat-cell *matCellDef="let element">{{ element.code }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="state">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>State</th>
+            <td mat-cell *matCellDef="let element">{{ element.state }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="taxableAmount">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Taxable Amount (INR)</th>
+            <td mat-cell *matCellDef="let element">{{ element.taxableAmount | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="cgst">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>CGST (INR)</th>
+            <td mat-cell *matCellDef="let element">{{ element.cgst | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="sgst">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>SGST (INR)</th>
+            <td mat-cell *matCellDef="let element">{{ element.sgst | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="igst">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>IGST (INR)</th>
+            <td mat-cell *matCellDef="let element">{{ element.igst | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="finalAmount">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Final Amount (INR)</th>
+            <td mat-cell *matCellDef="let element">{{ element.finalAmount | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="tds">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>TDS</th>
+            <td mat-cell *matCellDef="let element">{{ element.tds | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="toReceive">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>To Receive</th>
+            <td mat-cell *matCellDef="let element">{{ element.toReceive | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="received">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Received</th>
+            <td mat-cell *matCellDef="let element">{{ element.received }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="dated">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Dated</th>
+            <td mat-cell *matCellDef="let element">{{ element.dated | date: 'dd/MM/yyyy' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="loss">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Loss</th>
+            <td mat-cell *matCellDef="let element">{{ element.loss }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="expenses">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Expenses</th>
+            <td mat-cell *matCellDef="let element">{{ element.expenses | number: '1.2-2' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="surveyor">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Surveyor</th>
+            <td mat-cell *matCellDef="let element">{{ element.surveyor }}</td>
+          </ng-container>
+
+          <!-- Header and Row definitions -->
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index" [ngClass]="{ 'gray-background': i % 2 === 1 }"></tr>
+        </table>
+      </div>
+    </div>
+
+    <mat-paginator
+      [length]="totalElements"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[20, 50, 100,]"
+      (page)="onPageChange($event)"
+      showFirstLastButtons
+    ></mat-paginator>
+  </div>
+</div>

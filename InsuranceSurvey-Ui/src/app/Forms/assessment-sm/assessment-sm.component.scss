@@ -1,0 +1,221 @@
+.mainassesment {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+}
+
+.container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+/* =========================================
+   TABLE STYLING
+   ========================================= */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 8px;
+}
+
+/* Column Alignments */
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+
+td:not(:first-child),
+th:not(:first-child) {
+  text-align: right;
+}
+
+/* Table Widths */
+.estimate {
+  width: 30%;
+}
+
+.assessment {
+  width: 70%;
+}
+
+/* Headers & Highlights */
+.estimate-header, .assessment-header {
+  background: #f2f2f2;
+  text-align: center;
+}
+
+.total-estimate {
+  font-weight: bold;
+  background: #e6f7ff;
+}
+
+.highlight-yellow {
+  background: #fff8c4;
+}
+
+.highlight-pink {
+  background: #ffe0e6;
+}
+
+.net-loss {
+  font-weight: bold;
+  background: #d9f7d9;
+  text-align: right;
+}
+
+.highlight-green {
+  margin-top: 15px;
+  padding: 10px;
+  background: #d9f7d9;
+  font-weight: bold;
+  border: 1px solid #aaa;
+}
+
+/* =========================================
+   INPUT STYLING CORE
+   ========================================= */
+
+/* 1. Utility: Hide Arrows/Spinners on all number inputs */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+/* 2. Generic Input Styling (Base for everything) */
+td input {
+  text-align: right;
+  font-family: inherit;
+  font-size: inherit;
+  outline: none;
+  margin: 0;
+  transition: all 0.2s ease-in-out;
+}
+
+/* =========================================
+   TYPE A: SEAMLESS INPUTS (Yellow/Pink Cells)
+   ========================================= */
+/* Applies to any input that is NOT an orange percentage box */
+td input:not(.orange-input) {
+  display: block;
+  width: 100%;
+  height: 100%;        /* Fills the cell vertically */
+  box-sizing: border-box;
+  
+  border: none;
+  background: transparent;
+  padding: 8px;        /* Matches standard cell padding */
+}
+
+/* Focus State: White background + Inner Blue Border */
+td input:not(.orange-input):focus {
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 2px #2563eb; 
+}
+
+/* CRITICAL: Remove padding from the parent TD so input hits the edges */
+.highlight-yellow, 
+.highlight-pink,
+.highlight-yellow td:nth-child(2) { /* Targets Towing Charges cell */
+  padding: 0 !important;
+  height: 1px; /* CSS Trick: Forces cell to collapse to input's height */
+}
+
+/* =========================================
+   TYPE B: ORANGE INPUTS (Percentage Fields)
+   ========================================= */
+
+/* Parent TD needs normal padding restored for inline inputs */
+td:has(input[type="number"]:not(.highlight-yellow input):not(.highlight-pink input)) {
+  padding: 8px !important;
+}
+
+/* The percentage input styling */
+td input[type="number"][style*="width:70px"],
+td input[type="number"][style*="width: 70px"] {
+  /* Layout: Inline-block for side-by-side with text */
+  display: inline-block !important; 
+  width: 70px !important;
+  height: auto !important;
+  vertical-align: middle;
+  
+  /* Visual Style */
+  background: #ffe0b2 !important;
+  border: 1px solid #dcbfa0 !important;
+  border-radius: 4px;
+  padding: 2px 8px !important;
+  text-align: center !important;
+  font-weight: bold;
+  
+  /* Spacing */
+  margin: 0 5px;
+  line-height: 1.2;
+  font-size: 14px;
+}
+
+/* Focus State: Outer Blue Glow */
+td input[type="number"][style*="width:70px"]:focus,
+td input[type="number"][style*="width: 70px"]:focus {
+  background-color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px #2563eb;
+  outline: none;
+}
+
+/* =========================================
+   FOOTER & BUTTONS
+   ========================================= */
+.action-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+}
+
+.right-actions {
+  display: flex;
+  gap: 15px;
+}
+
+.btn-blue-filled {
+  background-color: #2563eb;
+  color: white;
+  border: 1px solid #2563eb;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: #1d4ed8;
+  }
+}
+
+.btn-blue-outline {
+  background-color: white;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: #eff6ff;
+  }
+}

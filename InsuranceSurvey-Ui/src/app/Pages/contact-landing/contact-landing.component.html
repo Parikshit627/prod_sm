@@ -1,0 +1,95 @@
+<div style="max-width: 1200px; margin: auto; padding: 4rem 2rem; display: flex; flex-wrap: wrap; font-family: 'Segoe UI', sans-serif; background-color: #f9f9f9; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08);">
+    <!-- Left Column -->
+    <div style="flex: 1 1 40%; min-width: 300px; padding: 1rem 2rem;">
+      <h4 style="font-weight: bold; margin-bottom: 0;">Connect</h4>
+      <h1 style="font-size: 2.5rem; margin: 0.5rem 0;">Get in Touch</h1>
+      <p style="color: #444;">We're here to assist you with any inquiries.</p>
+  
+      <div style="margin-top: 2rem; display: flex; flex-direction: column; gap: 1.5rem; font-size: 15px; color: #333;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <mat-icon>email</mat-icon>
+          <span>admin@surveymaster.in</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <mat-icon>phone</mat-icon>
+          <span>+91 8006003588</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <mat-icon>location_on</mat-icon>
+          <span>A-279, Asian Games Village, New Delhi — 110049, India</span>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Right Column (Form) -->
+    <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" style="flex: 1 1 55%; min-width: 320px; padding: 1rem 2rem; display: flex; flex-direction: column; gap: 1.5rem;">
+  
+      <mat-form-field appearance="outline" style="width: 100%;">
+        <mat-label>Email</mat-label>
+        <input matInput formControlName="userEmail" required>
+        <mat-error *ngIf="contactForm.get('userEmail')?.hasError('required')">Email is required</mat-error>
+        <mat-error *ngIf="contactForm.get('userEmail')?.hasError('userEmail')">Please enter a valid email</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" style="width: 100%;">
+        <mat-label>Phone Number</mat-label>
+        <input matInput formControlName="userPhone" required>
+        <mat-error *ngIf="contactForm.get('userPhone')?.hasError('required')">Phone Number is required</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" style="width: 100%;">
+        <mat-label>Subject</mat-label>
+        <input matInput formControlName="subject" required>
+        <mat-error *ngIf="contactForm.get('subject')?.hasError('required')">Subject is required</mat-error>
+      </mat-form-field>
+  
+      <mat-form-field appearance="outline" style="width: 100%;">
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="6" required placeholder="Write Issue description..."></textarea>
+        <mat-error *ngIf="contactForm.get('description')?.hasError('required')">Description is required</mat-error>
+      </mat-form-field>
+  
+      <!-- <mat-checkbox formControlName="agreeTerms" color="primary">
+        I agree to the Terms
+      </mat-checkbox>
+      <mat-error *ngIf="contactForm.get('agreeTerms')?.hasError('requiredTrue')">
+        You must agree to the terms
+      </mat-error> -->
+
+      <!-- Drag & Drop Upload Area -->
+      <!-- Custom label for consistency -->
+<!--<label style="font-weight: 500; font-size: 14px; color: rgba(0,0,0,0.6);">Attachments</label>-->
+
+<!-- Drag & Drop Area -->
+<!--<div
+  class="drag-drop-area"
+  [class.uploading]="uploading"
+  (drop)="onDrop($event)"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+>
+  <p style="margin: 0;">Drag & drop files here, or click to select</p>
+  <input type="file" (change)="onFileSelected($event)" multiple hidden #fileInput />
+  <button mat-raised-button color="primary" type="button" style="margin-top: 1rem;" (click)="fileInput.click()">
+    Select Files
+  </button>
+</div>-->
+
+<!-- Optional file preview -->
+<!--<div *ngIf="selectedFiles.length > 0" style="margin-top: 0.5rem; font-size: 14px; color: #333;">
+  <p *ngFor="let file of selectedFiles">📎 {{ file.name }}</p>
+</div>-->
+
+
+      <!-- File Preview -->
+      <!-- <div *ngIf="selectedFiles.length > 0" style="margin-top: -1rem; font-size: 14px; color: #333;">
+        <p *ngFor="let file of selectedFiles">📎 {{ file.name }}</p>
+      </div> -->
+  
+      <button mat-flat-button color="primary" type="submit"  
+        style="width: fit-content; padding: 0.6rem 2rem; font-weight: bold; background-color: #264aa5; color: white; transition: background 0.3s ease;">
+        Submit
+        <mat-icon style="margin-left: 6px;">send</mat-icon>
+      </button>
+    </form>
+  </div>

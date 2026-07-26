@@ -1,0 +1,169 @@
+<div class="il-wrapper">
+    <!-- Header Section -->
+    <header class="il-header">
+        <div class="il-container">
+            <div class="il-header-top">
+                <div class="il-header-title-box">
+                    <button (click)="goBack()" class="btn-back">
+                        <i class="fas fa-chevron-left"></i>
+                        <span>Back</span>
+                    </button>
+                    <div class="title-group">
+                        <h1 class="il-main-title">IRDAI Registered General Insurers</h1>
+                        <span class="total-badge" *ngIf="totalResults > 0">{{totalResults}} Active</span>
+                    </div>
+                </div>
+                <div class="il-header-actions">
+                    <div class="irdai-badge">
+                        <img src="assets/IRDAI Logo original_image_33.png" alt="IRDAI" class="irdai-logo">
+                        <span>IRDAI Verified</span>
+                    </div>
+                    <button (click)="downloadCSV()" class="btn-download-csv">
+                        <i class="fas fa-file-csv"></i>
+                        <span>Export CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <p class="il-header-desc">
+                Access the official repository of IRDAI-registered general insurers. Seamlessly search through verified
+                addresses, portal links, and download essential claim forms for an optimized insurance workflow.
+            </p>
+
+            <!-- Stats Bar -->
+            <div class="il-stats-bar">
+                <div class="il-stat-tag">
+                    <i class="fas fa-university text-blue-light"></i>
+                    4 Registered PSU's
+                </div>
+                <div class="il-stat-tag">
+                    <i class="fas fa-file-invoice text-emerald-light"></i>
+                    26+ Form Templates
+                </div>
+                <div class="il-stat-tag">
+                    <i class="fas fa-shield-check text-emerald-light"></i>
+                    IRDAI Verified Data
+                </div>
+            </div>
+        </div>
+
+        <i class="fas fa-shield-alt bg-decoration-icon"></i>
+    </header>
+
+    <main class="il-main">
+        <div class="il-container">
+            <!-- Search & Filter Area -->
+            <div class="filter-area-wrapper">
+                <div class="search-section">
+                    <div class="search-wrapper">
+                        <div class="search-input-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <input type="text" [(ngModel)]="searchQuery" (input)="applyFilter()"
+                            (keyup.enter)="applyFilter()" placeholder="Search by company name, reg no, or address..."
+                            class="il-search-input">
+                        <div class="search-badge" *ngIf="searchQuery">
+                            {{totalResults}} Matches
+                        </div>
+                        <button (click)="applyFilter()" class="btn-search-inner">
+                            <i class="fas fa-sliders-h"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="controls-section">
+                    <div class="tabs-wrapper">
+                        <button (click)="setFilter('All')" class="tab-btn" [class.active]="filterType === 'All'">
+                            All PSU
+                        </button>
+                        <button (click)="setFilter('Government')" class="tab-btn"
+                            [class.active]="filterType === 'Government'">
+                            Government
+                        </button>
+                    </div>
+
+                    <div class="sort-wrapper">
+                        <i class="fas fa-sort-amount-down sort-icon"></i>
+                        <select [(ngModel)]="sortBy" (change)="applyFilter()" class="il-sort-select">
+                            <option value="No">Order: Default</option>
+                            <option value="Name">Order: Alphabetical</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Card -->
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="il-table">
+                        <thead class="table-head">
+                            <tr>
+                                <th class="col-no">#</th>
+                                <th class="col-logo">Logo</th>
+                                <th class="col-insurer">Insurance Company</th>
+                                <th class="col-reg">Reg. No.</th>
+                                <th class="col-address">Headquarters Address</th>
+                                <th class="col-website">Portal</th>
+                                <th class="col-actions">Downloads</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let i of filteredInsurers">
+                                <td class="td-no">{{i.no}}</td>
+                                <td class="td-logo">
+                                    <div class="logo-box">
+                                        <img [src]="i.logo" [alt]="i.name"
+                                            onerror="this.src='https://ui-avatars.com/api/?name=' + i.name + '&background=f1f5f9&color=64748b'">
+                                    </div>
+                                </td>
+                                <td class="td-name">
+                                    <div class="insurer-name" (click)="viewClaimForms(i)">{{i.name}}</div>
+                                    <span class="type-badge" [class.gov]="i.type === 'Government'">{{i.type}}</span>
+                                </td>
+                                <td class="td-reg">{{i.regNo}}</td>
+                                <td class="td-address">
+                                    <p class="address-text">{{i.address}}</p>
+                                </td>
+                                <td class="td-website">
+                                    <a [href]="'https://'+i.website" target="_blank" class="website-link">
+                                        <i class="fas fa-external-link-alt"></i> {{i.website}}
+                                    </a>
+                                </td>
+                                <td class="td-actions">
+                                    <div class="actions-group">
+                                        <button *ngIf="getMotorClaimPath(i.name)" (click)="downloadMotorForm(i.name)"
+                                            class="btn-quick-dl" title="Direct Motor Claim Form Download">
+                                            <i class="fas fa-file-download"></i>
+                                        </button>
+                                        <button (click)="viewClaimForms(i)" class="btn-claim-forms">
+                                            <i class="fas fa-file-pdf"></i>
+                                            <span>Claim Forms</span>
+                                            <span class="badge"
+                                                *ngIf="getFormCount(i.name) > 0">{{getFormCount(i.name)}}</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Empty State -->
+                            <tr *ngIf="filteredInsurers.length === 0">
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <div class="empty-icon-circle">
+                                            <i class="fas fa-folder-open"></i>
+                                        </div>
+                                        <h3 class="empty-title">No insurers matching your search</h3>
+                                        <p class="empty-text">Try adjusting your filters or search terms for
+                                            "{{searchQuery}}".</p>
+                                        <button (click)="searchQuery = ''; applyFilter()" class="btn-show-all">Clear
+                                            Search</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>

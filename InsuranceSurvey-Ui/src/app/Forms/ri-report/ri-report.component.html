@@ -1,0 +1,172 @@
+
+
+<div  #pdfTable
+     style="font-family: Arial, sans-serif; font-size: 12px; width: 794px; margin: 0 auto; padding: 20px;">
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+    <div>
+      <strong>License No:</strong> {{ reportData.licenseNumber }} <br>
+      <strong>Valid Upto:</strong> {{ reportData.licenseValidity | date: 'dd-MM-yyyy' }}
+    </div>
+    <div style="text-align: right;">
+      <strong>Mob. No:</strong> {{ reportData.phoneNo }}<br>
+      <strong>Email:</strong> {{ reportData.companyEmail }}
+    </div>
+  </div>
+
+  <!-- Title -->
+  <h2 style="text-align: center; margin: 8px 0;">
+    <span style="color: black;"> {{ fullName }}</span>
+  </h2>
+
+  <p style="text-align: center;">FIRE | MARINE-CARGO | MOTOR | ENGINEERING | MISCELLANEOUS</p>
+  <p style="text-align: center;">{{ reportData.address }}</p>
+
+  <hr style="margin: 10px 0; border-bottom: 2px solid black;">
+
+  <!-- Ref No and Date -->
+  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+    <div><strong>Ref No. :</strong> {{ reportData.otherRefNo }}</div>
+    <div><strong>Date :</strong> {{ today | date: 'dd-MM-yyyy' }}</div>
+  </div>
+
+  <h3 style="text-align: center; margin: 8px 0; text-decoration: underline;">REINSPECTION SURVEY REPORT</h3>
+
+  <p><strong>To,</strong><br>
+    {{ reportData.insurer }}<br>
+    {{ reportData.deputingAddress }}
+  </p>
+
+  <!-- Policy Details -->
+  <p style="font-weight: bold; text-decoration: underline;">Policy Details:</p>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Insured</div>
+    <div style="flex: 1;">{{ reportData. insuredName }}</div>
+  </div>
+  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+    <div style="width: 48%;"><span style="font-weight: bold;">Policy No.</span> {{ reportData.policyNo }}</div>
+    <div style="width: 30%;"><span style="font-weight: bold;">Claim No.</span> {{ reportData.claimNo }}</div>
+  </div>
+
+  <!-- Vehicle Details -->
+  <p style="font-weight: bold; text-decoration: underline; margin-top: 10px;">Vehicle Details:</p>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Registered Number</div>
+    <div style="flex: 1;">{{ reportData.asset }}</div>
+  </div>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Chassis Number</div>
+    <div style="flex: 1;">{{ reportData.chassisNo }}</div>
+  </div>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Engine Number</div>
+    <div style="flex: 1;">{{ reportData.motorNo }}</div>
+  </div>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Make / Variant / Model</div>
+    <div style="flex: 1;">{{ reportData.makeVariant }}/{{ reportData.model }}</div>
+  </div>
+
+  <!-- Other Details -->
+  <p style="font-weight: bold; text-decoration: underline; margin-top: 10px;">Other Details:</p>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Date of Accident</div>
+    <div style="flex: 1;">{{ reportData.dateOfLoss |date:'dd/MM/yyyy'}}</div>
+  </div>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Place of Reinspection</div>
+    <div style="flex: 1;">{{ reportData.address }}</div>
+  </div>
+  <div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 240px; font-weight: bold;">Date of Reinspection</div>
+    <div style="flex: 1;">--</div>
+  </div>
+  <hr style="margin: 10px 0; border-bottom: 2px solid black;">
+
+  <div class="editor-container">
+    <!-- Toggle Toolbar Button -->
+    <button class="toggle-toolbar-btn" (click)="showToolbar = !showToolbar">
+      🛠️ Editor Tools
+    </button>
+
+    <!-- Toolbar Section (Shown Only When Toggled) -->
+    <div class="toolbar" *ngIf="showToolbar">
+      <button class="toolbar-btn" (click)="applyFormat('bold')"><b>B</b></button>
+      <button class="toolbar-btn" (click)="applyFormat('italic')"><i>I</i></button>
+      <button class="toolbar-btn" (click)="applyFormat('underline')"><u>U</u></button>
+      <button class="toolbar-btn" (click)="changeFontColor()">Color</button>
+      <button class="toolbar-btn" (click)="applyAlignment('left')">Left</button>
+      <button class="toolbar-btn" (click)="applyAlignment('center')">Center</button>
+      <button class="toolbar-btn" (click)="applyAlignment('right')">Right</button>
+      <select class="toolbar-btn" (change)="applyFontSize($event)">
+        <option value="2">Small</option>
+        <option value="3">Normal</option>
+        <option value="4">Large</option>
+        <option value="5">Huge</option>
+      </select>
+      <button class="toolbar-btn" (click)="applyUndo()">Undo</button>
+      <button class="toolbar-btn" (click)="applyRedo()">Redo</button>
+    </div>
+
+    <!-- Editor with attachments -->
+    <div class="editor" contenteditable="true" #editor (input)="onInput(editor)">
+      The above said repaired vehicle was re-inspected by the undersigned for the reference of insurer
+      <b>{{ reportData.insurer }}</b>. Re-inspected the vehicle at
+      <b>{{ reportData.workshop }}</b> on <b>{{ reportData.dateOfIntimation | date:'dd/MM/yyyy' }}</b> and found the vehicle repaired.
+      Replacements & the repairing work examined & inspected carefully by us and matched as allowed in my final
+      survey report.
+      During inspection it was observed that all the new parts as allowed in final settlement were replaced with
+      labour work done satisfactorily.
+    </div>
+  </div>
+
+  <p>Photographs of replaced vehicle parts during reinspection are enclosed herewith.</p>
+
+  <!-- Major Panels -->
+  <p style="margin-top: 10px;">
+    <strong>Major Panels :</strong> Checked & Found in order.<br>
+    <strong>Minor Repairs :</strong> Checked & Found in order.
+  </p>
+
+  <!-- Repaired Items -->
+  <p style="margin-top: 10px;">
+    Small numbers assemblies of the vehicle identification noted as Chassis No. : <strong>{{ reportData.chassisNo }}</strong> & Engine No. : <strong>{{ reportData.motorNo }}</strong>
+  </p>
+  <p>
+    Side value was verified and was found in order. The same was instructed to be destroyed and produce the
+    scrap of the same.
+  </p>
+
+  <!-- Closing -->
+  <p style="margin-top: 10px;">
+    Thanking you and assuring you of my best services always.
+  </p>
+
+  <p><strong>Issued Without Prejudice</strong></p>
+
+  <!-- Footer -->
+  <h4 style="margin-bottom: 2px;">
+    {{fullName}}
+    <span> INSURANCE</span>
+  </h4>
+  <div>Surveyors & Loss - Assessors</div>
+  <div>Enclosures : Final Survey Report, Photographs, <sup>PT</sup> Nos., Fee Bill</div>
+  <!-- Page number -->
+  <p style="text-align: right; margin-top: 30px;">Page 1 of 1</p>
+  <!-- Download Button (excluded from PDF) -->
+  <div class="no-print" style="position: absolute; bottom: 20px; right: 20px;">
+    <button (click)="downloadAsPDF()" style="
+      background-color: #007bff; 
+      color: white; 
+      border: none; 
+      padding: 10px 20px; 
+      border-radius: 6px; 
+      font-size: 14px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    " onmouseover="this.style.backgroundColor='#0056b3'" onmouseout="this.style.backgroundColor='#007bff'">
+      📥 Download Report
+    </button>
+  </div>
+</div>

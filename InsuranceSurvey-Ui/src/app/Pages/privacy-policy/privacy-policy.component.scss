@@ -1,0 +1,351 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+$primary: #1e40af; // Rich blue for brand consistency
+$secondary: #4f46e5; // Vibrant indigo for accents
+$bg: #f9fafb; // Light gray background
+$card: #ffffff; // White for cards
+$text: #1f2a44; // Dark navy for text
+$muted: #6b7280; // Muted gray for secondary text
+$accent: #2563eb; // Blue for links
+$border: #e5e7eb; // Light border color
+$shadow: rgba(0, 0, 0, 0.05);
+$maxw: 1100px; // Wider max-width for modern displays
+$mono: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: $mono;
+  background: $bg;
+  color: $text;
+  line-height: 1.6;
+  font-size: 16px;
+}
+
+.wrap {
+  max-width: $maxw;
+  margin: 48px auto;
+  padding: 0 24px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid $border;
+  background: linear-gradient(to bottom, rgba($primary, 0.05), transparent);
+
+  .header-content {
+    h1 {
+      font-size: 30px;
+      font-weight: 700;
+      color: $primary;
+      letter-spacing: -0.5px;
+    }
+
+    .sub {
+      color: $muted;
+      font-size: 14px;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+  }
+
+  .header-action {
+    a {
+      font-size: 14px;
+      font-weight: 600;
+      color: $accent;
+      transition: color 0.2s ease;
+
+      &:hover {
+        color: $secondary;
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+.card {
+  background: $card;
+  padding: 40px;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px $shadow;
+  margin-bottom: 32px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
+  }
+
+  &.quick-links {
+    padding: 24px;
+  }
+}
+
+.row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.col {
+  flex: 1;
+  min-width: 240px;
+}
+
+.muted {
+  color: $muted;
+}
+
+a {
+  color: $accent;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: $secondary;
+    text-decoration: underline;
+  }
+}
+
+/* Policy body */
+.policy {
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: $primary;
+    margin-top: 40px;
+    margin-bottom: 20px;
+    border-left: 4px solid $secondary;
+    padding-left: 16px;
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -4px;
+      height: 100%;
+      width: 4px;
+      background: linear-gradient(to bottom, $secondary, transparent);
+    }
+  }
+
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: $text;
+    margin-top: 24px;
+    margin-bottom: 12px;
+  }
+
+  p {
+    margin: 12px 0;
+    font-size: 16px;
+  }
+
+  ul {
+    margin: 12px 0;
+    padding-left: 28px;
+
+    li {
+      margin-bottom: 12px;
+      font-size: 16px;
+      position: relative;
+
+      &::before {
+        content: '•';
+        color: $bg;
+        position: absolute;
+        left: -20px;
+        font-size: 20px;
+      }
+    }
+  }
+
+  .section-title {
+    font-weight: 700;
+    color: $primary;
+  }
+}
+
+/* Cookie banner */
+#cookie-bar {
+  position: fixed;
+  left: 32px;
+  right: 32px;
+  bottom: 32px;
+  background: $card;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  z-index: 9999;
+  animation: slideUp 0.5s ease forwards;
+
+  &.hidden {
+    animation: slideDown 0.5s ease forwards;
+  }
+
+  .text {
+    flex: 1;
+    font-size: 15px;
+    color: $text;
+  }
+
+  #cookie-prefs {
+    padding: 16px;
+    border-top: 1px dashed $border;
+    margin-top: 12px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 500;
+
+      input {
+        accent-color: $primary;
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+}
+
+.button-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn {
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: 1px solid $border;
+  background: $card;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.3s ease, color 0.3s ease, transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &.primary {
+    background: $primary;
+    color: #fff;
+    border-color: $primary;
+
+    &:hover {
+      background: $secondary;
+      border-color: $secondary;
+    }
+  }
+
+  &.save {
+    background: $card;
+    color: $text;
+
+    &:hover {
+      background: lighten($primary, 50%);
+    }
+  }
+}
+
+/* Small utility */
+.small {
+  font-size: 14px;
+  color: $muted;
+  font-weight: 500;
+}
+
+footer {
+  margin-top: 48px;
+  text-align: center;
+  color: $muted;
+  font-size: 14px;
+  padding: 20px 0;
+  border-top: 1px solid $border;
+  background: linear-gradient(to top, rgba($primary, 0.05), transparent);
+}
+
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid $border;
+  font-size: 14px;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slideDown {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(100px); opacity: 0; }
+}
+
+@media (max-width: 768px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  #cookie-bar {
+    flex-direction: column;
+    align-items: stretch;
+    left: 16px;
+    right: 16px;
+    padding: 16px;
+  }
+
+  .btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+
+    .header-action {
+      align-self: flex-end;
+    }
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .policy {
+    h2 {
+      font-size: 20px;
+    }
+
+    h3 {
+      font-size: 18px;
+    }
+  }
+
+  .card {
+    padding: 24px;
+  }
+}

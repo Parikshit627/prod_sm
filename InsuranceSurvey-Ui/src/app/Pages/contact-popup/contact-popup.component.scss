@@ -1,0 +1,148 @@
+.popup-container {
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: white;
+    max-width: 450px;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+
+    .popup-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+
+        .icon-box {
+            width: 50px;
+            height: 50px;
+            background: rgba(128, 0, 0, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            i {
+                font-size: 1.5rem;
+                color: #800000;
+            }
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: color 0.2s;
+
+            &:hover {
+                color: #1e293b;
+            }
+        }
+    }
+
+    .popup-content {
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0f2b5b;
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 1.25rem;
+        }
+
+        .highlight-box {
+            background: #f8fafc;
+            border-left: 4px solid #800000;
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+
+            p {
+                margin-bottom: 0;
+                font-size: 0.95rem;
+                color: #1e293b;
+                font-weight: 500;
+            }
+        }
+    }
+
+    .popup-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+
+        button {
+            flex: 1;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .secondary-btn {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+
+            &:hover {
+                background: #e2e8f0;
+            }
+        }
+
+        .primary-btn {
+            background: #800000;
+            border: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            &:hover {
+                background: #b00000;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(128, 0, 0, 0.2);
+            }
+        }
+    }
+}
+
+/* Dark mode adjustments would go here if needed, 
+   but MatDialog often needs global styles for background */
+:host-context(.dark) {
+    .popup-container {
+        background: #1e293b;
+
+        .popup-content {
+            h3 {
+                color: #f8fafc;
+            }
+
+            p {
+                color: #cbd5e1;
+            }
+
+            .highlight-box {
+                background: #334155;
+
+                p {
+                    color: #f1f5f9;
+                }
+            }
+        }
+
+        .secondary-btn {
+            background: #334155;
+            border-color: #475569;
+            color: #cbd5e1;
+
+            &:hover {
+                background: #475569;
+            }
+        }
+    }
+}

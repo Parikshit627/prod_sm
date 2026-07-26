@@ -1,0 +1,410 @@
+<a href="#reading-area" class="skip-link" (click)="scrollToTop()">Skip to main content</a>
+
+<!-- ══════ TOP BAR ══════ -->
+<header class="topbar" role="banner">
+  <div class="tb-left">
+    <div class="tb-crest" aria-hidden="true">⚓</div>
+    <div class="tb-brand">
+      <div class="tb-title" id="topbar-title">
+        {{ currentPub ? (activeChapter ? activeChapter.roman + ': ' + activeChapter.title + ' — ' + currentPub.title : currentPub.title) : 'Professional Reference Library' }}
+      </div>
+      <div class="tb-sub" id="topbar-sub">
+        {{ currentPub ? (currentPub.authorSub || currentPub.author + ' · ' + currentPub.type) : 'Rajiv Chauhan · Publications & Presentations' }}
+      </div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <input *ngIf="!currentPub" type="search" class="tb-search" id="global-search"
+           [value]="searchQuery" (input)="onSearchInput($event)"
+           placeholder="Search library…" aria-label="Search publications" autocomplete="off"/>
+    
+    <div class="tb-fs-grp" role="group" aria-label="Font size">
+      <button class="tb-btn" id="font-down" (click)="decreaseFontSize()" title="Decrease font size" aria-label="Decrease font size">A−</button>
+      <span class="fs-label" id="fs-label" aria-live="polite">{{ fontScale }}%</span>
+      <button class="tb-btn" id="font-up" (click)="increaseFontSize()" title="Increase font size" aria-label="Increase font size">A+</button>
+    </div>
+
+    <button class="tb-btn" id="btn-home" [class.active]="!currentPub" (click)="goLibrary()">
+      📚 <span class="tb-lbl">Library</span>
+    </button>
+    
+    <button *ngIf="!currentPub" class="tb-btn" id="btn-login" routerLink="/login" title="Back to Login">
+      ← <span class="tb-lbl">Back to Login</span>
+    </button>
+    
+    <button class="tb-btn" (click)="printPage()" aria-label="Print">
+      ⎙ <span class="tb-lbl">Print</span>
+    </button>
+    
+    <button class="hamburger" id="hamburger" (click)="toggleSidebar()"
+            aria-label="Open navigation" [attr.aria-expanded]="isSidebarOpen" aria-controls="sidebar">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- Reading progress -->
+<div class="reading-progress" id="reading-progress"
+     role="progressbar" aria-label="Reading progress"
+     [attr.aria-valuenow]="readingProgressPct" aria-valuemin="0" aria-valuemax="100">
+  <div class="reading-progress-bar" id="progress-bar" [style.width.%]="readingProgressPct"></div>
+</div>
+
+<div class="overlay" id="overlay" [class.open]="isSidebarOpen" (click)="closeSidebar()" aria-hidden="true"></div>
+
+<div class="shell">
+
+  <!-- ══════ SIDEBAR ══════ -->
+  <nav class="sidebar" id="sidebar" [class.open]="isSidebarOpen" aria-label="Table of contents">
+    <!-- Header for publications or current active book -->
+    <div class="sb-header" id="sb-header" *ngIf="currentPub?.type === 'book'">
+      
+      <div class="sb-book-title" id="sb-book-title" tabindex="0" role="button" (click)="showCoverInternal()">
+        {{ currentPub?.shortTitle || currentPub?.title }}
+      </div>
+      <div class="sb-author" id="sb-author">{{ currentPub?.authorSub || currentPub?.author }}</div>
+    </div>
+    
+    <div class="sb-header" id="sb-header-default" *ngIf="!currentPub || currentPub?.type !== 'book'">
+      <div class="sb-book-title" id="sb-book-title-default" (click)="goLibrary()">Library</div>
+      <div class="sb-author" id="sb-author-default">Select a publication</div>
+    </div>
+
+    <!-- Contents Labels -->
+    <div class="sb-contents-label" id="sb-label">
+      {{ currentPub?.type === 'book' ? 'Table of Contents' : 'All Publications' }}
+    </div>
+
+    <!-- List entries in Sidebar -->
+    <div id="toc-list" role="list">
+      <!-- Back link if inside a publication -->
+      <button *ngIf="currentPub" class="toc-entry" role="listitem" (click)="goLibrary()">
+        <div class="te-body">
+          <div class="te-title">← Back to Library</div>
+        </div>
+      </button>
+      <div *ngIf="currentPub" class="toc-divider"></div>
+
+      <!-- Book chapters inside book -->
+      <ng-container *ngIf="currentPub && currentPub.type === 'book'">
+        <ng-container *ngFor="let ch of currentPub.chapters; let idx = index">
+          <div *ngIf="idx > 0" class="toc-divider"></div>
+          <button class="toc-entry" [id]="'toc-ch' + ch.num" [class.active]="currentChapterNum === ch.num" 
+                  role="listitem" (click)="goChapter(ch.num)">
+            <div class="te-num">{{ ch.roman }}</div>
+            <div class="te-body">
+              <div class="te-chapter">{{ ch.roman }}</div>
+              <div class="te-title">{{ ch.title }}</div>
+              <span class="te-badge" [ngClass]="{
+                'badge-new': ch.status === 'new',
+                'badge-ready': ch.status === 'ready',
+                'badge-soon': ch.status === 'soon'
+              }">
+                {{ ch.status === 'new' ? 'New' : (ch.status === 'ready' ? 'Published' : 'Coming Soon') }}
+              </span>
+            </div>
+          </button>
+        </ng-container>
+      </ng-container>
+
+      <!-- Publications list inside library -->
+      <ng-container *ngIf="!currentPub">
+        <a routerLink="/login" class="toc-entry" role="listitem" style="text-decoration: none;">
+          <div class="te-body">
+            <div class="te-title" style="color: var(--rust3); font-weight: 700;">
+              ← Back to Survey Portal
+            </div>
+          </div>
+        </a>
+        <div class="toc-divider"></div>
+
+        <button *ngFor="let pub of CATALOG" class="toc-entry" role="listitem" (click)="loadPublication(pub.id)">
+          <div class="te-body">
+            <div class="te-title">
+              {{ pub.type === 'book' ? '📖' : (pub.type === 'faq' ? '❓' : '📊') }} 
+              {{ pub.title }}{{ pub.passwordProtected ? ' 🔒' : '' }}
+            </div>
+            <span class="te-badge badge-ready">{{ pub.type }}</span>
+          </div>
+        </button>
+      </ng-container>
+    </div>
+    
+    <div class="sb-footer">Professional Reference Library · 2026</div>
+  </nav>
+
+  <!-- ══════ READING AREA ══════ -->
+  <main class="reading-area" id="reading-area">
+
+    <!-- Share bar -->
+    <div class="share-bar" [class.visible]="currentPub" id="share-bar" role="toolbar" aria-label="Document sharing">
+      <!-- Left: document title -->
+      <div class="shr-info" *ngIf="currentPub">
+        <span class="shr-info-icon" aria-hidden="true">📄</span>
+        <span class="shr-info-title" id="sb-ch-label">
+          {{ activeChapter ? activeChapter.roman + ': ' + activeChapter.title : currentPub?.title }}
+        </span>
+      </div>
+
+      <!-- Separator -->
+      <div class="shr-vdiv" aria-hidden="true"></div>
+
+      <!-- Right: platform actions (horizontally scrollable on mobile) -->
+      <div class="shr-actions" role="group" aria-label="Share options">
+        <span class="shr-prefix" aria-hidden="true">Share</span>
+
+        <a class="shr-btn shr-wa" id="shr-wa" [href]="'https://wa.me/?text=' + getEncodedShareText()"
+           target="_blank" rel="noopener noreferrer"
+           title="Share via WhatsApp" aria-label="Share via WhatsApp">
+          <span class="shr-sym" aria-hidden="true">WA</span>
+          <span class="shr-lbl">WhatsApp</span>
+        </a>
+
+        <a class="shr-btn shr-tw" id="shr-tw" [href]="'https://twitter.com/intent/tweet?text=' + getEncodedShareTitle() + '&url=' + getEncodedShareUrl()"
+           target="_blank" rel="noopener noreferrer"
+           title="Share on X" aria-label="Share on X (Twitter)">
+          <span class="shr-sym" aria-hidden="true">𝕏</span>
+          <span class="shr-lbl">X</span>
+        </a>
+
+        <a class="shr-btn shr-li" id="shr-li" [href]="'https://www.linkedin.com/sharing/share-offsite/?url=' + getEncodedShareUrl()"
+           target="_blank" rel="noopener noreferrer"
+           title="Share on LinkedIn" aria-label="Share on LinkedIn">
+          <span class="shr-sym" aria-hidden="true">in</span>
+          <span class="shr-lbl">LinkedIn</span>
+        </a>
+
+        <a class="shr-btn shr-fb" id="shr-fb" [href]="'https://www.facebook.com/sharer/sharer.php?u=' + getEncodedShareUrl()"
+           target="_blank" rel="noopener noreferrer"
+           title="Share on Facebook" aria-label="Share on Facebook">
+          <span class="shr-sym" aria-hidden="true">Fb</span>
+          <span class="shr-lbl">Facebook</span>
+        </a>
+
+        <a class="shr-btn shr-tg" id="shr-tg" [href]="'https://t.me/share/url?url=' + getEncodedShareUrl() + '&text=' + getEncodedShareTitle()"
+           target="_blank" rel="noopener noreferrer"
+           title="Share on Telegram" aria-label="Share on Telegram">
+          <span class="shr-sym" aria-hidden="true">TG</span>
+          <span class="shr-lbl">Telegram</span>
+        </a>
+
+        <a class="shr-btn shr-em" id="shr-em" [href]="'mailto:?subject=' + getEncodedShareTitle() + '&body=' + getEncodedShareUrl()" rel="noopener"
+           title="Share via Email" aria-label="Share via Email">
+          <span class="shr-sym" aria-hidden="true">✉</span>
+          <span class="shr-lbl">Email</span>
+        </a>
+
+        <button class="shr-btn shr-cp" (click)="copyLink()"
+                title="Copy link" aria-label="Copy link to clipboard">
+          <span class="shr-sym" aria-hidden="true">⎘</span>
+          <span class="shr-lbl">Copy</span>
+        </button>
+
+        <a class="shr-btn shr-dl" id="shr-dl" *ngIf="currentPub?.downloadUrl" [href]="currentPub?.downloadUrl" target="_blank" rel="noopener noreferrer" download
+           title="Download file" aria-label="Download file">
+          <span class="shr-sym" aria-hidden="true">↓</span>
+          <span class="shr-lbl">Download</span>
+        </a>
+
+        <div class="shr-qr-wrap">
+          <button class="shr-btn shr-qr" id="shr-qr" (click)="toggleQR($event)"
+                  title="Show QR code" aria-label="Show QR code" [attr.aria-expanded]="qrOpen">
+            <span class="shr-sym" aria-hidden="true">⊞</span>
+            <span class="shr-lbl">QR</span>
+          </button>
+          <div class="qr-popup" [class.open]="qrOpen" id="qr-popup" role="dialog" aria-label="QR code for current page" (click)="$event.stopPropagation()">
+            <img [src]="getQrCodeUrl()" width="120" height="120" style="display: block; border-radius: 4px;" alt="QR Code Link" />
+          </div>
+        </div>
+      </div>
+    </div><!-- .share-bar -->
+
+    <div id="content-container" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+      
+      <!-- ══════ LIBRARY GRID (Default view) ══════ -->
+      <ng-container *ngIf="!currentPub">
+        <div class="library-header-actions">
+          <h2 class="library-section-title"></h2>
+          <a routerLink="/login" class="lib-back-btn">
+            <span class="btn-icon" >←</span> Back to Survey Portal
+          </a>
+        </div>
+
+        <div class="library-grid" *ngIf="filteredPublications.length > 0">
+          <div class="library-card" *ngFor="let pub of filteredPublications"
+               tabindex="0" role="button" [attr.aria-label]="pub.title + (pub.passwordProtected && !isUnlocked(pub.id) ? ' (locked)' : '')"
+               (click)="loadPublication(pub.id)" (keydown.enter)="loadPublication(pub.id)" (keydown.space)="$event.preventDefault(); loadPublication(pub.id)">
+            
+            <div class="lib-card-type">
+              {{ pub.type === 'book' ? '📖' : (pub.type === 'faq' ? '❓' : '📊') }} 
+              {{ pub.type.charAt(0).toUpperCase() + pub.type.slice(1) }}{{ pub.passwordProtected ? ' 🔒' : '' }}
+            </div>
+            <div class="lib-card-title">{{ pub.title }}</div>
+            <div class="lib-card-author">{{ pub.author }}</div>
+            <div class="lib-card-desc">{{ pub.description }}</div>
+            <div class="lib-card-meta">
+              <span class="lib-card-format">{{ pub.format.toUpperCase() }}</span>
+              <span>{{ pub.pageSize === 'legal' ? 'Legal' : (pub.pageSize === 'a4' ? 'A4' : (pub.pageSize === 'screen' ? '16:9' : '—')) }}</span>
+              <span *ngIf="pub.chapters">{{ pub.chapters.length }} chapters</span>
+              <span *ngIf="pub.passwordProtected && !isUnlocked(pub.id)" style="color:var(--rust3); font-weight:600;">🔒 Locked</span>
+              <span *ngIf="pub.passwordProtected && isUnlocked(pub.id)" style="color:#2a8a50; font-weight:600;">🔓 Unlocked</span>
+            </div>
+            
+            <div class="lib-card-badge" [class.locked]="pub.passwordProtected && !isUnlocked(pub.id)">
+              {{ (pub.passwordProtected && !isUnlocked(pub.id)) ? '🔒 Locked' : (pub.type === 'book' ? '📖 Read' : '📄 View') }}
+            </div>
+          </div>
+        </div>
+        <div class="empty-search" *ngIf="filteredPublications.length === 0">
+          📭 No publications match your search.
+        </div>
+      </ng-container>
+
+      <!-- ══════ BOOK COMPONENT (Cover & HTML Chapter rendering) ══════ -->
+      <ng-container *ngIf="currentPub && currentPub.type === 'book'">
+        
+        <!-- COVER PAGE -->
+        <div class="book-page cover-page" [class.active]="isCoverShowing" id="book-cover" *ngIf="isCoverShowing">
+          <div class="cover-crest" aria-hidden="true">{{ currentPub.crest }}</div>
+          <div class="cover-title">{{ currentPub.title }}</div>
+          <div class="cover-author">✍ {{ currentPub.author }}</div>
+          <div class="cover-deco" aria-hidden="true">◈ &ensp; ◈ &ensp; ◈</div>
+          <div class="cover-desc">{{ currentPub.description }}</div>
+          <div class="cover-actions">
+            <button class="cover-btn cover-btn-primary" (click)="startReading()">📖 Start Reading</button>
+            <button class="cover-btn cover-btn-secondary" (click)="printPage()">⎙ Print</button>
+          </div>
+          <div class="cover-toc-preview" *ngIf="currentPub.chapters">
+            <div class="cover-toc-preview-label">Contents</div>
+            <ul class="cover-toc-preview-list">
+              <li *ngFor="let ch of currentPub.chapters | slice:0:5">
+                <span class="tp-ch">{{ ch.roman }}</span>{{ ch.title }}
+              </li>
+              <li *ngIf="currentPub.chapters.length > 5">
+                <span class="tp-ch">…</span>{{ currentPub.chapters.length - 5 }} more chapters
+              </li>
+            </ul>
+          </div>
+          
+          <div class="page-foot" style="margin-top:auto; width:100%; border-top:1px solid var(--bdr2); padding-top:.5rem;">
+            <div class="pf-author">✍ {{ currentPub.author }}</div>
+            <div class="pf-center">{{ currentPub.shortTitle || currentPub.title }}</div>
+            <div class="pf-right" *ngIf="currentPub.chapters">{{ currentPub.chapters.length }} chapters</div>
+          </div>
+        </div>
+
+        <!-- CHAPTER PAGES -->
+        <ng-container *ngFor="let ch of currentPub.chapters">
+          <div class="book-page chapter-page" [class.active]="!isCoverShowing && currentChapterNum === ch.num" 
+               [id]="'page-ch' + ch.num" *ngIf="!isCoverShowing && currentChapterNum === ch.num">
+            <div class="stripe" [ngClass]="ch.stripe"></div>
+            <div class="running-head">
+              <span class="rh-inner">{{ ch.roman }} — {{ ch.title }}</span>
+            </div>
+            
+            <div class="ch-landing" [id]="'ch-body-' + ch.num">
+              <div class="ch-header">
+                <div class="ch-number-label">{{ ch.roman }}</div>
+                <div class="ch-title-main" [ngStyle]="getDynamicFontSizeStyle()">{{ ch.title }}</div>
+                <div class="ch-deco" aria-hidden="true">◈ &ensp; ◈ &ensp; ◈</div>
+                <div class="ch-intro-tag" [ngStyle]="getDynamicFontSizeStyle()" *ngIf="ch.intro">{{ ch.intro }}</div>
+              </div>
+              
+              <!-- Loader for dynamic content -->
+              <div class="ch-loading" *ngIf="loadingChapter">Loading chapter…</div>
+              <div class="pd-error" style="padding: 2rem; text-align: center;" *ngIf="chapterLoadError">{{ chapterLoadError }}</div>
+
+              <!-- Render HTML content safely -->
+              <!-- <div class="ch-content" [ngStyle]="getDynamicFontSizeStyle()" *ngIf="!loadingChapter && ch.contentUrl && activeChapterHtml" [innerHTML]="activeChapterHtml"></div> -->
+              <div class="ch-content"
+                    [ngStyle]="getDynamicFontSizeStyle()"
+                    *ngIf="!loadingChapter && activeChapterHtml"
+                    [innerHTML]="activeChapterHtml">
+              </div>
+
+              <!-- Chapter under preparation (status is soon) -->
+              <div class="ch-coming-soon" *ngIf="ch.status === 'soon'" [id]="'ch-placeholder-' + ch.num" aria-live="polite">
+                <div class="cs-seal" aria-hidden="true">{{ ch.icon }}</div>
+                <div class="cs-h">Chapter Under Preparation</div>
+                <div class="cs-p">This chapter is being authored and will be published soon.</div>
+              </div>
+            </div>
+            
+            <div class="page-foot">
+              <div class="pf-author">✍ {{ currentPub.author }}</div>
+              <div class="pf-center">{{ ch.title }}</div>
+              <div class="pf-right">{{ currentPub.shortTitle || currentPub.title }}</div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- CHAPTER NAVIGATION BUTTONS -->
+        <div class="nav-buttons" *ngIf="!isCoverShowing">
+          <button class="nav-btn" id="prev-ch-btn" [disabled]="isPrevChapterDisabled()" (click)="navigateChapter(-1)" aria-label="Previous chapter">← Previous</button>
+          <button class="nav-btn" id="next-ch-btn" [disabled]="isNextChapterDisabled()" (click)="navigateChapter(1)" aria-label="Next chapter">Next →</button>
+        </div>
+
+      </ng-container>
+
+      <!-- ══════ MEDIA VIEW (PDF / Presentations) ══════ -->
+      <ng-container *ngIf="currentPub && currentPub.type !== 'book'">
+        <div class="media-page active" style="width: 100%;">
+          <div class="media-container">
+            <iframe *ngIf="currentPub.safeEmbedUrl && !isLocalPresentationFallback" [src]="currentPub.safeEmbedUrl" allowfullscreen [title]="currentPub.title"></iframe>
+            
+            <!-- Gorgeous fallback card for PowerPoint on localhost -->
+            <div class="local-ppt-fallback" *ngIf="isLocalPresentationFallback">
+              <div class="fallback-icon" aria-hidden="true">📊</div>
+              <div class="fallback-h">{{ currentPub.title }}</div>
+              <div class="fallback-p">
+                To render live PowerPoint slide decks directly inside your reader, the cloud-based Office Viewer service requires a publicly accessible URL. Because the application is running on your local development server (<code>localhost</code>), the cloud frame cannot read the file directly.
+              </div>
+              <a class="fallback-btn" *ngIf="currentPub.downloadUrl" [href]="currentPub.downloadUrl" download rel="noopener">
+                ⬇ Download & Open Presentation
+              </a>
+            </div>
+
+            <div class="media-actions">
+              <a class="media-btn" *ngIf="currentPub.downloadUrl" [href]="currentPub.downloadUrl" target="_blank" rel="noopener noreferrer" download>⬇ Download {{ currentPub.format.toUpperCase() }}</a>
+              <button class="media-btn" (click)="copyLink()">🔗 Copy Link</button>
+              <a class="media-btn" [href]="'mailto:?subject=' + getEncodedShareTitle() + '&body=' + getEncodedShareUrl()">✉ Share via Email</a>
+              <button class="media-btn" (click)="printPage()">⎙ Print</button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+
+  </main>
+</div><!-- .shell -->
+
+<!-- ══════ PASSWORD MODAL ══════ -->
+<div class="password-modal" [class.open]="isPasswordModalOpen" id="password-modal"
+     role="dialog" aria-modal="true" aria-labelledby="pd-title" (click)="closePasswordModal()">
+  <div class="password-dialog" (click)="$event.stopPropagation()">
+    <div class="pd-icon" aria-hidden="true">🔐</div>
+    <div class="pd-title" id="pd-title">Protected Content</div>
+    <div class="pd-sub" id="pd-sub">Enter the password to access this publication.</div>
+    <div class="pd-field">
+      <label for="pd-input">Password</label>
+      <input type="password" id="pd-input" #pdInput
+             [(ngModel)]="passwordInput" (keydown.enter)="submitPassword()" (keydown.escape)="closePasswordModal()"
+             placeholder="Enter password…" autocomplete="current-password"/>
+    </div>
+    <div class="pd-error" id="pd-error" role="alert" aria-live="assertive">{{ passwordError }}</div>
+    <div class="pd-actions">
+      <button class="pd-btn-cancel" id="pd-cancel" (click)="closePasswordModal()">Cancel</button>
+      <button class="pd-btn-unlock" id="pd-unlock" [disabled]="isCheckingPassword" (click)="submitPassword()">
+        {{ isCheckingPassword ? 'Checking…' : '🔓 Unlock' }}
+      </button>
+    </div>
+    <div class="pd-hint">🔑 Contact the author for access.</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" [class.show]="showToast" id="toast" role="alert" aria-live="polite">✓  {{ toastMessage }}</div>
+
+<!-- BACK TO TOP -->
+<button class="back-to-top" [class.visible]="showBackToTop" (click)="scrollToTop()" id="back-to-top" aria-label="Back to top" title="Scroll to top">↑</button>

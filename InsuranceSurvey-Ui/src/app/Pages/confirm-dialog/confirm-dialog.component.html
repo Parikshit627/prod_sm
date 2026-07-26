@@ -1,0 +1,123 @@
+<ng-container *ngIf="isConfirmationDialog(); else notificationPopup">
+  <div class="popup-container confirmation-popup" [ngClass]="data.action">
+    
+    <div class="icon-container animate__animated animate__zoomIn">
+      <i class="fas" [ngClass]="{
+        'fa-trash-alt delete-icon': data.action === 'delete',
+        'fa-exclamation-circle warning-icon': data.action === 'warning',
+        'fa-question-circle primary-icon': data.action !== 'delete' && data.action !== 'warning'
+      }"></i>
+    </div>
+
+    <h2 class="popup-title">{{ (data.action === 'delete' ? 'Confirm Delete' : data.action) | uppercase }}</h2>
+
+    <mat-dialog-content class="popup-message">
+      <p *ngIf="data?.isCancel; else checkDelete" style="text-align: center;">
+        The current status is: <strong>{{ data.status }}</strong><br><br>
+        Are you sure you want to {{ data.action }} <strong>{{ data.referenceNo }}</strong>?
+      </p>
+
+      <ng-template #checkDelete>
+        <p *ngIf="data?.action === 'delete'; else normalMsg">
+          Are you sure you want to delete this? This action cannot be undone.
+        </p>
+      </ng-template>
+
+      <ng-template #normalMsg>
+        Are you sure you want to {{ data.action }}?
+      </ng-template>
+    </mat-dialog-content>
+
+    <div class="dialog-actions">
+      <button class="btn-no" mat-button mat-dialog-close>No</button>
+      <button class="btn-yes" mat-raised-button [mat-dialog-close]="true">
+        {{ data.action === 'delete' ? 'Yes, Delete' : 'Yes' }}
+      </button>
+    </div>
+  </div>
+  
+</ng-container>
+
+<ng-template #notificationPopup>
+  <ng-container *ngIf="isPasswordResetSuccess(); else genericNotification">
+    <mat-dialog-content class="fancy-popup-container animate__animated animate__zoomIn">
+      <div class="fancy-popup-content">
+        <div class="icon-container fancy-hover">
+          <i class="fas fa-check-circle fancy-success-icon" aria-hidden="true"></i>
+        </div>
+        <h2 class="fancy-popup-title animate__animated animate__fadeInDown fancy-hover">{{ getTitle() }}</h2>
+        <p class="fancy-popup-message animate__animated animate__fadeInUp fancy-hover">{{ data.message }}</p>
+        <div class="fancy-effect"></div>
+        <button mat-raised-button color="primary" (click)="goToLogin()" class="fancy-close-button animate__animated animate__pulse fancy-hover">
+          Go to Login
+        </button>
+      </div>
+    </mat-dialog-content>
+  </ng-container>
+  <ng-template #genericNotification>
+  <!-- CREDIT POPUP -->
+  <ng-container *ngIf="data?.isCreditPopup; else normalPopup">
+
+    <mat-dialog-content class="popup-container warning-popup">
+
+      <div class="popup-content animate__animated animate__fadeIn">
+
+        <div class="icon-container">
+          <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        </div>
+
+        <h2 class="popup-title">
+          Warning
+        </h2>
+
+        <p class="popup-message">
+          {{ data.message }}
+        </p>
+
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+
+          <!-- OK -->
+          <button
+            mat-raised-button
+            color="accent"
+            (click)="closeDialog()">
+
+            OK
+
+          </button>
+
+          <!-- Recharge -->
+          <button
+            mat-raised-button
+            color="primary"
+            (click)="confirmAction()">
+
+            Recharge
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </mat-dialog-content>
+
+  </ng-container>
+
+  <!-- NORMAL OLD POPUP -->
+  <ng-template #normalPopup>
+   
+    <mat-dialog-content class="popup-container" [ngClass]="getContainerClass()">
+      <div class="popup-content animate__animated animate__fadeIn">
+        <div class="icon-container">
+          <i class="fas" [ngClass]="getIconClass()" aria-hidden="true"></i>
+        </div>
+        <h2 class="popup-title animate__animated animate__fadeInDown">{{ getTitle() }}</h2>
+        <p class="popup-message animate__animated animate__fadeInUp">{{ data.message }}</p>
+        <button mat-raised-button [color]="getButtonColor()" (click)="closeDialog()" class="close-button animate__animated animate__pulse">
+          OK
+        </button>
+      </div>
+    </mat-dialog-content>
+  </ng-template>
+</ng-template>

@@ -1,0 +1,410 @@
+<br>
+<div class="overview ml-2">
+  <div class="additonal">
+    <mat-icon routerLink="/dashboard">arrow_back</mat-icon>
+    <h4 routerLink="/Setting">Back</h4>
+    <img src="assets/Act_logo/UserProfile.webp" alt="Profile Picture" class="rounded-circle" width="50"
+      height="50" />
+    <h2>{{selectedLink}}</h2>
+  </div>
+</div>
+
+<br>
+
+
+<h2>{{selectedLink}}</h2>
+
+    <div class="form-container" *ngIf="companyProfile">
+      <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
+        <!-- <div class="container">
+          <div class="upload-container" (click)="f_input.click()">
+            <img *ngIf="imageUrl; else defaultImage" [src]="imageUrl" alt="Profile" class="rounded-circle"
+              width="150" height="150" />
+            <ng-template #defaultImage>
+              <img src="assets/Act_logo/userIcon.webp" alt="Profile Picture" class="rounded-circle" width="150"
+                height="150" />
+            </ng-template>
+            <input type="file" #f_input accept=".jpeg, .jpg" (change)="onFileSelected($event)" hidden
+              [disabled]="isDataLoaded" />
+          </div>
+        </div> -->
+        
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Legal Name</mat-label>
+            <input matInput formControlName="fullName" [readonly]="true" [disabled]="true" [value]="registeredData.fullName || ''" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form"> 
+            <mat-label>PAN Number</mat-label>
+            <input matInput formControlName="panNumber" [readonly]="true" [disabled]="true"
+              [value]="registeredData.panNumber || ''" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Number</mat-label>
+            <input matInput formControlName="licenseNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+             [(ngModel)]="registeredData.licenseNumber" />
+          </mat-form-field>
+        </div>
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Validity</mat-label>
+            <input matInput [matDatepicker]="picker" formControlName="licenseValidity" [readonly]="isDataLoaded"
+              [disabled]="isDataLoaded" [(ngModel)]="registeredData.licenseValidity" />
+            <mat-datepicker-toggle matSuffix [for]="picker" [disabled]="isDataLoaded"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Mobile Number</mat-label>
+            <input matInput formControlName="phoneNo" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+               [(ngModel)]="registeredData.phoneNo" type="number" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Email ID</mat-label>
+            <input matInput type="email" formControlName="emailId" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+             [(ngModel)]="registeredData.emailId" />
+          </mat-form-field>
+     </div>
+    
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Bank Name</mat-label>
+            <input matInput formControlName="bankName" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+               [(ngModel)]="registeredData.bankName" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>IFSC Code</mat-label>
+            <input matInput formControlName="ifscCode" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+               [(ngModel)]="registeredData.ifscCode" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Account Number</mat-label>
+            <input matInput formControlName="accountNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+               [(ngModel)]="registeredData.accountNumber" type="number" />
+          </mat-form-field>
+        </div>
+    
+        <!-- <div class="form-row" *ngIf="!isDataLoaded">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose state</mat-label>
+            <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+              <mat-option value="">Select state</mat-option>
+              <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+              <mat-option value="AP">Andhra Pradesh</mat-option>
+              <mat-option value="AR">Arunachal Pradesh</mat-option>
+              <mat-option value="AS">Assam</mat-option>
+              <mat-option value="BR">Bihar</mat-option>
+              <mat-option value="CH">Chandigarh</mat-option>
+              <mat-option value="CT">Chhattisgarh</mat-option>
+              <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+              <mat-option value="DD">Daman and Diu</mat-option>
+              <mat-option value="DL">Delhi</mat-option>
+              <mat-option value="GA">Goa</mat-option>
+              <mat-option value="GJ">Gujarat</mat-option>
+              <mat-option value="HR">Haryana</mat-option>
+              <mat-option value="HP">Himachal Pradesh</mat-option>
+              <mat-option value="JK">Jammu and Kashmir</mat-option>
+              <mat-option value="JH">Jharkhand</mat-option>
+              <mat-option value="KA">Karnataka</mat-option>
+              <mat-option value="KL">Kerala</mat-option>
+              <mat-option value="LA">Ladakh</mat-option>
+              <mat-option value="LD">Lakshadweep</mat-option>
+              <mat-option value="MP">Madhya Pradesh</mat-option>
+              <mat-option value="MH">Maharashtra</mat-option>
+              <mat-option value="MN">Manipur</mat-option>
+              <mat-option value="ML">Meghalaya</mat-option>
+              <mat-option value="MZ">Mizoram</mat-option>
+              <mat-option value="NL">Nagaland</mat-option>
+              <mat-option value="OR">Odisha</mat-option>
+              <mat-option value="PY">Puducherry</mat-option>
+              <mat-option value="PB">Punjab</mat-option>
+              <mat-option value="RJ">Rajasthan</mat-option>
+              <mat-option value="SK">Sikkim</mat-option>
+              <mat-option value="TN">Tamil Nadu</mat-option>
+              <mat-option value="TG">Telangana</mat-option>
+              <mat-option value="TR">Tripura</mat-option>
+              <mat-option value="UP">Uttar Pradesh</mat-option>
+              <mat-option value="UT">Uttarakhand</mat-option>
+              <mat-option value="WB">West Bengal</mat-option>
+            </mat-select>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose district</mat-label>
+            <mat-select placeholder="Choose District" formControlName="district">
+              <mat-option *ngFor="let option of optionsList" [value]="option">
+                {{ option }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Pincode</mat-label>
+            <input matInput placeholder="Pincode" formControlName="pinCode" maxlength="6" type="number" />
+          </mat-form-field>
+        </div> -->
+    
+        <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>State</mat-label>
+              <input matInput formControlName="state" [readonly]="true" [disabled]="true"
+                [value]="registeredData.state || ''"/>
+            </mat-form-field>
+    
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>District</mat-label>
+              <input matInput formControlName="district" [readonly]="true" [disabled]="true"
+                [value]="registeredData.district || ''"/>
+            </mat-form-field>
+    
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>PinCode</mat-label>
+              <input matInput formControlName="pinCode" [readonly]="true" [disabled]="true"
+                [value]="registeredData.pinCode || ''" maxlength="6" type="number" />
+            </mat-form-field>
+        </div>
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Nearest landmark</mat-label>
+            <input matInput placeholder="Nearest landmark" formControlName="landMark" [readonly]="true"
+              [disabled]="true" [value]="registeredData.landMark || ''" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Location</mat-label>
+            <input matInput placeholder="Location" formControlName="location" [readonly]="true"
+              [disabled]="true" [value]="registeredData.location || ''" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>GST Number</mat-label>
+            <input matInput formControlName="gstNumber" [readonly]="true" [disabled]="true"
+              [value]="registeredData.gstNumber || ''" />
+          </mat-form-field>
+        </div>
+    
+        <div class="button-container">
+          <button mat-raised-button color="accent" type="reset" (click)="resetForm()" [disabled]="isDataLoaded">
+            Reset
+          </button>
+          <p style="color: green;" *ngIf="isDataLoaded">Your details have been updated. If you still face any issues, please contact the admin</p>
+          <button mat-raised-button color="primary" type="submit" [disabled]="isDataLoaded">
+            Submit
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="form-container" *ngIf="othersProfile">
+      <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
+        <!-- <div class="container">
+          <div class="upload-container" (click)="f_input.click()">
+            <img *ngIf="imageUrl; else defaultImage" [src]="imageUrl" alt="Profile" class="rounded-circle"
+              width="150" height="150" />
+            <ng-template #defaultImage>
+              <img src="assets/Act_logo/userIcon.webp" alt="Profile Picture" class="rounded-circle" width="150"
+                height="150" />
+            </ng-template>
+            <input type="file" #f_input accept=".jpeg, .jpg" (change)="onFileSelected($event)" hidden
+              [disabled]="isDataLoaded" />
+          </div>
+        </div> -->
+        
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Legal Name</mat-label>
+            <input matInput formControlName="fullName" [readonly]="true" [disabled]="true" [value]="registeredData.fullName || ''" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form"> 
+            <mat-label>PAN Number</mat-label>
+            <input matInput formControlName="panNumber" [readonly]="true" [disabled]="true"
+              [value]="registeredData.panNumber || ''" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Aadhar Number</mat-label>
+            <input matInput formControlName="aadharNumber" [readonly]="true" [disabled]="true"
+              [(ngModel)]="registeredData.aadharNumber" type="number" required/>
+          </mat-form-field>
+        </div>
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Number</mat-label>
+            <input matInput formControlName="licenseNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+              [(ngModel)]="registeredData.licenseNumber" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Validity</mat-label>
+            <input matInput [matDatepicker]="picker" formControlName="licenseValidity" [readonly]="isDataLoaded"
+              [disabled]="isDataLoaded" [(ngModel)]="registeredData.licenseValidity" />
+            <mat-datepicker-toggle matSuffix [for]="picker" [disabled]="isDataLoaded"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Mobile Number</mat-label>
+            <input matInput formControlName="phoneNo" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+              [(ngModel)]="registeredData.phoneNo" type="number" />
+          </mat-form-field>
+          
+        </div>
+    
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Email ID</mat-label>
+            <input matInput type="email" formControlName="emailId" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+             [(ngModel)]="registeredData.emailId" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Bank Name</mat-label>
+            <input matInput formControlName="bankName" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+              [(ngModel)]="registeredData.bankName" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>IFSC Code</mat-label>
+            <input matInput formControlName="ifscCode" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+             [(ngModel)]="registeredData.ifscCode" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Account Number</mat-label>
+            <input matInput formControlName="accountNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+              [(ngModel)]="registeredData.accountNumber" type="number" />
+          </mat-form-field>
+        </div>
+
+    
+        <!-- <div class="form-row" *ngIf="!isDataLoaded">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose state</mat-label>
+            <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+              <mat-option value="">Select state</mat-option>
+              <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+              <mat-option value="AP">Andhra Pradesh</mat-option>
+              <mat-option value="AR">Arunachal Pradesh</mat-option>
+              <mat-option value="AS">Assam</mat-option>
+              <mat-option value="BR">Bihar</mat-option>
+              <mat-option value="CH">Chandigarh</mat-option>
+              <mat-option value="CT">Chhattisgarh</mat-option>
+              <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+              <mat-option value="DD">Daman and Diu</mat-option>
+              <mat-option value="DL">Delhi</mat-option>
+              <mat-option value="GA">Goa</mat-option>
+              <mat-option value="GJ">Gujarat</mat-option>
+              <mat-option value="HR">Haryana</mat-option>
+              <mat-option value="HP">Himachal Pradesh</mat-option>
+              <mat-option value="JK">Jammu and Kashmir</mat-option>
+              <mat-option value="JH">Jharkhand</mat-option>
+              <mat-option value="KA">Karnataka</mat-option>
+              <mat-option value="KL">Kerala</mat-option>
+              <mat-option value="LA">Ladakh</mat-option>
+              <mat-option value="LD">Lakshadweep</mat-option>
+              <mat-option value="MP">Madhya Pradesh</mat-option>
+              <mat-option value="MH">Maharashtra</mat-option>
+              <mat-option value="MN">Manipur</mat-option>
+              <mat-option value="ML">Meghalaya</mat-option>
+              <mat-option value="MZ">Mizoram</mat-option>
+              <mat-option value="NL">Nagaland</mat-option>
+              <mat-option value="OR">Odisha</mat-option>
+              <mat-option value="PY">Puducherry</mat-option>
+              <mat-option value="PB">Punjab</mat-option>
+              <mat-option value="RJ">Rajasthan</mat-option>
+              <mat-option value="SK">Sikkim</mat-option>
+              <mat-option value="TN">Tamil Nadu</mat-option>
+              <mat-option value="TG">Telangana</mat-option>
+              <mat-option value="TR">Tripura</mat-option>
+              <mat-option value="UP">Uttar Pradesh</mat-option>
+              <mat-option value="UT">Uttarakhand</mat-option>
+              <mat-option value="WB">West Bengal</mat-option>
+            </mat-select>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose district</mat-label>
+            <mat-select placeholder="Choose District" formControlName="district">
+              <mat-option *ngFor="let option of optionsList" [value]="option">
+                {{ option }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Pincode</mat-label>
+            <input matInput placeholder="Pincode" formControlName="pinCode" maxlength="6" type="number" />
+          </mat-form-field>
+        </div> -->
+    
+        <div class="form-row" >
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>State</mat-label>
+              <input matInput formControlName="state" [readonly]="true" [disabled]="true"
+                [value]="registeredData.state || ''"/>
+            </mat-form-field>
+    
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>District</mat-label>
+              <input matInput formControlName="district" [readonly]="true" [disabled]="true"
+                [value]="registeredData.district || ''"/>
+            </mat-form-field>
+    
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>PinCode</mat-label>
+              <input matInput formControlName="pinCode" [readonly]="true" [disabled]="true"
+                [value]="registeredData.pinCode || ''" maxlength="6" type="number" />
+            </mat-form-field>
+        </div>
+    
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Nearest landmark</mat-label>
+            <input matInput placeholder="Nearest landmark" formControlName="landMark" [readonly]="true"
+              [disabled]="true" [value]="registeredData.landMark || ''" />
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Location</mat-label>
+            <input matInput placeholder="Location" formControlName="location"
+               [value]="registeredData.location || ''" />
+          </mat-form-field>
+    
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>GST Number</mat-label>
+            <input matInput formControlName="gstNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
+              [value]="registeredData.gstNumber || ''" />
+          </mat-form-field>
+        </div>
+    
+        <div class="button-container">
+          <button mat-raised-button color="accent" type="reset" (click)="resetForm()" [disabled]="isDataLoaded">
+            Reset
+          </button>
+          <p style="color: green;" *ngIf="isDataLoaded">Your details have been updated. If you still face any issues, please contact the admin</p>
+          <button mat-raised-button color="primary" type="submit" [disabled]="isDataLoaded">
+            Submit
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Change -- Aman -- Start -->
+    <div class="" *ngIf="AssignNewRoleReg">
+      <h1>Under Development....</h1> 
+      <!-- <h1>Need to discuss with uttam sir for How to assign/Search the id ..</h1> -->
+    </div>
+     <!-- Change -- Aman -- End -->

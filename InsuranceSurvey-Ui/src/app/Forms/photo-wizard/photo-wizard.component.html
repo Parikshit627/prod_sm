@@ -1,0 +1,192 @@
+<div class="overview">
+  <div class="additional">
+    <!-- <mat-icon routerLink="/moter_dashboard" class="back-icon">arrow_back</mat-icon>
+    <h4 routerLink="/moter_dashboard">Back</h4> -->
+    <mat-icon class="back-icon" (click)="goBack()">arrow_back</mat-icon>
+    <h4 (click)="goBack()">Back</h4>
+    <img src="assets/Act_logo/wizardLogo.jpg" alt="Profile Picture" class="profile-img" />
+    <h2>Photo Wizard</h2>
+  </div>
+</div>
+
+<div class="container">
+  <div class="main-content">
+
+    <div class="gallery-container">
+<div class="gallery-top">
+  <div class="gallery-content">
+    <h2>📸 PHOTOS</h2>
+    <p>📋 {{ usedDraggedImages.length }} photos selected</p>
+    <p>🎯<i> Drag photos to the layout area to add them </i></p>
+  </div>
+
+  <div class="photo-counter-btn">
+    {{ usedDraggedImages.length }}
+  </div>
+</div>
+
+      <div
+        class="gallery-bottom"
+        cdkDropList
+        id="gallery"
+        [cdkDropListData]="galleryImages"
+        [cdkDropListConnectedTo]="photoSlotsIds"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        <div
+          *ngFor="let image of galleryImages; let i = index"
+          cdkDrag
+          [cdkDragData]="image"
+          class="gallery-item"
+          [ngClass]="{ 'used': isImageUsed(image) }"
+        >
+          <img
+            [src]="image"
+            alt="Gallery Image {{ i + 1 }}"
+            class="gallery-image"
+          />
+          <!-- ✅ Updated: Now uses isImageUsed() method -->
+          <mat-icon *ngIf="isImageUsed(image)" class="checkmark">
+            check_circle
+          </mat-icon>
+        </div>
+      </div>
+    </div>
+
+    <div class="pages-container">
+      <!-- Normal Mode: show only current page -->
+      <div *ngIf="currentPage !== -1">
+        <div class="page" [id]="'page-' + currentPage">
+          <!-- Page info -->
+          <header class="survey-header">
+            <div class="company">{{ this.companyData.fullName || 'Company Name' }}</div>
+            <div class="title">{{surveyType}} SURVEY</div>
+            <div class="vh-no">Vehicle no : {{ vechileNo || '-' }}</div>
+          </header>
+
+          <div class="photo-sheet" [ngClass]="'slots-' + pages[currentPage].slots">
+            <div *ngFor="let slot of pages[currentPage].photoSlots; let i = index"
+                 class="drop-slot"
+                 cdkDropList
+                 [cdkDropListData]="currentPage + '-' + i"
+                 [cdkDropListConnectedTo]="['gallery']"
+                 (cdkDropListDropped)="onDrop($event)"
+                 (cdkDropListEntered)="highlighted = currentPage + '-' + i"
+                 (cdkDropListExited)="highlighted = ''"
+                 [class.highlight]="highlighted === currentPage + '-' + i"
+                 [id]="'slot-' + currentPage + '-' + i">
+
+              <img *ngIf="slot" [src]="slot" class="slot-image" />
+              <button *ngIf="slot" mat-icon-button class="delete-btn no-print" (click)="removeImage(currentPage, i)">
+                <mat-icon>delete</mat-icon>
+              </button>
+              <div *ngIf="!slot" class="placeholder">
+                <span>Drop Image Here ({{ i + 1 }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h3 style="text-align: end;">Page {{ currentPage + 1 }}</h3>
+      </div>
+
+      <!-- Download Mode: show all pages -->
+      <div *ngIf="currentPage === -1">
+        <div *ngFor="let page of pages; let p = index" class="page" [id]="'page-' + p">
+          <h3>Page {{ p + 1 }}</h3>
+
+          <div class="photo-sheet" [ngClass]="'slots-' + page.slots">
+            <div *ngFor="let slot of page.photoSlots; let i = index"
+                 class="drop-slot"
+                 cdkDropList
+                 [cdkDropListData]="p + '-' + i"
+                 [cdkDropListConnectedTo]="['gallery']"
+                 (cdkDropListDropped)="onDrop($event)"
+                 (cdkDropListEntered)="highlighted = p + '-' + i"
+                 (cdkDropListExited)="highlighted = ''"
+                 [class.highlight]="highlighted === p + '-' + i"
+                 [id]="'slot-' + p + '-' + i">
+
+              <img *ngIf="slot" [src]="slot" class="slot-image" />
+              <button *ngIf="slot" mat-icon-button class="delete-btn no-print" (click)="removeImage(p, i)">
+                <mat-icon>delete</mat-icon>
+              </button>
+              <div *ngIf="!slot" class="placeholder">
+                <span>Drop Image Here ({{ i + 1 }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination (only visible in normal mode) -->
+      <div class="pagination-controls" *ngIf="currentPage !== -1">
+        <button mat-button (click)="prevPage()" [disabled]="currentPage === 0">Previous</button>
+        <span>Page {{ currentPage + 1 }} of {{ pages.length }}</span>
+        <button mat-button (click)="nextPage()" [disabled]="currentPage === pages.length - 1">Next</button>
+      </div>
+    </div>
+
+    <div class="global-controls">
+      <button mat-raised-button color="primary" class="add-page-btn" (click)="addPage()">
+        <mat-icon>add_circle_outline</mat-icon> Add Page
+      </button>
+
+      <mat-form-field appearance="fill" class="dropdown-field">
+        <mat-label>Slots for current page</mat-label>
+        <mat-select [(ngModel)]="selectedSlots" (selectionChange)="updateSlots(currentPage, $event.value)">
+          <mat-option [value]="2">2</mat-option>
+          <mat-option [value]="4">4</mat-option>
+          <mat-option [value]="6">6</mat-option>
+          <mat-option [value]="8">8</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-raised-button color="primary" class="download-btn" (click)="viewReportPDF()">
+        <mat-icon>visibility</mat-icon> Preview
+      </button>
+      <!-- <button mat-raised-button color="primary" class="download-btn-red" (click)="downloadAsPDF()">
+        <mat-icon>file_download</mat-icon> Download PDF
+      </button> -->
+      <button
+  mat-raised-button
+  color="primary"
+  [matMenuTriggerFor]="pdfMenu"
+  matTooltip="Download PDF with quality options"
+  class="download-btn-red">
+  <mat-icon>file_download</mat-icon> Download PDF
+</button>
+<mat-menu #pdfMenu="matMenu">
+  <button mat-menu-item (click)="downloadAsPDF('standard')">
+    <mat-icon>compress</mat-icon>
+    <span>Standard Quality</span>
+  </button>
+  <button mat-menu-item (click)="downloadAsPDF('high')">
+    <mat-icon>high_quality</mat-icon>
+    <span>High Quality</span>
+  </button>
+</mat-menu>
+       <!-- <button mat-raised-button color="primary" class="download-btn" (click)="downloadLatestPhotoWizardDocument()">
+        <mat-icon>file_download</mat-icon> Download Last PDF
+      </button> -->
+      <!-- <button (click)="downloadLatestPhotoWizardDocument()">Download Latest Photo Wizard</button> -->
+<!-- <button mat-raised-button color="primary" class="download-btn" *ngIf="isDownloadAvailable" (click)="downloadLatestPhotoWizardDocument()">
+  <mat-icon>file_download</mat-icon> Download Previous PDF
+</button> -->
+
+<!-- <p *ngIf="!isDownloadAvailable" class="info-message">{{ documentStatusMessage }}</p> -->
+    <!-- <button (click)="redirectMotoSurvey()"  mat-raised-button
+  color="primary" class="btn add-page-btn">
+   AI WIZARD
+</button> -->
+
+<!-- <button (click)="redirectMotoSurvey()"
+        mat-raised-button
+        color="primary"
+        class="btn add-page-btn">
+  <mat-icon class="mr-2">auto_awesome</mat-icon>
+  Open AI WIZARD
+</button> -->
+    </div>
+
+  </div>
+</div>

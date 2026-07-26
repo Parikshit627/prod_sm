@@ -1,0 +1,112 @@
+package com.insuretech.auth.model;
+
+import java.sql.Date;
+import java.sql.Timestamp;
+
+import lombok.Data;
+
+@Data
+public class AllModuleRequestResponseModel {
+	
+	
+	private Long insuranceClaimId;
+	
+	private String referenceNo;
+	
+	private String department;
+	
+	private String insurerName;
+	
+	private String deputingOfficeName;
+	
+//	private String type;
+	
+	private String policyNo;
+	
+	private String asset;
+	
+	private Date dateOfloss;
+	
+	private String insuredName;
+	
+	private String surveyor;
+	
+	private String branch;
+	
+	private String assignTo;
+	
+	private String createdBy; 
+	
+	private Integer currentStatus;
+	
+	private String status;
+	
+	private String type;
+	
+	private Timestamp createdDate;
+	
+	private long estimateAmount;
+
+	private long provisionAmount;
+	
+	private String deputingOfficeAddress;
+
+	private String deputingOfficeCode;
+	
+	
+	//cattle
+	public AllModuleRequestResponseModel(Long insuranceClaimId, String referenceNo, String department, String insurerName,
+			String deputingOfficeName, String policyNo, String asset, Date dateOfloss, String insuredName,
+			String surveyor, String branch, String assignTo, String createdBy, Integer currentStatus, String status,
+			String type,Timestamp createdDate) {
+		this.insuranceClaimId = insuranceClaimId;
+		this.referenceNo = referenceNo;
+		this.department = department;
+		this.insurerName = insurerName;
+		this.deputingOfficeName = deputingOfficeName;
+		this.policyNo = policyNo;
+		this.asset = asset;
+		this.dateOfloss = dateOfloss;
+		this.insuredName = insuredName;
+		this.surveyor = surveyor;
+		this.branch = branch;
+		this.assignTo = assignTo;
+		this.createdBy = createdBy;
+		this.currentStatus = currentStatus;
+		this.status = status;
+		this.type=type;
+		this.createdDate = createdDate;
+	}
+
+
+	public AllModuleRequestResponseModel(Long insuranceClaimId, String referenceNo, String department,
+			String insurerName, String deputingOfficeName, String policyNo, String asset, Date dateOfloss,
+			String insuredName, String surveyor, String branch, String assignTo, String createdBy,
+			Integer currentStatus, String status, String type, Timestamp createdDate, long estimateAmount,
+			long provisionAmount, String deputingOfficeAddress, String deputingOfficeCode) {
+		this.insuranceClaimId = insuranceClaimId;
+		this.referenceNo = referenceNo;
+		this.department = department;
+		this.insurerName = insurerName;
+		this.deputingOfficeName = deputingOfficeName;
+		this.policyNo = policyNo;
+		this.asset = asset;
+		this.dateOfloss = dateOfloss;
+		this.insuredName = insuredName;
+		this.surveyor = surveyor;
+		this.branch = branch;
+		this.assignTo = assignTo;
+		this.createdBy = createdBy;
+		this.currentStatus = currentStatus;
+		this.status = status;
+		this.type = type;
+		this.createdDate = createdDate;
+		this.estimateAmount = estimateAmount;
+		this.provisionAmount = provisionAmount;
+		this.deputingOfficeAddress = deputingOfficeAddress;
+		this.deputingOfficeCode = deputingOfficeCode;
+	} 
+	
+
+	
+}

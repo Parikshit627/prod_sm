@@ -1,0 +1,502 @@
+/* Reset and Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Overview Section */
+.overview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 20px;
+  background: #0f2b5b; /* Matie Navy Blue */
+  color: #f9f2d8; /* Yellow Cream */
+  border-bottom: 2px solid #5d060e; /* Maroon */
+}
+
+.additonal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.additonal mat-icon {
+  color: #f9f2d8; /* Yellow Cream */
+  font-size: 18px;
+  cursor: pointer;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.additonal mat-icon:hover {
+  color: #5d060e; /* Maroon */
+  transform: translateY(-2px);
+}
+
+.additonal .userName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #f9f2d8; /* Yellow Cream */
+}
+
+.additonal img.rounded-circle {
+  width: 40px;
+  height: 40px;
+  border: 2px solid #f9f2d8; /* Yellow Cream */
+  transition: transform 0.3s ease;
+}
+
+.additonal img.rounded-circle:hover {
+  transform: scale(1.1);
+}
+
+/* Button Group */
+.button-group {
+  display: flex;
+  gap: 10px;
+}
+
+.edit-toggle-btn, .survey-wizard-btn {
+  background: linear-gradient(135deg, #5d060e, Yellow); /* Maroon gradient */
+  color: #f9f2d8; /* Yellow Cream */
+  border: none;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+.survey-wizard-btn.blink {
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.05);
+  }
+}
+
+.edit-toggle-btn:hover, .survey-wizard-btn:hover {
+  background: linear-gradient(135deg, #0f2b5b, #3a4a89); /* Navy gradient */
+  color: #fff;
+  transform: scale(1.05);
+  animation: none; /* Disable blink on hover */
+}
+
+/* Form Container */
+.dashboard-content {
+  width: 100%;
+  height: 100vh;
+  background: #f9f2d8; /* Yellow Cream */
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+form {
+  width: 100%;
+  max-width: 1400px;
+  padding: 10px;
+  border-radius: 8px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.section {
+  margin-bottom: 4px;
+  padding: 4px;
+  border: 1px solid #0f2b5b; /* Matie Navy Blue */
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95); /* White with slight transparency */
+}
+
+.section h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f2b5b; /* Matie Navy Blue */
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.section h3::after {
+  content: '';
+  display: block;
+  width: 25px;
+  height: 2px;
+  background: #5d060e; /* Maroon */
+  margin: 3px 0;
+  border-radius: 3px;
+}
+
+.grid-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+mat-form-field {
+  flex: 1;
+  min-width: 160px;
+  font-size: 12px;
+  transition: transform 0.3s ease;
+  border-radius: 4px;
+}
+
+mat-form-field:hover {
+  transform: translateY(-2px);
+}
+
+.full-width {
+  flex: 1 1 100%;
+  min-width: 100%;
+}
+
+.mat-form-field-wrapper {
+  padding-bottom: 0.2em;
+}
+
+.mat-form-field-infix {
+  padding: 0.15em 0;
+  line-height: 1.1;
+}
+
+mat-form-field .mat-form-field-outline {
+  color: #0f2b5b; /* Matie Navy Blue */
+}
+
+mat-form-field .mat-form-field-label {
+  color: #0f2b5b; /* Matie Navy Blue */
+  top: 0.9em;
+  font-size: 12px;
+}
+
+mat-form-field.mat-focused .mat-form-field-outline {
+  color: #5d060e; /* Maroon */
+}
+
+mat-form-field.mat-focused .mat-form-field-label {
+  color: #5d060e; /* Maroon */
+  font-size: 10px;
+}
+
+mat-form-field input {
+  color: #0f2b5b; /* Matie Navy Blue */
+  background: transparent;
+  border-radius: 4px;
+  padding: 2px 5px;
+  line-height: 1.1;
+  font-size: 12px;
+}
+
+mat-form-field input:focus {
+  outline: none;
+}
+
+mat-form-field input[readonly] {
+  background: rgba(249, 242, 216, 0.6); /* Lighter Yellow Cream for readonly */
+  color: #333333;
+  cursor: not-allowed;
+}
+
+mat-form-field input[readonly] ~ .mat-form-field-wrapper .mat-form-field-outline {
+  border-color: #0f2b5b; /* Matie Navy Blue */
+}
+
+mat-form-field input[readonly] ~ .mat-form-field-wrapper .mat-form-field-label {
+  color: #0f2b5b; /* Matie Navy Blue */
+}
+
+mat-error {
+  color: #5d060e; /* Maroon */
+  font-size: 9px;
+  margin-top: 1px;
+}
+
+/* Button Container */
+.button-container {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px;
+  margin-top: 20px;
+}
+
+.submit-btn, .wizard-btn {
+  background: #0f2b5b; /* Matie Navy Blue */
+  color: #f9f2d8; /* Yellow Cream */
+  padding: 6px 18px;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  font-size: 12px;
+}
+
+.wizard-btn {
+  background: #5d060e; /* Maroon */
+}
+
+.submit-btn:hover, .wizard-btn:hover {
+  background: #f9f2d8; /* Yellow Cream */
+  color: #0f2b5b; /* Matie Navy Blue */
+  transform: translateY(-1px);
+}
+
+/* Responsive Adjustments */
+@media (min-width: 1600px) {
+  form {
+    max-width: 1600px;
+  }
+
+  mat-form-field {
+    min-width: 200px;
+  }
+
+  .grid-container {
+    gap: 12px;
+  }
+
+  .section h3 {
+    font-size: 18px;
+  }
+
+  .overview {
+    padding: 12px 28px;
+  }
+
+  .additonal .userName {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 1200px) {
+  mat-form-field {
+    min-width: 140px;
+  }
+
+  .grid-container {
+    gap: 8px;
+  }
+
+  form {
+    max-width: 1000px;
+  }
+}
+
+@media (max-width: 992px) {
+  .grid-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  mat-form-field {
+    min-width: 45%;
+    flex: 1 1 45%;
+  }
+
+  form {
+    padding: 8px;
+  }
+
+  .overview {
+    padding: 8px 16px;
+  }
+
+  .additonal .userName {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  mat-form-field {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .dashboard-content {
+    padding: 8px;
+  }
+
+  .section h3 {
+    font-size: 14px;
+  }
+
+  .additonal img.rounded-circle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .additonal .userName {
+    font-size: 11px;
+  }
+
+  mat-form-field {
+    font-size: 11px;
+  }
+
+  mat-form-field input {
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+
+  mat-form-field .mat-form-field-label {
+    font-size: 11px;
+    top: 0.8em;
+  }
+
+  mat-form-field.mat-focused .mat-form-field-label {
+    font-size: 9px;
+  }
+
+  mat-error {
+    font-size: 8px;
+  }
+
+  .edit-toggle-btn, .survey-wizard-btn {
+    font-size: 12px;
+    padding: 5px 12px;
+  }
+}
+
+@media (max-width: 576px) {
+  .overview {
+    padding: 6px 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .additonal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .button-group {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .additonal .userName {
+    font-size: 10px;
+  }
+
+  .additonal mat-icon {
+    font-size: 16px;
+  }
+
+  .additonal img.rounded-circle {
+    width: 28px;
+    height: 28px;
+  }
+
+  .dashboard-content {
+    padding: 6px;
+  }
+
+  form {
+    padding: 6px;
+  }
+
+  .section h3 {
+    font-size: 13px;
+  }
+
+  .grid-container {
+    gap: 4px;
+  }
+
+  .button-container {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .submit-btn, .wizard-btn {
+    width: 100%;
+    padding: 5px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .edit-toggle-btn, .survey-wizard-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  mat-form-field {
+    min-width: 100%;
+    font-size: 10px;
+  }
+
+  mat-form-field input {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+
+  mat-form-field .mat-form-field-label {
+    font-size: 10px;
+    top: 0.7em;
+  }
+
+  mat-error {
+    font-size: 7px;
+  }
+
+  .section h3 {
+    font-size: 12px;
+  }
+
+  .submit-btn, .wizard-btn {
+    font-size: 10px;
+  }
+
+  .popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.popup-content {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  width: 400px;
+  text-align: center;
+}
+
+
+}

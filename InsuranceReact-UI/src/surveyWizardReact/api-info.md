@@ -1,0 +1,18 @@
+[MiscSurveyWizardService] Cattle parameters response: {
+  "message": "Cattle parameters fetched successfully",
+  "data": {
+    "data": {
+      "parametersContent": "<p><strong>Cattle/Livestock Policy — Scope of Indemnity:</strong></p>\n<p><strong>Cattle/livestock Policy</strong> indemnifies the Insured for the <em>death of the insured animal</em> caused by disease or accident occurring during the period of insurance, subject to payment up to the <strong>Sum Insured</strong> or the animal's <em>market value at the time of loss</em> (whichever is less). Liability may be limited (for example, to <strong>50%</strong>) where the animal was not in milk or not pregnant at the time of loss. <em>Excluded perils</em> include pre-existing diseases, disease contracted within the initial <strong>15‑day waiting period</strong>, willful or malicious injury, neglect, misuse or unskilled treatment, intentional slaughter (except where humane euthanasia is certified by a qualified veterinarian or as ordered by law), theft/clandestine sale or disappearance, war/hostilities and nuclear risks, and losses during unauthorised air/sea transit. <strong>Permanent Total Disability (PTD)</strong> is not payable unless specifically endorsed by separate premium and then only as per the endorsement limits.</p>\n<p><strong>Material Conditions:</strong> Each animal must be sound and healthy at inception and properly identified (ear‑tag). The carcass and tag should be preserved for inspection and prompt veterinary treatment must be provided. Immediate written intimation to the insurer and submission of veterinary/post‑mortem and ownership proofs are required; non‑disclosure, mis‑representation or breach of these obligations may render the policy voidable and may forfeit claims.</p>",
+      "preValuationContent": "<p><strong>Valuation, Indemnity &amp; Excess:</strong></p>\n<p>The <strong>Sum Insured</strong> of each animal is prima facie fixed on the basis of its market value (or an expressly agreed value) at the time of inception, determined by reference to <em>breed, age, condition</em> and local realisable rates; valuation may be supported by veterinary appraisal, purchase bills or official rate charts. Upon a valid loss (death or covered Permanent Total Disability where endorsed), the Insurer's liability is limited to the <em>pre‑loss market value</em> or the <strong>Sum Insured</strong>, whichever is less. <strong>PTD benefits</strong> — if insured — are payable only to the extent and percentage (for example, <em>75%</em>) expressly provided in the policy endorsement.</p><p><span style=\"font-size: 13pt;\">Notwithstanding the absence of a conventional monetary \"deductible,\" the policy operates with effective limits and reductions — inter alia sub‑limits for PTD, salvage/value‑of‑remains deductions, age/condition based reductions where stipulated, and rateable adjustments for multiple insurance. The contract is subject to conditions precedent (ear‑tag/identification, animals being sound and disease‑free at inception, observance of waiting periods for disease, prompt veterinary treatment and production of post‑mortem/veterinary certificates); failure to comply with these conditions may result in partial or total repudiation of indemnity.</span></p>"
+    },
+    "metaData": {
+      "cattleIntimationGenId": 73,
+      "createdBy": "admin@allied.co.in",
+      "updatedBy": null,
+      "createdDtm": "2026-02-10T14:34:12.763+00:00",
+      "updatedDtm": null
+    }
+  },
+  "httpStatus": "OK",
+  "name": null
+}

@@ -1,0 +1,2 @@
+INSERT INTO insuredb.labour_details (allowed,"comment",company_gen_id,created_dtm,insurence_gen_id,lab_gst,labour_parts_name,labourhsn_code,less,loabor_estimated,paint_estimate,repair,"replace",updated_dtm,worked_by_survey_name,worked_by_user_id) VALUES
+	 ('345','gedgg','vikas@gmail.com','2025-05-01 15:54:04.704',38,18,'345535',998729,'20%','34',74,'45','54','2025-05-01 16:09:04.944','Parikshit','vikas@gmail.com');

@@ -1,0 +1,55 @@
+<!-- FAQ Section -->
+
+<section class="faq-section">
+    <div class="faq_3" unique-script-id="w-w-dm-id">
+      <div class="responsive-container-block container">
+        <div class="responsive-container-block faqheading-bg">
+          <div class="heading-content">
+            <p class="text-blk faq-heading">
+              How can we help you?
+            </p>
+            <p class="text-blk faq-subhead">
+              Find answers to common questions about SurveyMaster and its features
+            </p>
+            <form class="form-box">
+              <div class="input-box">
+                <input class="input" placeholder="Type keywords here..." [(ngModel)]="searchQuery" name="searchQuery">
+                <span class="search-btn">
+                  <img class="search-svg" src="assets/images/search-icon.svg">
+                </span>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="responsive-container-block dropdown-container-wrapper">
+          <div class="responsive-container-block dropdown-container">
+            <p class="text-blk faq-head2">
+              Frequently Asked Questions
+            </p>
+            <div class="container-block">
+              <div class="faq" *ngFor="let faq of filteredFAQs; let i = index" 
+                   [class.active]="activeFAQIndex === i" (click)="toggleFAQ(i)">
+                <span class="faq-question-container">
+                  <p class="text-blk faq-questions">
+                    {{faq.question}}
+                  </p>
+                  <!-- Use Lucide Icon -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+  stroke-linejoin="round" class="lucide lucide-chevron-down faq-icon"
+  [class.rotate]="activeFAQIndex === i">
+  <polyline points="6 9 12 15 18 9"/>
+  </svg>
+                </span>
+                <div class="answer-box">
+                  <p class="text-blk faq-answer">
+                    {{faq.answer}}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>

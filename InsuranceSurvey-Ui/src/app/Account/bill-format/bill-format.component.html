@@ -1,0 +1,391 @@
+<div class="overview">
+  <div class="additional">
+    <mat-icon routerLink="/dashboard" class="back-icon">arrow_back</mat-icon>
+    <h4 routerLink="/Account_Dashboard">Back</h4>
+    <img src="assets/Act_logo/letterhead.webp" alt="Profile Picture" class="profile-img" />
+    <h2>Invoice Module</h2>
+  </div>
+</div>
+
+<div class="head">
+  <div class="form-row">
+    <mat-label class="form-label">Generate Letterhead:</mat-label>
+    <mat-radio-group [(ngModel)]="selectedLetterType" (ngModelChange)="onletterChange($event)" class="radio-group"
+      value="Bill Invoice">
+      <mat-radio-button value="Bill Invoice" class="radio-btn">Bill Invoice</mat-radio-button>
+      <mat-radio-button value="GST Invoice" class="radio-btn">GST Invoice</mat-radio-button>
+      <mat-radio-button value="Other" class="radio-btn">Other</mat-radio-button>
+    </mat-radio-group>
+  </div>
+</div>
+
+<div class="head">
+  <div *ngIf="selectedLetterType == 'Bill Invoice'" class="letterhead">
+    <h2 class="section-title">Bill Invoice Report</h2>
+
+    <div class="search-container">
+
+      <mat-form-field appearance="outline" class="search-field" *ngIf="reportRef != ''">
+        <mat-label>Reference Number</mat-label>
+        <input matInput [value]="reportRef" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="search-field" *ngIf="reportRef != ''">
+        <mat-label>Subject Matterr</mat-label>
+        <input matInput [value]="subjectMatter" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="search-field" *ngIf="reportRef == ''">
+        <mat-label>Reference Number</mat-label>
+        <input matInput formControlName="referenceNumber" (input)="onRefrenceInput($event)" [matAutocomplete]="auto1"
+          placeholder="Enter Reference Number" />
+        <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onRefrenceSelected($event)">
+          <mat-option *ngFor="let item of filteredRefrence" [value]="item.referenceNo">
+            {{ item.referenceNo }} - {{ item.insurerName }}
+          </mat-option>
+        </mat-autocomplete>
+        <mat-error *ngIf="invoiceForm.get('referenceNumber')?.hasError('required')">Reference Number is
+          required</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="search-field" *ngIf="reportRef == ''">
+        <mat-label>Subject Matter</mat-label>
+        <input matInput formControlName="subjectMatter" (input)="onSubjectInput($event)" [matAutocomplete]="auto2" />
+        <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onSubjectSelected($event)">
+          <mat-option *ngFor="let item of filteredSubject" [value]="item.subjectMatter">
+            {{ item.subjectMatter }} - {{ item.details }}
+          </mat-option>
+        </mat-autocomplete>
+        <mat-error *ngIf="invoiceForm.get('subjectMatter')?.hasError('required')">Subject Matter is required</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div class="recipient-row" *ngIf="showInvoiceBox">
+      <div class="recipient-col">
+        <div class="radio-container">
+          <mat-label class="radio-label">Bill To:</mat-label>
+          <mat-radio-group formControlName="billToOption" (change)="billTo($event)" class="radio-group"
+            value="Deputing-office">
+            <mat-radio-button value="Deputing-office" class="radio-btn" checked>Deputing Office</mat-radio-button>
+            <mat-radio-button value="Underwriting-office" class="radio-btn">Underwriting Office</mat-radio-button>
+            <mat-radio-button value="Insured" class="radio-btn">Insured</mat-radio-button>
+          </mat-radio-group>
+          <mat-error *ngIf="invoiceForm.get('billToOption')?.hasError('required')">Bill To option is
+            required</mat-error>
+        </div>
+      </div>
+      <div class="recipient-col">
+        <div class="radio-container">
+          <mat-label class="radio-label">Shipped To:</mat-label>
+          <mat-radio-group formControlName="shippedToOption" (change)="shippedTo($event)" class="radio-group"
+            value="Deputing-office">
+            <mat-radio-button value="Deputing-office" class="radio-btn" checked>Deputing Office</mat-radio-button>
+            <mat-radio-button value="Underwriting-office" class="radio-btn">Underwriting Office</mat-radio-button>
+            <mat-radio-button value="Insured" class="radio-btn">Insured</mat-radio-button>
+          </mat-radio-group>
+          <mat-error *ngIf="invoiceForm.get('shippedToOption')?.hasError('required')">Shipped To option is
+            required</mat-error>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="selectedLetterType == 'GST Invoice'" class="letterhead">
+    <h2 class="section-title">GST Invoice Report</h2>
+  </div>
+
+  <div *ngIf="selectedLetterType == 'Other'" class="letterhead">
+    <h2 class="section-title">Other Report</h2>
+  </div>
+</div>
+
+<div class="invoice-box" #pdfTable *ngIf="showInvoiceBox">
+  <div class="header-row">
+    <div class="logo-col">
+      <img  [src]="logoImage" alt="Company Logo" class="company-logo" />
+    </div>
+    <div class="title-col">
+      <h2 class="invoice-title">TAX INVOICE</h2>
+    </div>
+    <!-- <div class="qr-col">
+      <img src="assets/qrScreenshot 2025-03-20 170708.png" alt="QR Code" class="qr-code" />
+    </div> -->
+  </div>
+  <hr />
+
+  <div class="details-row">
+    <div class="consigner-col">
+      <h5 class="section-subtitle">Consigner:</h5>
+      <div class="consigner-info">
+        <p><strong>{{this.companyData.fullName || 'NA'}}</strong></p>
+        <p><strong>Address:</strong> {{ this.companyData.location }},{{this.companyData.district}},{{this.companyData.state}},{{this.companyData.pinCode}}</p>
+        <p><strong>Email:</strong> {{ this.companyData.emailId }}</p>
+        <p><strong>Contact:</strong> {{ surveyors }}</p>
+        <p><strong>Phone:</strong> {{ this.companyData.phoneNo }}</p>
+        <p><strong>GSTIN:</strong> <span class="gst-text">{{ this.companyData.gstNumber }}</span></p>
+        <p><strong>State:</strong> {{this.companyData.state}} <strong>State Code:</strong>{{this.companyData.stateCode}}</p>
+      </div>
+    </div>
+    <div class="invoice-info-col">
+<!-- Only show if invoiceData exists and invoiceNo has a valid value -->
+<p *ngIf="invoiceData?.invoiceNo && invoiceData.invoiceNo.trim() !== ''">
+  <strong>Invoice No.</strong> {{ invoiceData.invoiceNo }}
+</p>
+      <p><strong>Date:</strong> {{ invoiceData.date }}</p>
+    </div>
+  </div>
+  <hr />
+
+  <div class="recipient-row">
+    <div class="highlight highlight-left">
+      <h6 class="section-subtitle">Details of Receiver (Bill To):</h6>
+      <p><strong>Name:</strong> {{ this.insurerName || 'No insurance company selected' }}</p>
+      <p *ngIf="billToOption === 'Deputing-office'"><strong>{{ billToOption }} Name:</strong> [{{
+        claimProcessdata?.office_code }}] {{ claimProcessdata?.office_name }}</p>
+      <p *ngIf="billToOption === 'Deputing-office'"><strong>Add:</strong> {{ claimProcessdata?.address + ", " +
+        claimProcessdata?.city + ", " + claimProcessdata?.state + ", " + claimProcessdata?.pincode }}</p>
+      <p *ngIf="billToOption === 'Deputing-office'"><strong>GSTN:</strong> {{ claimProcessdata?.gstn }}</p>
+      <p *ngIf="billToOption === 'Deputing-office'"><strong>State:</strong> {{ claimProcessdata?.state }}</p>
+      <p *ngIf="billToOption === 'Deputing-office'"><strong>State Code:</strong> {{ claimProcessdata?.state_code |
+        number:'2.0-0' }}</p>
+      <p *ngIf="billToOption === 'Underwriting-office'"><strong>{{ billToOption }} Name:</strong> [{{
+        underWrittingData?.office_code }}] {{ underWrittingData?.office_name }}</p>
+      <p *ngIf="billToOption === 'Underwriting-office'"><strong>Add:</strong> {{ underWrittingData?.address + ", " +
+        underWrittingData?.city + ", " + underWrittingData?.state + ", " + underWrittingData?.pincode }}</p>
+      <p *ngIf="billToOption === 'Underwriting-office'"><strong>GSTN:</strong> {{ underWrittingData?.gstn }}</p>
+      <p *ngIf="billToOption === 'Underwriting-office'"><strong>State:</strong> {{ underWrittingData?.state }}</p>
+      <p *ngIf="billToOption === 'Underwriting-office'"><strong>State Code:</strong> {{ underWrittingData?.state_code |
+        number:'2.0-0' }}</p>
+      <p *ngIf="billToOption === 'Insured'"><strong>Add:</strong> {{ invoiceData.receiver?.address || 'Unknown' }}</p>
+      <p *ngIf="billToOption === 'Insured'"><strong>PAN:</strong> {{ invoiceData.receiver?.pan || 'Unknown' }}</p>
+      <p *ngIf="billToOption === 'Insured'"><strong>State:</strong> {{
+        getStateFromAddress(invoiceData.receiver?.address) }}</p>
+      <p *ngIf="billToOption === 'Insured'"><strong>State Code:</strong> {{ invoiceData.receiver?.stateCode |
+        number:'2.0-0' }}</p>
+    </div>
+    <div class="highlight highlight-right">
+      <h6 class="section-subtitle">Details of Consignee (Shipped To):</h6>
+      <p><strong>Name:</strong> {{ this.insurerName || 'No insurance company selected' }}</p>
+      <p *ngIf="shippedToOption === 'Deputing-office'"><strong>{{ shippedToOption }} Name:</strong> [{{
+        claimProcessdata?.office_code }}] {{ claimProcessdata?.office_name }}</p>
+      <p *ngIf="shippedToOption === 'Deputing-office'"><strong>Add:</strong> {{ claimProcessdata?.address + ", " +
+        claimProcessdata?.city + ", " + claimProcessdata?.state + ", " + claimProcessdata?.pincode }}</p>
+      <p *ngIf="shippedToOption === 'Deputing-office'"><strong>GSTN:</strong> {{ claimProcessdata?.gstn }}</p>
+      <p *ngIf="shippedToOption === 'Deputing-office'"><strong>State:</strong> {{ claimProcessdata?.state }}</p>
+      <p *ngIf="shippedToOption === 'Deputing-office'"><strong>State Code:</strong> {{ claimProcessdata?.state_code |
+        number:'2.0-0' }}</p>
+      <p *ngIf="shippedToOption === 'Underwriting-office'"><strong>{{ shippedToOption }} Name:</strong> [{{
+        underWrittingData?.office_code }}] {{ underWrittingData?.office_name }}</p>
+      <p *ngIf="shippedToOption === 'Underwriting-office'"><strong>Add:</strong> {{ underWrittingData?.address + ", " +
+        underWrittingData?.city + ", " + underWrittingData?.state + ", " + underWrittingData?.pincode }}</p>
+      <p *ngIf="shippedToOption === 'Underwriting-office'"><strong>GSTN:</strong> {{ underWrittingData?.gstn }}</p>
+      <p *ngIf="shippedToOption === 'Underwriting-office'"><strong>State:</strong> {{ underWrittingData?.state }}</p>
+      <p *ngIf="shippedToOption === 'Underwriting-office'"><strong>State Code:</strong> {{ underWrittingData?.state_code
+        | number:'2.0-0' }}</p>
+      <p *ngIf="shippedToOption === 'Insured'"><strong>Add:</strong> {{ invoiceData.consignee?.address || 'Unknown' }}
+      </p>
+      <p *ngIf="shippedToOption === 'Insured'"><strong>GSTIN:</strong> {{ invoiceData.consignee?.gstin || 'Unknown' }}
+      </p>
+      <p *ngIf="shippedToOption === 'Insured'"><strong>State:</strong> {{
+        getStateFromAddress(invoiceData.consignee?.address) }}</p>
+      <p *ngIf="shippedToOption === 'Insured'"><strong>State Code:</strong> {{ invoiceData.consignee?.stateCode |
+        number:'2.0-0' }}</p>
+    </div>
+  </div>
+  <hr />
+
+  <div class="info-card">
+    <div class="card-header">
+      <h6 class="card-title">Insurance and Claim Information</h6>
+    </div>
+    <div class="card-body">
+  <div class="info-container">
+
+    <!-- Left Side -->
+    <div class="left-section">
+      <ul class="info-list">
+        <li><strong>Report Ref. Number:</strong> {{ refrenceNo }}</li>
+        <li><strong>Insured Name:</strong> {{ insuredName }}</li>
+        <li><strong>Policy Number:</strong> {{ policyType }}</li>
+        <li><strong>Claim Number:</strong> {{ claimNo }}</li>
+
+        <li *ngIf="reportRef != ''">
+          <strong>Asset:</strong> {{ subjectMatter }}
+        </li>
+
+        <li *ngIf="reportRef == ''">
+          <strong>Asset:</strong> {{ asset }}
+        </li>
+
+        <li>
+          <strong>Date of Loss:</strong>
+          {{ dateOfloss | date:'dd/MM/yyyy' }}
+        </li>
+      </ul>
+    </div>
+
+    <!-- Right Side -->
+    <div class="right-section">
+      <ul class="info-list">
+        <li><strong>IDV Amount:</strong> ₹ {{ idvAmount }}</li>
+<li><strong>Assessed Amount:</strong> ₹ {{ assessedAmount }}</li>
+<li><strong>Estimated Amount:</strong> ₹ {{ estimatedAmount }}</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+  </div>
+  <hr />
+
+  <div class="table-container">
+    <table class="invoice-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th style="width: 70%;">Description</th>
+          <th style="width: 5%;">HSN</th>
+          <th style="width: 8%;">Qty</th>
+          <th style="width: 10%;">Price</th>
+          <th style="width: 5%;">Taxable</th>
+          <th style="width: 10%;">GST</th>
+          <th style="width: 5%;">Total</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of items; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td>
+
+  <div *ngIf="item.description === 'Professional Fees'; else normalDescription"
+       style="display:flex; align-items:center; gap:8px;">
+
+    <input
+      type="text"
+      [(ngModel)]="item.description"
+      readonly
+      style="width:55%;"
+      [ngModelOptions]="{standalone: true}">
+
+    <select
+  [(ngModel)]="item.selectedAmountType"
+  (change)="onAmountTypeChange(item, i)"
+  [ngModelOptions]="{standalone: true}"
+  class="amount-select">
+
+  <option value="">Select</option>
+  <option value="IDV">IDV Amount (₹ {{ idvAmount | number:'1.2-2' }})</option>
+  <option value="ASSESSED">Assessed Amount (₹ {{ assessedAmount | number:'1.2-2' }})</option>
+  <option value="ESTIMATED">Estimated Amount (₹ {{ estimatedAmount | number:'1.2-2' }})</option>
+
+</select>
+
+  </div>
+
+  <ng-template #normalDescription>
+    <input
+      type="text"
+      [(ngModel)]="item.description"
+      [readonly]="item.isDefault || item.isLocked"
+      (ngModelChange)="calculateRow(i)"
+      placeholder="Enter description"
+      [ngModelOptions]="{standalone: true}">
+  </ng-template>
+
+</td>
+          <td><input type="text" [(ngModel)]="item.hsn" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" placeholder="HSN"
+              [ngModelOptions]="{standalone: true}"></td>
+          <td><input type="text" [(ngModel)]="item.qty" [readonly]="item.isLocked"  (ngModelChange)="calculateRow(i)"
+              [ngModelOptions]="{standalone: true}"></td>
+          <td>
+            <input type="text" [(ngModel)]="item.price" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" (blur)="formatPrice(item)"
+              placeholder="0.00" [ngModelOptions]="{standalone: true}" />
+          </td>
+          <td>{{ item.taxable | number:'1.2-2' }}</td>
+          <td>
+            <select [(ngModel)]="item.gstRate" (ngModelChange)="calculateRow(i)" [ngModelOptions]="{standalone: true}">
+              <option value="18">18%</option>
+            </select>
+          </td>
+          <td>{{ item.total | number:'1.2-2' }}</td>
+          <td>
+            <button class="remove-btn" *ngIf="!item.isDefault && !item.isLocked"(click)="removeRow(i)" [disabled]="items.length <= 1">🗑️</button>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="font-bold">Total</td>
+          <td class="font-bold">{{ getTotalQty() }}</td>
+          <td class="font-bold">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
+          <td class="font-bold">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
+          <td class="font-bold">{{ getTotalGST() | number:'1.2-2' }}</td>
+          <td class="font-bold">{{ getTotalAmount() | number:'1.2-2' }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    <button class="add-row-btn" (click)="addRow()">Add Row ➕</button>
+  </div>
+
+  <div class="remark-section">
+  <label><strong>Remark:</strong></label>
+  <textarea 
+    [(ngModel)]="remark" 
+    placeholder="Enter remark..."
+    rows="3"
+    [ngModelOptions]="{standalone: true}">
+  </textarea>
+</div>
+
+  <div class="summary-row">
+    <div class="payment-col">
+      <h6 class="section-subtitle">Payment Option</h6>
+      <p>{{this.companyData.fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}</p>
+      
+    </div>
+    <div class="totals-col">
+      <p><strong>Subtotal:</strong> {{ invoiceData.subtotal | currency:'INR' }}</p>
+      <p *ngIf="!Igst"><strong>SGST 9%:</strong> {{ invoiceData.sgst | currency:'INR' }}</p>
+      <p *ngIf="!Igst"><strong>CGST 9%:</strong> {{ invoiceData.cgst | currency:'INR' }}</p>
+      <p *ngIf="Igst"><strong>IGST 18%:</strong> {{ invoiceData.igst | currency:'INR' }} </p>
+      <h5 class="total-text">Total Invoice Value: {{ invoiceData.totalValue | currency:'INR' }}</h5>
+      <h5 class="total-text">Roundoff: {{ invoiceData.totalValue | currency:'INR' }}</h5>
+      <h5 class="total-text">Total in Words: {{ invoiceData.totalValueWords }}</h5>
+    </div>
+  </div>
+  <hr />
+
+  <!-- Change -- Aman -- Start -->
+<div class="action-row" *ngIf="currentStatus === '8' || currentStatus === '26' || currentStatus ==='33' || currentStatus ==='7'">
+  <!-- Save/Edit PDF Button -->
+  <button
+    mat-raised-button
+    color="primary"
+    class="generate-btn"
+    (click)="confirmAndSavePDF()">
+    Save
+  </button>
+
+  <!-- Generate PDF Button -->
+  <button
+    mat-raised-button
+    color="accent"
+    class="generate-btn"
+    [disabled]="!isPdfSaved"
+    (click)="downloadAsPDF()">
+    Generate PDF
+  </button>
+</div>
+<div>
+ <!-- Message for other statuses -->
+    <div class="status-message error-text" *ngIf="currentStatus !== '8' && currentStatus !== '26' && currentStatus !== '33' && currentStatus !== '7'">
+      <p class="error-text">Please submit the Conclusion form to generate the bill.</p>
+    </div>
+</div>
+
+  <!-- Change -- Aman -- End -->
+
+
+</div>

@@ -1,0 +1,81 @@
+<div class="credit-container">
+
+  <div class="overview">
+
+    <div class="additional">
+
+      <div class="back-section" routerLink="/Setting">
+        ← Back
+      </div>
+
+      <h2>Credit History</h2>
+
+    </div>
+
+  </div>
+
+  <div class="table-wrapper">
+
+    <table *ngIf="creditHistory.length > 0">
+
+      <thead>
+        <tr>
+          <th>S.No</th>
+          <th>User Name</th>
+          <th>Assigned</th>
+          <th>Used</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let item of creditHistory; let i = index">
+
+          <td>{{ i + 1 }}</td>
+
+          <td>{{ item.userName }}</td>
+
+          <td class="assigned">
+            {{ item.assignedCredit }}
+          </td>
+
+          <td class="used">
+            {{ item.usedCredit }}
+          </td>
+
+          <td>
+            {{ formatDate(item.createdDate) }}
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <!-- Total Available Credit Box -->
+  <!-- Credit Summary Section -->
+<div class="credit-summary-container">
+
+  <!-- Available Credit Box -->
+  <div class="summary-card available-card">
+
+    <h3>Available Credit</h3>
+
+    <p>{{ currentAvailableCredit }}</p>
+
+  </div>
+
+  <!-- Recharge Box -->
+  <div class="summary-card recharge-card" routerLink="/Recharge">
+
+    <span>Recharge</span>
+
+  </div>
+
+</div>
+
+</div>

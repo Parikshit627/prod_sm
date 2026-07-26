@@ -1,0 +1,26 @@
+<div class="popup-container">
+    <div class="popup-header">
+        <div class="icon-box">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <button class="close-btn" (click)="onClose()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <div class="popup-content">
+        <h3>Feature Access Restricted</h3>
+        <p>The <strong>Cattle Muzzle Scan [AI]</strong> is currently available for our premium enterprise partners.</p>
+        <div class="highlight-box">
+            <p>Kindly contact our support team to enable this feature for your account or to schedule a live
+                demonstration.</p>
+        </div>
+    </div>
+
+    <div class="popup-actions">
+        <button class="secondary-btn" (click)="onClose()">Later</button>
+        <button class="primary-btn" (click)="goToContact()">
+            Contact Us Now <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+    </div>
+</div>

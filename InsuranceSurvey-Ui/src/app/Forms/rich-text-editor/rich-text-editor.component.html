@@ -1,0 +1,236 @@
+
+<div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);">
+  <!-- Toggle Button -->
+  <div style="display: flex; justify-content: flex-end; background-color: rgba(241, 245, 249, 0.8); padding-left: 1rem; padding-right: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0;">
+    <button (click)="toggleToolbar()" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; font-size: 0.875rem; font-weight: 600; color: #475569; background-color: #ffffff; border: none; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); transition: all 0.2s; cursor: pointer;" 
+      onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+      onmouseout="this.style.boxShadow='0 1px 2px 0 rgba(0, 0, 0, 0.05);'">
+      <span style="font-family: 'Material Icons'; font-size: 1.25rem;">{{ showToolbar ? 'visibility_off' : 'visibility' }}</span>
+      {{ showToolbar ? 'Hide Toolbar' : 'Show Toolbar' }}
+    </button>
+  </div>
+
+  <!-- Toolbar -->
+  <div *ngIf="showToolbar" style="background-color: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 0.75rem;">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+      <!-- Undo/Redo -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem;">
+        <button (click)="executeCommand('undo')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Undo">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">undo</span>
+        </button>
+        <button (click)="executeCommand('redo')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Redo">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">redo</span>
+        </button>
+      </div>
+
+      <!-- Text Formatting -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem;">
+        <button (click)="executeCommand('bold')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Bold">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_bold</span>
+        </button>
+        <button (click)="executeCommand('italic')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Italic">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_italic</span>
+        </button>
+        <button (click)="executeCommand('underline')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Underline">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_underlined</span>
+        </button>
+        <button (click)="executeCommand('strikeThrough')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Strikethrough">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">strikethrough_s</span>
+        </button>
+        <button (click)="executeCommand('subscript')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; font-size: 0.875rem; font-family: monospace; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Subscript">X₂</button>
+        <button (click)="executeCommand('superscript')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; font-size: 0.875rem; font-family: monospace; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Superscript">X²</button>
+      </div>
+
+      <!-- Text Style -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem; align-items: center;">
+        <select (change)="onFormatBlockChange($event)" style="padding-left: 0.5rem; padding-right: 0.5rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border: 1px solid #d1d5db; border-radius: 0.25rem; font-size: 0.875rem; outline: none; transition: border-color 0.2s;" 
+          onmouseover="this.style.borderColor='#9ca3af';" 
+          onmouseout="this.style.borderColor='#d1d5db';" 
+          onfocus="this.style.borderColor='#3b82f6';" 
+          onblur="this.style.borderColor='#d1d5db';">
+          <option value="">Normal</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+          <option value="h4">Heading 4</option>
+          <option value="h5">Heading 5</option>
+          <option value="h6">Heading 6</option>
+          <option value="p">Paragraph</option>
+          <option value="pre">Preformatted</option>
+          <option value="blockquote">Quote</option>
+        </select>
+      </div>
+
+      <!-- Font Controls -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem; align-items: center; gap: 0.25rem;">
+        <select (change)="onFontNameChange($event)" style="padding-left: 0.5rem; padding-right: 0.5rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border: 1px solid #d1d5db; border-radius: 0.25rem; font-size: 0.875rem; outline: none; transition: border-color 0.2s;" 
+          onmouseover="this.style.borderColor='#9ca3af';" 
+          onmouseout="this.style.borderColor='#d1d5db';" 
+          onfocus="this.style.borderColor='#3b82f6';" 
+          onblur="this.style.borderColor='#d1d5db';">
+          <option value="">Font</option>
+          <option value="Arial">Arial</option>
+          <!-- <option value="Georgia">Georgia</option> -->
+          <option value="Times New Roman">Times New Roman</option>
+          <!-- <option value="Helvetica">Helvetica</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Courier New">Courier New</option> -->
+        </select>
+        <select (change)="onFontSizeChange($event)" style="padding-left: 0.5rem; padding-right: 0.5rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border: 1px solid #d1d5db; border-radius: 0.25rem; font-size: 0.875rem; outline: none; transition: border-color 0.2s;" 
+          onmouseover="this.style.borderColor='#9ca3af';" 
+          onmouseout="this.style.borderColor='#d1d5db';" 
+          onfocus="this.style.borderColor='#3b82f6';" 
+          onblur="this.style.borderColor='#d1d5db';">
+          <option value="1">8pt</option>
+          <option value="2">10pt</option>
+          <option value="3" selected>12pt</option>
+          <option value="4">14pt</option>
+          <option value="5">18pt</option>
+          <option value="6">24pt</option>
+          <option value="7">36pt</option>
+        </select>
+      </div>
+
+      <!-- Colors -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem; align-items: center; gap: 0.25rem;">
+        <div style="display: flex; align-items: center;">
+          <span style="font-family: 'Material Icons'; font-size: 0.875rem; margin-right: 0.25rem;">text_format</span>
+          <input type="color" (change)="onTextColorChange($event)" style="width: 2rem; height: 2rem; border: 1px solid #d1d5db; border-radius: 0.25rem; cursor: pointer;" title="Text Color" value="#000000">
+        </div>
+        <div style="display: flex; align-items: center;">
+          <span style="font-family: 'Material Icons'; font-size: 0.875rem; margin-right: 0.25rem;">highlight</span>
+          <input type="color" (change)="onHighlightColorChange($event)" style="width: 2rem; height: 2rem; border: 1px solid #d1d5db; border-radius: 0.25rem; cursor: pointer;" title="Highlight Color" value="#ffff00">
+        </div>
+      </div>
+
+      <!-- Alignment -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem;">
+        <button (click)="executeCommand('justifyLeft')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Align Left">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_align_left</span>
+        </button>
+        <button (click)="executeCommand('justifyCenter')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Align Center">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_align_center</span>
+        </button>
+        <button (click)="executeCommand('justifyRight')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Align Right">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_align_right</span>
+        </button>
+        <button (click)="executeCommand('justifyFull')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Justify">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_align_justify</span>
+        </button>
+      </div>
+
+      <!-- Lists and Indent -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem;">
+        <button (click)="insertList(false)" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Bullet List">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_list_bulleted</span>
+        </button>
+        <button (click)="insertList(true)" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Numbered List">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_list_numbered</span>
+        </button>
+        <button (click)="executeCommand('indent')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Indent">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_indent_increase</span>
+        </button>
+        <button (click)="executeCommand('outdent')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Outdent">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_indent_decrease</span>
+        </button>
+      </div>
+
+      <!-- Insert Tools -->
+      <div style="display: flex; border-right: 1px solid #e5e7eb; padding-right: 0.5rem; margin-right: 0.5rem;">
+        <button (click)="insertLink()" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Insert Link">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">link</span>
+        </button>
+        <button (click)="insertImage()" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Insert Image">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">image</span>
+        </button>
+        <button (click)="insertHorizontalRule()" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; font-size: 0.875rem; font-family: monospace; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Insert Horizontal Line">─</button>
+      </div>
+
+      <!-- Special Tools -->
+      <div style="display: flex;">
+        <button (click)="executeCommand('insertHTML', '<code></code>')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Code">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">code</span>
+        </button>
+        <button (click)="executeCommand('formatBlock', 'blockquote')" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Quote">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_quote</span>
+        </button>
+        <button (click)="clearFormatting()" style="padding: 0.75rem; background-color: #ffffff; border: none; transition: all 0.2s; cursor: pointer;" 
+          onmouseover="this.style.boxShadow='0 2px 4px 0 rgba(0, 0, 0, 0.1);'" 
+          onmouseout="this.style.boxShadow='none';" 
+          title="Clear Formatting">
+          <span style="font-family: 'Material Icons'; font-size: 1.25rem;">format_clear</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor -->
+  <div #editor [contentEditable]="showToolbar" (input)="handleInput($event)" 
+    [class]="'min-h-64 p-4 ' + (showToolbar ? 'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset cursor-text' : 'cursor-not-allowed bg-gray-50')" 
+    style="min-height: 200px;" 
+    [attr.data-placeholder]="showToolbar ? 'Start typing here...' : 'Enable toolbar to edit'">
+  </div>
+</div>

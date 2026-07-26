@@ -1,0 +1,94 @@
+<!-- citizen-login.component.html -->
+<div class="full-container">
+  <div class="glass-wrapper">
+    <!-- Left Panel -->
+    <div class="left-panel">
+      <h1>Citizen Corner</h1>
+      <p>
+        Access resources, submit inquiries, and explore services to support our
+        community.
+      </p>
+      <div class="menu-grid">
+        <a routerLink="/home/Vechile_Status" class="menu-card">
+          <i class="fas fa-car"></i>
+          <span>Status</span>
+        </a>
+        <!-- <a routerLink="/inquiries" class="menu-card">
+          <i class="fas fa-question-circle"></i>
+          <span>Inquiries</span>
+        </a> -->
+        <a routerLink="/home/bookshell" class="menu-card">
+          <i class="fas fa-book"></i>
+          <span>Knowledge Centre</span>
+        </a>
+        <a routerLink="/services" class="menu-card">
+          <i class="fas fa-cogs"></i>
+          <span>Services</span>
+        </a>
+        <a routerLink="/community" class="menu-card">
+          <i class="fas fa-users"></i>
+          <span>Community</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+      <a routerLink="/" class="back-home-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back to Home</span>
+      </a>
+      <h2>Login</h2>
+      <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input
+            type="text"
+            placeholder="Email"
+            formControlName="userName"
+            required
+          />
+        </div>
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input
+            type="password"
+            placeholder="Password"
+            formControlName="userPassword"
+            required
+          />
+          <div class="error-msg" *ngIf="loginError">
+            {{ loginError }}
+          </div>
+        </div>
+
+        <div class="login-options">
+          <label>
+            <input type="checkbox" formControlName="rememberMe" /> Remember Me
+          </label>
+          <a (click)="goToForgetPassword()">Forgot Password?</a>
+        </div>
+        <button type="submit" class="login-btn">Login</button>
+      </form>
+      <div class="register-links">
+        <p>
+          Not a member?
+          <a (click)="goToCompanyRegestration()">Register New Company</a> |
+          <a (click)="goToCompanyIndivisualSurveyour()"
+            >Register Individual Surveyor</a
+          >
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+<footer class="footer">
+  <p>
+    Technical Partner © 2025-2026 ACT Global India Pvt Ltd |
+    <a href="mailto:hr@actglobalindia.com">hr@actglobalindia.com</a> |
+    <a href="https://actglobalindia.com/" target="_blank"
+      >www.actglobalindia.com</a
+    >
+    | All Rights Reserved
+  </p>
+</footer>

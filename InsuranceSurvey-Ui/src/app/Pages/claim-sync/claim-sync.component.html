@@ -1,0 +1,305 @@
+<div class="sync-container">
+  <h2 class="page-title">Insurance Company Synchronization</h2>
+
+  <!-- ================= SEARCH CARD ================= -->
+<mat-card class="search-card">
+
+  <!-- Row for Abbreviation + Company -->
+  <div class="row">
+
+    <!-- Insurer Abbreviation -->
+    <mat-form-field appearance="outline" class="half-width">
+      <mat-label>Insurer Abbreviation</mat-label>
+      <input
+        matInput
+        [ngModel]="selectedCompany"
+        (ngModelChange)="fetchInsurerAbbreviationData($event)"
+        [matAutocomplete]="auto"
+      />
+    </mat-form-field>
+
+    <!-- Insurer Name -->
+    <mat-form-field appearance="outline" class="half-width">
+      <mat-label>Insurer Name</mat-label>
+      <input
+        matInput
+        [ngModel]="selectedCompany?.insurer"
+        readonly
+      />
+    </mat-form-field>
+
+  </div>
+
+  <!-- Autocomplete -->
+  <mat-autocomplete
+    #auto="matAutocomplete"
+     [displayWith]="displayInsurer"
+    (optionSelected)="onInsurerSelected($event.option.value)"
+  >
+    <mat-option *ngFor="let insurer of filteredInsurers" [value]="insurer">
+      {{ insurer.abbreviation }} - {{ insurer.insurer }}
+    </mat-option>
+  </mat-autocomplete>
+
+  <!-- Row 2 -->
+<div class="row">
+
+    <!-- Reference Number -->
+  <mat-form-field *ngIf="routeReferenceNo" appearance="outline" class="half-width">
+    <mat-label>Reference Number</mat-label>
+    <input
+      matInput
+      [(ngModel)]="routeReferenceNo"
+      readonly="true"
+    />
+  </mat-form-field>
+
+  <!-- Claim ID -->
+ <form [formGroup]="claimForm">
+  <mat-form-field appearance="outline" class="half-width">
+    <mat-label>Claim ID</mat-label>
+
+    <input
+      matInput
+      formControlName="claimNo"
+      placeholder="Enter Claim Number"
+    />
+
+    <!-- Required error -->
+    <mat-error *ngIf="claimForm.get('claimNo')?.hasError('required')">
+      Claim ID is required
+    </mat-error>
+
+    <!-- Duplicate error -->
+    <mat-error *ngIf="claimForm.get('claimNo')?.hasError('duplicateClaimNo')">
+      {{ claimForm.get('claimNo')?.getError('duplicateClaimNo') }}
+    </mat-error>
+
+  </mat-form-field>
+</form>
+</div>
+
+ <div class="button-row">
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="onSyncAndFetch()"
+    [disabled]="isLoading"
+    class="sync-btn"
+    [disabled]="claimForm.invalid || isLoading"
+  >
+    {{ isLoading ? "Syncing..." : "Sync & View Details" }}
+  </button>
+</div>
+
+</mat-card>
+
+  <!-- ================= CLAIM DETAILS ================= -->
+  <mat-card *ngIf="claimData" class="claim-card">
+    <h3 class="section-title">Claim Information</h3>
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Insured Name</mat-label>
+        <input matInput [value]="claimData.insuredName || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Policy Number</mat-label>
+        <input matInput [value]="claimData.policyNumber || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Policy Type</mat-label>
+        <input matInput [value]="claimData.policyType || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Policy Start Date</mat-label>
+        <input matInput [value]="claimData.policyStartDate || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Policy End Date</mat-label>
+        <input matInput [value]="claimData.policyEndDate || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Registration Number</mat-label>
+        <input
+          matInput
+          [value]="claimData.vehicleRegistrationNumber || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Make</mat-label>
+        <input matInput [value]="claimData.vehicleMake || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Model</mat-label>
+        <input matInput [value]="claimData.vehicleModel || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Chassis Number</mat-label>
+        <input
+          matInput
+          [value]="claimData.vehicleChasisNumber || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Engine Number</mat-label>
+        <input
+          matInput
+          [value]="claimData.vehicleEngineNumber || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Cubic Capacity</mat-label>
+        <input
+          matInput
+          [value]="claimData.vehicleCubicCapacity || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vehicle Year Of Manufacture</mat-label>
+        <input
+          matInput
+          [value]="claimData.vehicleYearOfManufacture || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Date Of Loss</mat-label>
+        <input matInput [value]="claimData.dateOfLoss || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Date Of Intimation</mat-label>
+        <input matInput [value]="claimData.dateOfIntimation || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Driver Name</mat-label>
+        <input matInput [value]="claimData.driverName || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>License Number</mat-label>
+        <input matInput [value]="claimData.licenseNo || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>License Type</mat-label>
+        <input matInput [value]="claimData.licenseType || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Issuing RTO</mat-label>
+        <input matInput [value]="claimData.issuingRto || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Workshop Name</mat-label>
+        <input matInput [value]="claimData.nameOfTheWorkshop || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Workshop Invoice Amount</mat-label>
+        <input
+          matInput
+          [value]="claimData.wokshopInvoiceAmount || '-'"
+          readonly
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>GST Number</mat-label>
+        <input matInput [value]="claimData.gstNumber || '-'" readonly />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Claim Status</mat-label>
+        <input matInput [value]="claimData.claimStatus || '-'" readonly />
+      </mat-form-field>
+    </div>
+
+    <!-- ================= CREATE CLAIM BUTTON ================= -->
+    <div class="action-section">
+      <button
+        mat-raised-button
+        color="accent"
+        class="create-btn"
+        (click)="createClaim()"
+        [disabled]="!claimData || claimData.claimStatus === 'C'"
+      >
+        Create Claim
+      </button>
+    </div>
+  </mat-card>
+
+  <!-- ================= CREATE CLAIM SUCCESS POPUP ================= -->
+  <ng-template #createClaimDialog>
+    <h2 mat-dialog-title>Claim Created Successfully</h2>
+
+    <mat-dialog-content>
+      <p>Reference Number</p>
+
+      <h3 class="ref-number">
+        {{ referenceNo }}
+      </h3>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-raised-button color="primary" (click)="goToDashboard()">
+        OK
+      </button>
+    </mat-dialog-actions>
+  </ng-template>
+
+  <!-- ================= INVALID CLAIM POPUP ================= -->
+  <ng-template #invalidClaimDialog>
+    <h2 mat-dialog-title>Invalid Claim ID</h2>
+
+    <mat-dialog-content>
+      <p>
+        The entered Claim ID <strong>{{ claimId }}</strong> is not valid or does
+        not exist.
+      </p>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-raised-button color="warn" (click)="dialog.closeAll()">
+        OK
+      </button>
+    </mat-dialog-actions>
+  </ng-template>
+
+  <ng-template #confirmCreateDialog>
+    <h2 mat-dialog-title>Confirm Action</h2>
+    <mat-dialog-content>
+      <p>
+        Are you sure you want to create a claim for ID:
+        <strong>{{ claimId }}</strong
+        >?
+      </p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button (click)="dialog.closeAll()">Cancel</button>
+
+      <button mat-raised-button color="primary" (click)="confirmAndProceed()">
+        Yes, Create Claim
+      </button>
+    </mat-dialog-actions>
+  </ng-template>
+</div>

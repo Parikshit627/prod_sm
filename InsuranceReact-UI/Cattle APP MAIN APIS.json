@@ -1,0 +1,1059 @@
+About claim  api
+ trigger - when user saves the form
+ GET api will be exactly the same, extra info will be added in the metadata object
+
+API Payload Object: {
+    "reportHeader": {
+        "reportTitle": "Misc. (Cattle) SURVEY-REPORT",
+        "reportNumber": "TISLA/NIC/30052024/1",
+        "reportDate": "2026-01-05T20:15:57.924Z"
+    },
+    "policyInformation": {
+        "policyNo": "340100-2124-10000032",
+        "claimNo": "5555555555",
+        "period": "25/05/2024 to 24/05/2025",
+        "sumInsured": "₹ 14,00,00,000.00",
+        "endorsement": "As per policy",
+        "relevantSumInsured": "₹ 1,00,00,000.00"
+    },
+    "insuranceDetails": {
+        "deputingOffice": "UNITED INDIA INSURANCE COMPANY LIMITED",
+        "deputingOfficeAddress": "DRO-IV, 803-A, 8th Floor, Konnectus Bld., Bhavbhuti Marg, Delhi-110002",
+        "underwritingOffice": "DRO-IV, 803-A, 8th Floor, Konnectus Bld., Bhavbhuti Marg, Delhi-110002",
+        "policyHolder": "M/s Directorate of Animal Husbandry (HP)",
+        "policyHolderAddress": "IRIS House, Nangal Raya Distt. South West Delhi, Delhi -110046",
+        "policyType": "SFDA/MFAL/DPAP/IRDP/GOI ?",
+        "finance": "M/s Punjab National Bank",
+        "subjectMatter": "Cattle/Buffalo",
+        "claimant": "Insured Himself"
+    },
+    "additionalInformation": {
+        "additionalBox1": "Pursuant to instructions received from the insurer's deputing office on 24 March 2025, the claimant was promptly contacted and all vital particulars relating to the insured Subject-Matter were collected for the survey and inspection under the issued policy."
+    },
+    "lossAndSurveyDetails": {
+        "lossRevealedDate": "24-03-2025",
+        "actualTimeLoss": "24.03.2025 at 05:00 AM",
+        "placeLoss": "Vill & Po: Chhaprauli Distt: Baghpat (UP)",
+        "personLoss": "Shyam Kishore (Insured)",
+        "intimationReceived": "25.03.2025",
+        "surveyConducted": "25.03.2025 at 04:00 PM Onwards",
+        "representativeSurvey": "Ramswaroop (Representative)",
+        "locationLoss": "Insured Premisis",
+        "natureLoss": "Death due to sudden Injury"
+    },
+    "notes": {
+        "notesBox1": "• While survey location & 'Subject-Matter' insured found same as written in the policy wordings.\n• Prima-Facie, 'Peril' causing the 'Loss' found covered in the issued insurance policy.\n• Policy conditions, warranties & clauses observed keenly and considered for our assessment\n• Mandatory 6 P's Checked ; (Policy, Period, Property, Person, Place & Premium)"
+    },
+    "metadata": {
+        "currentTab": "about-claim",
+        "savedAt": "2026-01-05T20:15:57.924Z",
+        "version": "1.0"
+    }
+}
+
+
+
+About Loss  api
+ trigger - when user saves the form
+ GET api will be exactly the same, extra info will be added in the metadata object
+
+{
+    "reportId": "preliminary-stage-001",
+    "reportType": "preliminary-stage",
+    "pageSection": "about-loss",
+    "data": {
+        "initialInformationHTML": "<div class=\"mb-1\" style=\"font-weight: bold; font-family: Roboto, sans-serif; font-size: 11pt; margin-top: 9px; margin-bottom: 4px;\">(I) CIRCUMSTANCES OF THE LOSS: Claimant's point of view</div><div class=\"w-full\"><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">1)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\">Owner of the cattle <span style=\"font-weight: bold;\">Soyab S/o Sh. Khursheed</span>.</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">2)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\">During our survey on dated <span style=\"font-weight: bold;\">18.01.2025</span>, a discussion held with insured &amp; representative of <span style=\"font-weight: bold;\">Mr Soyab (Ph. 7863832345)</span> about the said incident. Statements taken for the reference.</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">3)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\"><span style=\"font-weight: bold;\">Date &amp; Time:</span> Representative told that on <span style=\"font-weight: bold;\">18.01.2025 at 04:00 PM</span>, insured cattle got expired because of unforeseen &amp; unfortunate incident.</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">4)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\"><span style=\"font-weight: bold;\">Place:</span> Loss was happened at premises of insured.x`</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">5)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\"><span style=\"font-weight: bold;\">FIR etc: Not</span> lodged by the 'Insured' or the 'Beneficiary' about said incident.</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">6)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\"><span style=\"font-weight: bold;\">STEP TAKEN:</span> Insurance Company was intimated for the said loss.</div></div><div class=\"flex mb-1\"><div class=\"min-w-[25px]\" style=\"font-weight: bold;\">7)</div><div class=\"flex-1\" style=\"font-family: Times New Roman, serif; font-size: 12pt;\"><span style=\"font-weight: bold;\">Witness:</span> Witness provided family members, neighbours &amp; others.</div></div></div><div class=\"mt-3 mb-1\" style=\"font-weight: bold; font-family: Roboto, sans-serif; font-size: 11pt; margin-top: 12px;\">(II) CAUSE of LOSS Narrated by Insured/Representative. (As Stated,)</div><p class=\"my-1 text-justify\" style=\"font-family: Roboto, sans-serif; font-size: 12pt;\">As stated by the insured at the time of survey the cow got uncomfortable. Tried to cure but the disease grown exponential result into the death.</p><div class=\"mt-3 mb-1\" style=\"font-weight: bold; font-family: Roboto, sans-serif; font-size: 11pt; margin-top: 12px;\">(III) OBSERVATION of the PROXIMATE CAUSE following \"Utmost Good Faith:</div><p class=\"my-1 text-justify\" style=\"font-family: Roboto, sans-serif; font-size: 12pt;\">As mentioned in claim-form and relying on insured &amp; other relevant statements, following the basic insurance principle of <span style=\"font-style: italic;\">\"uberrima-fides\"</span> we prima-facie considered the loss covered in the policy till no condition or warranty was found breached.</p><p class=\"mt-1\" style=\"font-family: Roboto, sans-serif; font-size: 9.5pt; font-style: italic;\">Remark: No intentional or loss, and also not any sole negligence found in the case.</p><div class=\"mt-3 mb-1\" style=\"font-weight: bold; font-family: Roboto, sans-serif; font-size: 11pt; margin-top: 12px;\">(IV) CLAIMED Amt. <span style=\"text-decoration: underline;\">(As Estimated)</span></div><p class=\"my-1 text-justify\" style=\"font-family: Roboto, sans-serif; font-size: 12pt;\">The Insured raised a claimed for amount total  <span style=\"font-weight: bold; color: #8B0000;\">Estimated : Rs. ENTER_AMOUNT</span></p><p class=\"mt-1\" style=\"font-family: Roboto, sans-serif; font-size: 9.5pt; font-style: italic;\">Remark: Estimation described brief in our report and observations.</p>",
+        "assetDescriptionHTML": "<p style=\"font-weight: bold;\">Cattle / Livestock Death</p><p style=\"font-style: italic;\"><span style=\"font-weight: bold;\">Survey observations:</span> verify <span style=\"text-decoration: underline;\">identity</span> (ear tag/brand), record carcass location &amp; condition, and check transport docs/times.</p><p style=\"font-style: italic;\">Inspect carcass for <span style=\"text-decoration: underline;\">lesions, wounds, rigor mortis</span> and body condition to distinguish disease vs trauma.</p><p style=\"font-size: 12pt; font-style: italic;\">Take clear photographs of carcass, surroundings, loading/unloading points and feed/water.</p>",
+        "lorRequirements": [
+            {
+                "id": 1,
+                "serialNumberLeft": 1,
+                "requirementLeftHTML": "Policy with the list of the Insured Items.",
+                "serialNumberRight": 2,
+                "requirementRightHTML": "Health-Certificate at policy commencement."
+            },
+            {
+                "id": 2,
+                "serialNumberLeft": 3,
+                "requirementLeftHTML": "Pre-Inspection if any?",
+                "serialNumberRight": 4,
+                "requirementRightHTML": "Claim-form mentioning brief details of loss."
+            },
+            {
+                "id": 3,
+                "serialNumberLeft": 5,
+                "requirementLeftHTML": "Post Mortem Report by the qualified doctor.",
+                "serialNumberRight": 6,
+                "requirementRightHTML": "Valuation Report by the qualified doctor."
+            },
+            {
+                "id": 4,
+                "serialNumberLeft": 7,
+                "requirementLeftHTML": "Witness (5) for Panchama",
+                "serialNumberRight": 8,
+                "requirementRightHTML": "Any other documents relevant"
+            }
+        ]
+    },
+    "metadata": {
+        "savedAt": "2026-01-05T20:17:58.838Z",
+        "version": "1.0",
+        "totalLorItems": 8
+    }
+}
+
+ASSESSMENT   api
+ trigger - when user saves the form
+ GET api will be exactly the same, extra info will be added in the metadata object
+
+{
+    "reportId": "demo-report-assessment",
+    "timestamp": "2026-01-05T20:18:56.590Z",
+    "reportType": "assessment",
+    "healthCertificate": {
+        "date": "15/08/2025",
+        "number": "HC-2024-00123",
+        "value": "₹ 8,500.00"
+    },
+    "treatmentHistory": {
+        "doctorName": "Dr. Amit Kumar",
+        "diseaseStartDate": "2 Days before death (10/10/2025)",
+        "treatmentDetails": "Medical prescription and treatment records attached as Annexure-A"
+    },
+    "postmortemDetails": {
+        "postmortemBy": "Government Veterinary Officer - Dr. R.K. Verma",
+        "deathDateTime": "12/10/2025 at 05:00 AM",
+        "postmortemDateTime": "12/10/2025 at 02:00 PM"
+    },
+    "animalDetails": {
+        "tagNo": "TAG-UP-BLY-2025-4587",
+        "tagIntact": "Yes - Tag intact and verified",
+        "breed": "Murrah (Pure Breed)",
+        "milkStatus": "At Start",
+        "age": "6 Years",
+        "colour": "Black & White",
+        "horns": "Curved, Medium Size",
+        "calving": "No",
+        "marks": "Star on forehead",
+        "pregnancy": "No",
+        "condition": "Good - Well maintained before illness",
+        "others": "None"
+    },
+    "causeOfDeath": {
+        "description": "The cattle was suddenly caught the disease and expired suddenly due to cardiac attack. Unable to save the livestock (Cattle) from the sudden disease."
+    },
+    "valuation": {
+        "valuationAtDeath": "₹ 85,000",
+        "marketValue": "₹ 90,000"
+    },
+    "assessment": {
+        "valueAtCommencement": "₹ 8,000.00",
+        "valueAtCommencementNotes": "As per the policy schedule attached.",
+        "marketValueAtDeath": "₹ 7,000.00",
+        "marketValueNotes": "With growing age the market value.",
+        "grossLoss": "₹ 7,000.00",
+        "grossLossNotes": "Whichever is Lower",
+        "deductionPTD": "₹ 0.00",
+        "deductionPTDNotes": "As per policy rules",
+        "lessExcess": "₹ 0.00",
+        "lessExcessNotes": "XX % of the SUB INSURED [SI]",
+        "netLoss": "₹ 7,000.00",
+        "netLossNotes": "Rupees Seven Thousand Only"
+    },
+    "comments": {
+        "assessmentComment": "No Breach of warrant observed in the case, All the documents checked and the policy condition checked, also checked the claim history after that the assessment is produced. The market value at the time of loss is assessed for the fair indemnity."
+    },
+    "metadata": {
+        "savedAt": "2026-01-05T20:17:58.838Z",
+        "version": "1.0",
+        "totalLorItems": 8
+    }
+}
+
+Conclusion  api
+ trigger - when user saves the form
+ GET api will be exactly the same, extra info will be added in the metadata object
+
+ Conclusion API payload retrieved: {
+    "reportId": "preliminary-stage-001",
+    "reportType": "preliminary-stage",
+    "pageSection": "conclusion",
+    "data": {
+        "observationsAndNotes": "1sewrwer\n3 erewrew\n4 er rewr ",
+        "proximateCauseOfLoss": "As stated in the claim form and as observed in the insured's statements, documentation, and evidence, the undersigned reviewed the post-mortem report issued by the veterinary doctor and confirmed that the peril — the proximate cause — of loss was covered under the issued policy. However, final admissibility of the claim remains at the insurer's discretion.",
+        "concludingRemarks": "1) Policy cover: Applicable livestock section provides indemnity for death/theft/specified perils, subject to terms, limits & exclusions.\n2) Insurable interest: Deceased animal(s) were in insured's custody; ear-tags, invoices and farm records confirm ownership.\n3) Assessment & indemnity: Indemnity limited to actual provable loss and subject to policy limits, deductibles, depreciation and salvage (if applicable).\n4) Recommendation: subject to the verification of outstanding documents (if any) and the final policy 'underwriting', the claim is admissible and recommended for approval.",
+        "disclaimers": {
+            "boldDisclaimer": "This Report is issued without prejudice & bias, holding the right to amend/alter unintentional error/omission, if any.",
+            "disclosureText": "Disclosure: It is hereby declared that we have no interest in the subject-matter in question reported as above in our report. We are neither related to the insured nor the business either by blood, business or share-holding of whatsoever nature.",
+            "thankYouText": "Thanking you and assuring you ffddgsor our best services always."
+        },
+        "signatureSection": {
+            "signatureName": "Rajiv dfgsf",
+            "signatureSla": "SLA-72735, dsfsdfd-9837575722",
+            "signatureCompany": "For ABC fddgSurveyors & Loss Assessors",
+            "enclosures": "Encls: Survey Report, Fee Bill, Claim Documents (As per LOR)"
+        },
+        "accountDetails": {
+            "legalName": "Aryavart Chaudhary",
+            "bankName": "Punjab National bank",
+            "aadhaar": "1001 2002 3003",
+            "accountNumber": "04322010082940",
+            "pan": " qAFQPC3610M",
+            "ifsc": "PUNB0004200"
+        }
+    },
+    "metadata": {
+        "savedAt": "2026-01-05T20:19:53.850Z",
+        "version": "1.0"
+    }
+}
+
+
+REPORT API
+ trigger - when user saves the report
+ GET api will be exactly the same, extra info will be added in the metadata object
+
+
+
+SAVE REPORT  API  {
+    "reportId": "preliminary-stage-001",
+    "data": FILE DATA 
+    "metadata": {
+        "savedAt": "2026-01-05T20:17:16.192Z",
+        "version": "1.0",
+        "totalCheckboxes": 17
+    }
+}
+
+
+
+
+
+(COMPLETED)
+About Poliy save api
+ trigger - when user saves the form
+
+About Policy API payload retrieved: {
+    "reportId": "preliminary-stage-001",
+    "reportType": "preliminary-stage",
+    "pageSection": "about-policy",
+    "data": {
+        "headerSection": {
+            "policyNumber": "252402/47/2025/99 A",
+            "activeStatus": "yes",
+            "closeProximity": "no",
+            "vb64": "tocheck"
+        },
+        "insurancePolicyParticulars": {
+            "insurerName": "UNITED INDIA INSURANCE CO.",
+            "insurerAddress": "DO-14, Azadpur Delhi-110085",
+            "insuredNamePolicy": "Soyab S/o Sh. Khursheed",
+            "insuredAddressPolicy": "Add: Vill & Po: Chhaprauli, Distt: Baghpat, Pin-250617 (Uttar-Pradesh)",
+            "typeOfPolicy": "Cattle Insurance (Misc. Insurance)",
+            "locationInPolicy": "Vill & Po: Chhaprauli Distt: Baghpat (UP)",
+            "typeOfPolicyG": "Cattle Insurance (Misc. Insurance)",
+            "anyOtherPolicy": "None"
+        },
+        "insurancePolicyParticularsCheckboxes": {
+            "A_insurerName": "tick",
+            "B_insurerAddress": "tick",
+            "C_insuredName": "tick",
+            "D_insuredAddress": "tick",
+            "E_typeOfPolicy": "tick",
+            "F_locationInPolicy": "tick",
+            "G_typeOfPolicyG": "tick",
+            "H_anyOtherPolicy": "tick"
+        },
+        "subjectMatterDetails": {
+            "assetInProposal": "Live Stock (Cattle)",
+            "identification": "Cow-Jersy bearing TAG No: 102285-674732",
+            "additionalDescription": "Proposal Asset No: --(2)--",
+            "totalSumInsured": "As per policy.",
+            "relevantSiAsset": "Rs. 50,000.00/-(As per proposal)",
+            "underInsurance": "As per the assessment section."
+        },
+        "subjectMatterCheckboxes": {
+            "2_1A_assetInProposal": "tick",
+            "2_1B_identification": "tick",
+            "2_1C_additionalDescription": "tick",
+            "2_1D_totalSumInsured": "tick",
+            "2_1E_relevantSiAsset": "tick",
+            "2_1F_underInsurance": "tick"
+        },
+        "coverageAndClauses": {
+            "policyCoverage": "Death & TPD",
+            "expressClause": "Market value at the time of death or SI whichever is less.",
+            "excessClause": "No Excess-Clause specified."
+        },
+        "coverageCheckboxes": {
+            "2_2A_policyCoverage": "tick",
+            "2_2B_expressClause": "tick",
+            "2_2C_excessClause": "tick"
+        },
+        "locationOfProperty": {
+            "latitude": "28.613955",
+            "longitude": "77.209047",
+            "propertyAddress": "Vill & Po: Chhaprauli, Distt: Baghpat, Uttar-Pradesh",
+            "northDescription": "North: [Description of adjacent property]",
+            "westDescription": "West: [Description of adjacent property]",
+            "eastDescription": "East: [Description of adjacent property]",
+            "southDescription": "South: [Description of adjacent property]"
+        }
+    },
+    "metadata": {
+        "savedAt": "2026-01-05T20:17:16.192Z",
+        "version": "1.0",
+        "totalCheckboxes": 17
+    }
+}
+
+
+(COMPLETED with ISSUE)
+
+About Poliy get api
+ trigger - when user loads the About Policy page
+
+ ISSUE -> the checkboxes are not getting saved, they are always marked as tick or empty string even when the data from the ui is "cross"{
+    "message": "Success",
+    "data": {
+        "data": {
+            "headerSection": {
+                "policyNumber": "252402/47/2025/99 A",
+                "activeStatus": "yes",
+                "closeProximity": "yes",
+                "vb64": "no"
+            },
+            "insurancePolicyParticulars": {
+                "insurerName": "fdsfasdfasfdsa",
+                "insurerAddress": "fdsfasdfasfdsa",
+                "insuredNamePolicy": "fdsfasdfasfdsaadfadsfdsfsa",
+                "insuredAddressPolicy": "fdsfasdfasfdsa",
+                "typeOfPolicy": "fdsfasdfasfdsa",
+                "locationInPolicy": "fdsfasdfasfdsa",
+                "typeOfPolicyG": "Cattle Insurance (Misc. Insurance)",
+                "anyOtherPolicy": "None"
+            },
+            "insurancePolicyParticularsCheckboxes": {
+                "B_insurerAddress": "tick",
+                "F_locationInPolicy": "tick",
+                "E_typeOfPolicy": "tick",
+                "G_typeOfPolicyG": "tick",
+                "C_insuredName": "tick",
+                "D_insuredAddress": "tick",
+                "A_insurerName": "",
+                "H_anyOtherPolicy": "tick"
+            },
+            "subjectMatterDetails": {
+                "assetInProposal": "324242342",
+                "identification": "fasdf asdf asfas",
+                "additionalDescription": "Proposal fasdf asfasfasasdNo: --(2)--",
+                "totalSumInsured": "Aseweqwwqe per policy.",
+                "relevantSiAsset": "Rs. 5dfadsfas dfasdf0,000.00/-(As per proposal)",
+                "underInsurance": "As per erewrewrwe rrassessment section."
+            },
+            "subjectMatterCheckboxes": {
+                "2_1D_totalSumInsured": "tick",
+                "2_1E_relevantSiAsset": "tick",
+                "2_1A_assetInProposal": "tick",
+                "2_1F_underInsurance": "tick",
+                "2_1C_additionalDescription": "tick",
+                "2_1B_identification": "tick"
+            },
+            "coverageAndClauses": {
+                "policyCoverage": "Death & Tasdfas fasPD",
+                "expressClause": "Market         value at the time of death or SI whichever is less.",
+                "excessClause": "No Exc312312331ess-Clause specified."
+            },
+            "coverageCheckboxes": {
+                "2_2B_expressClause": "tick",
+                "2_2C_excessClause": "tick",
+                "2_2A_policyCoverage": "tick"
+            },
+            "locationOfProperty": {
+                "latitude": "11.11111",
+                "longitude": "22.22222",
+                "propertyAddress": "Vill & Po: Chhaprauli, Distt: Baghpat, Uttar-Pradesh",
+                "northDescription": "fdfdsafass",
+                "westDescription": "sfaf asdfadsf",
+                "eastDescription": "3412321]",
+                "southDescription": "asdf asfdasadsdsa"
+            }
+        },
+        "metadata": {
+            "formVersion": null,
+            "companyGenId": "admin@allied.co.in",
+            "totalCheckboxes": 17,
+            "cattleIntimationGenId": 34
+        }
+    },
+    "httpStatus": "OK",
+    "name": null
+}
+
+
+
+
+ANNEXURE APIS (Please Discuss with the UI team before implementing these apis)
+
+# ANNEXURE Survey Report - API Documentation
+
+This document describes the POST API JSON structures for the ANNEXURE Survey Report application.
+
+## Base URL
+```
+https: //api.yourcompany.com/v1/annexure-reports
+```
+
+---
+
+## 1. Cover Page API
+
+### Endpoint
+```
+POST /api/annexure-reports/{reportId
+}/cover-page
+```
+
+### Request Body (JSON)
+
+```json
+{
+    "reportId": "annexure-report-001",
+    "coverPageData": {
+        "header": {
+            "considerationText": "For the consideration of...",
+            "companyName": "THE NEW INDIA ASSURANCE CO. LTD.",
+            "companyAddress": "[356003] CCH-Rohtak: 313, Delhi Road, Model Town Rohtak (HR)-124001 (India)",
+            "brokerName": "Prudent Brokers"
+        },
+        "claimDetails": {
+            "claimNumber": "353804-4824-069000001",
+            "policyNumber": "3538044823060000086",
+            "periodFrom": "2024-02-22",
+            "periodTo": "2025-02-21",
+            "dateOfLoss": "2025-12-25",
+            "timeOfLoss": "15:00",
+            "assetDetail": "Tag. No.-12345678"
+        },
+        "insuredInformation": {
+            "name": "MR. ARYAVART CHAUDHARY",
+            "address": "C/o Mohan Lal Sat Narain, Anaj Mandi, Near Civil Hospital, Narnaul, (HR) 123001 (India)",
+            "email": "aryavart.chaudhary@example.com",
+            "contact": "+91-9876543210"
+        },
+        "personalDetails": {
+            "legalName": "Aryavart Singh Chaudhary",
+            "aadhar": "1001 2002 3003",
+            "pan": "AFQPC3610M"
+        },
+        "bankDetails": {
+            "bankName": "Punjab National Bank",
+            "accountNumber": "04322010082940",
+            "ifsc": "PUNB0004200"
+        },
+        "reportDetails": {
+            "title": "MISCELLANEOUS (CATTLE) SURVEY REPORT",
+            "year": "2025-26"
+        },
+        "taskCompanyInfo": {
+            "companyName": "TASK Insurance",
+            "type": "SURVEYORS & LOSS ASSESSORS",
+            "irdaRegistration": "IRDA/CORP/SLA-200063",
+            "irdaValidTill": "2028-11-10",
+            "officeAddress": "2E/10, Sec-11, Rohini, Delhi-110085 [India]",
+            "mobileNumbers": [
+                "+91-9837575722",
+                "+91-9560490100"
+            ]
+        },
+        "copyright": {
+            "year": "2025",
+            "owner": "SURVEYMASTER"
+        },
+        "theme": {
+            "currentTheme": "blue",
+            "printFriendlyMode": false,
+            "selectedPattern": "checker"
+        }
+    }
+}
+```
+
+### Response (Success - 200 OK)
+
+```json
+{
+    "success": true,
+    "message": "Cover page data saved successfully",
+    "data": {
+        "reportId": "annexure-report-001",
+        "coverPageId": "cover-page-001",
+        "timestamp": "2025-01-09T10:30:00Z",
+        "version": 1
+    }
+}
+```
+
+### Response (Error - 400 Bad Request)
+
+```json
+{
+    "success": false,
+    "message": "Validation failed",
+    "errors": [
+        {
+            "field": "personalDetails.aadhar",
+            "message": "Invalid AADHAR format"
+        },
+        {
+            "field": "bankDetails.ifsc",
+            "message": "Invalid IFSC code"
+        }
+    ]
+}
+```
+
+---
+
+## 2. Check List Page API
+
+### Endpoint
+```
+POST /api/annexure-reports/{reportId
+}/check-list
+```
+
+### Request Body (JSON)
+
+```json
+{
+    "reportId": "annexure-report-001",
+    "checkListData": {
+        "basicInformation": {
+            "insuredName": "Mr. Aryavart Chaudhary",
+            "address": "C/o Mohan Lal Sat Narain, Anaj Mandi, Near Civil Hospital, Narnaul, (HR) 123001 (India)",
+            "contactNo": "+91-9876543210",
+            "dateTimeOfLoss": "25/12/2025 at 03:00 PM",
+            "investigator": "John Doe"
+        },
+        "checklistItems": [
+            {
+                "index": 1,
+                "english": "Claim Intimation",
+                "hindi": "दावा सूचना",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Received on 26/12/2025"
+            },
+            {
+                "index": 2,
+                "english": "Policy",
+                "hindi": "पॉलिसी",
+                "englishNote": "(Complete)",
+                "hindiNote": "(पूर्ण)",
+                "state": 1,
+                "comment": "Complete policy document received"
+            },
+            {
+                "index": 3,
+                "english": "Health-Certificate",
+                "hindi": "स्वास्थ्य प्रमाणपत्र",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 0,
+                "comment": "Pending from veterinary doctor"
+            },
+            {
+                "index": 4,
+                "english": "Insured-Statement",
+                "hindi": "बीमित का ब्यान",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Statement recorded on 27/12/2025"
+            },
+            {
+                "index": 5,
+                "english": "KYC",
+                "hindi": "KYC",
+                "englishNote": "(PAN / AADHAAR)",
+                "hindiNote": "(PAN / आधार)",
+                "state": 1,
+                "comment": "Both PAN and AADHAR submitted"
+            },
+            {
+                "index": 6,
+                "english": "NEFT",
+                "hindi": "NEFT",
+                "englishNote": "(Bank A/c No. & IFSC)",
+                "hindiNote": "(बैंक खाता संख्या एवं IFSC)",
+                "state": 1,
+                "comment": "Bank details verified"
+            },
+            {
+                "index": 7,
+                "english": "Bank-Letter",
+                "hindi": "बैंक पत्र",
+                "englishNote": "(Loan Case)",
+                "hindiNote": "(ऋण मामले के लिए)",
+                "state": 2,
+                "comment": "Not applicable - No loan"
+            },
+            {
+                "index": 8,
+                "english": "Claim-Form",
+                "hindi": "दावे का फॉर्म",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Duly filled and signed"
+            },
+            {
+                "index": 9,
+                "english": "Treatment History",
+                "hindi": "उपचार का इतिहास",
+                "englishNote": "(Above 2 days)",
+                "hindiNote": "(2 दिनों से अधिक)",
+                "state": 0,
+                "comment": "Animal died suddenly, no treatment"
+            },
+            {
+                "index": 10,
+                "english": "Post-Mortem Report",
+                "hindi": "पोस्ट-मार्टेम रिपोर्ट",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "PM report submitted"
+            },
+            {
+                "index": 11,
+                "english": "Valuation-Report",
+                "hindi": "मूल्यांकन रिपोर्ट",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Valuation completed"
+            },
+            {
+                "index": 12,
+                "english": "Panchnama",
+                "hindi": "पंचनामा",
+                "englishNote": "(Aadhaar & Mob. No.)",
+                "hindiNote": "(आधार व मोबाइल नंबर)",
+                "state": 1,
+                "comment": "Panchnama prepared with witnesses"
+            },
+            {
+                "index": 13,
+                "english": "FIR",
+                "hindi": "FIR",
+                "englishNote": "(if any)",
+                "hindiNote": "(यदि कोई हो)",
+                "state": 2,
+                "comment": "Not required - Natural death"
+            },
+            {
+                "index": 14,
+                "english": "Discharge Voucher",
+                "hindi": "डिस्चार्ज वाउचर",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Discharge voucher received"
+            },
+            {
+                "index": 15,
+                "english": "SC Certificate",
+                "hindi": "SC प्रमाणपत्र",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 0,
+                "comment": "Not applicable"
+            },
+            {
+                "index": 16,
+                "english": "Tag No.",
+                "hindi": "टैग संख्या",
+                "englishNote": "(Physical)",
+                "hindiNote": "(भौतिक)",
+                "state": 1,
+                "comment": "Physical tag verified: 12345678"
+            },
+            {
+                "index": 17,
+                "english": "Photo / Video of Carcass",
+                "hindi": "मृत पशु की फोटो / वीडियो",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "Photos uploaded"
+            },
+            {
+                "index": 18,
+                "english": "Relevant Evidence / Documents",
+                "hindi": "संबंधित प्रमाण / दस्तावेज़",
+                "englishNote": null,
+                "hindiNote": null,
+                "state": 1,
+                "comment": "All relevant documents collected"
+            }
+        ],
+        "officeUse": "1. Claim verified by: John Smith\n2. Documents reviewed on: 09/01/2026\n3. Approved for payment processing",
+        "surveyDate": "2026-01-09",
+        "surveyorName": "John Doe",
+        "surveyorSignature": "digital_signature_hash_here"
+    }
+}
+```
+
+### Checklist Item State Values
+
+- `0` = Blank (Not provided/Not applicable)
+- `1` = Tick (✓) - Document received/Verified
+- `2` = Cross (✗) - Not applicable/Rejected
+
+### Response (Success - 200 OK)
+
+```json
+{
+    "success": true,
+    "message": "Check list data saved successfully",
+    "data": {
+        "reportId": "annexure-report-001",
+        "checkListId": "check-list-001",
+        "timestamp": "2025-01-09T10:35:00Z",
+        "version": 1,
+        "completionStatus": {
+            "totalItems": 18,
+            "completedItems": 13,
+            "pendingItems": 2,
+            "notApplicableItems": 3,
+            "completionPercentage": 72.22
+        }
+    }
+}
+```
+
+
+
+---
+
+## 3. Complete Report API (Both Pages)
+
+### Endpoint
+```
+POST /api/annexure-reports
+```
+
+### Request Body (JSON)
+
+```json
+{
+    "reportId": "annexure-report-001",
+    "reportType": "cattle-survey",
+    "reportData": {
+        "coverPage": {
+            "header": {
+                "considerationText": "For the consideration of...",
+                "companyName": "THE NEW INDIA ASSURANCE CO. LTD.",
+                "companyAddress": "[356003] CCH-Rohtak: 313, Delhi Road, Model Town Rohtak (HR)-124001 (India)",
+                "brokerName": "Prudent Brokers"
+            },
+            "claimDetails": {
+                "claimNumber": "353804-4824-069000001",
+                "policyNumber": "3538044823060000086",
+                "periodFrom": "2024-02-22",
+                "periodTo": "2025-02-21",
+                "dateOfLoss": "2025-12-25",
+                "timeOfLoss": "15:00",
+                "assetDetail": "Tag. No.-12345678"
+            },
+            "insuredInformation": {
+                "name": "MR. ARYAVART CHAUDHARY",
+                "address": "C/o Mohan Lal Sat Narain, Anaj Mandi, Near Civil Hospital, Narnaul, (HR) 123001 (India)",
+                "email": "aryavart.chaudhary@example.com",
+                "contact": "+91-9876543210"
+            },
+            "personalDetails": {
+                "legalName": "Aryavart Singh Chaudhary",
+                "aadhar": "1001 2002 3003",
+                "pan": "AFQPC3610M"
+            },
+            "bankDetails": {
+                "bankName": "Punjab National Bank",
+                "accountNumber": "04322010082940",
+                "ifsc": "PUNB0004200"
+            },
+            "reportDetails": {
+                "title": "MISCELLANEOUS (CATTLE) SURVEY REPORT",
+                "year": "2025-26"
+            },
+            "taskCompanyInfo": {
+                "companyName": "TASK Insurance",
+                "type": "SURVEYORS & LOSS ASSESSORS",
+                "irdaRegistration": "IRDA/CORP/SLA-200063",
+                "irdaValidTill": "2028-11-10",
+                "officeAddress": "2E/10, Sec-11, Rohini, Delhi-110085 [India]",
+                "mobileNumbers": [
+                    "+91-9837575722",
+                    "+91-9560490100"
+                ]
+            },
+            "copyright": {
+                "year": "2025",
+                "owner": "SURVEYMASTER"
+            },
+            "theme": {
+                "currentTheme": "blue",
+                "printFriendlyMode": false,
+                "selectedPattern": "checker"
+            }
+        },
+        "checkList": {
+            "basicInformation": {
+                "insuredName": "Mr. Aryavart Chaudhary",
+                "address": "C/o Mohan Lal Sat Narain, Anaj Mandi, Near Civil Hospital, Narnaul, (HR) 123001 (India)",
+                "contactNo": "+91-9876543210",
+                "dateTimeOfLoss": "25/12/2025 at 03:00 PM",
+                "investigator": "John Doe"
+            },
+            "checklistItems": [
+                {
+                    "index": 1,
+                    "english": "Claim Intimation",
+                    "hindi": "दावा सूचना",
+                    "englishNote": null,
+                    "hindiNote": null,
+                    "state": 1,
+                    "comment": "Received on 26/12/2025"
+                }
+            ],
+            "officeUse": "1. Claim verified by: John Smith\n2. Documents reviewed on: 09/01/2026\n3. Approved for payment processing",
+            "surveyDate": "2026-01-09",
+            "surveyorName": "John Doe"
+        }
+    },
+    "metadata": {
+        "createdBy": "user-123",
+        "createdAt": "2026-01-09T10:00:00Z",
+        "lastModifiedBy": "user-123",
+        "lastModifiedAt": "2026-01-09T10:35:00Z",
+        "status": "draft",
+        "version": 1
+    }
+}
+```
+
+### Response (Success - 201 Created)
+
+```json
+{
+    "success": true,
+    "message": "Complete report created successfully",
+    "data": {
+        "reportId": "annexure-report-001",
+        "coverPageId": "cover-page-001",
+        "checkListId": "check-list-001",
+        "timestamp": "2026-01-09T10:35:00Z",
+        "version": 1,
+        "downloadUrl": "https://api.yourcompany.com/v1/annexure-reports/annexure-report-001/download",
+        "pdfUrl": "https://api.yourcompany.com/v1/annexure-reports/annexure-report-001/pdf"
+    }
+}
+```
+
+
+(AQUIB)
+
+
+SurveyMaster App API's
+
+// Login API (Completed). CattleSurveyorDashboard missing CompanyGenId field.
+
+ Endpoint : /authenticate/authenticateCredentialSurveyor
+ 
+ payload : {
+    "userName": "punit.sharma@allied.org.in",
+    "userPassword": "Act@123$",
+    "applicationType": "cattle"
+}
+
+response : {
+    "message": "Data save Successfully",
+    "data": {
+        "SurveyorDashboard": [
+            {
+                "companyGenId": "admin@allied.co.in",
+                "insuranceClaimId": 1325,
+                "asset": "BR-00QW-0002",
+                "referenceNo": "SM0012/ATLS/2025-26/25",
+                "insuredName": "Aman",
+                "insurerName": "NATIONAL INSURANCE COMPANY LTD.",
+                "surveyLocationAddress": "tESTSarai Road, Baraut, District: Cachar, State: AS, 234567"
+            },
+        ],
+        "CattleSurveyorDashboard": [
+            {
+                "cattleIntimationGenId": 24,
+                "referenceNo": "SM0012/ATLS/2026-27/108",
+                "dateIntimation": "2020-12-11T18:30:00.000+00:00",
+                "dateLoss": "2000-12-11T18:30:00.000+00:00",
+                "placeLoss": "Village Rampur, Baghpat District, Uttar Pradesh",
+                "assetDetail": "CATTLE-TAG-1221",
+                "policyNo": "POL2024556789",
+                "claimNo": "CLM2024771111",
+                "insurer": "UIIC",
+                "insurerName": "UNITED INDIA INSURANCE COMPANY LTD.",
+                "workshopName": "",
+                "estimatedAmount": 12000.00,
+                "provisionalAmount": 50000.00,
+                "branch": "ATS-UIIC-ROHINI",
+                "surveyor": "Punit Sharma",
+                "backOfficer": "Ram Ji",
+                "createdBy": "admin@allied.co.in",
+                "currentStatus": 1,
+                "assignTo": "backoffice@allied.co.in",
+                "currentStatusDes": "Form Initiated",
+                "insuredName": "LALIT SINGH"
+            },
+        ],
+        "authDetails": {
+            "userName": "punit.sharma@allied.org.in",
+            "userPassword": "",
+            "token": "abcdefghij",
+            "professionalType": null,
+            "roleId": "005",
+            "fullName": "Punit Sharma",
+            "photoDocId": null,
+            "email": "punit.sharma@allied.org.in",
+            "usedCredit": 0,
+            "assignedCredit": 0,
+            "companyGenId": "admin@allied.co.in",
+            "logouuid": null,
+            "insurenceGenId": null,
+            "regAbbreviation": null,
+            "service": [
+                "motor",
+                "misc"
+            ],
+            "regCode": null,
+            "applicationType": null,
+            "accessLogin": true
+        }
+    },
+    "httpStatus": "OK",
+    "name": null,
+    "login": false
+}
+// When user captures photo/video/documents (Completed)
+
+Endpoint- /restore/uploadFile
+FormData - {
+  file: {
+    uri: "file:///data/user/0/com.maquib24.insurance_tagging/cache/RNPM_4163769885099010788.jpg",
+    name: "IMG_1767772040842.jpg",
+    type: "image/jpeg"
+    },
+  referenceNo: "ABC12345",
+  uploadType: "images"
+}
+
+Response - {
+    "base64Data": null,
+    "fileName": "IMG_1767772040842.jpg",
+    "httpStatus": null,
+    "message": "Success",
+    "uuid": "9656da4c-cd00-4369-9353-c9a65fd63461.jpg"
+}
+// Final Submission of Photo/Video (Completed)
+
+Endpoint - /surveyWizad/finalDocumentSubmission
+
+Payload - {
+    "action": "save",
+    "companyGenId": "admin@allied.co.in",
+    "images": [
+        {
+            "imgName": "IMG_1767772040842.jpg",
+            "imgTime": "2026-01-07T07:47:23.259Z",
+            "imgType": "jpg",
+            "imgUploadTime": "2026-01-07T07:55:16.876Z",
+            "imgUuid": "9656da4c-cd00-4369-9353-c9a65fd63461.jpg"
+        },
+        {
+            "imgName": "IMG_1767772506671.jpg",
+            "imgTime": "2026-01-07T07:55:08.988Z",
+            "imgType": "jpg",
+            "imgUploadTime": "2026-01-07T07:55:16.876Z",
+            "imgUuid": "92c4cab6-b4d3-4291-b1c3-46cdd7931556.jpg"
+        }
+    ],
+    "insurenceGenId": "1462",
+    "referenceNo": "SM0012/ATLS/2025-26/68",
+    "vehicleNumber": "BR-00Y-00001",
+    "video": []
+}
+
+
+Response - {
+    "data": {
+        "images": [
+            [Object
+            ],
+            [Object
+            ]
+        ]
+    },
+    "httpStatus": "OK",
+    "message": "Data Saved",
+    "name": null
+}
+//Final Submission of Documents (Completed)
+
+Endpoint - /surveyWizad/finalDocumentSubmission
+
+Payload - {
+    "vehicleNumber": "BR-00Y-00001",
+    "companyGenId": "admin@allied.co.in",
+    "referenceNo": "SM0012/ATLS/2025-26/68",
+    "insurenceGenId": "1462",
+    "action": "submit",
+    "documents": [
+        {
+            "docUuid": "d992f816-cfa7-467c-b79b-673d06745755.jpg",
+            "docName": "IMG_1767772605019.jpg",
+            "docType": "jpg",
+            "docUploadTime": "2026-01-07T07:56:54.725Z"
+        }
+    ]
+}
+
+Response - {
+    "data": {
+        "documents": [
+            [Object
+            ]
+        ]
+    },
+    "httpStatus": "OK",
+    "message": "Data Saved",
+    "name": null
+}
+// Cooridnate API (Needed)
+
+Payload - {
+    "assetDetail": "CATTLE-TAG-1111",
+    "companyGenId": "admin@allied.co.in",
+    "referenceNo": "SM0012/ATLS/2025-26/68",
+    "cattleIntimationGenId": "1462",
+    "coordinates": [
+        { latitude: 19.0760, longitude: 72.8777
+        },
+        { latitude: 19.0761, longitude: 72.8778
+        },
+        { latitude: 19.0762, longitude: 72.8779
+        }
+    ]
+}

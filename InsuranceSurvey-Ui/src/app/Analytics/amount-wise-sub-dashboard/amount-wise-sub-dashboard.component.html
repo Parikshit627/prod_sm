@@ -1,0 +1,53 @@
+<!-- amount-wise-sub-dashboard.component.html -->
+
+<div class="sub-dashboard-container">
+  <header>
+    <h2>Amount-wise Survey Analysis</h2>
+    <h3>Financial Year 2024-25</h3>
+  </header>
+
+  <div class="view-toggle">
+    <button mat-raised-button color="primary" [class.active]="viewMode === 'table'" (click)="viewMode = 'table'">Table View</button>
+    <button mat-raised-button color="primary" [class.active]="viewMode === 'chart'" (click)="viewMode = 'chart'">Chart View</button>
+  </div>
+
+  <ng-container *ngIf="viewMode === 'table'">
+    <table class="survey-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Range</th>
+          <th>Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let cat of data">
+          <tr *ngFor="let range of cat.ranges" class="data-row">
+            <td>{{ cat.name }}</td>
+            <td>{{ range.label }}</td>
+            <td>{{ range.count }}</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="2">{{ cat.name }} Total</td>
+            <td>{{ cat.total }}</td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </ng-container>
+
+  <ng-container *ngIf="viewMode === 'chart'">
+    <div class="chart-container">
+      <div class="chart-overview">
+        <h4>Overall Survey Distribution</h4>
+        <p>View the total survey counts across all categories and ranges.</p>
+        <div class="chart-box">
+          <canvas baseChart
+                  [data]="getChartData()"
+                  [options]="barChartOptions"
+                  [type]="barChartType"></canvas>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

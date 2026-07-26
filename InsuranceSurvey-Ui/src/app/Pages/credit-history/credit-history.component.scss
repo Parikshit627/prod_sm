@@ -1,0 +1,152 @@
+.credit-container {
+  padding: 20px;
+  background: #f5f3ee;
+  min-height: 100vh;
+}
+
+.overview {
+  background: #0d2c6c;
+  padding: 18px 25px;
+  border-radius: 6px;
+  margin-bottom: 25px;
+}
+
+.additional {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.additional img {
+  border-radius: 50%;
+}
+
+.back-section {
+  color: white;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.back-section:hover {
+  color: #d4d4d4;
+}
+
+.additional h2 {
+  color: white;
+  margin: 0;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.table-wrapper {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #7a1f1f;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead {
+  background: #112d63;
+}
+
+thead th {
+  color: white;
+  padding: 18px;
+  font-size: 18px;
+  text-align: center;
+}
+
+tbody tr:nth-child(even) {
+  background: #f5f3ee;
+}
+
+tbody tr:hover {
+  background: #e7eefc;
+}
+
+td {
+  padding: 16px;
+  text-align: center;
+  font-size: 17px;
+  border-bottom: 1px solid #ddd;
+}
+
+.assigned {
+  color: #0d2c6c;
+  font-weight: 700;
+}
+
+.used {
+  color: #a00000;
+  font-weight: 700;
+}
+
+.available {
+  color: green;
+  font-weight: 700;
+}
+
+.credit-summary-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+  margin-top: 40px;
+  flex-wrap: wrap;
+}
+
+/* Common Card Style */
+.summary-card {
+  width: 170px;
+  height: 80px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  transition: 0.3s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-5px);
+}
+
+/* Available Credit Box */
+.available-card {
+  background: linear-gradient(135deg, #16357a, #2954b8);
+}
+
+.available-card h3 {
+  color: white;
+  font-size: 20px;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.available-card p {
+  font-size: 26px;
+  font-weight: bold;
+  color: #00ff88;
+  margin-top: 2px;
+}
+
+/* Recharge Box */
+.recharge-card {
+  background: linear-gradient(135deg, #008f3d, #00b248);
+  cursor: pointer;
+}
+
+.recharge-card span {
+  color: white;
+  font-size: 20px;
+  font-weight: 600;
+}

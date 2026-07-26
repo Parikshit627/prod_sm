@@ -1,0 +1,68 @@
+<div class="ocr-container">
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i> Back
+    </button>
+    <div class="title-section">
+      <h2>PDF to Excel Converter</h2>
+      <p>Upload your PDF and download Excel automatically</p>
+    </div>
+  </div>
+
+  <div class="upload-card" [class.processing]="isProcessing">
+    <div
+      class="drop-zone"
+      [class.dropping]="isDragging"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+      (click)="!isProcessing && fileInput.click()"
+    >
+      <div class="icon-circle">
+        <i class="fas fa-file-upload"></i>
+      </div>
+
+      <div class="text-content" *ngIf="!selectedFile">
+        <p class="main-text">Drag & Drop PDF here</p>
+        <p class="sub-text">
+          Supported format: <strong>.pdf</strong>
+        </p>
+        <span class="browse-link">Browse Files</span>
+      </div>
+
+      <div class="file-selected" *ngIf="selectedFile">
+        <i class="fas fa-file-pdf pdf-icon"></i>
+        <p class="file-name">{{ selectedFile.name }}</p>
+        <p class="file-size">
+          {{ selectedFile.size / 1024 | number: "1.0-1" }} KB
+        </p>
+      </div>
+
+      <input
+        type="file"
+        #fileInput
+        (change)="onFileSelected($event)"
+        accept="application/pdf"
+        hidden
+      />
+    </div>
+
+    <div class="action-footer" *ngIf="selectedFile && !isProcessing">
+      <button class="cancel-btn" (click)="selectedFile = null">Remove</button>
+      <button class="process-btn" (click)="uploadAndExtract()">
+        <i class="fas fa-magic"></i> Convert & Download
+      </button>
+    </div>
+
+    <div class="loader-overlay" *ngIf="isProcessing">
+      <div class="progress-ring">
+        <div class="spinner"></div>
+        <span class="percentage">{{ uploadProgress }}%</span>
+      </div>
+      <p>Converting PDF to Excel...</p>
+      <div class="bar-bg">
+        <div class="bar-fill" [style.width.%]="uploadProgress"></div>
+      </div>
+    </div>
+  </div>
+</div>

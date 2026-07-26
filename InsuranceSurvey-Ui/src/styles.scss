@@ -1,0 +1,30 @@
+@import "~ag-grid-community/styles/ag-grid.css";
+@import "~ag-grid-community/styles/ag-theme-alpine.css";
+@import '~ag-grid-community/styles/ag-theme-balham.css';
+// @import "../src/src/styles/ag-theme-parts-assessment.scss";   
+
+body {
+  background-color: white;
+  color: black;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+/* Dark theme styles */
+body.dark-theme {
+  background-color: black;
+  color: white;
+}
+
+.custom-dialog-container .mat-dialog-container,
+.contact-dialog-panel .mat-mdc-dialog-container .mdc-dialog__surface {
+  border-radius: 1rem !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.text-editor,
+.text-editor * {
+  direction: ltr !important;
+  text-align: left !important;
+  unicode-bidi: normal !important;
+}

@@ -1,0 +1,300 @@
+<div class="status-panel-container">
+  
+  <!-- Force panel open (removed toggle button) -->
+  <div class="status-panel open" style="display: block; height: auto;">
+    
+    <!-- ========================= PARTS SECTION ========================= -->
+    <ng-container *ngIf="panelType === 'parts'">
+      <div class="dashboard-grid">
+        
+        <!-- Estimate Segment -->
+        <div class="segment">
+          <div class="segment-header dark-header">Estimate Segment</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ESTIMATED PARTS</th>
+                <th>Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Parts Sub Total</td>
+                <td>{{subTotal | currency:'INR':'symbol':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>GST Portion</td>
+                <td>{{gstPortion | currency:'INR':'symbol':'1.2-2'}}</td>
+              </tr>
+              <tr><td style="color:transparent">-</td><td></td></tr>
+              <tr><td style="color:transparent">-</td><td></td></tr>
+              <tr><td style="color:transparent">-</td><td></td></tr>
+              
+              <tr class="mint-row">
+                <td><strong>PART ESTIMATE (T)</strong></td>
+                <td><strong>{{totalT | currency:'INR':'symbol':'1.2-2'}}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Type Base Allowed -->
+        <div class="segment">
+          <div class="segment-header blue-header">Type Base Allowed</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th class="txt-blue">Gross Allowed</th>
+                <th>Applied Dep</th>
+                <th class="txt-pink">Actual Allowed</th>
+                <th>Applied GST (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Metal</td>
+                <td class="txt-blue">{{ (toNum(partsData?.totalMetalParts) + toNum(partsData?.totalMetalDep)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{partsData?.totalMetalDep | currency:'':'':'1.2-2'}}</td>
+                <td class="txt-pink">{{partsData?.totalMetalParts | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalMetalGst | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Plastic</td>
+                <td class="txt-blue">{{ (toNum(partsData?.totalPlasticParts) + toNum(partsData?.totalPlasticDep)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{partsData?.totalPlasticDep | currency:'':'':'1.2-2'}}</td>
+                <td class="txt-pink">{{partsData?.totalPlasticParts | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalPlasticGst | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Glass</td>
+                <td class="txt-blue">{{ (toNum(partsData?.totalGlassParts) + toNum(partsData?.totalGlassDep)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{partsData?.totalGlassDep | currency:'':'':'1.2-2'}}</td>
+                <td class="txt-pink">{{partsData?.totalGlassParts | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalGlassGst | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>II Hand</td>
+                <td class="txt-blue">{{ (toNum(partsData?.totalSecondHand) + toNum(partsData?.totalSecondHandDep)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{partsData?.totalSecondHandDep | currency:'':'':'1.2-2'}}</td>
+                <td class="txt-pink">{{partsData?.totalSecondHand | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalSecondHandGst | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Other</td>
+                <td class="txt-blue">{{ (toNum(partsData?.totalOtherParts) + toNum(partsData?.totalOtherDep)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{partsData?.totalOtherDep | currency:'':'':'1.2-2'}}</td>
+                <td class="txt-pink">{{partsData?.totalOtherParts | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalOtherGst | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr class="mint-row">
+                <td><strong>Total</strong></td>
+                <td class="txt-blue">{{ totalGrossAllowed | currency:'':'':'1.2-2' }}</td>
+                <td>{{ totalAppliedDep | currency:'':'':'1.2-2' }}</td>
+                <td class="txt-pink">{{ totalActualAllowed | currency:'':'':'1.2-2' }}</td>
+                <td>{{ totalAppliedGst | currency:'':'':'1.2-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- GST Based Allowed -->
+        <div class="segment">
+          <div class="segment-header purple-header">GST Based Allowed</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th class="txt-green">Allowed</th>
+                <th>GST</th>
+                <th>DEP</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Parts (28%)</td>
+                <td class="txt-green">{{partsData?.totalGst28Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalTax28Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalDep28Percent | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Parts (18%)</td>
+                <td class="txt-green">{{partsData?.totalGst18Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalTax18Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalDep18Percent | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Parts (00%)</td>
+                <td class="txt-green">{{partsData?.totalGst0Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalTax0Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalDep0Percent | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Parts (05%)</td>
+                <td class="txt-green">{{partsData?.totalGst5Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalTax5Percent | currency:'':'':'1.2-2'}}</td>
+                <td>{{partsData?.totalDep5Percent | currency:'':'':'1.2-2'}}</td>
+              </tr>
+              <tr>
+                <td>Parts (12%)</td>
+                <td class="txt-green">0.00</td>
+                <td>0.00</td>
+                <td>0.00</td>
+              </tr>
+              <tr class="mint-row">
+                <td><strong>Total</strong></td>
+                <td class="txt-green"><strong>{{totalAllowedByRate | currency:'':'':'1.2-2'}}</strong></td>
+                <td><strong>{{totalTaxByRate | currency:'':'':'1.2-2'}}</strong></td>
+                <td><strong>{{totalDepByRate | currency:'':'':'1.2-2'}}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </ng-container>
+
+    <!-- ========================= LABOUR SECTION ========================= -->
+    <ng-container *ngIf="panelType === 'labour'">
+      <div class="dashboard-grid">
+        <!-- Labour Estimate Segment -->
+        <div class="segment">
+          <div class="segment-header dark-header">ESTIMATE</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Est. Accidental Labour</td>
+                <td>{{ LabourData?.totalEstimated | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Est. Acc. Labour GST</td>
+                <td>{{ LabourData?.totalEstimateGst | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Est. Acc. Labour Total</td>
+                <td><strong class="txt-blue">{{ labourAccTotal | currency:'INR':'symbol':'1.2-2' }}</strong></td>
+              </tr>
+              <tr>
+                <td>Painting Labour (75%)</td>
+                <td>{{ (toNum(LabourData?.totalPaintEstimate) * 0.75) | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Paint Labour GST (75%)</td>
+                <td>{{ (toNum(LabourData?.totalPaintEstimateGst) * 0.75) | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Est. Paint Labour Total</td>
+                <td><strong class="txt-blue">{{ labourPaintTotal | currency:'INR':'symbol':'1.2-2' }}</strong></td>
+              </tr>
+              <tr class="mint-row">
+                <td><strong>Total Estimated Labour</strong></td>
+                <td><strong>{{ labourTotalEstimated | currency:'INR':'symbol':'1.2-2' }}</strong></td>
+              </tr>
+              <tr>
+                <td>Painting Material (25%)</td>
+                <td>{{ labourPaintTotal * (1/3) | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Painting & Regular Policy -->
+        <div class="segment">
+          <div class="segment-header blue-header">PAINTING & Regular Policy</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Total Paint</th>
+                <th>75% Labour</th>
+                <th>25% Part</th>
+                <th>Dep &#64;50%</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Allowed</td>
+                <td>{{ LabourData?.totalAllowed | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalAllowed) * 0.75) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalAllowed) * 0.25) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalAllowed) * 0.25 * 0.5) | currency:'':'':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>GST</td>
+                <td>{{ LabourData?.totalAllowedPaintGst | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalGstPaint25Part)) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalGstPaint25Part) * 0.5) | currency:'':'':'1.2-2' }}</td>
+              </tr>
+              <tr><td colspan="5">&nbsp;</td></tr>
+              <tr><td colspan="5">&nbsp;</td></tr>
+              
+              <tr class="mint-row">
+                <td><strong>Total</strong></td>
+                <td><strong>{{ (toNum(LabourData?.totalAllowed) + toNum(LabourData?.totalAllowedPaintGst)) | currency:'':'':'1.2-2' }}</strong></td>
+                <!-- <td><strong>{{ labourPaintTotal | currency:'':'':'1.2-2' }}</strong></td> -->
+                  <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.75) + toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</strong></td>
+                <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.25) + (toNum(LabourData?.totalGstPaint25Part))) | currency:'':'':'1.2-2' }}</strong></td>
+                <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.25 * 0.5) + (toNum(LabourData?.totalGstPaint25Part) * 0.5)) | currency:'':'':'1.2-2' }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Labour Allowed -->
+        <div class="segment">
+          <div class="segment-header purple-header">Labour Allowed</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Allowed</th>
+                <th>GST</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Repair (Lab)</td>
+                <td>{{ LabourData?.totalRepair | currency:'':'':'1.2-2' }}</td>
+                <td>{{ LabourData?.totalRepairGst | currency:'':'':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Replace (Lab)</td>
+                <td>{{ LabourData?.totalReplace | currency:'':'':'1.2-2' }}</td>
+                <td>{{ LabourData?.totalReplaceGst | currency:'':'':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>Total Acc Labour</td>
+                <td><strong class="txt-blue">{{ totalLabourAllowed | currency:'':'':'1.2-2' }}</strong></td>
+                <td><strong class="txt-blue">{{ totalLabourGst | currency:'':'':'1.2-2' }}</strong></td>
+              </tr>
+              <tr>
+                <td>Paint Labour (75%)</td>
+                <td>{{ (toNum(LabourData?.totalAllowed) * 0.75) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</td>
+              </tr>
+              <tr>
+                <td>&nbsp;</td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr class="mint-row">
+                <td><strong>NET ALLOWED</strong></td>
+                <td><strong>{{ netAllowed | currency:'':'':'1.2-2' }}</strong></td>
+                <td><strong>{{ netAllowedGst | currency:'':'':'1.2-2' }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </ng-container>
+
+  </div>
+</div>

@@ -1,0 +1,198 @@
+<div class="dialog-container">
+  <h2 mat-dialog-title class="dialog-title" [@titleAnimation]="currentStep">
+    <ng-container *ngIf="currentStep === 1 || currentStep === 2">Add New Vehicle</ng-container>
+    <ng-container *ngIf="currentStep === 3">Success</ng-container>
+  </h2>
+
+  <mat-dialog-content class="dialog-content">
+    <div class="content-wrapper" [@contentAnimation]="currentStep">
+      <!-- Form and Preview Side by Side for Steps 1 and 2 -->
+      <ng-container *ngIf="currentStep === 1 || currentStep === 2">
+        <div class="form-preview-container">
+          <!-- Form Section -->
+          <div class="form-section">
+            <form [formGroup]="vehicleForm" class="vehicle-form">
+              <div class="form-row">
+                <mat-form-field appearance="fill" class="custom-field" [ngClass]="{'highlight-field': vehicleForm.get('type')?.disabled}">
+                  <mat-label><mat-icon>directions_car</mat-icon> Vehicle Type</mat-label>
+                  <mat-select formControlName="type">
+                    <mat-option *ngFor="let type of vehicleTypes" [value]="type">{{ type }}</mat-option>
+                  </mat-select>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('type')?.hasError('required') && vehicleForm.get('type')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Vehicle Type is required.
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>build</mat-icon> Company</mat-label>
+                  <input matInput formControlName="company" placeholder="e.g. Toyota">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('company')?.hasError('required') && vehicleForm.get('company')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Company is required.
+                  </mat-error>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('company')?.hasError('minlength') && vehicleForm.get('company')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Company must be at least 2 characters.
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>category</mat-icon> Model</mat-label>
+                  <input matInput formControlName="model" placeholder="e.g. Corolla">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('model')?.hasError('required') && vehicleForm.get('model')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Model is required.
+                  </mat-error>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('model')?.hasError('minlength') && vehicleForm.get('model')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Model must be at least 2 characters.
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>settings</mat-icon> Variant</mat-label>
+                  <input matInput formControlName="variant" placeholder="e.g. XLE">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('variant')?.hasError('required') && vehicleForm.get('variant')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Variant is required.
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>group</mat-icon> Seating Capacity</mat-label>
+                  <mat-select formControlName="seatingCapacity">
+                    <mat-option *ngFor="let seat of seatingOptions" [value]="seat">{{ seat }}</mat-option>
+                  </mat-select>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('seatingCapacity')?.hasError('required') && vehicleForm.get('seatingCapacity')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Seating Capacity is required.
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>speed</mat-icon> Cubic Capacity (CC)</mat-label>
+                  <input matInput formControlName="cubicCapacity" type="number" placeholder="e.g. 1496">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('cubicCapacity')?.hasError('required') && vehicleForm.get('cubicCapacity')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Cubic Capacity is required.
+                  </mat-error>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('cubicCapacity')?.hasError('min') && vehicleForm.get('cubicCapacity')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Cubic Capacity must be at least 50 CC.
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>scale</mat-icon> Laden Weight (kg)</mat-label>
+                  <input matInput formControlName="ladenWeight" type="text">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('ladenWeight')?.hasError('required') && vehicleForm.get('ladenWeight')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Laden Weight is required.
+                  </mat-error>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('ladenWeight')?.hasError('min') && vehicleForm.get('ladenWeight')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Laden Weight must be at least 0 kg.
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>scale</mat-icon> Unladen Weight (kg)</mat-label>
+                  <input matInput formControlName="unladenWeight" type="text">
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('unladenWeight')?.hasError('required') && vehicleForm.get('unladenWeight')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Unladen Weight is required.
+                  </mat-error>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('unladenWeight')?.hasError('min') && vehicleForm.get('unladenWeight')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Unladen Weight must be at least 0 kg.
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="fill" class="custom-field">
+                  <mat-label><mat-icon>local_gas_station</mat-icon> Fuel Type</mat-label>
+                  <mat-select formControlName="fule">
+                    <mat-option *ngFor="let fuel of fuelTypes" [value]="fuel">{{ fuel }}</mat-option>
+                  </mat-select>
+                  <mat-error class="fancy-error" *ngIf="vehicleForm.get('fule')?.hasError('required') && vehicleForm.get('fule')?.touched">
+                    <mat-icon class="error-icon">error_outline</mat-icon> Fuel Type is required.
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </form>
+
+            <!-- Debug Form Status -->
+            <!-- <div *ngIf="currentStep === 1" class="debug-section">
+              <p>Form Valid: {{ vehicleForm.valid }}</p>
+              <p>Form Value: {{ vehicleForm.value | json }}</p>
+              <div *ngFor="let control of vehicleForm.controls | keyvalue">
+                <p>{{ control.key }}: Valid = {{ control.value.valid }}, Errors = {{ control.value.errors | json }}</p>
+              </div>
+            </div> -->
+
+            <!-- General Error Message -->
+            <div *ngIf="currentStep === 1 && errorMessage" class="fancy-error general-error">
+              <mat-icon class="error-icon">warning</mat-icon> {{ errorMessage }}
+            </div>
+          </div>
+
+          <!-- Preview Section -->
+          <div class="preview-section" *ngIf="currentStep === 2">
+            <mat-card class="preview-card">
+              <mat-card-header>
+                <mat-card-title class="preview-title">
+                  <mat-icon>preview</mat-icon> Vehicle Details Preview
+                </mat-card-title>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="preview-row"><strong>Type:</strong> {{ formData.type }}</div>
+                <div class="preview-row"><strong>Company:</strong> {{ formData.company }}</div>
+                <div class="preview-row"><strong>Model:</strong> {{ formData.model }}</div>
+                <div class="preview-row"><strong>Variant:</strong> {{ formData.variant }}</div>
+                <div class="preview-row"><strong>Seating Capacity:</strong> {{ formData.seatingCapacity }}</div>
+                <div class="preview-row"><strong>Cubic Capacity:</strong> {{ formData.cubicCapacity }} CC</div>
+                <div class="preview-row"><strong>Laden Weight:</strong> {{ formData.ladenWeight }} kg</div>
+                <div class="preview-row"><strong>Unladen Weight:</strong> {{ formData.unladenWeight }} kg</div>
+                <div class="preview-row"><strong>Fuel:</strong> {{ formData.fule }}</div>
+                <!-- Loading Spinner -->
+                <div *ngIf="isLoading" class="loading-spinner">
+                  <mat-spinner diameter="30"></mat-spinner>
+                </div>
+                <!-- General Error Message -->
+                <div *ngIf="errorMessage" class="fancy-error general-error">
+                  <mat-icon class="error-icon">warning</mat-icon> {{ errorMessage }}
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Success Section -->
+      <div *ngIf="currentStep === 3" class="success-container">
+        <mat-icon class="success-icon">check_circle</mat-icon>
+        <p class="success-message">{{ successMessage || 'Vehicle Added Successfully!' }}</p>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <!-- Actions -->
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <ng-container *ngIf="currentStep === 1">
+      <button mat-stroked-button (click)="closeDialog()" class="action-button">Cancel</button>
+      <button mat-raised-button color="primary" (click)="onPreview()" class="action-button" [disabled]="!vehicleForm.valid">
+        <mat-icon>preview</mat-icon> Preview
+      </button>
+    </ng-container>
+
+    <ng-container *ngIf="currentStep === 2">
+      <button mat-stroked-button (click)="currentStep = 1" class="action-button">
+        <mat-icon>arrow_back</mat-icon> Back
+      </button>
+      <button mat-raised-button color="primary" (click)="onConfirm()" class="action-button" [disabled]="isLoading">
+        <mat-icon>check</mat-icon> Confirm
+      </button>
+    </ng-container>
+
+    <ng-container *ngIf="currentStep === 3">
+      <button mat-raised-button color="primary" (click)="closeDialog()" class="action-button">
+        <mat-icon>done</mat-icon> OK
+      </button>
+    </ng-container>
+  </mat-dialog-actions>
+</div>

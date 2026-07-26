@@ -1,0 +1,290 @@
+<div class="overview">
+  <div class="additonal">
+    <mat-icon routerLink="/login">arrow_back</mat-icon>
+    <h4 routerLink="/login">Login</h4>
+    <img src="assets/Act_logo/companyreges.png" alt="Profile Picture" class="rounded-circle" width="60" height="60" />
+   <!-- <div class="company-icon">
+  <i class="fas fa-building"></i>
+</div> -->
+ <h2>Company Registration</h2>
+
+  </div>
+</div>
+
+<div class="form-container">
+    <form [formGroup]="registrationForm">
+        <h2>Registration-Company</h2>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Name</mat-label>
+            <input matInput formControlName="fullName" placeholder="Enter Company Name">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Abbreviation</mat-label>
+            <input
+              matInput
+              formControlName="regAbbreviation"
+              (input)="convertToUpperCase()"
+              placeholder="Abbreviation"
+              maxlength="6"
+            />
+
+            <mat-error *ngIf="registrationForm.get('regAbbreviation')?.hasError('required')">
+              Abbreviation is required
+            </mat-error>
+
+            <mat-error *ngIf="registrationForm.get('regAbbreviation')?.hasError('pattern')">
+              Invalid Abbreviation, eg. ABCDEF or ABCDE1 are allowed
+            </mat-error>
+
+            <mat-error *ngIf="registrationForm.get('regAbbreviation')?.hasError('abbrevationExists')">
+              Abbreviation already exists
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Email</mat-label>
+            <input matInput type="email" formControlName="emailId" placeholder="Enter Company Email">
+            <mat-error *ngIf="registrationForm.get('emailId')?.hasError('required')">
+              Email is required
+            </mat-error>
+            <mat-error *ngIf="registrationForm.get('emailId')?.hasError('email')">
+              Invalid email format
+            </mat-error>
+            <mat-error *ngIf="registrationForm.get('emailId')?.hasError('emailExists')">
+              Email already registered
+            </mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Phone</mat-label>
+            <input matInput type="tel" formControlName="phoneNo" placeholder="Enter Company Phone">
+            <mat-error *ngIf="registrationForm.get('phoneNo')?.hasError('required')">
+              Phone number is required
+            </mat-error>
+            <mat-error *ngIf="registrationForm.get('phoneNo')?.hasError('pattern')">
+              Phone number must be 10 digits
+            </mat-error>
+            <mat-error *ngIf="registrationForm.get('phoneNo')?.hasError('phoneExists')">
+              Phone number already registered
+            </mat-error>
+          </mat-form-field>
+        </div>
+        
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose state</mat-label>
+            <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+              <mat-option value="">Select state</mat-option>
+              <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+              <mat-option value="AP">Andhra Pradesh</mat-option>
+              <mat-option value="AR">Arunachal Pradesh</mat-option>
+              <mat-option value="AS">Assam</mat-option>
+              <mat-option value="BR">Bihar</mat-option>
+              <mat-option value="CH">Chandigarh</mat-option>
+              <mat-option value="CT">Chhattisgarh</mat-option>
+              <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+              <mat-option value="DD">Daman and Diu</mat-option>
+              <mat-option value="DL">Delhi</mat-option>
+              <mat-option value="GA">Goa</mat-option>
+              <mat-option value="GJ">Gujarat</mat-option>
+              <mat-option value="HR">Haryana</mat-option>
+              <mat-option value="HP">Himachal Pradesh</mat-option>
+              <mat-option value="JK">Jammu and Kashmir</mat-option>
+              <mat-option value="JH">Jharkhand</mat-option>
+              <mat-option value="KA">Karnataka</mat-option>
+              <mat-option value="KL">Kerala</mat-option>
+              <mat-option value="LA">Ladakh</mat-option>
+              <mat-option value="LD">Lakshadweep</mat-option>
+              <mat-option value="MP">Madhya Pradesh</mat-option>
+              <mat-option value="MH">Maharashtra</mat-option>
+              <mat-option value="MN">Manipur</mat-option>
+              <mat-option value="ML">Meghalaya</mat-option>
+              <mat-option value="MZ">Mizoram</mat-option>
+              <mat-option value="NL">Nagaland</mat-option>
+              <mat-option value="OR">Odisha</mat-option>
+              <mat-option value="PY">Puducherry</mat-option>
+              <mat-option value="PB">Punjab</mat-option>
+              <mat-option value="RJ">Rajasthan</mat-option>
+              <mat-option value="SK">Sikkim</mat-option>
+              <mat-option value="TN">Tamil Nadu</mat-option>
+              <mat-option value="TG">Telangana</mat-option>
+              <mat-option value="TR">Tripura</mat-option>
+              <mat-option value="UP">Uttar Pradesh</mat-option>
+              <mat-option value="UT">Uttarakhand</mat-option>
+              <mat-option value="WB">West Bengal</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>District</mat-label>
+            <mat-select formControlName="district">
+              <mat-option *ngFor="let option of optionsList" [value]="option">{{ option }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Pin Code</mat-label>
+            <input matInput type="number" formControlName="pinCode" placeholder="Enter Pin Code">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Location</mat-label>
+            <input matInput formControlName="location" placeholder="Enter Location">
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Landmark</mat-label>
+            <input matInput formControlName="landMark" placeholder="Enter Landmark">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Company Type</mat-label>
+            <mat-select formControlName="companyType">
+              <mat-option value="">Select Company Type</mat-option>
+              <mat-option value="Private">Private</mat-option>
+              <mat-option value="Government">Government</mat-option>
+              <mat-option value="Others">Others</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>GST Number</mat-label>
+            <input matInput formControlName="gstNumber" placeholder="Enter GST Number">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>PAN Number</mat-label>
+            <input matInput formControlName="panNumber" placeholder="Enter PAN Number">
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Number</mat-label>
+            <input matInput formControlName="licenseNumber" placeholder="Enter License Number">
+          </mat-form-field>
+      
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>License Validity</mat-label>
+            <input matInput [matDatepicker]="licensePicker" formControlName="licenseValidity">
+            <mat-datepicker-toggle matSuffix [for]="licensePicker"></mat-datepicker-toggle>
+            <mat-datepicker #licensePicker></mat-datepicker>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Bank Name</mat-label>
+            <input matInput formControlName="bankName" placeholder="Enter Bank Name">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>IFSC Code</mat-label>
+            <input matInput formControlName="ifscCode" placeholder="Enter IFSC Code">
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Account Number</mat-label>
+            <input matInput formControlName="accountNumber" placeholder="Enter Account Number">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="col-form">
+            <mat-label>Choose Services</mat-label>
+            <mat-select placeholder="Choose Services" formControlName="service" multiple>
+              <mat-option *ngFor="let option of services" [value]="option.serviceId">
+                {{ option.serviceName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+<!-- PASSWORD FIELD -->
+<mat-form-field appearance="outline" class="col-form">
+  <mat-label>Password</mat-label>
+  <input matInput
+         [type]="hidePassword ? 'password' : 'text'"
+         formControlName="password"
+         placeholder="Enter Password"
+         required>
+  <button mat-icon-button matSuffix (click)="togglePasswordVisibility()" type="button">
+    <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+  </button>
+</mat-form-field>
+
+<!-- CONFIRM PASSWORD FIELD -->
+<mat-form-field appearance="outline" class="col-form">
+  <mat-label>Confirm Password</mat-label>
+  <input matInput
+         #confirmPasswordInput
+         [type]="hideConfirmPassword ? 'password' : 'text'"
+         placeholder="Enter Confirm Password"
+         (input)="checkPasswordMatch(confirmPasswordInput.value)">
+  <button mat-icon-button matSuffix (click)="toggleConfirmPasswordVisibility()" type="button">
+    <mat-icon>{{ hideConfirmPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+  </button>
+
+  <!-- MATCH STATUS MESSAGE BELOW INPUT -->
+  <mat-hint *ngIf="showPasswordMessage" [ngStyle]="{ color: passwordMismatch ? 'red' : 'green', 'font-weight': '500' }">
+    {{ passwordMismatch ? '❌ Passwords do not match' : '✅ Passwords match' }}
+  </mat-hint>
+</mat-form-field>
+
+
+
+        </div>
+          
+        <!-- Upload Logo -->
+        <mat-card class="upload-card">
+          <mat-card-content>
+            <div class="upload-section">
+              <label class="upload-title">📁 Upload Your Company Logo</label>
+        
+              <mat-form-field appearance="outline" class="upload-field">
+                <button mat-icon-button matPrefix type="button" (click)="f_input.click()" class="upload-btn" aria-label="Upload file">
+                  <mat-icon color="primary">attach_file</mat-icon>
+                </button>
+        
+                <input type="text" matInput readonly [placeholder]="fileName || 'No file selected'" />
+        
+                <input
+                  type="file"
+                  hidden
+                  #f_input
+                  (change)="uploadDoc($event, 'DrawingFileCertificateName', ['pdf', 'jpeg', 'jpg', 'png'])"
+                />
+        
+                <mat-hint><strong>Supported formats: PDF, JPEG, JPG, PNG</strong></mat-hint>
+              </mat-form-field>
+            </div>
+          </mat-card-content>
+        </mat-card>
+        
+        <!-- <mat-card-content>
+          <div class="row">
+            <div class="col-md-6 col-sm-12 col-xs-12">
+              <mat-label class="title">Upload Your Company Logo</mat-label>
+              <mat-form-field appearance="fill" class="input-control">
+                <button mat-icon-button matPrefix type="button" (click)="f_input.click()">
+                  <mat-icon>attach_file</mat-icon>
+                </button>
+                <input type="text" readonly matInput placeholder="{{ fileName }}" />
+                <input readonly type="file" hidden #f_input (change)="
+                      uploadDoc($event, 'DrawingFileCertificateName', [
+                      'pdf', 'jpeg', 'jpg' , 'png'
+                      ])
+                    "
+                   />
+                <mat-hint><strong>Upload Logo .</strong></mat-hint>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-card-content> -->
+
+        <div class="button-container">
+          <button mat-raised-button color="primary" class="reset-btn" type="reset" (click)="resetForm()">
+            Reset
+          </button>
+          <button mat-raised-button color="accent" class="submit-btn" type="submit" (click)="submit()">Submit</button>
+        </div>
+    </form>
+</div>

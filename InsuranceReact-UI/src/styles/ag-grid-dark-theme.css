@@ -1,0 +1,47 @@
+/* AG Grid Dark Mode Custom Styling */
+
+.ag-theme-alpine-dark {
+  --ag-background-color: #1f2937;
+  --ag-foreground-color: #f3f4f6;
+  --ag-header-background-color: #111827;
+  --ag-header-foreground-color: #f9fafb;
+  --ag-odd-row-background-color: #1f2937;
+  --ag-row-hover-color: #374151;
+  --ag-border-color: #374151;
+  --ag-secondary-border-color: #4b5563;
+  --ag-row-border-color: #374151;
+  --ag-cell-horizontal-border: solid #374151;
+  --ag-input-border-color: #4b5563;
+  --ag-input-focus-border-color: #2563eb;
+}
+
+.ag-theme-alpine-dark .ag-header {
+  border-bottom: 1px solid #374151;
+}
+
+.ag-theme-alpine-dark .ag-header-cell {
+  border-right: 1px solid #374151;
+}
+
+.ag-theme-alpine-dark .ag-cell {
+  border-right: 1px solid #374151;
+}
+
+.ag-theme-alpine-dark .ag-row {
+  border-bottom: 1px solid #374151;
+}
+
+.ag-theme-alpine-dark .ag-paging-panel {
+  border-top: 1px solid #374151;
+  background-color: #111827;
+  color: #f3f4f6;
+}
+
+.ag-theme-alpine-dark .ag-filter {
+  background-color: #1f2937;
+  color: #f3f4f6;
+}
+
+.ag-theme-alpine-dark .ag-filter-toolpanel {
+  background-color: #1f2937;
+}

@@ -1,0 +1,37 @@
+<mat-sidenav-container class="sidenav-container">
+  <!-- Side Navigation -->
+  <mat-sidenav #sidenav mode="side" [(opened)]="isSidenavOpen" class="sidenav">
+    <!-- Sidebar Header -->
+    <div class="sidebar-header">
+      <img src="assets/Act_logo/updatedactlogo.png" alt="Logo" class="logo-image" />
+      <span class="logo-text">Act Global India</span>
+    </div>
+
+    <mat-nav-list>
+
+      <!-- Cases Dropdown -->
+      <div class="dropdown-container">
+        <mat-list-item class="nav-item dropdown-header" (click)="toggleDropdown()">
+          <mat-icon>folder</mat-icon>
+          <span class="nav-text">Cases</span>
+          <mat-icon class="dropdown-icon" [ngClass]="{ 'rotate': dropdownOpen }">
+            expand_more
+          </mat-icon>
+        </mat-list-item>
+
+        <!-- Dropdown Items -->
+        <div class="dropdown-menu" [ngClass]="{ 'show': dropdownOpen }">
+          <mat-list-item class="submenu-item" (click)="createCase()">
+            <mat-icon>add</mat-icon>
+            <span>Create</span>
+          </mat-list-item>
+        </div>
+      </div>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <!-- Main Content -->
+  <mat-sidenav-content>
+    <ng-content></ng-content>
+  </mat-sidenav-content>
+</mat-sidenav-container>

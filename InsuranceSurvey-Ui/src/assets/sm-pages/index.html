@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B2545">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Statement Capture — SurveyMaster</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET ─────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0B2545;--navy2:#163A6B;--gold:#C9A84C;--gold-lt:#EDD88A;
+  --bg:#F4F3EF;--white:#fff;--text:#1A1A2E;--muted:#6B7280;--border:#DDD8CC;
+  --ok:#0F6B3A;--ok-bg:#E8F5EE;--ok2:#157A42;
+  --err:#B91C1C;--err-bg:#FEF2F2;--warn:#7A5C1A;--warn-bg:#FEF9EC;
+  --green:#16A34A;--green2:#15803D;--green-bg:#DCFCE7;
+  --r:10px;--max-w:480px;
+}
+html{font-size:15px;height:100%}
+body{
+  font-family:'DM Sans',sans-serif;background:#E8E6E0;
+  color:var(--text);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;align-items:center;min-height:100%;
+}
+.app-shell{
+  width:100%;max-width:var(--max-w);background:var(--bg);
+  display:flex;flex-direction:column;min-height:100vh;
+  box-shadow:0 0 40px rgba(0,0,0,.18);position:relative;
+}
+
+/* ─── HEADER ─────────────────────────────────────── */
+.hdr{background:var(--navy);padding:10px 15px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;height:50px}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-ico{width:28px;height:28px;background:var(--gold);border-radius:5px;display:flex;align-items:center;justify-content:center}
+.logo-ico svg{width:15px;height:15px;fill:var(--navy)}
+.logo-name{color:#fff;font-size:14px;font-weight:600}
+.logo-sub{color:rgba(255,255,255,.4);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+.sec-badge{display:flex;align-items:center;gap:4px;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);border-radius:20px;padding:3px 9px;color:var(--gold-lt);font-size:10px;font-weight:500}
+
+/* ─── PROGRESS ────────────────────────────────────── */
+.prog{background:var(--white);border-bottom:1px solid var(--border);padding:0 15px;flex-shrink:0;height:46px;display:flex;align-items:center}
+.steps{display:flex;align-items:center;justify-content:space-between;width:100%}
+.sdot{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;position:relative}
+.sdot:not(:last-child)::after{content:'';position:absolute;top:11px;left:calc(50% + 13px);width:calc(100% - 26px);height:2px;background:var(--border);border-radius:2px;transition:background .4s}
+.sdot.done:not(:last-child)::after{background:var(--gold)}
+.dc{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;border:2px solid var(--border);background:var(--white);color:var(--muted);transition:all .3s}
+.sdot.active .dc{border-color:var(--navy);background:var(--navy);color:#fff}
+.sdot.done .dc{border-color:var(--gold);background:var(--gold);color:var(--navy)}
+.dlbl{font-size:9px;font-weight:500;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sdot.active .dlbl,.sdot.done .dlbl{color:var(--navy)}
+
+/* ─── SCREEN SHELLS ───────────────────────────────── */
+.screens-wrap{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.screen{display:none;position:absolute;inset:0;flex-direction:column;animation:fu .28s ease}
+.screen.on{display:flex}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.zt{flex-shrink:0;padding:11px 14px 0;overflow:hidden}
+.za{flex-shrink:0;padding:8px 14px}
+.zi{flex:1;overflow-y:auto;padding:0 14px 28px;-webkit-overflow-scrolling:touch}
+.zi::-webkit-scrollbar{display:none}
+
+/* ─── LOADING / ERROR ─────────────────────────────── */
+.ctr{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:14px;padding:28px}
+.big-ico{font-size:46px}
+.ctr-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--navy)}
+.ctr-sub{font-size:13px;color:var(--muted);line-height:1.6;max-width:260px}
+.spin{width:38px;height:38px;border:3px solid rgba(11,37,69,.12);border-top-color:var(--navy);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── CLAIM CARD ──────────────────────────────────── */
+.claim-card{background:var(--navy);border-radius:var(--r);padding:10px 13px;margin-bottom:7px;position:relative;overflow:hidden}
+.claim-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(201,168,76,.07);border-radius:50%}
+.claim-top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.claim-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(201,168,76,.2);border:1px solid rgba(201,168,76,.35);border-radius:20px;padding:2px 8px;color:var(--gold-lt);font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.claim-ts{color:rgba(255,255,255,.3);font-size:9px}
+.claim-no{font-family:'Playfair Display',serif;font-size:18px;color:#fff;font-weight:700;margin-bottom:2px}
+.claim-type{color:rgba(255,255,255,.5);font-size:11px;margin-bottom:7px}
+.claim-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cf label{color:rgba(255,255,255,.38);font-size:9px;letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:1px}
+.cf span{color:#fff;font-size:12px;font-weight:500}
+
+/* ─── PERSON CARD ─────────────────────────────────── */
+.person-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:8px 11px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--navy2));display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:14px;font-weight:700;flex-shrink:0;font-family:'Playfair Display',serif}
+.person-name{font-size:14px;font-weight:600;color:var(--text)}
+.person-role{font-size:11px;color:var(--muted);margin-top:1px}
+.person-phone{font-size:11px;color:var(--navy);font-weight:500;margin-top:1px}
+.person-addr{font-size:10px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+
+/* ─── BUTTONS ─────────────────────────────────────── */
+.btn-green{width:100%;padding:13px;background:var(--green);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(22,163,74,.35)}
+.btn-green:hover{background:var(--green2);transform:translateY(-1px)}
+.btn-green:active{transform:none}
+.btn-green:disabled{background:#9CA3AF;cursor:not-allowed;transform:none;box-shadow:none}
+.btn{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;-webkit-tap-highlight-color:transparent}
+.btn:hover{background:var(--navy2);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.gold{background:var(--gold);color:var(--navy);box-shadow:0 4px 14px rgba(201,168,76,.38)}
+.btn.gold:hover{background:#B8952A}
+.btn-back{display:flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;font-size:12px;color:var(--muted);font-family:'DM Sans',sans-serif;padding:0;transition:color .15s}
+.btn-back:hover{color:var(--navy)}
+.btn-link{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;padding:5px}
+.btn-link:hover{color:var(--navy)}
+
+/* ─── CONSENT ─────────────────────────────────────── */
+.consent-block{border:1.5px solid rgba(22,163,74,.35);border-radius:var(--r);overflow:hidden;margin-bottom:10px;box-shadow:0 0 0 3px rgba(22,163,74,.06)}
+.consent-hdr{background:var(--navy);padding:8px 13px;color:#fff;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.consent-body{padding:11px 13px;background:var(--white)}
+.consent-body p{font-size:12px;color:var(--text);line-height:1.65}
+.consent-body ul{padding-left:14px;margin-top:5px}
+.consent-body li{font-size:12px;color:var(--text);line-height:1.9}
+.consent-check{display:flex;align-items:flex-start;gap:10px;padding:9px 13px;background:var(--green-bg);cursor:pointer;border-top:1px solid rgba(22,163,74,.2)}
+.consent-check input{width:18px;height:18px;flex-shrink:0;margin-top:1px;accent-color:var(--green);cursor:pointer}
+.consent-check label{font-size:12px;color:#166534;line-height:1.5;cursor:pointer;font-weight:500}
+
+/* ─── INFO NOTES ──────────────────────────────────── */
+.note{background:var(--warn-bg);border:1px solid rgba(201,168,76,.3);border-radius:var(--r);padding:9px 12px;margin-bottom:9px}
+.note p{font-size:11px;color:var(--warn);line-height:1.6}
+.note.blue{background:#EFF6FF;border-color:#BFDBFE}
+.note.blue p{color:#1E40AF}
+.note.ok{background:var(--ok-bg);border-color:rgba(15,107,58,.2)}
+.note.ok p{color:var(--ok)}
+
+/* ═══════════════════════════════════════════════════
+   VOICE CARD
+═══════════════════════════════════════════════════ */
+.voice-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:8px;transition:border-color .25s,box-shadow .25s}
+.voice-card.live{border-color:var(--err);box-shadow:0 0 0 3px rgba(185,28,28,.08)}
+.voice-hdr{padding:8px 13px;background:var(--navy);display:flex;align-items:center;justify-content:space-between}
+.voice-title{color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.v-badge{background:rgba(201,168,76,.2);border:1px solid rgba(201,168,76,.4);border-radius:12px;padding:1px 7px;font-size:9px;color:var(--gold-lt)}
+.voice-body{padding:12px 12px 10px}
+.no-voice{background:var(--warn-bg);border:1px solid rgba(201,168,76,.3);border-radius:7px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:var(--warn);display:none}
+.rec-pill{display:none;align-items:center;gap:5px;background:var(--err-bg);border:1px solid rgba(185,28,28,.2);border-radius:20px;padding:4px 12px;margin:0 auto 10px;width:fit-content}
+.rec-pill.on{display:flex}
+.rec-dot{width:7px;height:7px;background:var(--err);border-radius:50%;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+.rec-txt{font-size:11px;color:var(--err);font-weight:600;letter-spacing:.03em}
+
+/* ── MIC — CSS inset replaced with explicit properties ── */
+.mic-center{display:flex;flex-direction:column;align-items:center;margin-bottom:11px}
+.mic-outer{position:relative;width:76px;height:76px;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.mic-idle-ring{
+  position:absolute;top:-10px;right:-10px;bottom:-10px;left:-10px;
+  border-radius:50%;border:2px solid rgba(11,37,69,.12);
+  animation:idle-breathe 3s ease-in-out infinite;pointer-events:none;
+}
+.mic-outer.rec .mic-idle-ring{display:none}
+/* FIX: use top/right/bottom/left instead of inset for Android WebView compat */
+@keyframes idle-breathe{
+  0%,100%{top:-10px;right:-10px;bottom:-10px;left:-10px;opacity:.5}
+  50%{top:-16px;right:-16px;bottom:-16px;left:-16px;opacity:.15}
+}
+.mic-pulse-1,.mic-pulse-2{
+  position:absolute;top:-6px;right:-6px;bottom:-6px;left:-6px;
+  border-radius:50%;border:2px solid rgba(185,28,28,.6);
+  display:none;pointer-events:none;
+}
+.mic-outer.rec .mic-pulse-1{
+  display:block;top:-6px;right:-6px;bottom:-6px;left:-6px;
+  animation:pulse-r 1.6s ease-out infinite;
+}
+.mic-outer.rec .mic-pulse-2{
+  display:block;top:-6px;right:-6px;bottom:-6px;left:-6px;
+  animation:pulse-r 1.6s ease-out infinite .55s;
+}
+/* FIX: use explicit properties */
+@keyframes pulse-r{
+  0%{top:-6px;right:-6px;bottom:-6px;left:-6px;opacity:.7}
+  100%{top:-22px;right:-22px;bottom:-22px;left:-22px;opacity:0}
+}
+.mic-circle{
+  width:76px;height:76px;border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#163A6B,#0B2545);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(11,37,69,.35);
+  transition:background .25s,box-shadow .25s;position:relative;z-index:1;
+}
+.mic-outer:hover .mic-circle{background:radial-gradient(circle at 38% 35%,#1E4A82,#163A6B)}
+.mic-outer.rec .mic-circle{background:radial-gradient(circle at 38% 35%,#DC2626,#991B1B);box-shadow:0 6px 20px rgba(185,28,28,.4)}
+.mic-label{font-size:13px;font-weight:600;color:var(--navy);text-align:center;transition:color .2s}
+.mic-outer.rec~.mic-label{color:var(--err)}
+.mic-sub-txt{font-size:10px;color:var(--muted);text-align:center;margin-top:1px}
+
+/* Waveform */
+.waveform{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:20px;margin-bottom:10px}
+.wb{width:3px;border-radius:3px;background:var(--border);height:3px;transition:background .3s}
+.waveform.live .wb{background:var(--err)}
+.waveform.live .wb:nth-child(1){animation:eq .8s .00s ease-in-out infinite}
+.waveform.live .wb:nth-child(2){animation:eq .9s .10s ease-in-out infinite}
+.waveform.live .wb:nth-child(3){animation:eq .7s .05s ease-in-out infinite}
+.waveform.live .wb:nth-child(4){animation:eq 1.0s .15s ease-in-out infinite}
+.waveform.live .wb:nth-child(5){animation:eq .6s .03s ease-in-out infinite}
+.waveform.live .wb:nth-child(6){animation:eq .9s .20s ease-in-out infinite}
+.waveform.live .wb:nth-child(7){animation:eq .7s .08s ease-in-out infinite}
+.waveform.live .wb:nth-child(8){animation:eq 1.1s .12s ease-in-out infinite}
+.waveform.live .wb:nth-child(9){animation:eq .8s .18s ease-in-out infinite}
+.waveform.live .wb:nth-child(10){animation:eq .9s .06s ease-in-out infinite}
+@keyframes eq{0%,100%{height:3px}50%{height:18px}}
+
+/* Textarea */
+.stmt-ta{width:100%;min-height:110px;max-height:160px;padding:10px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;color:var(--text);resize:none;background:var(--bg);transition:border-color .2s}
+.stmt-ta:focus{outline:none;border-color:var(--navy);background:var(--white)}
+.stmt-ta::placeholder{color:#B0AAA0;font-size:13px}
+.stmt-ta:disabled{cursor:not-allowed;opacity:.8}
+.char-bar-wrap{margin-top:5px}
+.char-bar-row{display:flex;justify-content:space-between;margin-bottom:3px}
+.char-lbl{font-size:10px;color:var(--muted)}
+.char-num{font-size:11px;font-weight:600;color:var(--navy)}
+.char-track{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.char-fill{height:100%;background:var(--navy);border-radius:4px;transition:width .3s,background .3s;width:0%}
+.char-fill.good{background:var(--ok)}
+.char-fill.warn{background:var(--gold)}
+.char-fill.over{background:var(--err)}
+
+/* ─── GPS ─────────────────────────────────────────── */
+.gps-bar{display:flex;align-items:center;gap:7px;background:var(--bg);border-radius:7px;padding:6px 10px;margin-bottom:8px;font-size:11px;color:var(--muted);border:1px solid var(--border)}
+.gps-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.gps-bar.acq .gps-dot{background:var(--gold);animation:blink 1s infinite}
+.gps-bar.got .gps-dot{background:var(--ok)}
+.gps-bar.got{color:var(--ok)}
+
+/* ─── META GRID ───────────────────────────────────── */
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}
+.mi{background:var(--white);border:1px solid var(--border);border-radius:7px;padding:7px 9px}
+.mi label{font-size:8px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
+.mi span{font-size:11px;font-weight:500;color:var(--text)}
+
+/* ─── TIPS ────────────────────────────────────────── */
+.tips-panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-top:8px}
+.tips-title{font-size:11px;font-weight:600;color:var(--navy);margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.tip-item{display:flex;align-items:flex-start;gap:7px;margin-bottom:5px}
+.tip-item:last-child{margin-bottom:0}
+.tip-num{width:15px;height:15px;border-radius:50%;background:var(--navy);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.tip-text{font-size:11px;color:var(--muted);line-height:1.45}
+
+/* ═══════════════════════════════════════════════════
+   LEGAL DOCUMENT
+═══════════════════════════════════════════════════ */
+.legal-doc{background:var(--white);border:1px solid #C8C4BB;border-radius:var(--r);overflow:hidden;margin-bottom:10px;box-shadow:0 1px 8px rgba(0,0,0,.07)}
+.doc-lh{background:var(--navy);padding:8px 14px;display:flex;align-items:center;justify-content:space-between}
+.doc-brand{display:flex;align-items:center;gap:7px}
+.doc-brand-ico{width:20px;height:20px;background:var(--gold);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.doc-brand-ico svg{width:11px;height:11px;fill:var(--navy)}
+.doc-brand-name{color:#fff;font-size:12px;font-weight:700}
+.doc-brand-sub{color:rgba(255,255,255,.38);font-size:8px;letter-spacing:.06em;text-transform:uppercase}
+.doc-lh-r{text-align:right}
+.doc-lh-title{color:#fff;font-size:10px;font-weight:600;letter-spacing:.04em}
+.doc-sid{color:var(--gold-lt);font-size:10px;font-weight:600;font-family:'Playfair Display',serif}
+.doc-sec{padding:9px 13px;border-bottom:1px solid #ECEAE4}
+.doc-sec:last-child{border-bottom:none}
+.dsec-hdr{font-size:8px;font-weight:700;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.dsec-hdr::after{content:'';flex:1;height:1px;background:var(--border)}
+.dr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px}
+.dr3:last-child{margin-bottom:0}
+.dr2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}
+.dr2:last-child{margin-bottom:0}
+.df label{font-size:8px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:1px}
+.df span{font-size:11px;color:var(--text);font-weight:500;word-break:break-word;overflow-wrap:break-word}
+.stmt-box{border:1px solid var(--border);border-radius:6px;padding:9px 11px;background:#FAFAF8;margin-bottom:2px}
+.stmt-box-text{font-size:12px;color:var(--text);line-height:1.75;text-align:justify;word-break:break-word;hyphens:auto}
+.stmt-para{margin-bottom:6px}
+.stmt-para:last-child{margin-bottom:0}
+.doc-decl{background:rgba(11,37,69,.03);border:1px solid rgba(11,37,69,.08);border-radius:7px;padding:9px 11px;font-size:11.5px;color:var(--text);line-height:1.75;margin-bottom:8px}
+.doc-signoff{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sgn-name{font-size:12px;font-weight:600;color:var(--navy)}
+.sgn-sub{font-size:10px;color:var(--muted);margin-top:1px;word-break:break-word}
+.sgn-r{text-align:right}
+.sgn-dt{font-size:11px;color:var(--text);font-weight:500}
+.sgn-gps{font-size:10px;color:var(--muted);margin-top:2px}
+.audit-strip{background:#F8F7F3;border-top:1px solid var(--border);padding:8px 13px}
+.audit-title{font-size:7px;font-weight:700;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.aud-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.aud-item label{font-size:7px;color:#9CA3AF;letter-spacing:.05em;text-transform:uppercase;display:block}
+.aud-item span{font-size:9px;color:var(--text);font-weight:500;word-break:break-all}
+.aud-full{grid-column:1/-1;margin-top:3px;padding-top:4px;border-top:1px solid var(--border)}
+.aud-full label{font-size:7px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.05em}
+.aud-full span{font-size:8px;color:var(--muted);font-family:monospace;word-break:break-all}
+.btn-edit-inline{font-size:10px;color:var(--gold);font-weight:600;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;padding:0;margin-left:5px}
+
+/* ═══════════════════════════════════════════════════
+   SELFIE SCREEN
+═══════════════════════════════════════════════════ */
+#s-photo{background:#111}
+.photo-hdr{padding:10px 15px;display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.6);flex-shrink:0}
+.photo-step{color:rgba(255,255,255,.7);font-size:11px;font-weight:500;display:flex;align-items:center;gap:6px}
+.photo-step-dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.btn-photo-skip{background:none;border:1px solid rgba(255,255,255,.3);border-radius:20px;color:rgba(255,255,255,.7);font-size:11px;padding:4px 12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-photo-skip:hover{background:rgba(255,255,255,.1)}
+.cam-wrap{flex:1;position:relative;overflow:hidden;min-height:200px;background:#000}
+#cam-video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)} /* CSS mirror for live preview */
+#cam-preview{width:100%;height:100%;object-fit:cover;display:none}
+/* FIX: 2000px shadow avoids Android WebView rendering bug with 9999px */
+.face-oval{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);
+  width:62%;padding-top:77%;
+  border:3px solid rgba(255,255,255,.85);border-radius:50%;
+  box-shadow:0 0 0 2000px rgba(0,0,0,.42);
+  pointer-events:none;animation:oval-pulse 2.5s ease-in-out infinite;
+}
+@keyframes oval-pulse{0%,100%{border-color:rgba(255,255,255,.85)}50%{border-color:rgba(255,255,255,1)}}
+.face-oval-label{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:20px;padding:2px 10px}
+.cam-controls{flex-shrink:0;background:rgba(0,0,0,.85);padding:16px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.cam-instruction{font-size:12px;color:rgba(255,255,255,.7);text-align:center}
+.btn-shutter{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s;box-shadow:0 4px 16px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent}
+.btn-shutter:active{transform:scale(.92)}
+.cam-confirm-row{display:flex;gap:10px;width:100%}
+.cam-confirm-row .btn-green{flex:1;padding:12px;font-size:14px}
+.btn-retake{flex:1;padding:12px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .2s}
+.btn-retake:hover{background:rgba(255,255,255,.2)}
+.cam-error{padding:28px 20px;text-align:center;color:rgba(255,255,255,.8);display:flex;flex-direction:column;align-items:center}
+.cam-error-ico{font-size:40px;margin-bottom:12px}
+.cam-error-txt{font-size:13px;line-height:1.65;margin-bottom:16px}
+
+/* ═══════════════════════════════════════════════════
+   SUCCESS SCREEN
+═══════════════════════════════════════════════════ */
+.suc-zone{display:flex;flex-direction:column;align-items:center;padding:20px 14px 12px;text-align:center}
+.suc-check-wrap{width:88px;height:88px;margin-bottom:16px}
+.suc-check-circle{width:88px;height:88px;border-radius:50%;background:var(--ok-bg);border:3px solid var(--ok);display:flex;align-items:center;justify-content:center;animation:pop .45s cubic-bezier(.68,-.55,.27,1.55)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.suc-check-svg{width:40px;height:40px}
+/* FIX: pathLength="50" makes dasharray=50 work correctly regardless of actual path geometry */
+.suc-check-path{stroke:var(--ok);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:50;stroke-dashoffset:50;animation:draw-check .55s .4s ease forwards}
+@keyframes draw-check{to{stroke-dashoffset:0}}
+.suc-thank{font-family:'Playfair Display',serif;font-size:22px;color:var(--navy);margin-bottom:4px}
+.suc-sub{font-size:13px;color:var(--muted);line-height:1.55;max-width:300px;margin:0 auto}
+.suc-selfie-row{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:10px 13px;margin-top:12px;width:100%;text-align:left}
+.suc-selfie-img{width:52px;height:64px;border-radius:7px;object-fit:cover;border:1.5px solid var(--border);flex-shrink:0}
+.suc-selfie-placeholder{width:52px;height:64px;border-radius:7px;background:var(--bg);border:1.5px dashed var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted)}
+.suc-selfie-info{flex:1;min-width:0}
+.suc-selfie-label{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+.suc-selfie-name{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suc-selfie-role{font-size:11px;color:var(--muted)}
+.suc-selfie-status{font-size:10px;color:var(--ok);margin-top:3px;font-weight:500}
+.sid-box{background:var(--navy);border-radius:var(--r);padding:13px;margin-bottom:10px;text-align:left}
+.sid-lbl{color:rgba(255,255,255,.38);font-size:8px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.sid-val{font-family:'Playfair Display',serif;font-size:17px;color:var(--gold-lt);font-weight:700;letter-spacing:.04em;margin-bottom:10px}
+.smr{display:flex;justify-content:space-between;margin-bottom:2px}
+.smr span:first-child{color:rgba(255,255,255,.38);font-size:10px}
+.smr span:last-child{color:rgba(255,255,255,.85);font-size:10px;font-weight:500}
+.suc-note{background:var(--ok-bg);border:1px solid rgba(15,107,58,.2);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--ok);line-height:1.6;margin-bottom:11px}
+.pdf-btn{width:100%;padding:13px;background:var(--ok);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .2s;box-shadow:0 4px 12px rgba(15,107,58,.28)}
+.pdf-btn:hover{background:var(--ok2);transform:translateY(-1px)}
+.pdf-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.aud-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.ai{background:var(--white);border:1px solid var(--border);border-radius:7px;padding:7px 10px}
+.ai label{font-size:8px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:1px}
+.ai span{font-size:11px;font-weight:500;color:var(--text);word-break:break-all}
+.sec-lbl{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+
+/* ─── OFFLINE BANNER ──────────────────────────────── */
+.offline-banner{position:fixed;top:0;left:0;right:0;background:#B45309;color:#fff;font-size:11px;font-weight:600;text-align:center;padding:6px;z-index:400;letter-spacing:.04em;display:none}
+.offline-banner.show{display:block}
+
+/* ─── TOAST ───────────────────────────────────────── */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--text);color:#fff;padding:9px 18px;border-radius:24px;font-size:12px;font-weight:500;z-index:999;transition:transform .3s;white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.2);max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--ok)}
+.toast.err{background:var(--err)}
+</style>
+</head>
+<body>
+
+<div class="offline-banner" id="offline-banner">⚠ No internet connection — please reconnect before submitting</div>
+
+<div class="app-shell">
+
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+    <div><div class="logo-name">SurveyMaster</div><div class="logo-sub">Statement Capture</div></div>
+  </div>
+  <div class="sec-badge">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Secured
+  </div>
+</header>
+
+<div class="prog">
+  <div class="steps">
+    <div class="sdot active" id="sd1"><div class="dc" id="dc1">1</div><div class="dlbl">Claim</div></div>
+    <div class="sdot" id="sd2"><div class="dc" id="dc2">2</div><div class="dlbl">Statement</div></div>
+    <div class="sdot" id="sd3"><div class="dc" id="dc3">3</div><div class="dlbl">Review</div></div>
+    <div class="sdot" id="sd4"><div class="dc" id="dc4">4</div><div class="dlbl">Done</div></div>
+  </div>
+</div>
+
+<div class="screens-wrap">
+
+<!-- LOADING -->
+<section class="screen on" id="s0">
+  <div class="ctr"><div class="spin"></div><div class="ctr-title">Verifying link…</div><div class="ctr-sub">Loading your claim securely.</div></div>
+</section>
+
+<!-- ERROR -->
+<section class="screen" id="s-err">
+  <div class="ctr">
+    <div class="big-ico" id="err-ico">🔒</div>
+    <div class="ctr-title" id="err-title">Link Not Valid</div>
+    <div class="ctr-sub" id="err-msg">Please contact your surveyor.</div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 1: CLAIM + CONSENT ══════ -->
+<section class="screen" id="s1">
+  <div class="zt">
+    <div class="claim-card">
+      <div class="claim-top-row">
+        <div class="claim-tag">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Verified Claim
+        </div>
+        <span class="claim-ts" id="open-ts">—</span>
+      </div>
+      <div class="claim-no" id="d-claimno">—</div>
+      <div class="claim-type" id="d-type">Insurance Claim</div>
+      <div class="claim-grid">
+        <div class="cf"><label>Asset Detail</label><span id="d-vehicle">—</span></div>
+        <div class="cf"><label>Policy No.</label><span id="d-policy">—</span></div>
+        <div class="cf"><label>Incident Date</label><span id="d-idate">—</span></div>
+        <div class="cf"><label>Surveyor</label><span id="d-surveyor">—</span></div>
+      </div>
+    </div>
+    <div class="person-card">
+      <div class="avatar" id="d-avatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="person-name" id="d-name">—</div>
+        <div class="person-role" id="d-role">—</div>
+        <div class="person-phone" id="d-phone">—</div>
+        <div class="person-addr" id="d-addr">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="btn-green" id="btn-to2" onclick="go(2)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Proceed to Give Statement
+    </button>
+    <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:5px">Claim Ref: <strong id="foot-claim">—</strong> &nbsp;·&nbsp; ↓ Scroll to read consent</div>
+  </div>
+  <div class="zi">
+    <div class="consent-block">
+      <div class="consent-hdr">Declaration of Consent</div>
+      <div class="consent-body">
+        <p>I, <strong id="c-name">—</strong>, voluntarily agree to give a statement for claim <strong id="c-claimno">—</strong>. I understand that:</p>
+        <ul>
+          <li>This statement is voluntary and for claim assessment only.</li>
+          <li>My GPS location, device information, and timestamp will be recorded.</li>
+          <li>The statement once submitted cannot be altered or deleted.</li>
+          <li>This is a legally valid electronic declaration under the IT Act, 2000.</li>
+        </ul>
+        <div class="consent-check">
+          <input type="checkbox" id="consent-cb" checked>
+          <label for="consent-cb">✓ I have read and agree. This statement is given freely and voluntarily.</label>
+        </div>
+      </div>
+    </div>
+    <div class="note blue">
+      <p>This link was sent by your insurance surveyor. Your statement will be attached to your claim file and used for assessment purposes. For queries, contact your surveyor directly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 2: STATEMENT ══════ -->
+<section class="screen" id="s2">
+  <div class="zt" style="padding-bottom:7px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+      <button class="btn-back" onclick="go(1)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Back
+      </button>
+      <span style="font-size:11px;color:var(--muted)">Claim: <strong id="s2-claimno" style="color:var(--navy)">—</strong></span>
+    </div>
+    <div class="voice-card" id="voice-card">
+      <div class="voice-hdr">
+        <span class="voice-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v3M9 21h6"/></svg>
+          Voice to Text
+        </span>
+        <span class="v-badge">Hindi &amp; English</span>
+      </div>
+      <div class="voice-body">
+        <div class="no-voice" id="no-voice">⚠ Voice not supported on this browser. Please type your statement below.</div>
+        <div class="rec-pill" id="rec-pill"><div class="rec-dot"></div><span class="rec-txt">● RECORDING — Speak clearly</span></div>
+        <div class="mic-center">
+          <div class="mic-outer" id="mic-outer" onclick="toggleVoice()" role="button" aria-label="Toggle voice recording" tabindex="0">
+            <div class="mic-idle-ring"></div>
+            <div class="mic-pulse-1"></div>
+            <div class="mic-pulse-2"></div>
+            <div class="mic-circle">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <rect x="9" y="2" width="6" height="13" rx="3" fill="white"/>
+                <path d="M5 10v1a7 7 0 0 0 14 0v-1" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="12" y1="18" x2="12" y2="22" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="8" y1="22" x2="16" y2="22" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mic-label" id="mic-label">Tap to Speak</div>
+          <div class="mic-sub-txt" id="mic-sub">Hindi &amp; English · speak naturally</div>
+        </div>
+        <div class="waveform" id="waveform">
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+        </div>
+        <textarea class="stmt-ta" id="stmt-ta"
+          placeholder="Your words appear here as you speak…&#10;&#10;Or type: Date, time, location, what happened, road conditions, witnesses…"
+          oninput="updCC()" maxlength="5000"></textarea>
+        <div class="char-bar-wrap">
+          <div class="char-bar-row">
+            <span class="char-lbl">Statement length</span>
+            <span class="char-num"><span id="cc">0</span> / 5000 chars · <span id="wc">0</span> words</span>
+          </div>
+          <div class="char-track"><div class="char-fill" id="char-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="btn" onclick="goReview()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Review My Statement
+    </button>
+  </div>
+  <div class="zi">
+    <div class="tips-panel">
+      <div class="tips-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        What to include in your statement
+      </div>
+      <div class="tip-item"><div class="tip-num">1</div><div class="tip-text">Date, time and exact location of the incident</div></div>
+      <div class="tip-item"><div class="tip-num">2</div><div class="tip-text">What you were doing immediately before the incident</div></div>
+      <div class="tip-item"><div class="tip-num">3</div><div class="tip-text">Sequence of events — what happened step by step</div></div>
+      <div class="tip-item"><div class="tip-num">4</div><div class="tip-text">Speed, direction, road and weather conditions</div></div>
+      <div class="tip-item"><div class="tip-num">5</div><div class="tip-text">Names or descriptions of any witnesses present</div></div>
+    </div>
+    <div class="note" style="margin-top:8px">
+      <p>Speak naturally — voice transcribes automatically. You can read and edit before pressing Review. Statement is saved only after you press Submit.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 3: REVIEW + SUBMIT ══════ -->
+<section class="screen" id="s3">
+  <div class="zt" style="padding-bottom:6px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+      <button class="btn-back" onclick="go(2)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Edit Statement
+      </button>
+      <span style="font-size:10px;color:var(--muted)">Read carefully before submitting</span>
+    </div>
+    <div class="meta-grid">
+      <div class="mi"><label>Claimant</label><span id="rv-name">—</span></div>
+      <div class="mi"><label>Claim No.</label><span id="rv-claim">—</span></div>
+      <div class="mi"><label>Role</label><span id="rv-role">—</span></div>
+      <div class="mi"><label>Captured At</label><span id="rv-dt">—</span></div>
+    </div>
+    <div class="gps-bar acq" id="gps-bar"><div class="gps-dot"></div><span id="gps-txt">Acquiring GPS location…</span></div>
+  </div>
+  <div class="za">
+    <button class="btn gold" onclick="doSubmit()" id="btn-sub">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Submit Statement
+    </button>
+    <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:4px">A selfie will be requested for identity verification</div>
+    <button class="btn-link" onclick="go(2)">← Go back and edit statement</button>
+  </div>
+  <div class="zi">
+    <div class="legal-doc">
+      <div class="doc-lh">
+        <div class="doc-brand">
+          <div class="doc-brand-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+          <div><div class="doc-brand-name">SurveyMaster</div><div class="doc-brand-sub">Statement of Fact</div></div>
+        </div>
+        <div class="doc-lh-r"><div class="doc-lh-title">STATEMENT OF FACT</div><div class="doc-sid" id="doc-sid">—</div></div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Claim Information</div>
+        <div class="dr3">
+          <div class="df"><label>Claim No.</label><span id="doc-claimno">—</span></div>
+          <div class="df"><label>Policy No.</label><span id="doc-policy">—</span></div>
+          <div class="df"><label>Incident Date</label><span id="doc-idate">—</span></div>
+        </div>
+        <div class="dr3">
+          <div class="df"><label>Claim Type</label><span id="doc-type">—</span></div>
+          <div class="df"><label>Asset Detail</label><span id="doc-vehicle">—</span></div>
+          <div class="df"><label>Surveyor</label><span id="doc-surveyor">—</span></div>
+        </div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Claimant / Witness</div>
+        <div class="dr2">
+          <div class="df"><label>Name</label><span id="doc-name">—</span></div>
+          <div class="df"><label>Role</label><span id="doc-role">—</span></div>
+        </div>
+        <div class="dr2">
+          <div class="df"><label>Mobile</label><span id="doc-phone">—</span></div>
+          <div class="df"><label>Address</label><span id="doc-addr">—</span></div>
+        </div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Statement of Fact <button class="btn-edit-inline" onclick="go(2)">✎ Edit</button></div>
+        <div class="stmt-box"><div class="stmt-box-text" id="doc-stmt-display">—</div></div>
+      </div>
+      <div class="doc-sec">
+        <div class="dsec-hdr">Declaration</div>
+        <div class="doc-decl">I, <strong id="doc-decl-name">—</strong>, as the <strong id="doc-decl-role-cap">—</strong> hereby solemnly declare that the statement provided above is true, correct and complete to the best of my knowledge. I have given this statement voluntarily without coercion. I am aware that a false statement may attract legal consequences.</div>
+        <div class="doc-signoff">
+          <div>
+            <div class="sgn-name" id="doc-signer">—</div>
+            <div class="sgn-sub" id="doc-sign-role2">—</div>
+            <div class="sgn-sub" id="doc-sign-phone">—</div>
+            <div class="sgn-sub" id="doc-sign-addr">—</div>
+          </div>
+          <div class="sgn-r">
+            <div class="sgn-dt" id="doc-sign-dt">—</div>
+            <div class="sgn-gps" id="doc-sign-gps">GPS: Acquiring…</div>
+          </div>
+        </div>
+      </div>
+      <div class="audit-strip">
+        <div class="audit-title">Electronic Evidence Record — Immutable Audit Trail</div>
+        <div class="aud-grid">
+          <div class="aud-item"><label>Statement ID</label><span id="aud-sid">—</span></div>
+          <div class="aud-item"><label>Submitted At</label><span id="aud-ts">—</span></div>
+          <div class="aud-item"><label>GPS Coordinates</label><span id="aud-gps">—</span></div>
+          <div class="aud-item"><label>GPS Accuracy</label><span id="aud-acc">—</span></div>
+          <div class="aud-item"><label>Device</label><span id="aud-plat">—</span></div>
+          <div class="aud-item"><label>Browser</label><span id="aud-brw">—</span></div>
+          <div class="aud-item"><label>Screen</label><span id="aud-scr">—</span></div>
+          <div class="aud-item"><label>Language/TZ</label><span id="aud-lang">—</span></div>
+          <div class="aud-item"><label>Link Opened</label><span id="aud-opened">—</span></div>
+          <div class="aud-item"><label>Consent</label><span>Yes — pre-declaration</span></div>
+        </div>
+        <div class="aud-full"><label>Device Fingerprint</label><span id="aud-hash">—</span></div>
+      </div>
+    </div>
+    <div class="note ok"><p><strong>Legally Valid:</strong> Authenticated by mobile <span id="dl-phone">—</span>, device fingerprint, GPS coordinates, and submission timestamp — permanently and immutably recorded.</p></div>
+  </div>
+</section>
+
+<!-- ══════ SELFIE SCREEN ══════ -->
+<section class="screen" id="s-photo">
+  <div class="photo-hdr">
+    <div class="photo-step"><div class="photo-step-dot"></div>Identity Selfie (Optional)</div>
+    <button class="btn-photo-skip" onclick="skipSelfie()">Skip →</button>
+  </div>
+  <div class="cam-wrap" id="cam-wrap">
+    <video id="cam-video" autoplay muted playsinline></video>
+    <img id="cam-preview" alt="Your photo">
+    <div class="face-oval" id="face-oval">
+      <div class="face-oval-label">Look at camera &amp; press Capture</div>
+    </div>
+    <div class="cam-error" id="cam-error" style="display:none">
+      <div class="cam-error-ico">📷</div>
+      <div class="cam-error-txt" id="cam-error-txt">Camera not available.<br>You can continue without a photo.</div>
+      <button class="btn-photo-skip" onclick="skipSelfie()" style="padding:10px 24px;border-radius:var(--r);font-size:13px">Continue without photo</button>
+    </div>
+  </div>
+  <div class="cam-controls" id="cam-controls-capture">
+    <div class="cam-instruction">Position your face in the oval and press the shutter</div>
+    <button class="btn-shutter" onclick="capturePhoto()" id="btn-shutter" aria-label="Capture photo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#1A1A2E" stroke-width="2.5" fill="none"/>
+        <circle cx="16" cy="16" r="8" fill="#1A1A2E"/>
+      </svg>
+    </button>
+  </div>
+  <div class="cam-controls" id="cam-controls-confirm" style="display:none">
+    <div class="cam-instruction">Does this photo look clear and well-lit?</div>
+    <div class="cam-confirm-row">
+      <button class="btn-green" onclick="confirmPhoto()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        OK — Use This Photo
+      </button>
+      <button class="btn-retake" onclick="retakePhoto()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        Retake
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ SCREEN 4: SUCCESS ══════ -->
+<section class="screen" id="s4">
+  <div class="zt">
+    <div class="suc-zone">
+      <div class="suc-check-wrap">
+        <div class="suc-check-circle">
+          <svg class="suc-check-svg" viewBox="0 0 40 40" fill="none">
+            <!-- FIX: pathLength="50" ensures dasharray animation works correctly -->
+            <polyline class="suc-check-path" points="8,21 16,29 32,13" pathLength="50"/>
+          </svg>
+        </div>
+      </div>
+      <div class="suc-thank">Thank You, <span id="suc-person-name">—</span>!</div>
+      <div class="suc-sub">Your statement has been submitted successfully to SurveyMaster.</div>
+      <div class="suc-selfie-row">
+        <div class="suc-selfie-placeholder" id="suc-selfie-placeholder">🙂</div>
+        <img class="suc-selfie-img" id="suc-selfie-img" style="display:none" alt="Your identity photo">
+        <div class="suc-selfie-info">
+          <div class="suc-selfie-label">Identity Record</div>
+          <div class="suc-selfie-name" id="suc-selfie-name">—</div>
+          <div class="suc-selfie-role" id="suc-selfie-role">—</div>
+          <div class="suc-selfie-status" id="suc-selfie-status">✓ Statement recorded</div>
+        </div>
+      </div>
+    </div>
+    <div class="sid-box">
+      <div class="sid-lbl">Statement Reference ID</div>
+      <div class="sid-val" id="f-sid">SM-—</div>
+      <div class="smr"><span>Claim No.</span><span id="f-claim">—</span></div>
+      <div class="smr"><span>Submitted By</span><span id="f-name">—</span></div>
+      <div class="smr"><span>Date &amp; Time</span><span id="f-time">—</span></div>
+      <div class="smr"><span>Status</span><span style="color:var(--gold-lt)">✓ Saved to SurveyMaster</span></div>
+    </div>
+  </div>
+  <div class="za">
+    <button class="pdf-btn" id="pdf-btn" onclick="rePDF()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download Statement PDF
+    </button>
+  </div>
+  <div class="zi">
+    <div class="suc-note">✓ Your statement is permanently recorded and attached to the claim file. Please save the Statement ID above for your reference. No further action is required from you.</div>
+    <div class="sec-lbl">Audit Record</div>
+    <div class="aud-grid2">
+      <div class="ai"><label>GPS Location</label><span id="f-gps">—</span></div>
+      <div class="ai"><label>Device</label><span id="f-device">—</span></div>
+      <div class="ai"><label>Verification</label><span id="f-verify">—</span></div>
+      <div class="ai"><label>Timestamp</label><span id="f-ts">—</span></div>
+    </div>
+  </div>
+</section>
+
+</div><!-- screens-wrap -->
+</div><!-- app-shell -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════
+   FIREBASE — CREDENTIALS UNCHANGED
+════════════════════════════════════════════════ */
+const firebaseConfig={
+  apiKey:"AIzaSyBVsCuoox7DakKdkVUCN_AlVhY_gZcYM_o",
+  authDomain:"sm-statements.firebaseapp.com",
+  projectId:"sm-statements",
+  storageBucket:"sm-statements.firebasestorage.app",
+  messagingSenderId:"969906923552",
+  appId:"1:969906923552:web:b61287970549705fab7445"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+const storage=firebase.storage();
+
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+const S={
+  token:null, tokenData:null, claimId:null, safeId:null,
+  gps:null, device:{}, stmtId:null, openedAt:new Date(),
+  recognition:null, isRecording:false, lastPayload:null,
+  voiceFinal:'',       // FIX: stored in S, not closure
+  statementDocRef:null,
+  cameraStream:null,
+  selfieDataUrl:null,
+  selfieUploaded:false,
+  isDemo:false,
+  submitting:false,    // double-submit guard
+};
+
+/* ── HELPERS ── */
+function safeId(id){return String(id||'').replace(/\//g,'_').replace(/\s/g,'_')}
+function fmtDate(d){return d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})}
+function fmtShort(d){return d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
+function set(id,v){const e=document.getElementById(id);if(e)e.textContent=v||'—'}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.zi').forEach(z=>z.scrollTop=0);
+}
+function genStmtId(){return'SM-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substring(2,6).toUpperCase()}
+
+let _tt;
+function toast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast on '+(type==='ok'?'ok':type==='err'?'err':'');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.className='toast',4000);
+}
+
+/* ── PROGRESS ── */
+function setProgress(n){
+  for(let i=1;i<=4;i++){
+    const dot=document.getElementById('sd'+i),dc=document.getElementById('dc'+i);
+    dot.classList.remove('active','done');
+    if(i<n){dot.classList.add('done');dc.textContent='✓'}
+    if(i===n){dot.classList.add('active');dc.textContent=(i===4?'✓':i)}
+    if(i>n){dc.textContent=i}
+  }
+}
+
+/* ── NAVIGATION ── */
+function go(n){
+  if(n===2&&!checkConsent())return;
+  showScreen('s'+n);
+  if(n>=1&&n<=4)setProgress(n);
+  if(n===3)prepReview();
+}
+
+/* ── CONSENT ── */
+document.getElementById('consent-cb').addEventListener('change',function(){
+  document.getElementById('btn-to2').disabled=!this.checked;
+});
+function checkConsent(){
+  if(!document.getElementById('consent-cb').checked){toast('Please tick the consent checkbox to proceed.','err');return false}
+  return true;
+}
+
+/* ── DEMO DATA ── */
+const DEMO={claimId:'CLM100232',claimType:'Motor Vehicle Insurance — Accident Claim',vehicle:'MH12AB1234',policy:'POL98765432',incidentDate:'12 Apr 2026',surveyor:'Rajesh Kumar',name:'Rahul Mehta',role:'Insured / Policyholder',phone:'+91 98908 97800',address:'Sector 12, Gurugram, Haryana',used:false};
+
+/* ── OFFLINE DETECTION ── */
+function updateOnlineState(){
+  const banner=document.getElementById('offline-banner');
+  if(navigator.onLine){banner.classList.remove('show')}
+  else{banner.classList.add('show')}
+}
+window.addEventListener('online',updateOnlineState);
+window.addEventListener('offline',updateOnlineState);
+
+/* ── VISIBILITY — stop camera if user navigates away ── */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&S.cameraStream)stopCamera();
+});
+
+/* ── BEFORE UNLOAD — warn if statement in progress ── */
+window.addEventListener('beforeunload',e=>{
+  const stmtText=(document.getElementById('stmt-ta')||{}).value||'';
+  const onSuccess=document.getElementById('s4').classList.contains('on');
+  if(stmtText.length>20&&!onSuccess&&!S.isDemo){
+    e.preventDefault();
+    e.returnValue='Your statement has not been submitted yet. Are you sure you want to leave?';
+    return e.returnValue;
+  }
+});
+
+/* ── TOKEN LOAD ── */
+window.addEventListener('DOMContentLoaded',async()=>{
+  updateOnlineState();
+  set('open-ts',fmtDate(S.openedAt).split(', ').slice(1).join(', '));
+  const p=new URLSearchParams(window.location.search);
+  S.token=p.get('token');
+  S.isDemo=p.get('demo')==='true';
+
+  if(S.isDemo){
+    S.token='DEMO';S.tokenData=DEMO;S.claimId=DEMO.claimId;S.safeId=safeId(DEMO.claimId);
+    const b=document.createElement('div');
+    b.style.cssText='position:fixed;top:0;left:0;right:0;background:#b45309;color:#fff;font-size:10px;font-weight:600;text-align:center;padding:4px;z-index:300;letter-spacing:.05em';
+    b.textContent='⚙ Demo Mode — No data saved to Firebase';
+    document.body.prepend(b);
+    renderClaim();initVoice();showScreen('s1');setProgress(1);return;
+  }
+
+  if(!S.token){setErr('🔗','No Token Found','This link is incomplete. Please use the full link sent to your mobile.');return}
+
+  try{
+    const doc=await db.collection('tokens').doc(S.token).get();
+    if(!doc.exists){setErr('❌','Invalid Link','Link not recognised. Please contact your surveyor.');return}
+    S.tokenData=doc.data();
+    if(S.tokenData.used){
+      setErr('🔒','Already Submitted',
+        'This link was used on '+(S.tokenData.usedAt?fmtShort(S.tokenData.usedAt.toDate()):'a previous date')+
+        '. Each link is single-use.');return;
+    }
+    if(S.tokenData.createdAt){
+      const c=S.tokenData.createdAt.toDate();
+      if((Date.now()-c.getTime())/36e5>(S.tokenData.expiryHours||48)){
+        setErr('⏰','Link Expired','This link has expired (valid 48 hours). Please ask your surveyor for a new link.');return;
+      }
+    }
+    S.claimId=S.tokenData.claimId;S.safeId=safeId(S.claimId);
+    renderClaim();initVoice();showScreen('s1');setProgress(1);
+  }catch(err){
+    setErr('⚠️','Connection Error','Could not verify your link: '+err.message);
+  }
+});
+
+function setErr(ico,title,msg){set('err-ico',ico);set('err-title',title);set('err-msg',msg);showScreen('s-err')}
+
+/* ── RENDER CLAIM ── */
+function renderClaim(){
+  const td=S.tokenData,name=td.name||'';
+  set('d-claimno',S.claimId);set('d-type',td.claimType||'Insurance Claim');
+  set('d-vehicle',td.vehicle||'—');set('d-policy',td.policy||'—');
+  set('d-idate',td.incidentDate||'—');set('d-surveyor',td.surveyor||'—');
+  set('d-name',name);set('d-role',td.role||'Stakeholder');
+  set('d-phone',td.phone||'—');set('d-addr',td.address||'—');
+  document.getElementById('d-avatar').textContent=name.charAt(0).toUpperCase()||'?';
+  set('c-name',name);set('c-claimno',S.claimId);set('foot-claim',S.claimId);
+  set('s2-claimno',S.claimId);
+}
+
+/* ════════════════════════════════════════════════
+   VOICE — transcript in S.voiceFinal (not closure)
+════════════════════════════════════════════════ */
+function initVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    document.getElementById('no-voice').style.display='block';
+    document.getElementById('mic-outer').style.opacity='0.4';
+    document.getElementById('mic-outer').style.pointerEvents='none';
+    return;
+  }
+  S.recognition=new SR();
+  S.recognition.continuous=true;
+  S.recognition.interimResults=true;
+  S.recognition.lang='en-IN'; // handles both Indian English and Hindi words
+
+  S.recognition.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal){S.voiceFinal+=t+' ';if(S.voiceFinal.length>5000)S.voiceFinal=S.voiceFinal.substring(0,5000);}else{interim=t}
+    }
+    const ta=document.getElementById('stmt-ta');
+    // Respect 5000 char limit
+    const combined=(S.voiceFinal+interim).substring(0,5000);
+    ta.value=combined;
+    updCC();ta.scrollTop=ta.scrollHeight;
+  };
+
+  S.recognition.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='permission-denied'){
+      toast('Microphone permission denied. Tap Settings → allow microphone.','err');
+      stopVoice();
+    }else if(e.error==='network'){
+      toast('Network error — please check your connection.','err');
+      stopVoice();
+    }else if(e.error!=='no-speech'&&e.error!=='aborted'){
+      stopVoice();
+      toast('Mic stopped: '+e.error,'err');
+    }
+  };
+  S.recognition.onend=()=>{if(S.isRecording)S.recognition.start()};
+}
+
+function toggleVoice(){
+  // Keyboard accessibility
+  S.isRecording?stopVoice():startVoice();
+}
+document.getElementById('mic-outer').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVoice();}
+});
+
+function startVoice(){
+  if(!S.recognition)return;
+  S.voiceFinal=document.getElementById('stmt-ta').value;
+  if(S.voiceFinal&&!S.voiceFinal.endsWith(' '))S.voiceFinal+=' ';
+  try{S.recognition.start()}catch(e){/* already running */}
+  S.isRecording=true;
+  document.getElementById('mic-outer').classList.add('rec');
+  document.getElementById('voice-card').classList.add('live');
+  document.getElementById('waveform').classList.add('live');
+  document.getElementById('rec-pill').classList.add('on');
+  set('mic-label','Tap to Stop Recording');
+  set('mic-sub','Listening — speak clearly…');
+}
+
+function stopVoice(){
+  if(!S.recognition)return;
+  S.isRecording=false;
+  try{S.recognition.stop()}catch(e){}
+  S.voiceFinal=document.getElementById('stmt-ta').value;
+  document.getElementById('mic-outer').classList.remove('rec');
+  document.getElementById('voice-card').classList.remove('live');
+  document.getElementById('waveform').classList.remove('live');
+  document.getElementById('rec-pill').classList.remove('on');
+  set('mic-label','Tap to Speak');
+  set('mic-sub','Hindi & English · speak naturally');
+}
+
+function updCC(){
+  const val=document.getElementById('stmt-ta').value||'';
+  const chars=val.length,words=val.trim()?val.trim().split(/\s+/).length:0;
+  set('cc',chars.toLocaleString('en-IN'));set('wc',words.toLocaleString('en-IN'));
+  const pct=Math.min(100,(chars/5000)*100);
+  const fill=document.getElementById('char-fill');
+  fill.style.width=pct+'%';
+  fill.className='char-fill'+(chars>=4500?' over':chars>=2500?' good':chars>=1000?' warn':'');
+}
+
+/* ── GPS ── */
+function acquireGPS(){
+  const bar=document.getElementById('gps-bar');
+  if(!navigator.geolocation){bar.className='gps-bar';set('gps-txt','GPS unavailable — device info used');return}
+  bar.className='gps-bar acq';set('gps-txt','Acquiring GPS…');
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      S.gps={lat:pos.coords.latitude.toFixed(6),lng:pos.coords.longitude.toFixed(6),acc:Math.round(pos.coords.accuracy)+'m'};
+      bar.className='gps-bar got';
+      set('gps-txt','✓ '+S.gps.lat+', '+S.gps.lng+' (±'+S.gps.acc+')');
+      set('aud-gps',S.gps.lat+', '+S.gps.lng);set('aud-acc',S.gps.acc);
+      set('doc-sign-gps','GPS: '+S.gps.lat+', '+S.gps.lng);
+    },
+    err=>{
+      bar.className='gps-bar';
+      const msg=err.code===1?'GPS permission denied — device info used':'GPS unavailable — device info used';
+      set('gps-txt',msg);
+    },
+    {enableHighAccuracy:true,timeout:10000,maximumAge:0}
+  );
+}
+
+/* ── DEVICE ── */
+function collectDevice(){
+  const ua=navigator.userAgent;
+  const plat=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':'Other';
+  const brw=/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Browser';
+  const fp=(()=>{try{return btoa(ua.substring(0,64)).substring(0,16).toUpperCase()}catch(e){return('SM'+Date.now().toString(36)).substring(0,16).toUpperCase()}})();
+  S.device={platform:plat,browser:brw,screen:window.screen.width+'×'+window.screen.height,language:navigator.language||'en-IN',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,fingerprint:fp};
+}
+
+/* ── PARA SPLIT — only on real newlines ── */
+function getParas(text){
+  if(!text)return[''];
+  const parts=text.split(/\n\s*\n/);
+  if(parts.length>1)return parts.map(p=>p.replace(/\n/g,' ').trim()).filter(p=>p);
+  const singles=text.split(/\n/).map(p=>p.trim()).filter(p=>p);
+  if(singles.length>1)return singles;
+  return[text.trim()];
+}
+
+/* ── REVIEW ── */
+function goReview(){
+  const txt=document.getElementById('stmt-ta').value.trim();
+  if(!txt||txt.length<20){toast('Please provide a statement of at least 20 characters.','err');return}
+  if(S.isRecording)stopVoice();
+  collectDevice();acquireGPS();
+  if(!S.stmtId)S.stmtId=genStmtId();
+  go(3);
+}
+
+function prepReview(){
+  const td=S.tokenData,now=new Date(),ts=fmtDate(now);
+  set('rv-name',td.name||'—');set('rv-claim',S.claimId);set('rv-role',td.role||'—');set('rv-dt',ts);
+  set('doc-sid',S.stmtId);
+  set('doc-claimno',S.claimId);set('doc-policy',td.policy||'—');set('doc-idate',td.incidentDate||'—');
+  set('doc-type',td.claimType||'Insurance Claim');set('doc-vehicle',td.vehicle||'—');set('doc-surveyor',td.surveyor||'—');
+  set('doc-name',td.name||'—');set('doc-role',td.role||'—');set('doc-phone',td.phone||'—');set('doc-addr',td.address||'—');
+  // Smart paragraphs
+  const rawStmt=document.getElementById('stmt-ta').value.trim();
+  const paras=getParas(rawStmt);
+  const display=document.getElementById('doc-stmt-display');
+  display.innerHTML='';
+  paras.forEach(p=>{const d=document.createElement('div');d.className='stmt-para';d.textContent=p;display.appendChild(d)});
+  // Role-specific
+  const roleMap={'Insured / Policyholder':'insured','Driver':'driver','Witness':'witness','Third Party':'third party'};
+  const roleCap=roleMap[td.role]||(td.role||'declarant').toLowerCase();
+  set('doc-decl-name',td.name||'—');set('doc-decl-role-cap',roleCap);
+  set('doc-signer',td.name||'—');set('doc-sign-role2',td.role||'—');set('doc-sign-phone',td.phone||'—');set('doc-sign-addr',td.address||'—');
+  set('doc-sign-dt',ts);set('doc-sign-gps',S.gps?'GPS: '+S.gps.lat+', '+S.gps.lng:'GPS: Not available');
+  set('dl-phone',td.phone||'—');
+  set('aud-sid',S.stmtId);set('aud-ts',ts);
+  set('aud-gps',S.gps?S.gps.lat+', '+S.gps.lng:'Not available');set('aud-acc',S.gps?S.gps.acc:'—');
+  set('aud-plat',S.device.platform||'—');set('aud-brw',S.device.browser||'—');
+  set('aud-scr',S.device.screen||'—');
+  set('aud-lang',(S.device.language||'—')+' / '+(S.device.timezone||'—'));
+  set('aud-opened',fmtDate(S.openedAt));set('aud-hash',S.device.fingerprint||'—');
+}
+
+/* ── SUBMIT ── */
+async function doSubmit(){
+  if(S.submitting)return; // double-submit guard
+  if(!navigator.onLine){toast('No internet connection. Please reconnect and try again.','err');return}
+
+  S.submitting=true;
+  const btn=document.getElementById('btn-sub');
+  btn.disabled=true;
+  btn.innerHTML='<div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto"></div>';
+
+  if(!S.stmtId)S.stmtId=genStmtId();
+  const now=new Date();
+  const stmtText=document.getElementById('stmt-ta').value.trim();
+
+  const payload={
+    statementId:S.stmtId,originalClaimId:S.claimId,safeClaimId:S.safeId,token:S.token,
+    name:S.tokenData.name||'',role:S.tokenData.role||'',phone:S.tokenData.phone||'',address:S.tokenData.address||'',
+    vehicle:S.tokenData.vehicle||'',policy:S.tokenData.policy||'',claimType:S.tokenData.claimType||'',
+    incidentDate:S.tokenData.incidentDate||'',surveyor:S.tokenData.surveyor||'',
+    statement:stmtText,gps:S.gps||null,device:S.device,
+    consentGiven:true,consentTimestamp:now,linkOpenedAt:S.openedAt,submittedAt:now,createdAt:now,status:'submitted',
+  };
+  S.lastPayload=payload;
+
+  try{
+    if(S.isDemo){
+      await new Promise(r=>setTimeout(r,1200));
+    }else{
+      S.statementDocRef=await db.collection('claims').doc(S.safeId).collection('statements').add(payload);
+      await db.collection('tokens').doc(S.token).update({used:true,usedAt:now,stmtId:S.stmtId});
+    }
+    await startCamera();
+  }catch(err){
+    S.submitting=false;
+    btn.disabled=false;
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Submit Statement';
+    toast('Submission failed: '+err.message,'err');
+  }
+}
+
+/* ════════════════════════════════════════════════
+   CAMERA
+════════════════════════════════════════════════ */
+async function startCamera(){
+  showScreen('s-photo');setProgress(4);
+  // Reset UI
+  document.getElementById('cam-video').style.display='block';
+  document.getElementById('cam-preview').style.display='none';
+  document.getElementById('face-oval').style.display='block';
+  document.getElementById('cam-controls-capture').style.display='flex';
+  document.getElementById('cam-controls-confirm').style.display='none';
+  document.getElementById('cam-error').style.display='none';
+  document.getElementById('btn-shutter').disabled=false;
+  S.selfieDataUrl=null;
+
+  // FIX: check API availability before calling
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showCameraError('Camera API not available. Please use Chrome on Android for camera support.');
+    return;
+  }
+
+  try{
+    let stream=null;
+    const constraints=[
+      {video:{facingMode:{exact:'user'},width:{ideal:720},height:{ideal:720}},audio:false},
+      {video:{facingMode:'user'},audio:false},
+      {video:{width:{ideal:640},height:{ideal:480}},audio:false},
+    ];
+    for(const c of constraints){
+      try{stream=await navigator.mediaDevices.getUserMedia(c);if(stream)break}catch(e){}
+    }
+    if(!stream)throw Object.assign(new Error('No camera available'),{name:'NoCameraError'});
+    S.cameraStream=stream;
+    const vid=document.getElementById('cam-video');
+    vid.srcObject=stream;
+    await vid.play().catch(()=>{});
+  }catch(err){
+    const msg=(err.name==='NotAllowedError'||err.name==='PermissionDeniedError')
+      ?'Camera permission was denied.<br>To enable: tap the camera icon in your browser address bar, then allow.'
+      :(err.name==='NotFoundError'||err.name==='DevicesNotFoundError')
+      ?'No camera found on this device.<br>You can continue without a photo.'
+      :'Camera unavailable.<br>You can continue without a photo.';
+    showCameraError(msg);
+  }
+}
+
+function showCameraError(msg){
+  document.getElementById('cam-error-txt').innerHTML=msg;
+  document.getElementById('cam-error').style.display='flex';
+  document.getElementById('face-oval').style.display='none';
+  document.getElementById('cam-controls-capture').style.display='none';
+}
+
+function stopCamera(){
+  if(S.cameraStream){S.cameraStream.getTracks().forEach(t=>t.stop());S.cameraStream=null;}
+}
+
+function capturePhoto(){
+  const video=document.getElementById('cam-video');
+  if(!video.videoWidth||!video.videoHeight){
+    toast('Camera not ready — please wait a moment.','err');return;
+  }
+  let canvas=document.getElementById('cam-canvas');
+  if(!canvas){canvas=document.createElement('canvas');canvas.id='cam-canvas';}
+
+  // FIX: correct centered crop + horizontal mirror for selfie
+  const vw=video.videoWidth,vh=video.videoHeight;
+  const side=Math.min(vw,vh);
+  canvas.width=side;canvas.height=side;
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  // Mirror: translate to right edge, scale -1 on x
+  ctx.translate(side,0);
+  ctx.scale(-1,1);
+  // Draw centered crop from video (src x, y, w, h → dst x, y, w, h)
+  ctx.drawImage(video,(vw-side)/2,(vh-side)/2,side,side,0,0,side,side);
+  ctx.restore();
+
+  S.selfieDataUrl=canvas.toDataURL('image/jpeg',0.88);
+  const preview=document.getElementById('cam-preview');
+  preview.src=S.selfieDataUrl;
+  preview.style.display='block';
+  document.getElementById('cam-video').style.display='none';
+  document.getElementById('face-oval').style.display='none';
+  document.getElementById('cam-controls-capture').style.display='none';
+  document.getElementById('cam-controls-confirm').style.display='flex';
+}
+
+function retakePhoto(){
+  S.selfieDataUrl=null;
+  document.getElementById('cam-preview').style.display='none';
+  document.getElementById('cam-video').style.display='block';
+  document.getElementById('face-oval').style.display='block';
+  document.getElementById('cam-controls-capture').style.display='flex';
+  document.getElementById('cam-controls-confirm').style.display='none';
+}
+
+async function confirmPhoto(){
+  stopCamera();
+  uploadSelfie().catch(e=>console.warn('Selfie upload:',e));
+  generatePDF(S.lastPayload,S.selfieDataUrl);
+  showSuccessScreen(S.lastPayload,true);
+}
+
+function skipSelfie(){
+  stopCamera();
+  generatePDF(S.lastPayload,null);
+  showSuccessScreen(S.lastPayload,false);
+}
+
+async function uploadSelfie(){
+  if(!S.selfieDataUrl||S.isDemo)return;
+  try{
+    const blob=await(await fetch(S.selfieDataUrl)).blob();
+    const ref=storage.ref('selfies/'+S.stmtId+'.jpg');
+    const snap=await ref.put(blob,{contentType:'image/jpeg'});
+    const url=await snap.ref.getDownloadURL();
+    S.selfieUploaded=true;
+    if(S.statementDocRef)await S.statementDocRef.update({selfieUrl:url,selfieAt:new Date()});
+  }catch(e){console.warn('Selfie upload failed:',e)}
+}
+
+/* ── SUCCESS ── */
+function showSuccessScreen(p,hasSelfie){
+  document.getElementById('stmt-ta').disabled=true;
+  showScreen('s4');setProgress(4);
+  const ts=fmtDate(p.submittedAt);
+  set('suc-person-name',p.name);
+  set('f-sid',p.statementId);set('f-claim',p.originalClaimId);
+  set('f-name',p.name);set('f-time',ts);
+  set('f-gps',p.gps?p.gps.lat+', '+p.gps.lng:'Not available');
+  set('f-device',(p.device?.platform||'?')+' · '+(p.device?.browser||'?'));
+  set('f-verify','Consent + Device'+(p.gps?' + GPS':'')+(hasSelfie?' + Selfie':''));
+  set('f-ts',ts);
+  set('suc-selfie-name',p.name);set('suc-selfie-role',p.role);
+  if(hasSelfie&&S.selfieDataUrl){
+    const img=document.getElementById('suc-selfie-img');
+    img.src=S.selfieDataUrl;img.style.display='block';
+    document.getElementById('suc-selfie-placeholder').style.display='none';
+    set('suc-selfie-status','✓ Identity photo captured');
+  }else{
+    set('suc-selfie-status','✓ Statement recorded');
+  }
+  toast('Statement submitted successfully!','ok');
+}
+
+/* ════════════════════════════════════════════════
+   PDF GENERATION — ALL OVERFLOW BUGS FIXED
+   Fixes applied:
+   1. Audit box height: 28→40mm (fingerprint row no longer overflows)
+   2. drawJLine: Math.max(0,...) prevents negative gap / backwards text
+   3. Declaration: manual line placement, reliable 4.2mm spacing
+   4. Audit values: splitTextToSize + first-line only (no raw truncation)
+   5. safeW used consistently throughout
+════════════════════════════════════════════════ */
+function generatePDF(p,selfieDataUrl){
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const PW=210,ML=13,MR=13,CW=PW-ML-MR; // 184mm content
+    const safeW=CW-0.5; // 0.5mm safety against measurement drift
+    const NAVY=[11,37,69],GOLD=[201,168,76],TEXT=[26,26,46],
+          MUTED=[120,126,130],LIGHT=[244,243,239],BORDER=[210,206,198],STMTBG=[250,250,248];
+    let y=0;
+
+    /* Section band */
+    function secBand(title,yy){
+      doc.setFillColor(...LIGHT);doc.rect(ML,yy,CW,5,'F');
+      doc.setFontSize(6);doc.setFont('helvetica','bold');doc.setTextColor(...MUTED);
+      doc.text(title,ML+2,yy+3.5);
+      return yy+6;
+    }
+
+    /* Page check */
+    function chk(need){if(y+need>277){doc.addPage();y=14}}
+
+    /* FIX 2: justified line — gap clamped to [0, 5mm], never negative */
+    function jLine(line,x,ty,maxW,isLast){
+      if(isLast||!line.trim()){doc.text(line,x,ty);return}
+      const words=line.trim().split(/\s+/).filter(w=>w);
+      if(words.length<=1){doc.text(line,x,ty);return}
+      const ww=words.map(w=>doc.getTextWidth(w));
+      const totalW=ww.reduce((a,b)=>a+b,0);
+      const gap=Math.max(0,Math.min((maxW-totalW)/(words.length-1),5)); // FIX
+      let cx=x;
+      words.forEach((w,i)=>{doc.text(w,cx,ty);cx+=ww[i]+(i<words.length-1?gap:0)});
+    }
+
+    /* FIX 4: safe value for PDF — get first line that fits column */
+    function safeVal(val,colW){
+      const lines=doc.splitTextToSize(String(val||'—'),colW-1.5);
+      return lines[0]||'—';
+    }
+
+    /* ── LETTERHEAD 19mm ── */
+    doc.setFillColor(...NAVY);doc.rect(0,0,PW,19,'F');
+    doc.setFillColor(...GOLD);doc.roundedRect(ML,4,8,8,1,1,'F');
+    doc.setFontSize(5.5);doc.setTextColor(11,37,69);doc.setFont('helvetica','bold');doc.text('SM',ML+4,9,{align:'center'});
+    doc.setFontSize(11);doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.text('SurveyMaster',ML+11,9);
+    doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor(155,160,185);doc.text('STATEMENT OF FACT — INSURANCE CLAIM',ML+11,13.5);
+    doc.setFontSize(6);doc.setTextColor(155,160,185);doc.text('STATEMENT ID',PW-MR,7,{align:'right'});
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...GOLD);doc.text(p.statementId||'—',PW-MR,12,{align:'right'});
+    doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor(155,160,185);doc.text(fmtDate(new Date(p.submittedAt)),PW-MR,16.5,{align:'right'});
+    y=23;
+
+    /* ── CLAIM INFO 3-col ── */
+    y=secBand('CLAIM INFORMATION',y);
+    const c3=CW/3;
+    [[['CLAIM NO.',p.originalClaimId],['POLICY NO.',p.policy],['INCIDENT DATE',p.incidentDate]],
+     [['CLAIM TYPE',p.claimType||'—'],['ASSET DETAIL',p.vehicle],['SURVEYOR',p.surveyor]]
+    ].forEach(row=>{
+      row.forEach((item,i)=>{
+        const x=ML+i*c3;
+        /* FIX OVERLAP: label baseline at y+2 (cap top y+0.6mm, clears band bottom) */
+        doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);doc.text(item[0],x,y+2);
+        doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+        doc.text(safeVal(item[1],c3),x,y+6.5);
+      });y+=11;/* was 10 — +1mm for bottom clearance */
+    });y+=1;
+
+    /* ── CLAIMANT INFO 2-col ── */
+    y=secBand('CLAIMANT / WITNESS',y);
+    const c2=CW/2;
+    [[['NAME',p.name],['ROLE / CAPACITY',p.role]],[['MOBILE',p.phone],['ADDRESS',p.address||'—']]].forEach(row=>{
+      row.forEach((item,i)=>{
+        const x=ML+i*c2;
+        /* FIX OVERLAP: label baseline at y+2 (cap top y+0.6mm, clears band bottom) */
+        doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);doc.text(item[0],x,y+2);
+        doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+        doc.text(safeVal(item[1],c2),x,y+6.5);
+      });y+=11;/* was 10 */
+    });y+=1;
+
+    /* ── STATEMENT BOX — dynamic height, justified ── */
+    y=secBand('STATEMENT OF FACT',y);
+    const sPad=3.5,sInnerW=safeW-sPad*2,lineH=4.5,pgap=2.5,sFSize=9.5;
+    const paras=getParas(p.statement||'');
+    doc.setFontSize(sFSize);doc.setFont('helvetica','normal');
+    const pLines=paras.map(pa=>doc.splitTextToSize(pa,sInnerW));
+    let boxH=sPad*2;
+    pLines.forEach((lines,pi)=>{boxH+=lines.length*lineH;if(pi<pLines.length-1)boxH+=pgap});
+    boxH=Math.max(boxH,18);
+    chk(boxH+6);
+    doc.setDrawColor(...BORDER);doc.setLineWidth(0.4);doc.setFillColor(...STMTBG);
+    doc.roundedRect(ML,y,CW,boxH,1.5,1.5,'FD');
+    let ty=y+sPad+sFSize*0.352; // ≈ baseline offset for 9.5pt
+    doc.setFontSize(sFSize);doc.setFont('helvetica','normal');doc.setTextColor(...TEXT);
+    pLines.forEach((lines,pi)=>{
+      lines.forEach((line,li)=>{jLine(line,ML+sPad,ty,sInnerW,li===lines.length-1);ty+=lineH});
+      if(pi<pLines.length-1)ty+=pgap;
+    });
+    y+=boxH+4;
+
+    /* ── DECLARATION — FIX 3: manual line placement ── */
+    const roleMap={'Insured / Policyholder':'insured','Driver':'driver','Witness':'witness','Third Party':'third party'};
+    const roleCap=roleMap[p.role]||(p.role||'declarant').toLowerCase();
+    const declT=`I, ${p.name}, as the ${roleCap} hereby solemnly declare that the statement provided above is true, correct and complete to the best of my knowledge. I have given this statement voluntarily without coercion. I am aware that a false statement may attract legal consequences.`;
+    doc.setFontSize(9);doc.setFont('helvetica','normal');
+    const declLines=doc.splitTextToSize(declT,safeW);
+    const declLH=4.2; // 9pt line height in mm
+    /* FIX OVERLAP: declH = 3.5mm text offset + lines*4.2 + 3.5mm bottom margin
+       First baseline at y+3.5 → cap top at y+0.3mm (clear of band bottom at y-1mm) */
+    const declH=declLines.length*declLH+7;
+    chk(declH+12);
+    y=secBand('DECLARATION',y);
+    doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(...TEXT);
+    declLines.forEach((line,i)=>{doc.text(line,ML,y+3.5+i*declLH)});
+    y+=declH;
+
+    /* ── SIGNOFF — selfie thumbnail left + details right ── */
+    const hasPhoto=!!(selfieDataUrl&&selfieDataUrl.startsWith('data:image'));
+    const photoW=26,photoH=34;
+    const sigX=hasPhoto?ML+photoW+4:ML;
+    const sigAvailW=hasPhoto?CW-photoW-4:CW;
+    chk(hasPhoto?photoH+10:26);
+
+    if(hasPhoto){
+      try{doc.addImage(selfieDataUrl,'JPEG',ML,y,photoW,photoH);}catch(e){}
+      doc.setDrawColor(...BORDER);doc.setLineWidth(0.3);doc.rect(ML,y,photoW,photoH);
+      doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);
+      doc.text('IDENTITY PHOTO',ML+photoW/2,y+photoH+3.5,{align:'center'});
+    }
+
+    // Signature underline
+    doc.setDrawColor(...BORDER);doc.setLineWidth(0.3);
+    doc.line(sigX,y,sigX+Math.min(sigAvailW*0.6,68),y);
+    // Left col: name, role, phone, address
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+    doc.text(safeVal(p.name,sigAvailW),sigX,y+5);
+    doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);
+    doc.text(safeVal(p.role,sigAvailW),sigX,y+9.5);
+    doc.text(safeVal(p.phone,sigAvailW),sigX,y+13.5);
+    if(p.address){
+      const addrW=Math.min(sigAvailW-2,80);
+      const addrLines=doc.splitTextToSize(p.address,addrW);
+      doc.text(addrLines[0],sigX,y+17.5);
+    }
+    // Right col: date, GPS
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+    doc.text(fmtDate(new Date(p.submittedAt)),PW-MR,y+5,{align:'right'});
+    doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);
+    const gpsStr=p.gps?p.gps.lat+', '+p.gps.lng:'GPS not available';
+    doc.text(gpsStr,PW-MR,y+9.5,{align:'right'});
+    doc.text('Date & Time of Submission',PW-MR,y+13.5,{align:'right'});
+    y+=Math.max(hasPhoto?photoH+8:22,22);
+
+    /* ── AUDIT TRAIL — FIX 1: box height 40mm (was 28) ── */
+    const auditH=40;
+    chk(auditH+4);
+    doc.setFillColor(248,247,243);doc.setDrawColor(...BORDER);doc.setLineWidth(0.3);
+    doc.roundedRect(ML,y,CW,auditH,1.5,1.5,'FD');
+    doc.setFontSize(6);doc.setFont('helvetica','bold');doc.setTextColor(...MUTED);
+    doc.text('ELECTRONIC EVIDENCE RECORD — IMMUTABLE AUDIT TRAIL',ML+2,y+4);
+    const c3a=CW/3;
+    const auditItems=[
+      ['STATEMENT ID',p.statementId],
+      ['GPS COORDINATES',p.gps?p.gps.lat+', '+p.gps.lng:'Not available'],
+      ['DEVICE',( p.device?.platform||'—')+' / '+(p.device?.browser||'—')],
+      ['SUBMITTED AT',fmtDate(new Date(p.submittedAt))],
+      ['GPS ACCURACY',p.gps?p.gps.acc:'—'],
+      ['SCREEN / LANG',(p.device?.screen||'—')+' · '+(p.device?.language||'—')],
+      ['LINK OPENED',fmtDate(new Date(p.linkOpenedAt))],
+      ['TIMEZONE',p.device?.timezone||'—'],
+      ['IDENTITY',hasPhoto?'Selfie captured':'Declaration only'],
+    ];
+    let ay=y+8;
+    auditItems.forEach((item,i)=>{
+      const col=i%3,row=Math.floor(i/3);
+      const ax=ML+2+col*c3a,ar=ay+row*7;
+      doc.setFontSize(5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);
+      doc.text(item[0],ax,ar);
+      doc.setFontSize(6.5);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+      // FIX 4: use safeVal to keep text within column
+      doc.text(safeVal(item[1],c3a),ax,ar+3.5);
+    });
+    // Fingerprint + Firestore path — last row
+    const fpY=y+8+3*7+1; // y+30
+    doc.setFontSize(5);doc.setFont('helvetica','normal');doc.setTextColor(...MUTED);
+    doc.text('DEVICE FINGERPRINT',ML+2,fpY);
+    doc.text('FIRESTORE PATH',ML+c3a*1.5+2,fpY);
+    doc.setFontSize(6.5);doc.setFont('helvetica','bold');doc.setTextColor(...TEXT);
+    doc.text(p.device?.fingerprint||'—',ML+2,fpY+3.5);
+    doc.text(safeVal('claims/'+p.safeClaimId+'/statements/',c3a*1.5),ML+c3a*1.5+2,fpY+3.5);
+    y+=auditH+3;
+
+    /* ── FOOTER all pages ── */
+    const total=doc.getNumberOfPages();
+    for(let pg=1;pg<=total;pg++){
+      doc.setPage(pg);
+      doc.setFillColor(...NAVY);doc.rect(0,287,PW,10,'F');
+      doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor(150,155,175);
+      doc.text('SurveyMaster  ·  Statement of Fact  ·  '+p.originalClaimId+'  ·  '+p.statementId,ML,293);
+      doc.text('Page '+pg+' of '+total,PW-MR,293,{align:'right'});
+    }
+
+    const fname='Statement_'+p.originalClaimId+'_'+p.statementId+'.pdf';
+    doc.save(fname);
+    toast('PDF saved to your device!','ok');
+  }catch(err){
+    console.error('PDF error:',err);
+    toast('PDF could not be generated. Please screenshot the Review screen.','err');
+  }
+}
+
+function rePDF(){
+  if(!S.lastPayload){toast('No statement data found.','err');return}
+  const btn=document.getElementById('pdf-btn');
+  btn.disabled=true;btn.textContent='Generating…';
+  setTimeout(()=>{
+    generatePDF(S.lastPayload,S.selfieDataUrl);
+    btn.disabled=false;
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Statement PDF';
+  },50);
+}
+
+updCC();
+</script>
+</body>
+</html>

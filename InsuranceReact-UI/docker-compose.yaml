@@ -1,0 +1,18 @@
+version: '3'
+
+services:
+  cattle-ui:
+    container_name: cattle-ui
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: cattle-ui:latest  # Corrected image name
+    ports:
+      - "8083:80"
+    networks:
+      - app-network
+    restart: unless-stopped
+
+networks:
+  app-network:
+    driver: bridge

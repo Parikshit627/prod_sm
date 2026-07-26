@@ -1,0 +1,517 @@
+@use '@angular/material' as mat;
+
+// Container
+.container {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+// Header
+.header {
+  width: 100%;
+  background: linear-gradient(90deg, #1e3a8a, #3b82f6);
+  color: #ffffff;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border-bottom: 3px solid #2563eb;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+
+  h2 {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    text-decoration: underline wavy;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+}
+
+// Dashboard Content
+.dashboard-content {
+  width: 100%;
+  flex-grow: 1;
+  padding: 16px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+// Overview Section
+.overview {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 16px;
+  position: sticky;
+  top: 83px; // Header: 20px padding + 2rem font + 3px border + buffer
+  z-index: 15;
+}
+
+.additional {
+  display: flex;
+  align-items: center;
+  gap: 12px; // Consistent gap between elements
+
+  &.left {
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  &.right {
+    flex: 1;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px; // Consistent gap for buttons/icons
+  }
+
+  .mat-icon {
+    font-size: 28px;
+    color: #1e40af;
+    cursor: pointer;
+    transition: color 0.3s, transform 0.3s;
+    width: 50px;
+    height: 28px;
+    line-height: 28px;
+
+    &:hover {
+      color: #3b82f6;
+      transform: scale(1.1);
+    }
+  }
+
+  h4 {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #1e40af;
+    cursor: pointer;
+    margin: 0;
+    transition: color 0.3s;
+
+    &:hover {
+      color: #3b82f6;
+    }
+  }
+
+  img.rounded-circle {
+    border: 2px solid #3b82f6;
+    border-radius: 50%;
+    object-fit: cover;
+    width: 50px;
+    height: 50px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+  }
+
+  .export-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #16a34a;
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.3s;
+    position: sticky;
+    right: 0;
+
+    &:hover {
+      background: #15803d;
+      transform: translateY(-2px);
+    }
+
+    .mat-icon {
+      font-size: 22px;
+      color: #ffffff;
+      height: 22px;
+      width: 22px;
+      line-height: 22px;
+    }
+  }
+}
+
+.table-container {
+
+  flex-grow: 1;
+
+  width: 100%;
+
+  background: #ffffff;
+
+  border-radius: 8px;
+
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+
+  height: calc(100vh - 250px);
+
+  min-height: 400px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  overflow: hidden;
+
+  padding-bottom: 10px;
+
+}
+
+
+table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+
+  th {
+    background: #e2e8f0;
+    color: #111827;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 2px solid #d1d5db;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    white-space: nowrap;
+  }
+
+  td {
+    font-size: 0.875rem;
+    padding: 12px 16px;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+  }
+
+  tr.gray-background {
+    background: #f9fafb;
+  }
+
+  tr:hover {
+    background: #e5e7eb;
+    transition: background-color 0.3s;
+  }
+
+  .link {
+    color: #1e40af;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      color: #3b82f6;
+    }
+  }
+}
+
+// Paginator
+/* Ensure the paginator is stuck to the bottom correctly */
+mat-paginator {
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  flex-shrink: 0;
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .header {
+    padding: 16px;
+
+    h2 {
+      font-size: 1.5rem;
+    }
+  }
+
+  .dashboard-content {
+    padding: 12px;
+  }
+
+  .overview {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    top: 67px; // Adjust for smaller header
+  }
+
+  .additional {
+
+    &.left,
+    &.right {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+    }
+
+    img.rounded-circle {
+      width: 40px;
+      height: 40px;
+    }
+
+    .mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+    }
+
+    .export-btn {
+      padding: 8px 16px;
+      font-size: 0.875rem;
+
+      .mat-icon {
+        font-size: 20px;
+        height: 20px;
+        width: 20px;
+        line-height: 20px;
+      }
+    }
+  }
+
+  .table-container {
+    max-height: calc(100vh - 180px); // Adjust for smaller header and overview
+
+    table {
+      min-width: 1200px;
+    }
+  }
+
+  mat-paginator {
+    padding: 10px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .overview {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px;
+    top: 75px;
+  }
+
+  .additional {
+
+    &.left,
+    &.right {
+      flex: 1;
+      gap: 14px;
+    }
+  }
+
+  .table-container {
+    max-height: calc(100vh - 200px);
+
+    table {
+      min-width: 1400px;
+    }
+  }
+}
+
+.create-bill-btn {
+  position: relative;
+  overflow: hidden;
+
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 12px 20px !important;
+
+  border: none !important;
+  border-radius: 14px !important;
+
+  /* BLUE GRADIENT */
+  background: linear-gradient(135deg, #1e88e5, #0047d4);
+  color: #ffffff !important;
+
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: none !important;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 20px rgba(0, 91, 234, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.18);
+
+  transition: all 0.3s ease;
+
+  animation: billGlow 2s infinite;
+}
+
+/* Shine Animation */
+.create-bill-btn::before {
+  content: '';
+
+  position: absolute;
+  top: 0;
+  left: -120%;
+
+  width: 60%;
+  height: 100%;
+
+  background: rgba(255, 255, 255, 0.22);
+
+  transform: skewX(-25deg);
+
+  transition: 0.7s;
+}
+
+.create-bill-btn:hover::before {
+  left: 140%;
+}
+
+/* Hover */
+.create-bill-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+
+  background: linear-gradient(135deg, #42a5f5, #005bea);
+
+  box-shadow:
+    0 14px 28px rgba(0, 91, 234, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+/* Click */
+.create-bill-btn:active {
+  transform: scale(0.97);
+}
+
+/* Icon */
+.bill-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  width: 38px !important;
+  height: 38px !important;
+
+  min-width: 38px;
+
+  font-size: 22px !important;
+  line-height: 38px !important;
+
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.18);
+
+  color: #ffffff !important;
+
+  transition: all 0.3s ease;
+}
+
+/* Icon Hover */
+.create-bill-btn:hover .bill-icon {
+  transform: rotate(-8deg) scale(1.12);
+
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* BLUE GLOW */
+@keyframes billGlow {
+  0% {
+    box-shadow:
+      0 0 0 rgba(30, 136, 229, 0.4),
+      0 8px 20px rgba(0, 91, 234, 0.35);
+  }
+
+  50% {
+    box-shadow:
+      0 0 18px rgba(66, 165, 245, 0.75),
+      0 12px 28px rgba(0, 91, 234, 0.45);
+  }
+
+  100% {
+    box-shadow:
+      0 0 0 rgba(30, 136, 229, 0.4),
+      0 8px 20px rgba(0, 91, 234, 0.35);
+  }
+}
+
+
+.table-wrapper {
+  flex: 1;
+  width: 100%;
+  overflow: auto;
+}
+
+.mat-mdc-paginator-container {
+  min-height: 56px !important;
+  align-items: center !important;
+
+}
+
+/* --- Paginator Alignment Fix --- */
+::ng-deep {
+  /* 1. Aligns the entire paginator bar content to the center */
+  .mat-mdc-paginator-container {
+    display: flex !important;
+    align-items: center !important; 
+    min-height: 52px !important;
+    padding: 0 16px !important;
+  }
+
+  /* 2. Fixes the "Items per page" label and the dropdown box alignment */
+  .mat-mdc-paginator-page-size {
+    display: flex !important;
+    align-items: center !important; 
+    gap: 8px;
+  }
+
+  /* 3. Forces the Select Box to drop down to the center line */
+  .mat-mdc-paginator-page-size-select {
+    display: flex !important;
+    align-items: center !important;
+    top: 0 !important; // Removes the upward "jump"
+    margin-bottom: 0 !important;
+  }
+
+  /* 4. Aligns the Range Label (e.g., "1 - 20 of 87") */
+  .mat-mdc-paginator-range-label {
+    margin: 0 24px 0 24px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  /* 5. Aligns the Navigation Arrows */
+  .mat-mdc-paginator-navigation-container {
+    display: flex !important;
+    align-items: center !important;
+  }
+}

@@ -1,0 +1,89 @@
+<div class="app-container">
+  <div class="app-header">
+    <h1 class="app-title"><i class="fas fa-car-side"></i> Vehicle Application Status</h1>
+    <p class="app-subtitle">Check the status of your vehicle registration or application</p>
+  </div>
+
+  <section class="app-search-section">
+    <form class="app-search-form" (ngSubmit)="searchStatus()" #statusForm="ngForm">
+      <div class="app-input-group">
+        <label for="vehicleNumber" class="app-input-label">Vehicle Number</label>
+        <div class="app-input-field">
+          <i class="fas fa-car app-input-icon"></i>
+          <input
+            type="text"
+            id="vehicleNumber"
+            class="app-input"
+            [(ngModel)]="vehicleNumber"
+            name="vehicleNumber"
+            placeholder="Enter vehicle number"
+          />
+        </div>
+      </div>
+
+      <div class="app-input-group">
+        <label for="referenceNumber" class="app-input-label">Reference Number</label>
+        <div class="app-input-field">
+          <i class="fas fa-file-alt app-input-icon"></i>
+          <input
+            type="text"
+            id="referenceNumber"
+            class="app-input"
+            [(ngModel)]="referenceNumber"
+            name="referenceNumber"
+            placeholder="Enter reference number"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="app-search-btn">
+        <i class="fas fa-search"></i> Search
+      </button>
+      <button type="button" class="app-search-btn back-btn" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i> Back
+      </button>
+    </form>
+  </section>
+
+  <section *ngIf="showResults" class="status-result">
+    <div class="status-grid-two">
+      <div class="status-column">
+        <h3><i class="fas fa-file-alt"></i> Claim Information</h3>
+        <table class="status-table">
+          <tr><td>Reference No.:</td><td>{{ insuranceDetails?.referenceNo || 'N/A' }}</td></tr>
+          <tr><td>Vehicle Reg. No.:</td><td>{{ vechileDetails?.regNo || 'N/A' }}</td></tr>
+          <tr><td>Make/Model/Variant:</td><td>{{ vechileDetails?.makeVariant || 'N/A' }}</td></tr>
+          <tr><td>Insured Name:</td><td>{{ insuranceDetails?.insuredName || 'N/A' }}</td></tr>
+          <tr><td>Insurer Name:</td><td>{{ insuranceDetails?.insurerName || 'N/A' }}</td></tr>
+          <tr><td>Policy No.:</td><td>{{ insuranceDetails?.policyNo || 'N/A' }}</td></tr>
+          <tr><td>Claim No.:</td><td>{{ insuranceDetails?.claimNo || 'N/A' }}</td></tr>
+        </table>
+      </div>
+
+      <div class="status-column">
+        <h3><i class="fas fa-calendar-check"></i> Survey & Reporting</h3>
+        <table class="status-table">
+          <tr><td>Date of Loss:</td><td>{{ formatDate(insuranceDetails?.dateOfloss) }}</td></tr>
+          <tr><td>Place of Survey:</td><td>{{ insuranceDetails?.surveyPlace || 'N/A' }}</td></tr>
+          <tr>
+            <!-- Change -- Aman -- Start -->
+            <td>Report Status:</td>
+            <td>
+              <i class="fas fa-circle"></i>
+              {{ status || 'N/A' }}
+            </td>
+            <!-- Change -- Aman -- End -->
+          </tr>
+          <tr><td>Date of Submission:</td><td>{{ formatDate(insuranceDetails?.submissionDate) }}</td></tr>
+        </table>
+        <p class="status-note">Note: Delays may occur if additional documentation is pending submission, incomplete, or requires verification, or if clarifications are needed to address discrepancies, ensure compliance, or confirm specific details related to the process.</p>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="showNoResults" class="status-no-result">
+    <i class="fas fa-search"></i>
+    <h3>No Application Found</h3>
+    <p>Please check your vehicle number or reference number and try again</p>
+  </section>
+</div>

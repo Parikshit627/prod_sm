@@ -1,0 +1,751 @@
+<div class="dashboard-content">
+  <div class="overview">
+    <div class="additonal">
+      <mat-icon routerLink="/Setting">arrow_back</mat-icon>
+      <h4 routerLink="/Setting">Back</h4>
+      <img src="assets/Act_logo/AddOffice.jpg" alt="Profile Picture" class="rounded-circle" width="50" height="50" />
+      <h2>{{selectedLink}}</h2>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="split-container">
+      <div class="form-container">
+        <form [formGroup]="masterData" (ngSubmit)="onSubmit()" *ngIf="viewWorkshop">
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Work-Shop Name</mat-label>
+              <input matInput formControlName="officeName" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Contact Numbers</mat-label>
+              <input matInput formControlName="contactNumbers" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Email ID</mat-label>
+              <input matInput type="email" formControlName="emailId" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>PAN Number</mat-label>
+              <input matInput formControlName="panNumber" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+    <mat-label>Aadhar Number</mat-label>
+    <input matInput formControlName="aadharNumber" maxlength="12" type="text" />
+    <mat-error *ngIf="masterData.get('aadharNumber')?.hasError('required')">
+      Aadhar Number is required
+    </mat-error>
+    <mat-error *ngIf="masterData.get('aadharNumber')?.hasError('pattern')">
+      Aadhar Number must be 12 digits
+    </mat-error>
+  </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>GST Number</mat-label>
+              <input matInput formControlName="gstNumber" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Bank Name</mat-label>
+              <input matInput formControlName="bankName" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>IFSC Code</mat-label>
+              <input matInput formControlName="ifscCode" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Account Number</mat-label>
+              <input matInput formControlName="accountNumber" type="number" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose state</mat-label>
+              <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+                <mat-option value="">Select state</mat-option>
+                <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+                <mat-option value="AP">Andhra Pradesh</mat-option>
+                <mat-option value="AR">Arunachal Pradesh</mat-option>
+                <mat-option value="AS">Assam</mat-option>
+                <mat-option value="BR">Bihar</mat-option>
+                <mat-option value="CH">Chandigarh</mat-option>
+                <mat-option value="CT">Chhattisgarh</mat-option>
+                <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+                <mat-option value="DD">Daman and Diu</mat-option>
+                <mat-option value="DL">Delhi</mat-option>
+                <mat-option value="GA">Goa</mat-option>
+                <mat-option value="GJ">Gujarat</mat-option>
+                <mat-option value="HR">Haryana</mat-option>
+                <mat-option value="HP">Himachal Pradesh</mat-option>
+                <mat-option value="JK">Jammu and Kashmir</mat-option>
+                <mat-option value="JH">Jharkhand</mat-option>
+                <mat-option value="KA">Karnataka</mat-option>
+                <mat-option value="KL">Kerala</mat-option>
+                <mat-option value="LA">Ladakh</mat-option>
+                <mat-option value="LD">Lakshadweep</mat-option>
+                <mat-option value="MP">Madhya Pradesh</mat-option>
+                <mat-option value="MH">Maharashtra</mat-option>
+                <mat-option value="MN">Manipur</mat-option>
+                <mat-option value="ML">Meghalaya</mat-option>
+                <mat-option value="MZ">Mizoram</mat-option>
+                <mat-option value="NL">Nagaland</mat-option>
+                <mat-option value="OR">Odisha</mat-option>
+                <mat-option value="PY">Puducherry</mat-option>
+                <mat-option value="PB">Punjab</mat-option>
+                <mat-option value="RJ">Rajasthan</mat-option>
+                <mat-option value="SK">Sikkim</mat-option>
+                <mat-option value="TN">Tamil Nadu</mat-option>
+                <mat-option value="TG">Telangana</mat-option>
+                <mat-option value="TR">Tripura</mat-option>
+                <mat-option value="UP">Uttar Pradesh</mat-option>
+                <mat-option value="UT">Uttarakhand</mat-option>
+                <mat-option value="WB">West Bengal</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose District</mat-label>
+              <mat-select formControlName="district">
+                <mat-option *ngFor="let option of optionsList" [value]="option">{{ option }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Pincode</mat-label>
+              <input matInput formControlName="pinCode" maxlength="6" type="number" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Nearest Landmark</mat-label>
+              <input matInput formControlName="landMark" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Location</mat-label>
+              <input matInput formControlName="location" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>State Code</mat-label>
+              <input matInput formControlName="stateCode" />
+            </mat-form-field>
+          </div>
+
+          <div class="button-container">
+            <button mat-raised-button class="reset-btn" type="reset" (click)="resetForm()">Reset</button>
+            <button mat-raised-button class="submit-btn" type="submit">Submit</button>
+          </div>
+        </form>
+
+<form [formGroup]="masterData" (ngSubmit)="onSubmit()" *ngIf="viewInsurer">
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Insurer Abbreviation</mat-label>
+      <input
+        matInput
+        formControlName="insurerAbbreviation"
+        (blur)="onAbbreviationBlur($event)"
+        aria-describedby="insurerAbbreviation-error"
+      />
+      <mat-spinner diameter="20" *ngIf="masterData.get('insurerAbbreviation')?.pending"></mat-spinner>
+      <mat-error
+        id="insurerAbbreviation-error"
+        *ngIf="masterData.get('insurerAbbreviation')?.hasError('required')"
+      >
+        Insurer Abbreviation is required
+      </mat-error>
+      <mat-error
+        *ngIf="masterData.get('insurerAbbreviation')?.hasError('duplicate')"
+        class="error-duplicate"
+      >
+        <mat-icon>warning</mat-icon>
+        {{ masterData.get('insurerAbbreviation')?.getError('duplicate').message }}
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Insurer Name</mat-label>
+      <input
+        matInput
+        formControlName="insurerName"
+        (blur)="onInsurerNameBlur($event)"
+        aria-describedby="insurerName-error"
+      />
+      <mat-spinner diameter="20" *ngIf="masterData.get('insurerName')?.pending"></mat-spinner>
+      <mat-error
+        id="insurerName-error"
+        *ngIf="masterData.get('insurerName')?.hasError('required')"
+      >
+        Insurer Name is required
+      </mat-error>
+      <mat-error
+        *ngIf="masterData.get('insurerName')?.hasError('duplicate')"
+        class="error-duplicate"
+      >
+        <mat-icon>warning</mat-icon>
+        {{ masterData.get('insurerName')?.getError('duplicate').message }}
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Contact Numbers</mat-label>
+      <input matInput formControlName="contactNumbers" aria-describedby="contactNumbers-error" />
+      <mat-error
+        id="contactNumbers-error"
+        *ngIf="masterData.get('contactNumbers')?.hasError('required')"
+      >
+        Contact Numbers are required
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Email ID</mat-label>
+      <input matInput type="email" formControlName="emailId" aria-describedby="emailId-error" />
+      <mat-error id="emailId-error" *ngIf="masterData.get('emailId')?.hasError('required')">
+        Email ID is required
+      </mat-error>
+      <mat-error *ngIf="masterData.get('emailId')?.hasError('email')">
+        Please enter a valid email address
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>GST Number</mat-label>
+      <input matInput formControlName="gstNumber" aria-describedby="gstNumber-error" />
+      <mat-error id="gstNumber-error" *ngIf="masterData.get('gstNumber')?.hasError('required')">
+        GST Number is required
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Choose State</mat-label>
+      <mat-select
+        placeholder="Choose State"
+        (selectionChange)="onStateChange($event)"
+        formControlName="state"
+        aria-describedby="state-error"
+      >
+        <mat-option value="">Select state</mat-option>
+        <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+        <mat-option value="AP">Andhra Pradesh</mat-option>
+        <mat-option value="AR">Arunachal Pradesh</mat-option>
+        <mat-option value="AS">Assam</mat-option>
+        <mat-option value="BR">Bihar</mat-option>
+        <mat-option value="CH">Chandigarh</mat-option>
+        <mat-option value="CT">Chhattisgarh</mat-option>
+        <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+        <mat-option value="DD">Daman and Diu</mat-option>
+        <mat-option value="DL">Delhi</mat-option>
+        <mat-option value="GA">Goa</mat-option>
+        <mat-option value="GJ">Gujarat</mat-option>
+        <mat-option value="HR">Haryana</mat-option>
+        <mat-option value="HP">Himachal Pradesh</mat-option>
+        <mat-option value="JK">Jammu and Kashmir</mat-option>
+        <mat-option value="JH">Jharkhand</mat-option>
+        <mat-option value="KA">Karnataka</mat-option>
+        <mat-option value="KL">Kerala</mat-option>
+        <mat-option value="LA">Ladakh</mat-option>
+        <mat-option value="LD">Lakshadweep</mat-option>
+        <mat-option value="MP">Madhya Pradesh</mat-option>
+        <mat-option value="MH">Maharashtra</mat-option>
+        <mat-option value="MN">Manipur</mat-option>
+        <mat-option value="ML">Meghalaya</mat-option>
+        <mat-option value="MZ">Mizoram</mat-option>
+        <mat-option value="NL">Nagaland</mat-option>
+        <mat-option value="OR">Odisha</mat-option>
+        <mat-option value="PY">Puducherry</mat-option>
+        <mat-option value="PB">Punjab</mat-option>
+        <mat-option value="RJ">Rajasthan</mat-option>
+        <mat-option value="SK">Sikkim</mat-option>
+        <mat-option value="TN">Tamil Nadu</mat-option>
+        <mat-option value="TG">Telangana</mat-option>
+        <mat-option value="TR">Tripura</mat-option>
+        <mat-option value="UP">Uttar Pradesh</mat-option>
+        <mat-option value="UT">Uttarakhand</mat-option>
+        <mat-option value="WB">West Bengal</mat-option>
+      </mat-select>
+      <mat-error id="state-error" *ngIf="masterData.get('state')?.hasError('required')">
+        State is required
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Choose District</mat-label>
+      <mat-select formControlName="district" aria-describedby="district-error">
+        <mat-option *ngFor="let option of optionsList" [value]="option">{{ option }}</mat-option>
+      </mat-select>
+      <mat-error id="district-error" *ngIf="masterData.get('district')?.hasError('required')">
+        District is required
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Pincode</mat-label>
+      <input
+        matInput
+        formControlName="pinCode"
+        maxlength="6"
+        type="text"
+        aria-describedby="pinCode-error"
+      />
+      <mat-error id="pinCode-error" *ngIf="masterData.get('pinCode')?.hasError('required')">
+        Pincode is required
+      </mat-error>
+      <mat-error *ngIf="masterData.get('pinCode')?.hasError('pattern')">
+        Pincode must be 6 digits
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Nearest Landmark</mat-label>
+      <input matInput formControlName="landMark" aria-describedby="landMark-error" />
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>Location</mat-label>
+      <input matInput formControlName="location" aria-describedby="location-error" />
+      <mat-error id="location-error" *ngIf="masterData.get('location')?.hasError('required')">
+        Location is required
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="col-form">
+      <mat-label>State Code</mat-label>
+      <input matInput formControlName="stateCode" aria-describedby="stateCode-error" />
+      <mat-error id="stateCode-error" *ngIf="masterData.get('stateCode')?.hasError('required')">
+        State Code is required
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="button-container">
+    <button mat-raised-button class="reset-btn" type="reset" (click)="resetForm()">Reset</button>
+    <button
+      mat-raised-button
+      class="submit-btn"
+      type="submit"
+      [disabled]="masterData.invalid"
+      [matTooltip]="masterData.invalid ? 'Please correct form errors' : 'Submit form'"
+    >
+      Submit
+    </button>
+  </div>
+</form>
+
+        <form [formGroup]="masterData" (ngSubmit)="onSubmit()" *ngIf="claim || underwriting">
+          <mat-form-field appearance="fill" class="col-form">
+  <mat-label>Insurer Abbreviation</mat-label>
+  <input matInput formControlName="insurerAbbreviation" (input)="onAbbreviationInput($event)" required [matAutocomplete]="auto" />
+  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onAbbreviationSelected($event)">
+    <mat-option *ngFor="let insurer of filteredInsurers" [value]="insurer.abbreviation">
+      {{ insurer.abbreviation }} - {{ insurer.insurer }}
+    </mat-option>
+  </mat-autocomplete>
+</mat-form-field>
+
+<mat-form-field appearance="outline" class="col-form">
+  <mat-label>Insurer Name</mat-label>
+  <input matInput formControlName="insurerName" [value]="insureName" required [matTooltip]="insureName" matTooltipPosition="above" />
+</mat-form-field>
+
+
+        <!-- Office Code -->
+<mat-form-field appearance="outline">
+  <mat-label>{{ claim ? 'Claim Processing Office Code' : 'Underwriting Office Code' }}</mat-label>
+<input matInput formControlName="officeCode" (input)="onFieldKeyup('code')" />
+  <mat-error *ngIf="masterData.get('officeCode')?.hasError('required')">Office Code is required</mat-error>
+  <mat-error *ngIf="masterData.get('officeCode')?.hasError('duplicate')">{{ duplicateCodeMessage }}</mat-error>
+</mat-form-field>
+
+<!-- Office Name -->
+<mat-form-field appearance="outline">
+  <mat-label>{{ claim ? 'Claim Processing Office Name' : 'Underwriting Office Name' }}</mat-label>
+<input matInput formControlName="officeName" (input)="onFieldKeyup('name')" />
+  <mat-error *ngIf="masterData.get('officeName')?.hasError('required')">Office Name is required</mat-error>
+  <mat-error *ngIf="masterData.get('officeName')?.hasError('duplicate')">{{ duplicateNameMessage }}</mat-error>
+</mat-form-field>
+
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>GST Number</mat-label>
+              <input matInput formControlName="gstNumber" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Contact Numbers</mat-label>
+              <input matInput formControlName="contactNumbers" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Email ID</mat-label>
+              <input matInput type="email" formControlName="emailId" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose state</mat-label>
+              <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+                <mat-option value="">Select state</mat-option>
+                <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+                <mat-option value="AP">Andhra Pradesh</mat-option>
+                <mat-option value="AR">Arunachal Pradesh</mat-option>
+                <mat-option value="AS">Assam</mat-option>
+                <mat-option value="BR">Bihar</mat-option>
+                <mat-option value="CH">Chandigarh</mat-option>
+                <mat-option value="CT">Chhattisgarh</mat-option>
+                <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+                <mat-option value="DD">Daman and Diu</mat-option>
+                <mat-option value="DL">Delhi</mat-option>
+                <mat-option value="GA">Goa</mat-option>
+                <mat-option value="GJ">Gujarat</mat-option>
+                <mat-option value="HR">Haryana</mat-option>
+                <mat-option value="HP">Himachal Pradesh</mat-option>
+                <mat-option value="JK">Jammu and Kashmir</mat-option>
+                <mat-option value="JH">Jharkhand</mat-option>
+                <mat-option value="KA">Karnataka</mat-option>
+                <mat-option value="KL">Kerala</mat-option>
+                <mat-option value="LA">Ladakh</mat-option>
+                <mat-option value="LD">Lakshadweep</mat-option>
+                <mat-option value="MP">Madhya Pradesh</mat-option>
+                <mat-option value="MH">Maharashtra</mat-option>
+                <mat-option value="MN">Manipur</mat-option>
+                <mat-option value="ML">Meghalaya</mat-option>
+                <mat-option value="MZ">Mizoram</mat-option>
+                <mat-option value="NL">Nagaland</mat-option>
+                <mat-option value="OR">Odisha</mat-option>
+                <mat-option value="PY">Puducherry</mat-option>
+                <mat-option value="PB">Punjab</mat-option>
+                <mat-option value="RJ">Rajasthan</mat-option>
+                <mat-option value="SK">Sikkim</mat-option>
+                <mat-option value="TN">Tamil Nadu</mat-option>
+                <mat-option value="TG">Telangana</mat-option>
+                <mat-option value="TR">Tripura</mat-option>
+                <mat-option value="UP">Uttar Pradesh</mat-option>
+                <mat-option value="UT">Uttarakhand</mat-option>
+                <mat-option value="WB">West Bengal</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose District</mat-label>
+              <mat-select formControlName="district">
+                <mat-option *ngFor="let option of optionsList" [value]="option">{{ option }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Pincode</mat-label>
+              <input matInput formControlName="pinCode" maxlength="6" type="number" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Nearest Landmark</mat-label>
+              <input matInput formControlName="landMark" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Location</mat-label>
+              <input matInput formControlName="location" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>State Code</mat-label>
+              <input matInput formControlName="stateCode" />
+            </mat-form-field>
+          </div>
+
+          <div class="button-container">
+            <button mat-raised-button class="reset-btn" type="reset" (click)="resetForm()">Reset</button>
+            <button mat-raised-button class="submit-btn" type="submit">Submit</button>
+          </div>
+        </form>
+
+         <form [formGroup]="branchForm" (ngSubmit)="onBranchSubmit()" *ngIf="viewBranch">
+          <div class="form-row">
+            <!-- <mat-form-field appearance="fill" class="col-form">
+              <mat-label>Insurer Abbreviation</mat-label>
+              <input matInput formControlName="branchAbbreviation" (input)="onAbbreviationInput($event)" required [matAutocomplete]="auto" />
+              <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onAbbreviationSelected($event)">
+                <mat-option *ngFor="let insurer of filteredInsurers" [value]="insurer.abbreviation">
+                  {{ insurer.abbreviation }} - {{ insurer.insurer }}
+                </mat-option>
+              </mat-autocomplete>
+            </mat-form-field> -->
+
+             <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Branch Abbreviation</mat-label>
+              <input matInput formControlName="branchAbbreviation" />
+            </mat-form-field>
+
+
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Branch Name</mat-label>
+              <input matInput formControlName="branchName" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Email</mat-label>
+              <input matInput formControlName="brancheEmail" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Contact Numbers</mat-label>
+              <input matInput formControlName="contactNumbers" />
+            </mat-form-field>
+          </div>
+
+         <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Location</mat-label>
+              <input matInput formControlName="location" />
+            </mat-form-field>
+            
+             <!-- <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Nearest Landmark</mat-label>
+              <input matInput formControlName="landMark" />
+            </mat-form-field> -->
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose state</mat-label>
+              <mat-select placeholder="Choose State" (selectionChange)="onStateChange($event)" formControlName="state">
+                <mat-option value="">Select state</mat-option>
+                <mat-option value="AN">Andaman and Nicobar Islands</mat-option>
+                <mat-option value="AP">Andhra Pradesh</mat-option>
+                <mat-option value="AR">Arunachal Pradesh</mat-option>
+                <mat-option value="AS">Assam</mat-option>
+                <mat-option value="BR">Bihar</mat-option>
+                <mat-option value="CH">Chandigarh</mat-option>
+                <mat-option value="CT">Chhattisgarh</mat-option>
+                <mat-option value="DN">Dadra and Nagar Haveli</mat-option>
+                <mat-option value="DD">Daman and Diu</mat-option>
+                <mat-option value="DL">Delhi</mat-option>
+                <mat-option value="GA">Goa</mat-option>
+                <mat-option value="GJ">Gujarat</mat-option>
+                <mat-option value="HR">Haryana</mat-option>
+                <mat-option value="HP">Himachal Pradesh</mat-option>
+                <mat-option value="JK">Jammu and Kashmir</mat-option>
+                <mat-option value="JH">Jharkhand</mat-option>
+                <mat-option value="KA">Karnataka</mat-option>
+                <mat-option value="KL">Kerala</mat-option>
+                <mat-option value="LA">Ladakh</mat-option>
+                <mat-option value="LD">Lakshadweep</mat-option>
+                <mat-option value="MP">Madhya Pradesh</mat-option>
+                <mat-option value="MH">Maharashtra</mat-option>
+                <mat-option value="MN">Manipur</mat-option>
+                <mat-option value="ML">Meghalaya</mat-option>
+                <mat-option value="MZ">Mizoram</mat-option>
+                <mat-option value="NL">Nagaland</mat-option>
+                <mat-option value="OR">Odisha</mat-option>
+                <mat-option value="PY">Puducherry</mat-option>
+                <mat-option value="PB">Punjab</mat-option>
+                <mat-option value="RJ">Rajasthan</mat-option>
+                <mat-option value="SK">Sikkim</mat-option>
+                <mat-option value="TN">Tamil Nadu</mat-option>
+                <mat-option value="TG">Telangana</mat-option>
+                <mat-option value="TR">Tripura</mat-option>
+                <mat-option value="UP">Uttar Pradesh</mat-option>
+                <mat-option value="UT">Uttarakhand</mat-option>
+                <mat-option value="WB">West Bengal</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Choose District</mat-label>
+              <mat-select formControlName="district">
+                <mat-option *ngFor="let option of optionsList" [value]="option">{{ option }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="col-form">
+              <mat-label>Pincode</mat-label>
+              <input matInput formControlName="pinCode" maxlength="6" type="number" />
+            </mat-form-field>
+           <mat-form-field appearance="outline" class="col-form">
+              <mat-label>State Code</mat-label>
+              <input matInput formControlName="stateCode" />
+            </mat-form-field>
+          </div>
+
+         
+
+          <div class="button-container">
+            <button mat-raised-button class="reset-btn" type="reset" (click)="resetForm()">Reset</button>
+            <button mat-raised-button class="submit-btn" type="submit">Submit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="view-container">
+        <div class="all_detail-container" *ngIf="viewInsurer">
+          <mat-label>Filter By Abbreviation:</mat-label>
+          <input matInput [(ngModel)]="searchText" (input)="fetchInsurerData($event)" placeholder="Search.." />
+          <div class="all_detail" *ngFor="let insurer of insurerDetails; let i = index">
+            <ng-container *ngIf="editIndex !== i; else editMode">
+              <span><strong>{{ i + 1 }}.</strong> <strong>Insurer Abbreviation:</strong> {{ insurer.abbreviation }},</span>
+              <span><strong>Insurer Name:</strong> {{ insurer.insurer }},</span>
+              <span><strong>Address:</strong> {{ insurer.address }}, {{ insurer.city }}, {{ insurer.state }}, {{ insurer.pincode }},</span>
+              <span><strong>GST Number:</strong> {{ insurer.gstn }}</span>
+              <button mat-raised-button color="accent" (click)="editIndex = i">Edit</button>
+            </ng-container>
+            <ng-template #editMode>
+              <div class="edit-fields">
+                <mat-form-field><input matInput [(ngModel)]="insurer.abbreviation" placeholder="Abbreviation" readonly/></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.insurer" placeholder="Name"  readonly/></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.address" placeholder="Address" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.city" placeholder="City" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.state" placeholder="State" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.pincode" placeholder="Pincode" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="insurer.gstn" placeholder="GST Number" /></mat-form-field>
+                <button mat-raised-button color="accent" (click)="updateInsurerData(i)">Save</button>
+                <button mat-button class="cancel-btn" (click)="editIndex = -1">Cancel</button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="all_detail-container" *ngIf="viewWorkshop">
+          <mat-label>Filter By Workshop Name:</mat-label>
+          <input matInput [(ngModel)]="workshopSearchText" (input)="fetchWorkshopData($event)" placeholder="Search.." />
+          <div class="all_detail" *ngFor="let workshop of workshopDetails; let i = index">
+            <ng-container *ngIf="editWorkshopIndex !== i; else workshopEditMode">
+              <span><strong>{{ i + 1 }}.</strong> <strong>Workshop Name:</strong> {{ workshop.workshop_name }},</span>
+              <span><strong>Address:</strong> {{ workshop.address }}, {{ workshop.city }}, {{ workshop.state }}, {{ workshop.pincode }},</span>
+              <span><strong>GST Number:</strong> {{ workshop.gstn }}</span>
+              <span><strong>State Code:</strong> {{ workshop.state_code }}</span>
+              <button mat-raised-button color="accent" (click)="editWorkshopIndex = i">Edit</button>
+            </ng-container>
+            <ng-template #workshopEditMode>
+              <div class="edit-fields">
+                <mat-form-field><input matInput [(ngModel)]="workshop.workshop_name" placeholder="Workshop Name" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.address" placeholder="Address" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.city" placeholder="City" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.state" placeholder="State" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.pincode" placeholder="Pincode" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.gstn" placeholder="GST Number" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="workshop.state_code" placeholder="State Code" /></mat-form-field>
+                <button mat-raised-button color="accent" (click)="updateWorkshop(i)">Save</button>
+                <button mat-button class="cancel-btn" (click)="editWorkshopIndex = -1">Cancel</button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="all_detail-container" *ngIf="viewBranch">
+          <mat-label>Filter By Branch Name:</mat-label>
+          <input matInput [(ngModel)]="branchSearchText" (input)="fetchAllBranch($event)" placeholder="Search.." />
+          <div class="all_detail" *ngFor="let branch of branchMasterDetails; let i = index">
+            <ng-container *ngIf="editBranchIndex !== i; else branchEditMode">
+               <span><strong>{{ i + 1 }}.</strong> <strong>Branch Abbreviation:</strong> {{ branch.branchAbbreviation }},</span>
+              <span><strong>Branch Name:</strong> {{ branch.branchName }},</span>
+              <span><strong>Address:</strong> {{ branch.branchAddress }}</span>
+              <!-- <span><strong>GST Number:</strong> {{ workshop.gstn }}</span> -->
+              <span><strong>State Code:</strong> {{ branch.stateCode }}</span>
+              <button mat-raised-button color="accent" (click)="editBranchIndex = i">Edit</button>
+            </ng-container>
+            <ng-template #branchEditMode>
+              <div class="edit-fields">
+                <!-- <mat-form-field><input matInput [(ngModel)]="branch.branchName" placeholder="Branch Name" /></mat-form-field> -->
+                <mat-form-field><input matInput [(ngModel)]="branch.branchAddress" placeholder="Address" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="branch.district" placeholder="District" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="branch.state" placeholder="State" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="branch.pinCode" placeholder="Pincode" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="branch.contactNumbers" placeholder="Contact Number" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="branch.stateCode" placeholder="State Code" /></mat-form-field>
+                <button mat-raised-button color="accent" (click)="updateBranch(i)">Save</button>
+                <button mat-button class="cancel-btn" (click)="editBranchIndex = -1">Cancel</button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="all_detail-container" *ngIf="claim">
+          <mat-label>Filter By Office Code:</mat-label>
+          <input matInput [(ngModel)]="claimSearchText" (input)="fetchClaimData($event)" placeholder="Search.." />
+          <div class="all_detail" *ngFor="let claimOffice of claimOfficeDetails; let i = index">
+            <ng-container *ngIf="editClaimIndex !== i; else editClaimForm">
+              <span><strong>{{ i + 1 }}.</strong> <strong>Insurer Abbreviation:</strong> {{ claimOffice.insurer_abbreviation || '' }},</span>
+              <span><strong>Insurer Name:</strong> {{ claimOffice.insurer_name || '' }},</span>
+              <span><strong>Office Name:</strong> {{ claimOffice.office_name || '' }},</span>
+              <span><strong>Office Code:</strong> {{ claimOffice.office_code || '' }},</span>
+              <span><strong>Address:</strong> {{ claimOffice.address || '' }}, {{ claimOffice.city || '' }}, {{ claimOffice.state || '' }}, {{ claimOffice.pincode || '' }},</span>
+              <span><strong>GST Number:</strong> {{ claimOffice.gstn || '' }}</span>
+              <!-- <button mat-raised-button color="accent" (click)="editClaimIndex = i">Edit</button> -->
+            </ng-container>
+            <ng-template #editClaimForm>
+              <div class="edit-fields">
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.insurer_abbreviation" placeholder="Insurer Abbreviation" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.insurer_name" placeholder="Insurer Name" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.office_name" placeholder="Office Name" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.office_code" placeholder="Office Code" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.address" placeholder="Address" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.city" placeholder="City" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.state" placeholder="State" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.pincode" placeholder="Pincode" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="claimOffice.gstn" placeholder="GST Number" /></mat-form-field>
+                <button mat-raised-button color="accent" (click)="updateClaim(i)">Save</button>
+                <button mat-button class="cancel-btn" (click)="editClaimIndex = -1">Cancel</button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="all_detail-container" *ngIf="underwriting">
+          <mat-label>Filter By Office Code:</mat-label>
+          <input matInput [(ngModel)]="underwritingSearchText" (input)="fetchUnderwrittingData($event)" placeholder="Search.." />
+          <div class="all_detail" *ngFor="let underWritting of underWrittingDetails; let i = index">
+            <ng-container *ngIf="editUnderwritingIndex !== i; else editUnderwritingForm">
+              <span><strong>{{ i + 1 }}.</strong> <strong>Insurer Abbreviation:</strong> {{ underWritting.insurer_abbreviation || '' }},</span>
+              <span><strong>Insurer Name:</strong> {{ underWritting.insurer_name || '' }},</span>
+              <span><strong>Office Name:</strong> {{ underWritting.office_name || '' }},</span>
+              <span><strong>Office Code:</strong> {{ underWritting.office_code || '' }},</span>
+              <span><strong>Address:</strong> {{ underWritting.address || '' }}, {{ underWritting.city || '' }}, {{ underWritting.state || '' }}, {{ underWritting.pincode || '' }},</span>
+              <span><strong>GST Number:</strong> {{ underWritting.gstn || '' }}</span>
+              <!-- <button mat-raised-button color="accent" (click)="editUnderwritingIndex = i">Edit</button> -->
+            </ng-container>
+            <ng-template #editUnderwritingForm>
+              <div class="edit-fields">
+                <mat-form-field><input matInput [(ngModel)]="underWritting.insurer_abbreviation" placeholder="Insurer Abbreviation" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.insurer_name" placeholder="Insurer Name" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.office_name" placeholder="Office Name" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.office_code" placeholder="Office Code" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.address" placeholder="Address" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.city" placeholder="City" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.state" placeholder="State" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.pincode" placeholder="Pincode" /></mat-form-field>
+                <mat-form-field><input matInput [(ngModel)]="underWritting.gstn" placeholder="GST Number" /></mat-form-field>
+                <button mat-raised-button color="accent" (click)="updateUnderwriting(i)">Save</button>
+                <button mat-button class="cancel-btn" (click)="editUnderwritingIndex = -1">Cancel</button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
