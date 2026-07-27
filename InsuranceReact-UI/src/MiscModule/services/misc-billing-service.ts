@@ -205,7 +205,12 @@ export interface InvoiceData {
  */
 export interface GetAllInvoicesResponse {
   message: string;
-  data: InvoiceData[];
+  data: {
+    invoices: InvoiceData[];
+    totalPages: number;
+    currentPage: number;
+    totalElements: number;
+  };
   httpStatus: string;
   name: string | null;
 }
@@ -224,11 +229,24 @@ export interface GetInvoiceByReferenceParams {
  */
 export interface GetInvoiceByReferenceResponse {
   message: string;
-  data: InvoiceData[];
+
+  data: {
+    invoices: InvoiceData[];
+    totalPages: number;
+    currentPage: number;
+    totalElements: number;
+  };
+
   httpStatus: string;
   name: string | null;
 }
 
+export interface SearchInvoiceResponse {
+  message: string;
+  data: InvoiceData[];
+  httpStatus: string;
+  name: string | null;
+}
 // ============================================================================
 // Misc Billing Service
 // ============================================================================
@@ -271,20 +289,25 @@ class MiscBillingService {
    * @param companyGenId - Company Generation ID (e.g., 'admin@allied.co.in')
    * @param invoiceType - Type of invoice (e.g., 'cattle')
    */
-  async getAllInvoicesByCompany(companyGenId: string, invoiceType: string): Promise<GetAllInvoicesResponse> {
+  async getAllInvoicesByCompany(companyGenId: string, invoiceType: string, currentPage: number, pageSize: number): Promise<GetAllInvoicesResponse> {
     console.log('[MiscBillingService] Getting all invoices by company');
     console.log('[MiscBillingService] Company GenId:', companyGenId);
     console.log('[MiscBillingService] Invoice Type:', invoiceType);
+    console.log('[MiscBillingService] Current Page:', currentPage);
+    console.log('[MiscBillingService] Page Size:', pageSize);
     
     const route = miscBillingRoutes.Get_All_Invoices_By_Company;
     const baseUrl = buildMainApiUrl(route);
-    const url = `${baseUrl}?companyGenId=${encodeURIComponent(companyGenId)}&invoiceType=${encodeURIComponent(invoiceType)}`;
+    const url = `${baseUrl}?companyGenId=${encodeURIComponent(companyGenId)}&invoiceType=${encodeURIComponent(invoiceType)}&page=${currentPage}&size=${pageSize }`;
     
     console.log('[MiscBillingService] GET URL:', url);
     
     const response: AxiosResponse<GetAllInvoicesResponse> = await this.apiService.get(url);
     console.log('[MiscBillingService] Get all invoices response:', response.data);
-    console.log('[MiscBillingService] Total invoices found:', response.data.data?.length || 0);
+   console.log(
+  '[MiscBillingService] Total invoices found:',
+  response.data.data.invoices?.length || 0
+);
     return response.data;
   }
 
@@ -307,9 +330,47 @@ class MiscBillingService {
     
     const response: AxiosResponse<GetInvoiceByReferenceResponse> = await this.apiService.get(url);
     console.log('[MiscBillingService] Get invoice by reference response:', response.data);
-    console.log('[MiscBillingService] Total invoices found:', response.data.data?.length || 0);
+    console.log('[MiscBillingService] Total invoices found:', response.data.data?.invoices?.length || 0);
     return response.data;
   }
+
+
+
+ /** by aayush
+ * Search Invoices
+ * Searches invoices by Invoice Number, Reference Number,
+ * Policy Number, Claim Number and Asset Details
+ * @param companyGenId - Company Generation ID
+ * @param searchText - Search text entered by user
+ */
+async searchInvoices(
+  companyGenId: string,
+  searchText: string
+): Promise<SearchInvoiceResponse> {
+
+  console.log('[MiscBillingService] Searching invoices');
+  console.log('[MiscBillingService] Company GenId:', companyGenId);
+  console.log('[MiscBillingService] Search Text:', searchText);
+
+  const route = miscBillingRoutes.Search_Invoice;
+  const baseUrl = buildMainApiUrl(route);
+
+  const url =
+    `${baseUrl}?companyGenId=${encodeURIComponent(companyGenId)}` +
+    `&searchText=${encodeURIComponent(searchText)}`;
+
+  console.log('[MiscBillingService] GET URL:', url);
+
+  const response: AxiosResponse<SearchInvoiceResponse> =
+    await this.apiService.get(url);
+
+  console.log(
+    '[MiscBillingService] Search invoice response:',
+    response.data
+  );
+
+  return response.data;
+}
 }
 
 export const miscBillingService = new MiscBillingService();

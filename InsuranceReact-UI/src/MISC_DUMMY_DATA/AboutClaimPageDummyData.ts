@@ -53,9 +53,9 @@ export const aboutClaimFieldData: AboutClaimFieldData = {
   'policy-no': '340100-2124-10000032',
   'claim-no': '5555555555',
   'period': '25/05/2024 to 24/05/2025',
-  'sum-insured': '₹ 14,00,00,000.00',
+  'sum-insured': '₹ 00.00',
   'endorsement': 'As per policy',
-  'relevant-si': '₹ 1,00,00,000.00',
+  'relevant-si': '₹ 00.00',
 
   // Insurance Details Section
   'deputing-office': '',

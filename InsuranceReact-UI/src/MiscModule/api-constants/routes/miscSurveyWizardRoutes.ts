@@ -165,6 +165,21 @@ export const miscSurveyWizardRoutes = {
    * Purpose: Saves cattle parameters (scope of indemnity and valuation) for cattle insurance survey
    */
   Save_Cattle_Parameters: 'cattle/saveCattleParameters',
+
+  //kishore start
+  Save_Marine_Incident_Details: '/marine/saveIncidentDetails',
+  Get_Marine_Incident_Details: '/marine/getIncidentDetails',
+  Save_Marine_Assessment_Details: '/marine/saveMarineAssessmentDetails',
+  Get_Marine_Assessment_Details: '/marine/getMarineAssessmentDetails',
+  Save_Marine_Assessment_Sheet: 'marine/saveMarineAssessmentSheet',
+  Get_Marine_Assessment_Sheet: 'marine/getMarineAssessmentSheet',
+  //kishore end
+
+
+  Save_Marine_Communication: 'cattle/saveMarineCommunication',
+
+Get_Marine_Communication: 'cattle/getMarineCommunication',
+
 } as const;
 
 console.log('[MiscSurveyWizardRoutes] Misc survey wizard routes loaded:', miscSurveyWizardRoutes);

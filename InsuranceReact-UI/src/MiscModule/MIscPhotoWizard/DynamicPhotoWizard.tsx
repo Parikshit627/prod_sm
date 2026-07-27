@@ -16,6 +16,7 @@ import type { GalleryItem, DroppedItem, DrawnShape } from "./types";
 import { useAppSelector } from "../../store/hooks";
 import { RootState } from "../../store/store";
 import { miscReportService } from "../services/misc-report-service";
+import { miscInspectionService } from "../services/misc-inspection-service";
 import { toast } from "sonner";
 
 /**
@@ -28,6 +29,7 @@ import {
 import axios from "axios";
 import { API_BASE_URL } from "../../api-constants";
 import { useSelector } from "react-redux";
+import { X } from "lucide-react";
 
 // Re-export types for external use
 export type {
@@ -47,6 +49,7 @@ export function DynamicPhotoWizard() {
   const [searchParams] = useSearchParams();
 
   const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
+  const inspectionGenId = searchParams.get("inspectionGenId");
   const assetDetailParam = searchParams.get('assetDetail');
   const companyGenIdParam = searchParams.get('companyGenId');
 
@@ -99,6 +102,8 @@ export function DynamicPhotoWizard() {
   const [dynamicDocumentItems, setDynamicDocumentItems] = useState<
     GalleryItem[]
   >([]);
+
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
   // API loaded data states
   const [apiPhotos, setApiPhotos] = useState<GalleryItem[]>([]);
@@ -173,6 +178,9 @@ export function DynamicPhotoWizard() {
   const [imageUuid, setImageUuid] = useState<string | null>(null);
   const [uploadedDocument, setUploadedDocument] = useState<string[]>([]);
 
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(1);
+
   // Survey Details state - stores form data from SurveyDetailsModal
   const [surveyDetails, setSurveyDetails] = useState<{
     entityType: "Individual" | "Company";
@@ -184,6 +192,8 @@ export function DynamicPhotoWizard() {
     vehicleNumber?: string;
   } | null>(null);
 
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
 
 
   // Nomenclature config for dropdowns
@@ -530,6 +540,37 @@ export function DynamicPhotoWizard() {
     console.log('  - vehicleNumber: null');
   }, [companyRegistration?.fullName, refNo, assetDetailParam]);
 
+  useEffect(() => {
+  const loadInspectionDetails = async () => {
+    if (!inspectionGenId) return;
+
+   try {
+    console.log("Calling inspection API...");
+
+    const response = await miscInspectionService.getInspectionDetails(
+        Number(inspectionGenId)
+    );
+
+    console.log("FULL RESPONSE");
+    console.log(response);
+    console.log(JSON.stringify(response, null, 2));
+
+    console.log("registrationNumber =", response?.data?.registrationNumber);
+
+    setSurveyDetails(prev => ({
+        ...prev!,
+        vehicleNumber: response?.data?.registrationNumber,
+    }));
+
+} catch (e) {
+    console.error("Inspection API FAILED");
+    console.error(e);
+}
+  };
+
+  loadInspectionDetails();
+}, [inspectionGenId]);
+
   // ============================================================================
   // EFFECTS - Tab Switching
   // ============================================================================
@@ -648,6 +689,77 @@ export function DynamicPhotoWizard() {
     }
   };
 
+  ////////////////////////////////////////////////////////
+  const handleDownloadItem = (item: GalleryItem) => {
+  const link = document.createElement("a");
+  link.href = item.imageUrl || "";
+  link.download = `${item.name}.png`;
+  link.click();
+};
+
+// const handleDeleteItem = (id: string) => {
+//   const confirmed = window.confirm("Delete this file?");
+
+//   if (!confirmed) return;
+
+//   setApiPhotos((prev) => prev.filter((item) => item.id !== id));
+//   setApiDocuments((prev) => prev.filter((item) => item.id !== id));
+
+//   setDynamicPhotoItems((prev) =>
+//     prev.filter((item) => item.id !== id)
+//   );
+
+//   setDynamicDocumentItems((prev) =>
+//     prev.filter((item) => item.id !== id)
+//   );
+
+//   setSelectedItems((prev) =>
+//     prev.filter((itemId) => itemId !== id)
+//   );
+// };
+
+const handleDeleteItem = (id: string) => {
+  setDeleteItemId(id);
+  setShowDeleteModal(true);
+};
+const confirmDeleteItem = () => {
+  if (!deleteItemId) return;
+
+  setApiPhotos((prev) =>
+    prev.filter((item) => item.id !== deleteItemId)
+  );
+
+  setApiDocuments((prev) =>
+    prev.filter((item) => item.id !== deleteItemId)
+  );
+
+  setDynamicPhotoItems((prev) =>
+    prev.filter((item) => item.id !== deleteItemId)
+  );
+
+  setDynamicDocumentItems((prev) =>
+    prev.filter((item) => item.id !== deleteItemId)
+  );
+
+  setSelectedItems((prev) =>
+    prev.filter((itemId) => itemId !== deleteItemId)
+  );
+
+  setShowDeleteModal(false);
+  setDeleteItemId(null);
+  toast.success("File deleted successfully");
+};
+const downloadSelectedItems = () => {
+  currentItems
+    .filter((item) => selectedItems.includes(item.id))
+    .forEach((item) => {
+      const link = document.createElement("a");
+      link.href = item.imageUrl || "";
+      link.download = `${item.name}.png`;
+      link.click();
+    });
+};
+  ////////////////////////////////////////////////////////
   // ============================================================================
   // EVENT HANDLERS - Drag & Drop
   // ============================================================================
@@ -1128,8 +1240,8 @@ export function DynamicPhotoWizard() {
               console.log('[DynamicPhotoWizard] ========== CALLING FINAL DOCUMENT SUBMISSION API (IMAGES) ==========');
 
               // Get required data from URL params or surveyDetails
-              const vehicleNumber = assetDetailParam || surveyDetails?.vehicleNumber || '';
-              const insuranceGenId = cattleIntimationGenId || surveyDetails?.insurenceGenId || '';
+              const vehicleNumber = assetDetailParam || surveyDetails?.vehicleNumber || surveyDetails?.registrationNumber ||'';
+              const insuranceGenId = cattleIntimationGenId || surveyDetails?.insurenceGenId || inspectionGenId || '';
               const companyGenId = companyGenIdParam || localStorage.getItem('companyGenId') || '';
 
               console.log('[DynamicPhotoWizard] Final submission parameters:');
@@ -1314,8 +1426,8 @@ export function DynamicPhotoWizard() {
               setLoadingMessage("Submitting documents...");
 
               // Get required data from URL params or surveyDetails
-              const vehicleNumber = assetDetailParam || surveyDetails?.vehicleNumber || '';
-              const insuranceGenId = cattleIntimationGenId || surveyDetails?.insurenceGenId || '';
+              const vehicleNumber = assetDetailParam || surveyDetails?.vehicleNumber || surveyDetails?.registrationNumber || '';
+              const insuranceGenId = cattleIntimationGenId || surveyDetails?.insurenceGenId || inspectionGenId ||'';
               const companyGenId = companyGenIdParam || localStorage.getItem('companyGenId') || '';
 
               console.log('[DynamicPhotoWizard] Final submission parameters:');
@@ -1370,12 +1482,12 @@ export function DynamicPhotoWizard() {
 
                   console.log('[DynamicPhotoWizard] Final submission response:', submissionResponse);
 
-                  if (submissionResponse.httpStatus === 'SUCCESS' || submissionResponse.message === 'Success') {
-                    console.log('[DynamicPhotoWizard] ✅ Final document submission successful!');
-                    toast.success('✅ Files uploaded and submitted successfully!', { duration: 3000 });
+                  if (submissionResponse.httpStatus === "OK" ||submissionResponse.message === "Data Saved") {
+                    console.log("[DynamicPhotoWizard] ✅ Final document submission successful!");
+                    toast.success("Documents uploaded successfully!", {duration: 3000,});
                   } else {
-                    console.warn('[DynamicPhotoWizard] Final submission completed with status:', submissionResponse.httpStatus);
-                    toast.warning(`Files uploaded but submission returned: ${submissionResponse.message}`);
+                    console.warn("[DynamicPhotoWizard] Final submission completed with status:",submissionResponse.httpStatus);
+                    toast.warning(`Submission returned: ${submissionResponse.message}`);
                   }
                 } catch (submissionError) {
                   console.error('[DynamicPhotoWizard] Error during final submission:', submissionError);
@@ -1492,6 +1604,15 @@ export function DynamicPhotoWizard() {
             onUpdateItemCategory={handleUpdateItemCategory}
             isGridView={isGridView}
             onToggleGridView={setIsGridView}
+
+            onDeleteItem={handleDeleteItem}
+            onDownloadItem={handleDownloadItem}
+            selectedItems={selectedItems}
+            setSelectedItems={setSelectedItems}
+            onPreviewItem={(item) =>  {
+  setPreviewImage(item.imageUrl || null);
+  setZoomLevel(1);
+}}
             //  onDeleteFile={handleDeleteFile}
           />
         </div>
@@ -1668,6 +1789,99 @@ export function DynamicPhotoWizard() {
           console.log("✅ SURVEYMASTER API Connected - Data Loaded");
         }}
       />
+
+      {showDeleteModal && (
+  <div className="fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center">
+
+    <div className="bg-white rounded-2xl p-6 w-[320px] shadow-2xl">
+
+      <h2 className="text-xl font-bold mb-3 text-slate-800">
+        Delete File
+      </h2>
+
+      <p className="text-slate-600 mb-6">
+        Are you sure you want to delete this file?
+      </p>
+
+      <div className="flex justify-end gap-3">
+
+        <button
+          onClick={() => {
+            setShowDeleteModal(false);
+            setDeleteItemId(null);
+          }}
+          className="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300"
+        >
+          Cancel
+        </button>
+
+        <button
+          onClick={confirmDeleteItem}
+          className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white"
+        >
+          Delete
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+)}
+     {previewImage && (
+  <div
+    onClick={() => setPreviewImage(null)}
+    className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center"
+  >
+
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="relative max-w-[90vw] max-h-[90vh]"
+    >
+
+      {/* ZOOM BUTTONS */}
+      <div className="absolute -top-16 left-0 z-[10000] flex gap-3">
+
+        {/* ZOOM IN */}
+        <button
+          onClick={() =>
+            setZoomLevel((prev) => Math.min(prev + 0.2, 5))
+          }
+          className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+        >
+          +
+        </button>
+
+        {/* ZOOM OUT */}
+        <button
+          onClick={() =>
+            setZoomLevel((prev) => Math.max(prev - 0.2, 0.5))
+          }
+          className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+        >
+          −
+        </button>
+
+      </div>
+
+      {/* CLOSE BUTTON */}
+      <button
+        onClick={() => setPreviewImage(null)}
+        className="absolute -top-16 right-0 bg-red-600 hover:bg-red-700 text-white w-14 h-14 flex items-center justify-center rounded-xl shadow-2xl transition-all z-[10000]"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      {/* IMAGE */}
+      <img
+        src={previewImage}
+        alt=""
+        className="max-w-full max-h-[90vh] rounded-xl transition-transform duration-200"
+        style={{ transform: `scale(${zoomLevel})` }}
+      />
+
+    </div>
+  </div>
+)}
     </div>
   );
 }

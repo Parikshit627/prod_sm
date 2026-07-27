@@ -11,5 +11,6 @@ export { miscPhotoWizardRoutes } from './miscPhotoWizardRoutes';
 export { miscPreliminaryRoutes } from './miscPreliminaryRoutes';
 export { miscBillingRoutes } from './miscBillingRoutes';
 export { miscAnnexureRoutes } from './miscAnnexureRoutes';
+export { miscJirRoutes } from './miscJirRoutes';
 
 console.log('[MiscRoutes] All miscellaneous API routes exported');

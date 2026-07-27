@@ -71,6 +71,18 @@ export interface FormData {
   marketValueAtLoss: string;
   disposalMethod: string;
   causeOfLossByDoctor: string;
+
+  // ==========================================================================
+  // NEW: MARINE CARGO CLAIM DATA FIELDS
+  // ==========================================================================
+  modeOfTransit: string;
+  consignmentNoteNo: string;
+  consignmentNoteDate: string;
+  vesselVehicleNo: string;
+  portOfLoading: string;
+  portOfDischarge: string;
+  natureOfLossCargo: string;
+  cargoDamageDetails: string;
 }
 
 /**
@@ -157,6 +169,18 @@ const initialState: IncidentDetailState = {
     marketValueAtLoss: '',
     disposalMethod: '',
     causeOfLossByDoctor: '',
+    
+    // ==========================================================================
+    // INITIALIZATION: NEW MARINE CARGO FIELDS
+    // ==========================================================================
+    modeOfTransit: '',
+    consignmentNoteNo: '',
+    consignmentNoteDate: '',
+    vesselVehicleNo: '',
+    portOfLoading: '',
+    portOfDischarge: '',
+    natureOfLossCargo: '',
+    cargoDamageDetails: '',
   },
   progress: {
     overall: 0,

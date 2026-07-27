@@ -13,6 +13,8 @@ import {
   FileText,
   Video as VideoIcon,
   Eye,
+  Download,
+  Trash2,
 } from "lucide-react";
 import type { GalleryItem } from "../../App";
 import { ImageWithFallback } from "../../components/figma/ImageWithFallback";
@@ -38,6 +40,11 @@ interface GalleryPanelProps {
   onToggleGridView: (isGrid: boolean) => void;
   isLoading?: boolean;
   onDeleteFile: (uuid: string, type: "images" | "documents") => void; // ✅ ADD THIS
+  onDeleteItem: (id: string) => void;
+onDownloadItem: (item: GalleryItem) => void;
+selectedItems: string[];
+setSelectedItems: React.Dispatch<React.SetStateAction<string[]>>;
+onPreviewItem: (item: GalleryItem) => void;
 }
 
 export function GalleryPanel({
@@ -49,7 +56,12 @@ export function GalleryPanel({
   photoCount,
   documentCount,
   onDeleteFile,
+  onDeleteItem,
+onDownloadItem,
+selectedItems,
+setSelectedItems,
   isLoading = false,
+  onPreviewItem,
 
 }: GalleryPanelProps) {
   const [searchQuery] = useState("");
@@ -181,6 +193,19 @@ export function GalleryPanel({
         </button>
       </div>
 
+<div className="p-2">
+  <button
+    onClick={() => {
+      items
+        .filter((item) => selectedItems.includes(item.id))
+        .forEach((item) => onDownloadItem(item));
+    }}
+    disabled={selectedItems.length === 0}
+    className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white py-2 rounded text-xs font-bold"
+  >
+    Download Selected
+  </button>
+</div>
       {/* Gallery Grid */}
       <div
         className={`flex-1 py-1 sm:py-1.5 md:py-2 overflow-y-auto ${activeTab === "photos"
@@ -234,6 +259,52 @@ export function GalleryPanel({
                         ✓ USED
                       </div>
                     )}
+                    {/* CHECKBOX */}
+<input
+  type="checkbox"
+  checked={selectedItems.includes(item.id)}
+  onChange={() => {
+    setSelectedItems((prev) =>
+      prev.includes(item.id)
+        ? prev.filter((id) => id !== item.id)
+        : [...prev, item.id]
+    );
+  }}
+  className="absolute top-1 left-1 z-20 w-4 h-4"
+/>
+{/* ACTION BUTTONS */}
+<div className="absolute bottom-1 right-1 z-20 flex gap-1">
+
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      onPreviewItem(item);
+    }}
+    className="bg-blue-600 hover:bg-blue-700 text-white p-1 rounded"
+  >
+    <Eye className="w-3 h-3" />
+  </button>
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      onDownloadItem(item);
+    }}
+    className="bg-blue-600 hover:bg-blue-700 text-white p-1 rounded"
+  >
+    <Download className="w-3 h-3" />
+  </button>
+
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      onDeleteItem(item.id);
+    }}
+    className="bg-red-600 hover:bg-red-700 text-white p-1 rounded"
+  >
+    <Trash2 className="w-3 h-3" />
+  </button>
+
+</div>
 
                     {/* PREVIEW */}
                     {item.type === "video" ? (

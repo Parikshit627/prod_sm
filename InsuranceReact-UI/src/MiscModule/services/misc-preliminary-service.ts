@@ -6,9 +6,6 @@ import { miscPreliminaryRoutes } from '../api-constants/routes/miscPreliminaryRo
 // TypeScript Interfaces - Cattle About Policy
 // ============================================================================
 
-/**
- * Header Section Data Structure
- */
 export interface HeaderSection {
   policyNumber: string;
   activeStatus: string;
@@ -16,9 +13,6 @@ export interface HeaderSection {
   vb64: string;
 }
 
-/**
- * Insurance Policy Particulars Data Structure
- */
 export interface InsurancePolicyParticulars {
   insurerName: string;
   insurerAddress: string;
@@ -30,9 +24,6 @@ export interface InsurancePolicyParticulars {
   anyOtherPolicy: string;
 }
 
-/**
- * Insurance Policy Particulars Checkboxes
- */
 export interface InsurancePolicyParticularsCheckboxes {
   A_insurerName: string;
   B_insurerAddress: string;
@@ -44,9 +35,6 @@ export interface InsurancePolicyParticularsCheckboxes {
   H_anyOtherPolicy: string;
 }
 
-/**
- * Subject Matter Details Data Structure
- */
 export interface SubjectMatterDetails {
   assetInProposal: string;
   identification: string;
@@ -56,9 +44,6 @@ export interface SubjectMatterDetails {
   underInsurance: string;
 }
 
-/**
- * Subject Matter Checkboxes
- */
 export interface SubjectMatterCheckboxes {
   '2_1A_assetInProposal': string;
   '2_1B_identification': string;
@@ -68,27 +53,18 @@ export interface SubjectMatterCheckboxes {
   '2_1F_underInsurance': string;
 }
 
-/**
- * Coverage And Clauses Data Structure
- */
 export interface CoverageAndClauses {
   policyCoverage: string;
   expressClause: string;
   excessClause: string;
 }
 
-/**
- * Coverage Checkboxes
- */
 export interface CoverageCheckboxes {
   '2_2A_policyCoverage': string;
   '2_2B_expressClause': string;
   '2_2C_excessClause': string;
 }
 
-/**
- * Location Of Property Data Structure
- */
 export interface LocationOfProperty {
   latitude: string;
   longitude: string;
@@ -99,9 +75,6 @@ export interface LocationOfProperty {
   southDescription: string;
 }
 
-/**
- * Cattle Policy Data Structure (Complete Form Data)
- */
 export interface CattlePolicyData {
   headerSection: HeaderSection;
   insurancePolicyParticulars: InsurancePolicyParticulars;
@@ -113,9 +86,6 @@ export interface CattlePolicyData {
   locationOfProperty: LocationOfProperty;
 }
 
-/**
- * Cattle Policy Metadata
- */
 export interface CattlePolicyMetadata {
   formVersion: string;
   companyGenId: string;
@@ -123,17 +93,11 @@ export interface CattlePolicyMetadata {
   cattleIntimationGenId: number;
 }
 
-/**
- * Save Cattle About Policy Request
- */
 export interface SaveCattleAboutPolicyRequest {
   data: CattlePolicyData;
   metadata: CattlePolicyMetadata;
 }
 
-/**
- * Save Cattle About Policy Response
- */
 export interface SaveCattleAboutPolicyResponse {
   message: string;
   data: {
@@ -144,16 +108,10 @@ export interface SaveCattleAboutPolicyResponse {
   name: string | null;
 }
 
-/**
- * Get Cattle About Policy Request Params
- */
 export interface GetCattleAboutPolicyParams {
   cattleIntimationGenId: number;
 }
 
-/**
- * Get Cattle About Policy Response (Success)
- */
 export interface GetCattleAboutPolicyResponse {
   message: string;
   data: {
@@ -165,7 +123,71 @@ export interface GetCattleAboutPolicyResponse {
 }
 
 // ============================================================================
-// Misc Preliminary Service
+// NEW: TypeScript Interfaces - Marine About Policy
+// ============================================================================
+
+export interface MarinePolicyDetails {
+  headerSection: {
+    policyNumber: string;
+    activeStatus: string;
+    closeProximity: string;
+    vb64: string;
+  };
+
+  insurancePolicyParticulars: {
+    typeOfPolicy: string;
+    policyNoPeriod: string;
+    totalSumInsured: string;
+    limitPerTransit: string;
+    limitPerLocation: string;
+  };
+
+  declarationDetails: {
+    documentNoDate: string;
+    natureOfGoods: string;
+    valueOfGoods: string;
+    identificationMark: string;
+    otherDetails: string;
+  };
+
+  coverageClauses: {
+    inlandTransitClauses: string;
+    internationalClauses: string;
+    warrantiesAddons: string;
+    excess: string;
+  };
+
+  checkboxes: Record<string, string>;
+}
+
+export interface MarinePolicyData {
+  pageSection: string;
+  marineDetails: MarinePolicyDetails;
+}
+
+export interface MarinePolicyMetadata {
+  formVersion: string;
+  companyGenId: string;
+  cattleIntimationGenId: number;
+}
+
+export interface SaveMarineAboutPolicyRequest {
+  data: MarinePolicyData;
+  metadata: MarinePolicyMetadata;
+}
+
+export interface SaveMarineAboutPolicyResponse {
+  message: string;
+  data: {
+    data: MarinePolicyData;
+    metadata: MarinePolicyMetadata;
+  };
+  httpStatus: string;
+  name: string | null;
+}
+
+// ============================================================================
+// Misc Preliminary Service Implementation
 // ============================================================================
 
 class MiscPreliminaryService {
@@ -184,24 +206,18 @@ class MiscPreliminaryService {
 
   /**
    * Save Cattle About Policy Details
-   * Saves or updates cattle policy details including all sections
    */
   async saveCattleAboutPolicy(request: SaveCattleAboutPolicyRequest): Promise<SaveCattleAboutPolicyResponse> {
     console.log('[MiscPreliminaryService] Saving cattle about policy details:', request);
-    
     const route = miscPreliminaryRoutes.Save_Cattle_About_Policy;
     const url = buildMainApiUrl(route);
     
-    console.log('[MiscPreliminaryService] POST URL:', url);
-    
     const response: AxiosResponse<SaveCattleAboutPolicyResponse> = await this.apiService.post(url, request);
-    console.log('[MiscPreliminaryService] Save cattle about policy response:', response.data);
     return response.data;
   }
 
   /**
    * Get Cattle About Policy Details
-   * Fetches cattle policy details by cattleIntimationGenId
    */
   async getCattleAboutPolicy(params: GetCattleAboutPolicyParams): Promise<GetCattleAboutPolicyResponse> {
     console.log('[MiscPreliminaryService] Getting cattle about policy details:', params);
@@ -213,10 +229,45 @@ class MiscPreliminaryService {
     const baseUrl = buildMainApiUrl(route);
     const fullUrl = `${baseUrl}?${queryParams.toString()}`;
     
-    console.log('[MiscPreliminaryService] Full URL:', fullUrl);
-    
     const response: AxiosResponse<GetCattleAboutPolicyResponse> = await this.apiService.get(fullUrl);
-    console.log('[MiscPreliminaryService] Cattle about policy response:', response.data);
+    return response.data;
+  }
+
+  // ==========================================================================
+  // NEW OPERATIONAL MATRIX: MARINE CARGO ENDPOINTS
+  // ==========================================================================
+
+  /**
+   * Save Marine About Policy Details
+   */
+  async saveMarineAboutPolicy(request: SaveMarineAboutPolicyRequest): Promise<SaveMarineAboutPolicyResponse> {
+    console.log('[MiscPreliminaryService] Orchestrating save Marine policy request:', request);
+    
+    // NOTE: Map this key placeholder to your standard routes configuration file (e.g. Save_Marine_About_Policy)
+    const route = miscPreliminaryRoutes.Save_Marine_About_Policy;
+    const url = buildMainApiUrl(route);
+    
+    console.log('[MiscPreliminaryService] POST URL for Marine Content:', url);
+    
+    const response: AxiosResponse<SaveMarineAboutPolicyResponse> = await this.apiService.post(url, request);
+    console.log('[MiscPreliminaryService] Marine policy saved callback response:', response.data);
+    return response.data;
+  }
+
+  /**
+   * Get Marine About Policy Details
+   */
+  async getMarineAboutPolicy(params: GetCattleAboutPolicyParams): Promise<any> {
+    console.log('[MiscPreliminaryService] Fetching Marine about policy configurations:', params);
+    
+    const queryParams = new URLSearchParams();
+    queryParams.append('cattleIntimationGenId', params.cattleIntimationGenId.toString());
+    
+    const route = miscPreliminaryRoutes.Get_Marine_About_Policy;
+    const baseUrl = buildMainApiUrl(route);
+    const fullUrl = `${baseUrl}?${queryParams.toString()}`;
+    
+    const response: AxiosResponse<any> = await this.apiService.get(fullUrl);
     return response.data;
   }
 }

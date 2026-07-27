@@ -14,41 +14,58 @@ import { miscSurveyWizardService } from '../services/misc-survey-wizard-service'
 import { miscPhotoWizardService } from '../services/misc-photo-wizard-service';
 import { setSurveyDatePhotoTaken } from '../../store/slices/surveyDatePhotoTakenSlice';
 import { setPhotoTakenSurveyAddress } from '../../store/slices/photoTakenSurveyAddressSlice';
+import { IncidentDetailMarine } from './IncidentDetailMarine';
+import MarineJir from "./MarineJir";
+import MarineInspectionReport from './MasterInspectionReport';
 import { toast } from 'sonner@2.0.3';
 import Annexure from './Annexure';
 import ReportGeneration from './ReportGeneration';
 import { useSelector } from 'react-redux';
+import { MarineIntimation } from './MarineIntimation';
+import { MarineAssessment } from './MarineAssessment';
+import { MarineConclusion } from './MarineConclusion';
+import InspectionView from '../Pages/InspectionView';
+import MasterInspectionReport from './MasterInspectionReport';
+import { InspectionValuation } from '../Pages/InspectionValuation';
 
 export function MiscSurveyWizard() {
   console.log('[MiscSurveyWizard] Component rendered');
   const dispatch = useAppDispatch();
-  const [activeTab, setActiveTab] = useState('Intimation');
   const { refNo } = useParams<{ refNo: string }>();
   const [searchParams] = useSearchParams();
-
+  const inspectionGenId = searchParams.get('InspectionGenId') || searchParams.get('inspectionGenId');
+  const [activeTab, setActiveTab] = useState(
+  inspectionGenId ? "Assessment Details" : "Intimation"
+);
   // Get survey ID from URL parameter or use default
   // Decode the URL-encoded reference number to handle special characters
   const surveyId = refNo ? decodeURIComponent(refNo) : 'SM0012/ATLS/2025-26/44';
 
   // Get cattleIntimationGenId from query parameters
   const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
-
+  
   console.log('[MiscSurveyWizard] Encoded Survey ID from URL:', refNo);
   console.log('[MiscSurveyWizard] Decoded Survey ID:', surveyId);
   console.log('[MiscSurveyWizard] Cattle Intimation Gen ID from URL:', cattleIntimationGenId);
 
   const surveyPath = `/misc/${encodeURIComponent(surveyId)}`;
-
+  
   // Set the route on initial mount
   useEffect(() => {
+    if (inspectionGenId) return;
     console.log('[MiscSurveyWizard] Setting up route:', surveyPath);
     console.log('[MiscSurveyWizard] Current pathname:', window.location.pathname);
     // Set the URL to the survey path without changing it on tab switches
     if (window.location.pathname !== surveyPath) {
       window.history.replaceState({}, '', surveyPath);
     }
-  }, [surveyPath]);
+  }, [surveyPath, inspectionGenId]);
 
+  useEffect(() => {
+  if (inspectionGenId) {
+    setActiveTab("Assessment Details");
+  }
+}, [inspectionGenId]);
   // Clear Redux state when navigating away from the entire workflow
   useEffect(() => {
     console.log('[MiscSurveyWizard] Component mounted');
@@ -290,18 +307,44 @@ export function MiscSurveyWizard() {
 
 
 
-  const tabs = [
+  const tabs = inspectionGenId
+  ? [
+      {
+        name: "Assessment Details",
+        visited: true,
+        active: activeTab === "Assessment Details",
+        completed: false,
+      },
+      {
+        name: "Analysis & Inspection",
+        visited: true,
+        active: activeTab === "Analysis & Inspection",
+        completed: false,
+      },
+      {
+        name: "Valuation",
+        visited: true,
+        active: activeTab === "Valuation",
+        completed: false,
+      },
+    ]
+  : [
     { name: 'Intimation', visited: true, active: activeTab === 'Intimation', completed: false },
     { name: 'Incident detail', visited: true, active: activeTab === 'Incident detail', completed: true }, // Example: completed
+    /* ...(nonMotorType?.toLowerCase() === 'marine'
+      ? [{ name: 'Analysis & Inspection', visited: true, active: activeTab === 'Analysis & Inspection', completed: true }] : []), */
+    
+      ...(nonMotorType?.toLowerCase() === 'marine'
+      ? [{ name: 'JIR', visited: true, active: activeTab === 'JIR', completed: true, }] : []),
     { name: 'Preliminary Stage', visited: true, active: activeTab === 'Preliminary Stage', completed: false },
     // { name: 'General Details', visited: true, active: activeTab === 'General Details', completed: false },
     // { name: 'Procedure', visited: true, active: activeTab === 'Procedure', completed: true }, // Example: completed
     // { name: 'Assessment', visited: true, active: activeTab === 'Assessment', completed: false },
-     ...(nonMotorType === 'cattle'
+    ...(nonMotorType === 'cattle' || nonMotorType === 'marine'
       ? [{ name: 'Assessment', visited: true, active: activeTab === 'Assessment', completed: false }]
       : []),
     // { name: 'Conclusion', visited: true, active: activeTab === 'Conclusion', completed: false },
-    ...(nonMotorType === 'cattle'
+    ...(nonMotorType === 'cattle' || nonMotorType === 'marine'
       ? [{ name: 'Conclusion', visited: true, active: activeTab === 'Conclusion', completed: false }]
       : []),
     ...(nonMotorType === 'cattle'
@@ -327,29 +370,78 @@ export function MiscSurveyWizard() {
         tabs={tabs}
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        inspectionGenId={inspectionGenId}
       />
 
       {/* pt-[152px] = Header (56px) + Orange Bar (48px) + Yellow Bar (48px) = 152px */}
       <main className="pt-[152px] px-2 sm:px-4 pb-4 print:p-0 print:m-0 print:pt-0">
-        <div className="w-full h-[calc(100vh-168px)] bg-white rounded-lg shadow-md transition-colors duration-200 overflow-hidden print:h-auto print:overflow-visible print:shadow-none print:rounded-none">
+        <div className="w-full h-[calc(100vh-168px)] bg-white rounded-lg shadow-md transition-colors duration-200 overflow-y-auto overflow-x-hidden print:h-auto print:overflow-visible print:shadow-none print:rounded-none">
           {/* Render active tab content */}
-          {activeTab === 'Intimation' ? (
-            <IntimationMisc />
-          ) : activeTab === 'Incident detail' ? (
-            <IncidentDetailNew
-              referenceNo={surveyId}
-              cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined}
-            />
+          {activeTab === "Assessment Details" ? (
+    <InspectionView />
+  ) : activeTab === "Intimation" ? (
+    nonMotorType === "marine" ? (
+      <MarineIntimation />
+    ) : (
+      <IntimationMisc />
+    )
+  ) :  activeTab === 'Incident detail' ? (
+            nonMotorType === 'marine' ? (
+              <IncidentDetailMarine
+                cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined}
+              />
+            ) : (
+              <IncidentDetailNew
+                referenceNo={surveyId}
+                cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined}
+              />)
+            ): activeTab === 'Analysis & Inspection' ? (
+            inspectionGenId ? (
+            <MasterInspectionReport
+                    inspectionGenId={parseInt(inspectionGenId, 10)}
+                    referenceNo={surveyId} cattleIntimationGenId={undefined}/>
+          ) : (
+          <MasterInspectionReport
+          referenceNo={surveyId}
+          cattleIntimationGenId={
+            cattleIntimationGenId
+            ? parseInt(cattleIntimationGenId, 10)
+            : undefined}/>)
+          ) : activeTab === "JIR" ? (
+            <div className="w-full h-full bg-slate-200 flex justify-center overflow-auto">
+              <div className="py-5"
+                style={{
+                  width: "1400px"
+                }}
+              >
+                <MarineJir
+                  cattleIntimationGenId={
+                    cattleIntimationGenId
+                      ? parseInt(cattleIntimationGenId, 10) : 0}
+                  referenceNo={surveyId}
+                />
+              </div>
+            </div>
           ) : activeTab === 'Preliminary Stage' ? (
             <PreliminaryStage surveyId={surveyId} />
           ) : activeTab === 'Assessment' ? (
-            <AssessmentNew />
+            nonMotorType === 'marine' ? (
+              <MarineAssessment cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined} />
+            ) : (
+              <AssessmentNew />
+            )
           )
+          : activeTab === "Valuation" ? (
+    <InspectionValuation surveyId={surveyId}/>
+)
             //  : activeTab === 'Conclusion' ? (
             //   nonMotorType === 'cattle' ? <Conclusion /> : null
             // ) 
             : activeTab === 'Conclusion' ? (
-              <Conclusion />
+              nonMotorType === 'marine'
+                ? <MarineConclusion />
+                : <Conclusion />
+
             )
               : activeTab === 'Schedule' ? (
                 nonMotorType === 'cattle' ? <ScheduleNew /> : null
@@ -357,11 +449,11 @@ export function MiscSurveyWizard() {
                 // : activeTab === 'Annexure' ? (
                 //   nonMotorType === 'cattle' ? <Annexure /> : null
                 // )
-                  //  : activeTab === 'Schedule' ? (
-                  //   <ScheduleNew />
-                   : activeTab === 'Annexure' ? (
-                    <Annexure />
-                  ) 
+                //  : activeTab === 'Schedule' ? (
+                //   <ScheduleNew />
+                : activeTab === 'Annexure' ? (
+                  <Annexure />
+                )
                   : activeTab === 'Report Generation' ? (
                     <ReportGeneration />
                   ) : (

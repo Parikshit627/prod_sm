@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { Save, Printer } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { toast } from 'sonner';
@@ -35,14 +35,18 @@ import { generateAboutLossPdf } from '../../Experiments/aboutLossPdfGenerator';
 import {
   transformAboutPolicyApiResponseToFieldData,
   buildAboutPolicySaveRequest,
-  transformAboutClaimApiResponseToFieldData
+  transformAboutClaimApiResponseToFieldData,
+  transformMarineAboutPolicyApiResponseToFieldData
 } from '../helperFunction/preliminaryStageHelpers';
 import { downloadPdfFromBase64, createPdfBackendPayload } from '../helperFunction/pdfGenerator';
 import { downloadHtmlWithInlineStyles, generateHtmlWithInlineStyles } from '../helperFunction/htmlDownloader';
 import { initialSurveyData, tabsConfig } from '../../MISC_DUMMY_DATA/SurveyFieldData';
 import type { SurveyFieldData } from '../../MISC_DUMMY_DATA/SurveyFieldData';
-
-
+import AboutPolicyMarinePage, { AboutPolicyMarinePageRef } from '../PreliminaryStageTabs/AboutPolicyMarinePage';
+import MarineAboutLoss, { MarineAboutLossRef }
+  from '../PreliminaryStageTabs/MarineAboutLoss';
+import MarineCommunication, { MarineCommunicationFormData, MarineCommunicationPageRef } from '../PreliminaryStageTabs/MarineCommunication';
+import { miscIntimationService } from '../services/misc-intimation-service';
 const CURRENT_REPORT_ID = 'preliminary-stage-001';
 
 export function PreliminaryStage({ surveyId }: { surveyId: string }) {
@@ -68,9 +72,24 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const aboutLossPageRef = useRef<AboutLossPageRef>(null);
   const aboutPolicyPageRef = useRef<AboutPolicyPageRef>(null);
   const aboutClaimPageRef = useRef<AboutClaimPageRef>(null);
-  const communicationPageRef = useRef<CommunicationPageRef>(null);
+  const communicationPageRef = useRef<MarineCommunicationPageRef>(null);
   const printContentRef = useRef<HTMLDivElement>(null);
+  const nonMotorType = useSelector((state: any) => state.miscIntimation.nonMotorType);
+  const aboutPolicyMarinePageRef = useRef<AboutPolicyMarinePageRef>(null);
 
+  const marineAboutLossRef = useRef<MarineAboutLossRef>(null);
+  const [signatureBase64, setSignatureBase64] = useState('');
+  const cattleIntimationDetails = useSelector(
+    (state: RootState) => state.miscIntimation.cattleIntimationDetails
+  );
+  const isMarine = nonMotorType?.toLowerCase() === 'marine';
+  const [surveyorName, setSurveyorName] = useState('');
+  const computedTabs = useMemo(() => {
+    if (isMarine) {
+      return [...tabsConfig, { id: 'communication', label: 'Communication' }];
+    }
+    return tabsConfig;
+  }, [isMarine]);
 
   const handleMapImageUpdate = (image: string, uuid?: string, lat?: number, lng?: number) => {
     setRefreshAboutPolicy((prev: number) => prev + 1);
@@ -341,34 +360,82 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         });
       return;
     }
-    if (activeTab === 'about-policy' && aboutPolicyPageRef.current) {
-      const aboutPolicyApiPayload = aboutPolicyPageRef.current.getFormData();
+    if (activeTab === 'about-policy') {
       if (!cattleIntimationGenId) {
-        toast.error('Missing cattle intimation ID. Cannot save policy details.');
+        toast.error('Missing intimation ID. Cannot save policy details.');
         return;
       }
       if (!companyGenId) {
         toast.error('Missing company ID. Please log in again.');
         return;
       }
-      const saveRequest: SaveCattleAboutPolicyRequest = buildAboutPolicySaveRequest(
-        aboutPolicyApiPayload,
-        companyGenId,
-        parseInt(cattleIntimationGenId, 10)
-      );
-      miscPreliminaryService.saveCattleAboutPolicy(saveRequest)
-        .then(response => {
-          toast.success('Policy details saved successfully!');
-          dispatch(incrementStatusRefreshTrigger());
-        })
-        .catch(error => {
-          toast.error('Failed to save policy details. Please try again.');
-        })
-        .finally(() => {
-          setIsSaving(false);
-        });
+
+      // ====================================================================
+      // BRANCH A: MARINE-CARGO POLICY PERSISTENCE
+      // ====================================================================
+      if (nonMotorType === 'marine' && aboutPolicyMarinePageRef.current) {
+        const marinePolicyApiPayload = aboutPolicyMarinePageRef.current.getFormData();
+
+        const saveMarineRequest = {
+          data: marinePolicyApiPayload.data,
+          metadata: {
+            // formVersion: '1.0',
+            companyGenId: companyGenId,
+            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+          }
+        };
+
+        toast.info('Saving Marine Cargo policy details...', { duration: 2000 });
+        setIsSaving(true);
+
+        miscPreliminaryService.saveMarineAboutPolicy(saveMarineRequest)
+          .then(response => {
+            toast.success('Marine policy details saved successfully!');
+            dispatch(incrementStatusRefreshTrigger());
+          })
+          .catch(error => {
+            console.error('[PreliminaryStage] Marine policy save failure:', error);
+            toast.error('Failed to save Marine policy details. Please try again.');
+          })
+          .finally(() => {
+            setIsSaving(false);
+          });
+      }
+
+      // ====================================================================
+      // BRANCH B: CATTLE POLICY PERSISTENCE (Pristine Fallback)
+      // ====================================================================
+      else if (aboutPolicyPageRef.current) {
+        const aboutPolicyApiPayload = aboutPolicyPageRef.current.getFormData();
+
+        const saveRequest: SaveCattleAboutPolicyRequest = buildAboutPolicySaveRequest(
+          aboutPolicyApiPayload,
+          companyGenId,
+          parseInt(cattleIntimationGenId, 10)
+        );
+
+        toast.info('Saving Cattle policy details...', { duration: 2000 });
+        setIsSaving(true);
+
+        miscPreliminaryService.saveCattleAboutPolicy(saveRequest)
+          .then(response => {
+            toast.success('Policy details saved successfully!');
+            dispatch(incrementStatusRefreshTrigger());
+          })
+          .catch(error => {
+            toast.error('Failed to save policy details. Please try again.');
+          })
+          .finally(() => {
+            setIsSaving(false);
+          });
+      }
     }
-    if (activeTab === 'about-loss' && aboutLossPageRef.current) {
+    const lossRef =
+      nonMotorType?.toLowerCase() === 'marine'
+        ? marineAboutLossRef
+        : aboutLossPageRef;
+
+    if (activeTab === 'about-loss' && lossRef.current) {
       const shortcutValues: Record<string, string> = {
         department: intimationData.department || '',
         nonMotorType: intimationData.nonMotorType || '',
@@ -425,9 +492,10 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         disposalMethod: formData.disposalMethod || '',
         causeOfLossByDoctor: formData.causeOfLossByDoctor || '',
       };
-      aboutLossPageRef.current.replaceShortcuts(shortcutValues);
+      lossRef.current.replaceShortcuts(shortcutValues);
       setTimeout(() => {
-        const aboutLossData = aboutLossPageRef.current!.getFormData();
+        const aboutLossData = lossRef.current!.getFormData();
+        const isMarineLoss = nonMotorType?.toLowerCase() === 'marine';
         const stripHtml = (html: string): string => {
           const tmp = document.createElement('div');
           tmp.innerHTML = html;
@@ -447,7 +515,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
               serialNumberRight: index * 2 + 2,
               requirementRightHTML: req.right,
             })),
-            imageBase64: aboutLossPageRef.current?.getUploadedImage() || ''
+            imageBase64: lossRef.current?.getUploadedImage() || ''
           },
           metadata: {
             savedAt: new Date().toISOString(),
@@ -492,14 +560,16 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           data: {
             initialInformationHTML: aboutLossData.initialInformation,
             assetDescriptionHTML: aboutLossData.assetDescription,
-            lorRequirements: aboutLossData.lorRequirements.map((req, index) => ({
-              id: index + 1,
-              serialNumberLeft: index * 2 + 1,
-              requirementLeftHTML: req.left,
-              serialNumberRight: index * 2 + 2,
-              requirementRightHTML: req.right,
-            }))
-            
+            lorRequirements: isMarineLoss
+              ? []
+              : aboutLossData.lorRequirements.map((req, index) => ({
+                id: index + 1,
+                serialNumberLeft: index * 2 + 1,
+                requirementLeftHTML: req.left,
+                serialNumberRight: index * 2 + 2,
+                requirementRightHTML: req.right,
+              }))
+
           },
           metaData: {
             formVersion: '2.0',
@@ -526,7 +596,61 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
 
       }, 100);
     }
+
+    if (activeTab === 'communication' && communicationPageRef.current) {
+
+      const communicationData =
+        communicationPageRef.current.getFormData();
+
+      const payload = {
+        data: {
+          lorRequirements: communicationData.lorRequirements.map(
+            (item, index) => ({
+              id: index + 1,
+              serialNumberLeft: index + 1,
+              requirementLeftHTML: item.left,
+              serialNumberRight: index + 6,
+              requirementRightHTML: item.right
+            })
+          ),
+          lorRemark: communicationData.lorRemark,
+          communicationInsurer: communicationData.communicationInsurer,
+          preservationContent: communicationData.preservationContent,
+          preservationRemark: communicationData.preservationRemark,
+          segregationContent: communicationData.segregationContent,
+          segregationSteps: communicationData.segregationSteps,
+          proximateCause: communicationData.proximateCause
+        },
+        metaData: {
+          formVersion: '1.0',
+          companyGenId,
+          cattleIntimationGenId:
+            parseInt(cattleIntimationGenId!, 10)
+        }
+      };
+
+      setIsSaving(true);
+
+      miscSurveyWizardService
+        .saveMarineCommunication(payload)
+        .then(() => {
+          toast.success(
+            'Marine Communication saved successfully'
+          );
+
+          dispatch(incrementStatusRefreshTrigger());
+        })
+        .catch((error) => {
+          toast.error(error?.message);
+        })
+        .finally(() => {
+          setIsSaving(false);
+        });
+
+      return;
+    }
   }, [fieldData, activeTab, intimationData, formData, cattleIntimationGenId, companyGenId, dispatch]);
+
 
   const handleGeneratePdfTest = useCallback(async () => {
     let pageRef: any = null;
@@ -541,7 +665,10 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         tabName = 'About Policy';
         break;
       case 'about-loss':
-        pageRef = aboutLossPageRef;
+        pageRef =
+          nonMotorType?.toLowerCase() === 'marine'
+            ? marineAboutLossRef
+            : aboutLossPageRef;
         tabName = 'About Loss';
         break;
       case 'communication':
@@ -605,103 +732,104 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   }, [activeTab]);
 
 
-const fetchCoordinates = async () => {
-  if (!cattleIntimationGenId) return;
+  const fetchCoordinates = async () => {
+    if (!cattleIntimationGenId) return;
 
-  try {
-    const coordinatesResponse =
-      await miscPhotoWizardService.getCattleCoordinates({
-        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-      });
+    try {
+      const coordinatesResponse =
+        await miscPhotoWizardService.getCattleCoordinates({
+          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+        });
 
-    if (coordinatesResponse) {
-      const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
-      const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
-      const address = coordinatesResponse.address || '';
+      if (coordinatesResponse) {
+        const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
+        const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
+        const address = coordinatesResponse.address || '';
 
-      dispatch(updateCoordinates({
-        uuid: cattleIntimationGenId.toString(),
-        lat: parseFloat(latestLat),
-        lng: parseFloat(latestLng)
-      }));
+        dispatch(updateCoordinates({
+          uuid: cattleIntimationGenId.toString(),
+          lat: parseFloat(latestLat),
+          lng: parseFloat(latestLng)
+        }));
 
-      setFieldData(prev => ({
-        ...prev,
-        latitude: latestLat,
-        longitude: latestLng,
-        'property-address': address
-      }));
+        setFieldData(prev => ({
+          ...prev,
+          latitude: latestLat,
+          longitude: latestLng,
+          'property-address': address
+        }));
+      }
+    } catch (error) {
+      console.error('Failed to fetch coordinates', error);
     }
-  } catch (error) {
-    console.error('Failed to fetch coordinates', error);
-  }
-};
+  };
   useEffect(() => {
     if (activeTab === 'about-policy') {
       if (!cattleIntimationGenId) {
         return;
       }
       setIsLoadingPolicyData(true);
-      miscPreliminaryService.getCattleAboutPolicy({
-        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-      })
-        .then(async response => {
-          let cattleCoordinatesData = null;
-          try {
-            const coordinatesResponse =
-              await miscPhotoWizardService.getCattleCoordinates({
-                cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-              });
-            if (coordinatesResponse) {
-              const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
-              const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
-              const address = coordinatesResponse.address || '';
-              cattleCoordinatesData = {
-                lat: latestLat,
-                lng: latestLng,
-                address: address
-              };
-              dispatch(updateCoordinates({
-                uuid: cattleIntimationGenId.toString(),
-                lat: parseFloat(latestLat),
-                lng: parseFloat(latestLng)
-              }));
-            }
-          } catch (error) {
+      //const request = {cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)};
+      const request = nonMotorType === "marine" ? { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) } : { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) };
+      console.log("nonMotorType =", nonMotorType);
+      const apiCall = nonMotorType === "marine" ? miscPreliminaryService.getMarineAboutPolicy(request) : miscPreliminaryService.getCattleAboutPolicy(request);
+      apiCall.then(async response => {
+        let cattleCoordinatesData = null;
+        try {
+          const coordinatesResponse = await miscPhotoWizardService.getCattleCoordinates({
+            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+          });
+          if (coordinatesResponse) {
+            const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
+            const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
+            const address = coordinatesResponse.address || '';
+            cattleCoordinatesData = {
+              lat: latestLat,
+              lng: latestLng,
+              address: address
+            };
+            dispatch(updateCoordinates({
+              uuid: cattleIntimationGenId.toString(),
+              lat: parseFloat(latestLat),
+              lng: parseFloat(latestLng)
+            }));
           }
-          if (response.httpStatus === 'OK' && response.data && response.data.data) {
-            const apiData = response.data.data;
-            const transformedData =
-              transformAboutPolicyApiResponseToFieldData(apiData);
-            if (cattleCoordinatesData) {
-              transformedData['latitude'] = cattleCoordinatesData.lat;
-              transformedData['longitude'] = cattleCoordinatesData.lng;
-              transformedData['property-address'] = cattleCoordinatesData.address;
-            }
-            setAboutPolicyData(transformedData);
+        } catch (error) {
+        }
+        if (response.httpStatus === 'OK' && response.data && response.data.data) {
+          const apiData = response.data.data;
+          console.log("Marine GET API", apiData);
+          const transformedData = nonMotorType === "marine" ? transformMarineAboutPolicyApiResponseToFieldData(apiData) : transformAboutPolicyApiResponseToFieldData(apiData);
+          console.log("Transformed Marine Data", transformedData);
+          if (cattleCoordinatesData) {
+            transformedData['latitude'] = cattleCoordinatesData.lat;
+            transformedData['longitude'] = cattleCoordinatesData.lng;
+            transformedData['property-address'] = cattleCoordinatesData.address;
+          }
+          setAboutPolicyData(transformedData);
+          setFieldData(prev => ({
+            ...prev,
+            ...transformedData
+          }));
+        } else {
+          setAboutPolicyData(null);
+          if (cattleCoordinatesData) {
             setFieldData(prev => ({
               ...prev,
-              ...transformedData
+              latitude: cattleCoordinatesData.lat,
+              longitude: cattleCoordinatesData.lng,
+              'property-address': cattleCoordinatesData.address
             }));
-          } else {
-            setAboutPolicyData(null);
-            if (cattleCoordinatesData) {
-              setFieldData(prev => ({
-                ...prev,
-                latitude: cattleCoordinatesData.lat,
-                longitude: cattleCoordinatesData.lng,
-                'property-address': cattleCoordinatesData.address
-              }));
-            }
           }
-          setIsLoadingPolicyData(false);
-        })
+        }
+        setIsLoadingPolicyData(false);
+      })
         .catch(error => {
           setAboutPolicyData(null);
           setIsLoadingPolicyData(false);
         });
     }
-  }, [activeTab, cattleIntimationGenId,, refreshAboutPolicy]);
+  }, [activeTab, cattleIntimationGenId, , refreshAboutPolicy, nonMotorType]);
 
   useEffect(() => {
     if (activeTab === 'about-loss') {
@@ -724,8 +852,9 @@ const fetchCoordinates = async () => {
               })) || []
             };
             setTimeout(() => {
-              if (aboutLossPageRef.current) {
-                aboutLossPageRef.current.setFormData(transformedData);
+              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              if (lossRef.current) {
+                lossRef.current.setFormData(transformedData);
               } else {
               }
             }, 100);
@@ -743,8 +872,9 @@ const fetchCoordinates = async () => {
               ]
             };
             setTimeout(() => {
-              if (aboutLossPageRef.current) {
-                aboutLossPageRef.current.setFormData(transformedData);
+              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              if (lossRef.current) {
+                lossRef.current.setFormData(transformedData);
               } else {
               }
             }, 100);
@@ -762,8 +892,9 @@ const fetchCoordinates = async () => {
               ]
             };
             setTimeout(() => {
-              if (aboutLossPageRef.current) {
-                aboutLossPageRef.current.setFormData(transformedData);
+              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              if (lossRef.current) {
+                lossRef.current.setFormData(transformedData);
               } else {
               }
             }, 100);
@@ -819,6 +950,114 @@ const fetchCoordinates = async () => {
     }
   }, [activeTab, cattleIntimationGenId]);
 
+  useEffect(() => {
+    if (!isMarine && activeTab === 'communication') {
+      setActiveTab('about-claim');
+    }
+  }, [isMarine, activeTab]);
+
+  useEffect(() => {
+    const fetchSignature = async () => {
+      const surveyorSignUUID = cattleIntimationDetails?.surveyorSignUUID;
+      const regAbbreviation = localStorage.getItem("regAbbreviation");
+
+      if (!surveyorSignUUID || !regAbbreviation) return;
+
+      try {
+        const response =
+          await miscReportService.getFileByRegAbbreviationAndUid({
+            uuid: surveyorSignUUID,
+            regAbbreviation,
+            uploadType: "sign",
+          });
+
+        if (response.base64Data) {
+          setSignatureBase64(
+            `data:image/png;base64,${response.base64Data}`
+          );
+        }
+      } catch (e) {
+        console.error("Signature fetch failed", e);
+      }
+    };
+
+    fetchSignature();
+  }, [cattleIntimationDetails]);
+
+  useEffect(() => {
+
+    if (activeTab !== 'communication') return;
+
+    if (!cattleIntimationGenId) return;
+
+    setIsLoadingCommunication(true);
+
+    miscSurveyWizardService
+      .getMarineCommunication(
+        parseInt(cattleIntimationGenId, 10)
+      )
+      .then((response) => {
+
+        if (
+          response.httpStatus === 'OK' &&
+          response.data
+        ) {
+
+          const apiData = response.data.data;
+
+          const transformedData = {
+            lorRequirements:
+              apiData.lorRequirements?.map((item: any) => ({
+                left: item.requirementLeftHTML || '',
+                right: item.requirementRightHTML || ''
+              })) || [],
+
+            lorRemark:
+              apiData.lorRemark || '',
+
+            communicationInsurer:
+              apiData.communicationInsurer || '',
+
+            preservationContent:
+              apiData.preservationContent || '',
+
+            preservationRemark:
+              apiData.preservationRemark || '',
+
+            segregationContent:
+              apiData.segregationContent || '',
+
+            segregationSteps:
+              apiData.segregationSteps || '',
+
+            proximateCause:
+              apiData.proximateCause || ''
+          };
+
+          setTimeout(() => {
+            communicationPageRef.current?.setFormData(
+              transformedData
+            );
+          }, 100);
+        }
+      })
+      .finally(() => {
+        setIsLoadingCommunication(false);
+      });
+
+
+    miscIntimationService
+      .getCattleIntimationDetails({
+        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+      })
+      .then((response) => {
+        setSurveyorName(response.data?.surveyor || '');
+      })
+      .catch(console.error)
+      .finally(() => {
+        setIsLoadingCommunication(false);
+      });
+  }, [activeTab, cattleIntimationGenId]);
   return (
     <div className="h-full w-full overflow-auto print:overflow-visible print:h-auto">
       {isLoadingAboutClaim && (
@@ -912,7 +1151,7 @@ const fetchCoordinates = async () => {
       )}
       <div className="min-h-full bg-gray-200 py-4 print:p-0 print:m-0 print:bg-white print:h-[297mm]">
         <NavigationTabs
-          tabs={tabsConfig}
+          tabs={computedTabs}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onDownloadCSV={downloadCSV}
@@ -941,13 +1180,13 @@ const fetchCoordinates = async () => {
           type="file"
           accept="image/*"
           className="hidden"
-           aria-label="handleImageUpload"
+          aria-label="handleImageUpload"
           onChange={handleImageUpload}
         />
         <div className="w-[210mm] h-[297mm] mx-auto bg-white shadow-lg relative overflow-hidden print:shadow-none print:mx-0">
           <div className="absolute inset-0 border-2 border-red-500 pointer-events-none z-20 print:hidden" />
           <div className="absolute top-[4mm] left-[4mm] right-[4mm] bottom-[4mm] border-2 border-magenta-500 pointer-events-none z-20 print:hidden" />
-          <div ref={printContentRef} className="absolute top-[4mm] left-[17mm] w-[176mm] h-[289mm] overflow-auto">
+          <div ref={printContentRef} className="absolute top-[4mm] left-[17mm] w-[176mm] h-[240mm] overflow-auto">
             {activeTab === 'about-claim' && (
               <AboutClaimPage
                 fieldData={fieldData}
@@ -960,19 +1199,31 @@ const fetchCoordinates = async () => {
               />
             )}
             {activeTab === 'about-policy' && (
-              <AboutPolicyPageNew
-                cattleintimationgenid={cattleIntimationGenId}
-                fieldData={fieldData}
-                currentFocusedElement={currentFocusedElement}
-                onFocus={setCurrentFocusedElement}
-                onFieldChange={handleFieldChange}
-                onFormatUpdate={updateFormatStates}
-                referenceNo={surveyId}
-                refreshTrigger={refreshAboutPolicy}
-                ref={aboutPolicyPageRef}
-              />
+              nonMotorType === 'marine' ? (
+                <AboutPolicyMarinePage
+                  cattleintimationgenid={Number(cattleIntimationGenId)}
+                  tagNo={fieldData['asset-in-proposal']}
+                  refreshTrigger={refreshAboutPolicy}
+                  fieldData={fieldData}
+                  onFieldChange={handleFieldChange}
+                  referenceNo={surveyId}
+                  ref={aboutPolicyMarinePageRef}
+                />
+              ) : (
+                <AboutPolicyPageNew
+                  cattleintimationgenid={cattleIntimationGenId}
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  refreshTrigger={refreshAboutPolicy}
+                  ref={aboutPolicyPageRef}
+                />
+              )
             )}
-            {activeTab === 'about-loss' && (
+            {/* {activeTab === 'about-loss' && (
               <AboutLossPageNew
                 fieldData={fieldData}
                 currentFocusedElement={currentFocusedElement}
@@ -983,15 +1234,42 @@ const fetchCoordinates = async () => {
                 cattleintimationgenid={cattleIntimationGenId}
                 ref={aboutLossPageRef}
               />
+            )} */}
+            {activeTab === 'about-loss' && (
+              nonMotorType?.toLowerCase() === 'marine' ? (
+                <MarineAboutLoss
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  cattleintimationgenid={cattleIntimationGenId}
+                  ref={marineAboutLossRef}
+                />
+              ) : (
+                <AboutLossPageNew
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  cattleintimationgenid={cattleIntimationGenId}
+                  ref={aboutLossPageRef}
+                />
+              )
             )}
             {activeTab === 'communication' && (
-              <CommunicationPage
+              <MarineCommunication
                 fieldData={fieldData}
                 currentFocusedElement={currentFocusedElement}
                 onFocus={setCurrentFocusedElement}
                 onFieldChange={handleFieldChange}
                 onFormatUpdate={updateFormatStates}
                 ref={communicationPageRef}
+                surveyorName={surveyorName}
+                signatureBase64={signatureBase64}
               />
             )}
           </div>
@@ -1004,13 +1282,22 @@ const fetchCoordinates = async () => {
             <Save className="w-4 h-4" />
             Save Now
           </Button>
-          <Button
-            onClick={printDocument}
+          {/* <Button
+            onClick={isMarine ? handleGeneratePdfTest : printDocument}
             className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
           >
             <Printer className="w-4 h-4" />
             Print
-          </Button>
+          </Button> */}
+          {!isMarine && (
+            <Button
+              onClick={isMarine ? handleGeneratePdfTest : printDocument}
+              className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              Print
+            </Button>
+          )}
           <style dangerouslySetInnerHTML={{
             __html: `
           @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Condensed:wght@300;400;700&display=swap');

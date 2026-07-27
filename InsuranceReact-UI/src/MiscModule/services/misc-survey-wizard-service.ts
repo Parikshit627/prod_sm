@@ -790,6 +790,42 @@ export interface SaveCattleParametersResponse {
   name: string | null;
 }
 
+export interface MarineCommunicationData {
+  lorRequirements: any[];
+  lorRemark: string;
+  communicationInsurer: string;
+  preservationContent: string;
+  preservationRemark: string;
+  segregationContent: string;
+  segregationSteps: string;
+  proximateCause: string;
+}
+
+export interface MarineCommunicationMetaData {
+  formVersion: string;
+  companyGenId: string;
+  cattleIntimationGenId: number;
+}
+
+export interface SaveMarineCommunicationRequest {
+  data: MarineCommunicationData;
+  metaData: MarineCommunicationMetaData;
+}
+
+export interface SaveMarineCommunicationResponse {
+  httpStatus: string;
+  message: string;
+  data?: any;
+}
+
+export interface GetMarineCommunicationResponse {
+  httpStatus: string;
+  message: string;
+  data: {
+    data: MarineCommunicationData;
+    metaData: MarineCommunicationMetaData;
+  };
+}
 // ============================================================================
 // Misc Survey Wizard Service
 // ============================================================================
@@ -1152,6 +1188,126 @@ class MiscSurveyWizardService {
     console.log('[MiscSurveyWizardService] Save cattle parameters response:', response.data);
     return response.data;
   }
+
+  /**kishore start
+   * Save Marine Incident Details
+   * Persists the combined data grid payload into marinedb storage schema blocks
+   */
+  async saveMarineIncidentDetails(request: any): Promise<any> {
+    console.log('[MiscSurveyWizardService] Saving Marine incident details payload:', request);
+    const route = miscSurveyWizardRoutes.Save_Marine_Incident_Details;
+    const url = buildMainApiUrl(route);
+    
+    const response: AxiosResponse<any> = await this.apiService.post(url, request);
+    return response.data;
+  }
+
+  /**
+   * Get Marine Incident Details
+   * Pulls the matching row record configuration index from the system
+   */
+  async getMarineIncidentDetails(cattleIntimationGenId: number): Promise<any> {
+    console.log('[MiscSurveyWizardService] Querying Marine incident details token:', cattleIntimationGenId);
+    const queryParams = new URLSearchParams();
+    queryParams.append('cattleIntimationGenId', cattleIntimationGenId.toString());
+    
+    const route = miscSurveyWizardRoutes.Get_Marine_Incident_Details;
+    const baseUrl = buildMainApiUrl(route);
+    const fullUrl = `${baseUrl}?${queryParams.toString()}`;
+    
+    const response: AxiosResponse<any> = await this.apiService.get(fullUrl);
+    return response.data;
+  }
+
+  async saveMarineAssessmentDetails(request: any): Promise<any> {
+    console.log('[MiscSurveyWizardService] Saving Marine assessment details payload:', request);
+    const route = miscSurveyWizardRoutes.Save_Marine_Assessment_Details;
+    const url = buildMainApiUrl(route);
+    
+    const response: AxiosResponse<any> = await this.apiService.post(url, request);
+    return response.data;
+  }
+
+  async getMarineAssessmentDetails(cattleIntimationGenId: number): Promise<any> {
+    console.log('[MiscSurveyWizardService] Querying Marine assessment details token:', cattleIntimationGenId);
+    const queryParams = new URLSearchParams();
+    queryParams.append('cattleIntimationGenId', cattleIntimationGenId.toString());
+    
+    const route = miscSurveyWizardRoutes.Get_Marine_Assessment_Details;
+    const baseUrl = buildMainApiUrl(route);
+    const fullUrl = `${baseUrl}?${queryParams.toString()}`;
+    
+    const response: AxiosResponse<any> = await this.apiService.get(fullUrl);
+    return response.data;
+  }
+
+  async saveMarineAssessmentSheet(request: any): Promise<any> {
+    console.log('[MiscSurveyWizardService] Saving Marine assessment sheet payload:', request);
+    const route = miscSurveyWizardRoutes.Save_Marine_Assessment_Sheet;
+    const url = buildMainApiUrl(route);
+    
+    const response: AxiosResponse<any> = await this.apiService.post(url, request);
+    return response.data;
+  }
+
+  async getMarineAssessmentSheet(cattleIntimationGenId: number): Promise<any> {
+    console.log('[MiscSurveyWizardService] Querying Marine assessment sheet token:', cattleIntimationGenId);
+    const queryParams = new URLSearchParams();
+    queryParams.append('cattleIntimationGenId', cattleIntimationGenId.toString());
+    
+    const route = miscSurveyWizardRoutes.Get_Marine_Assessment_Sheet;
+    const baseUrl = buildMainApiUrl(route);
+    const fullUrl = `${baseUrl}?${queryParams.toString()}`;
+    
+    const response: AxiosResponse<any> = await this.apiService.get(fullUrl);
+    return response.data;
+  }
+  //kishore end
+
+  /**
+ * Save Marine Communication
+ */
+async saveMarineCommunication(
+  request: SaveMarineCommunicationRequest
+): Promise<SaveMarineCommunicationResponse> {
+
+  const route =
+    miscSurveyWizardRoutes.Save_Marine_Communication;
+
+  const url = buildMainApiUrl(route);
+
+  const response =
+    await this.apiService.post(url, request);
+
+  return response.data;
+}
+/**
+ * Get Marine Communication
+ */
+async getMarineCommunication(
+  cattleIntimationGenId: number
+): Promise<GetMarineCommunicationResponse> {
+
+  const queryParams = new URLSearchParams();
+
+  queryParams.append(
+    'cattleIntimationGenId',
+    cattleIntimationGenId.toString()
+  );
+
+  const route =
+    miscSurveyWizardRoutes.Get_Marine_Communication;
+
+  const baseUrl = buildMainApiUrl(route);
+
+  const url =
+    `${baseUrl}?${queryParams.toString()}`;
+
+  const response =
+    await this.apiService.get(url);
+
+  return response.data;
+}
 }
 
 export const miscSurveyWizardService = new MiscSurveyWizardService();

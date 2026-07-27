@@ -99,14 +99,14 @@ export const selectMiscIntimationError = (state: RootState) => {
  */
 export const selectPolicyPeriod = (state: RootState): string => {
   console.log('[miscIntimationSelectors] selectPolicyPeriod called');
-  
+
   const cattleIntimationDetails = state.miscIntimation.cattleIntimationDetails;
-  
+
   if (!cattleIntimationDetails?.policyStart || !cattleIntimationDetails?.policyEnd) {
     console.log('[miscIntimationSelectors] Policy dates not available');
     return '';
   }
-  
+
   // Helper function to format ISO date to DD/MM/YYYY
   const formatDate = (isoDate: string): string => {
     try {
@@ -120,16 +120,16 @@ export const selectPolicyPeriod = (state: RootState): string => {
       return '';
     }
   };
-  
+
   const formattedStart = formatDate(cattleIntimationDetails.policyStart);
   const formattedEnd = formatDate(cattleIntimationDetails.policyEnd);
-  
+
   const policyPeriod = `${formattedStart} to ${formattedEnd}`;
-  
+
   console.log('[miscIntimationSelectors] Policy Start:', cattleIntimationDetails.policyStart, '→', formattedStart);
   console.log('[miscIntimationSelectors] Policy End:', cattleIntimationDetails.policyEnd, '→', formattedEnd);
   console.log('[miscIntimationSelectors] Policy Period:', policyPeriod);
-  
+
   return policyPeriod;
 };
 
@@ -140,22 +140,22 @@ export const selectPolicyPeriod = (state: RootState): string => {
  */
 export const selectFormattedDateOfLoss = (state: RootState): string => {
   console.log('[miscIntimationSelectors] selectFormattedDateOfLoss called');
-  
+
   const cattleIntimationDetails = state.miscIntimation.cattleIntimationDetails;
-  
+
   if (!cattleIntimationDetails?.dateLoss) {
     console.log('[miscIntimationSelectors] Date of loss not available');
     return '';
   }
-  
+
   try {
     const date = new Date(cattleIntimationDetails.dateLoss);
-    
+
     // Format date as DD/MM/YYYY
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = date.getFullYear();
-    
+
     // Format time as HH:MM AM/PM
     let hours = date.getHours();
     const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -163,11 +163,11 @@ export const selectFormattedDateOfLoss = (state: RootState): string => {
     hours = hours % 12;
     hours = hours ? hours : 12; // 0 should be 12
     const formattedHours = String(hours).padStart(2, '0');
-    
+
     const formattedDateTime = `${day}/${month}/${year} at ${formattedHours}:${minutes} ${ampm}`;
-    
+
     console.log('[miscIntimationSelectors] Date of Loss:', cattleIntimationDetails.dateLoss, '→', formattedDateTime);
-    
+
     return formattedDateTime;
   } catch (error) {
     console.error('[miscIntimationSelectors] Error formatting date of loss:', error);
@@ -182,26 +182,26 @@ export const selectFormattedDateOfLoss = (state: RootState): string => {
  */
 export const selectFormattedDateOfIntimation = (state: RootState): string => {
   console.log('[miscIntimationSelectors] selectFormattedDateOfIntimation called');
-  
+
   const cattleIntimationDetails = state.miscIntimation.cattleIntimationDetails;
-  
+
   if (!cattleIntimationDetails?.dateIntimation) {
     console.log('[miscIntimationSelectors] Date of intimation not available');
     return '';
   }
-  
+
   try {
     const date = new Date(cattleIntimationDetails.dateIntimation);
-    
+
     // Format date as DD/MM/YYYY
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = date.getFullYear();
-    
+
     const formattedDate = `${day}/${month}/${year}`;
-    
+
     console.log('[miscIntimationSelectors] Date of Intimation:', cattleIntimationDetails.dateIntimation, '→', formattedDate);
-    
+
     return formattedDate;
   } catch (error) {
     console.error('[miscIntimationSelectors] Error formatting date of intimation:', error);
@@ -216,9 +216,9 @@ export const selectFormattedDateOfIntimation = (state: RootState): string => {
  */
 export const selectIsPolicyActive = (state: RootState): string => {
   console.log('[miscIntimationSelectors] selectIsPolicyActive called');
-  
+
   const cattleIntimationDetails = state.miscIntimation.cattleIntimationDetails;
-  
+
   // Check if we have all required dates
   if (!cattleIntimationDetails?.dateLoss || !cattleIntimationDetails?.policyStart || !cattleIntimationDetails?.policyEnd) {
     console.log('[miscIntimationSelectors] Missing required dates for policy active check');
@@ -227,27 +227,27 @@ export const selectIsPolicyActive = (state: RootState): string => {
     console.log('[miscIntimationSelectors] Policy End:', cattleIntimationDetails?.policyEnd);
     return '';
   }
-  
+
   try {
     // Parse all dates
     const lossDate = new Date(cattleIntimationDetails.dateLoss);
     const startDate = new Date(cattleIntimationDetails.policyStart);
     const endDate = new Date(cattleIntimationDetails.policyEnd);
-    
+
     console.log('[miscIntimationSelectors] Parsed dates:');
     console.log('[miscIntimationSelectors]   Loss Date:', lossDate.toISOString());
     console.log('[miscIntimationSelectors]   Start Date:', startDate.toISOString());
     console.log('[miscIntimationSelectors]   End Date:', endDate.toISOString());
-    
+
     // Check if loss date is within policy period
     const isActive = lossDate >= startDate && lossDate <= endDate;
-    
+
     const result = isActive ? 'Yes' : 'No';
-    
+
     console.log('[miscIntimationSelectors] Policy Active Status:', result);
     console.log('[miscIntimationSelectors]   Loss date >= Start date?', lossDate >= startDate);
     console.log('[miscIntimationSelectors]   Loss date <= End date?', lossDate <= endDate);
-    
+
     return result;
   } catch (error) {
     console.error('[miscIntimationSelectors] Error determining policy active status:', error);

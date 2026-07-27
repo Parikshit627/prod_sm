@@ -69,6 +69,9 @@ const getActiveTab = () => {
   if (location.pathname.startsWith("/accounts")) {
     return "accounts";
   }
+  if (location.pathname.startsWith("/pi-dashboard")) {
+    return "pi";
+  }
 
   const urlType = query.get("type");
 
@@ -91,6 +94,7 @@ const getActiveTab = () => {
     fire: "Fire",
     engineering: "Engineering",
     misc: "Cattle",
+    pi: "PI & Valuation",
   };
   const dispatch = useAppDispatch();
 
@@ -109,6 +113,11 @@ const handleNavigation = (item: any) => {
       navigate("/accounts");
       return;
     }
+    // if (item.id === "pi") {
+    //   dispatch(setActiveTab("pi")); 
+    //   navigate("/pi-dashboard");
+    //   return;
+    // }
 
     navigate(`/misc?type=${item.id}`);
   }
@@ -194,6 +203,15 @@ useEffect(() => {
               }`}
           >
             Accounts
+          </button>
+          <button
+            onClick={() => navigate("/pi-dashboard")}
+            className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors ${getActiveTab() === "pi"
+              ? 'bg-blue-600 text-white'
+              : 'text-gray-300 hover:text-white hover:bg-slate-700'
+              }`}
+          >
+            PI & Valuation
           </button>
 
 

@@ -82,6 +82,8 @@ function AppContent() {
     if (path === '/engg') return 'engg';
     if (path.startsWith('/misc')) return 'misc';
     if (path === '/analytics') return 'analytics';
+    // aayush
+    if (path === '/pi-dashboard'|| path.startsWith('/pi-dashboard/')) return 'pi';
     return 'dashboard'; // default
   };
 

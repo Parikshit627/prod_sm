@@ -38,7 +38,9 @@ export interface CattleIntimationDetails {
   surveyType: string;
   dateIntimation: string;
   dateLoss: string;
-  placeLoss: string;
+  placeOfLoss: string;
+  lossTime: string;                            // ← ADD
+  dateSurvey: string;                          // ← ADD
   assetDetail: string;
   policyStart: string;
   policyTime: string;

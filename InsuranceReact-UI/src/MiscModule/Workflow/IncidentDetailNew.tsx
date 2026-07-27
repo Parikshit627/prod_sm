@@ -23,6 +23,7 @@ import type { RootState } from '../../store/store';
 import { miscSurveyWizardService } from '../services/misc-survey-wizard-service';
 import type { SaveIncidentDetailsRequest } from '../services/misc-survey-wizard-service';
 import { toast } from 'sonner@2.0.3';
+import { IncidentDetailMarineForm } from './IncidentDetailMarineForm';
 
 export interface IntimationData {
   department: string;
@@ -1002,6 +1003,11 @@ const calculateProgress = () => {
           <div className="flex justify-between mb-2">
             <div className="flex flex-col gap-1">
               <span className="text-sm text-[#495057]">Form Completion Progress</span>
+              {nonMotorType === 'marine' && (<div className="mt-2">
+                <IncidentDetailMarineForm
+                formData={formData}
+                onInputChange={handleInputChange}/>
+                </div>)}
               {reduxIncidentDetail.lastSaved && (
                 <span className="text-xs text-[#6c757d] italic">
                   Last saved: {new Date(reduxIncidentDetail.lastSaved).toLocaleString()}

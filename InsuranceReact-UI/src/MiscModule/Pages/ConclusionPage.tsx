@@ -176,11 +176,12 @@ const ConclusionPage = forwardRef<ConclusionPageRef, ConclusionPageProps>((
         element: '[data-tab="conclusion"]',
         scale: 2,
         quality: 0.95,
-        margins: { top: 8, right: 8, bottom: 8, left: 8 },
+        margins: { top: 4, right: 17, bottom: 4, left: 17 },
         orientation: 'p',
         format: 'a4',
         enableLogging: true,
-        logPrefix: '[ConclusionPage]'
+        logPrefix: '[ConclusionPage]',
+        fitToWidth: true,
       });
 
       console.log('[ConclusionPage] PDF generation completed using helper function');

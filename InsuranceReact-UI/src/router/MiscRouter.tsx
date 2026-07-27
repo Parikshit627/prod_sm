@@ -8,7 +8,9 @@ import { IntimationMisc } from '../MiscModule/Workflow/IntimationMisc';
 import { DynamicPhotoWizard } from '../MiscModule/MIscPhotoWizard/DynamicPhotoWizard';
 import { PhotoWizardView } from '../MiscModule/Workflow/PhotoWizardView';
 import { setSelectedCase } from '../store/slices/selectedCaseSlice';
-
+import {MarineIntimation} from '../MiscModule/Workflow/MarineIntimation';
+import InspectionForm from '../MiscModule/Pages/InspectionForm';
+import InspectionView from '../MiscModule/Pages/InspectionView';
 console.log('[MiscRouter] Component imports loaded');
 
 interface MiscRouterProps {
@@ -61,9 +63,21 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
   };
 
   // Handle "Add New Case" button click - navigate to create new case page
-  const handleAddNewCase = () => {
+ const handleAddNewCase = (type: string) => {
+
+  if (type === "marine") {
+    navigate('/misc/create-new-marine-case');
+  }
+
+  else {
     navigate('/misc/create-new-case');
-  };
+  }
+};
+
+const handleInspectionAndValuation = (type: string) => {
+  console.log('[MiscRouter] Inspection and Valuation clicked, type:', type);
+  navigate(`/misc/inspection-form?type=${type}`);
+};
 
   return (
     <Routes>
@@ -73,6 +87,13 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
         element={<IntimationMisc useEmptyForm={true} />}
       />
 
+      {/* Inspection Form - Dynamic route for specific reference numbers */}
+      <Route
+        path="/inspection-form/:refNo"
+        element={<InspectionForm />}
+      />
+
+<Route path="/inspection/view" element={<MiscSurveyWizard  />} />
       {/* Photo Wizard View - Public page accessible without authentication */}
       <Route
         path="/photowizardView"
@@ -94,6 +115,7 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
             setIsDark={setIsDark}
             onRefNoClick={handleRefNoClick}
             onAddNewCase={handleAddNewCase}
+            onInspectionAndValuation={handleInspectionAndValuation}
           />
         }
       />
@@ -107,6 +129,7 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
             setIsDark={setIsDark}
             onRefNoClick={handleRefNoClick}
             onAddNewCase={handleAddNewCase}
+            onInspectionAndValuation={handleInspectionAndValuation}
           />
         }
       />
@@ -116,6 +139,15 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
         path="/:refNo"
         element={<MiscSurveyWizard />}
       />
+      <Route
+  path="/create-new-marine-case"
+  element={<MarineIntimation useEmptyForm={true} />}
+/>
+
+<Route
+  path="/inspection-form"
+  element={<InspectionForm />}
+/>
     </Routes>
   );
 }

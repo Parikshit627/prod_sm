@@ -6,7 +6,8 @@
  */
 
 import React from 'react';
-import { X, Download } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, ArrowLeft } from 'lucide-react';
 import type { FileEntry } from '../../store/slices/fileInfoSlice';
 
 interface PDFPreviewModalProps {
@@ -64,10 +65,10 @@ export default function PDFPreviewModal({ file, onClose }: PDFPreviewModalProps)
     };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div 
       className="fixed inset-0 bg-black/80 flex items-center justify-center p-0 m-0"
-      style={{ zIndex: 99999 }}
+      style={{ zIndex: 999999 }}
       onClick={onClose}
     >
       <div 
@@ -76,32 +77,35 @@ export default function PDFPreviewModal({ file, onClose }: PDFPreviewModalProps)
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-white flex-shrink-0">
-          <div className="flex-1 min-w-0 mr-4">
-            <h2 className="text-2xl font-bold text-gray-800 truncate">
-              {file.page} - {file.tab}
-            </h2>
-            <p className="text-sm text-gray-600 mt-1">
-              Generated: {formatTimestamp(file.generatedAt)}
-              {file.fileSizeKB && ` • ${file.fileSizeKB}`}
-            </p>
+          <div className="flex items-center gap-4 flex-1 min-w-0 mr-4">
+            <button
+              onClick={onClose}
+              className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-semibold border border-gray-300 shadow-sm"
+              title="Back to Report Generation (Esc)"
+            >
+              <ArrowLeft className="w-5 h-5 text-gray-600" />
+              <span>Back to Report Generation</span>
+            </button>
+            <div className="border-l border-gray-300 h-8 mx-1" />
+            <div className="truncate">
+              <h2 className="text-xl font-bold text-gray-800 truncate">
+                {file.page} — {file.tab}
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Generated: {formatTimestamp(file.generatedAt)}
+                {file.fileSizeKB && ` • ${file.fileSizeKB}`}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 flex-shrink-0">
             <button
               onClick={handleDownload}
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium"
-              title="Download PDF"
+              className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-semibold shadow-sm hover:shadow-md"
+              title="Download standalone PDF"
             >
               <Download className="w-4 h-4" />
-              <span>Download</span>
-            </button>
-            <button
-              onClick={onClose}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
-              title="Close (Esc)"
-            >
-              <X className="w-4 h-4" />
-              <span>Close</span>
+              <span>Download PDF</span>
             </button>
           </div>
         </div>
@@ -115,6 +119,7 @@ export default function PDFPreviewModal({ file, onClose }: PDFPreviewModalProps)
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

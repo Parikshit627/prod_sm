@@ -44,6 +44,7 @@ export interface CaseData {
   intimationOn: string;
   refNo: string;
   insurer: string;
+  tatdays: number;
   insurerName: string;
   policyNo: string;
   claimNo: string;
@@ -67,6 +68,9 @@ export interface CaseData {
   currentStatus: number;
   assignTo: string;
   currentStatusDes: string;
+  origin?: string;
+  destination?: string;
+  netAssessment?: number;
 }
 
 interface MiscDashboardProps {
@@ -81,7 +85,7 @@ interface MiscDashboardProps {
   /** Callback when share wizard needs to navigate to survey wizard */
   onNavigateToSurveyWizard?: (caseData: any) => void;
   /** Callback when "Add New Case" button is clicked */
-  onAddNewCase?: () => void;
+  onAddNewCase?: (type: string) => void;
 }
 
 export function MiscDashboard({
@@ -145,13 +149,15 @@ export function MiscDashboard({
   const location = useLocation();
   const query = new URLSearchParams(location.search);
 
-  const titles = {
+  const titles: Record<string, string> = {
     marine: "MARINE-CARGO DASHBOARD",
     engineering: "ENGINEERING DASHBOARD",
     fire: "FIRE DASHBOARD",
-    misc: "CATTLE DASHBOARD", // ✅ ADD THIS
+    misc: "CATTLE DASHBOARD",
   };
-  const type = new URLSearchParams(location.search).get("type");
+
+  const type = query.get("type") || "misc";
+
   const title = titles[type] || "CATTLE DASHBOARD";
 
 
@@ -205,12 +211,6 @@ export function MiscDashboard({
 
           const apiData = response.data.requests;
 
-          // ✅ TEMP: Frontend filtering (until API supports it)
-          // const filteredRequests = apiData.filter((item: any) =>
-          //   selectedTypes.includes(
-          //     item.nonMotorType?.toLowerCase()
-          //   )
-          // );
           const filteredRequests = apiData;
 
           console.log(
@@ -229,9 +229,23 @@ export function MiscDashboard({
                 const year = date.getFullYear();
                 return `${day}/${month}/${year}`;
               };
+              const calculateTatDays = (createdDate: string) => {
+                if (!createdDate) return 0;
+
+                const created = new Date(createdDate);
+                const today = new Date();
+
+                created.setHours(0, 0, 0, 0);
+                today.setHours(0, 0, 0, 0);
+
+                const diffTime = today.getTime() - created.getTime();
+
+                return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+              };
 
               return {
                 createdDtm: formatDate(item.createdDtm),
+                tatdays: calculateTatDays(item.createdDtm),
                 cattleIntimationGenId:
                   item.cattleIntimationGenId,
                 intimationOn: formatDate(item.dateIntimation),
@@ -260,6 +274,9 @@ export function MiscDashboard({
                 currentStatus: item.currentStatus,
                 assignTo: item.assignTo,
                 currentStatusDes: item.currentStatusDes,
+                origin: item.origin || "-",
+                destination: item.destination || "-",
+                netAssessment: item.netAssessment || 0,
               };
             });
 
@@ -270,6 +287,7 @@ export function MiscDashboard({
 
           setRowData(transformedData);
           setFilteredData(transformedData);
+          setGlobalFilter("");
         } else {
           console.warn(
             "[MiscDashboard] No data in API response"
@@ -303,244 +321,6 @@ export function MiscDashboard({
   ]);
 
 
-  // useEffect(() => {
-  //   console.log("[MiscDashboard] Starting data fetch useEffect");
-  //   const typeMapping: Record<string, string[]> = {
-  //     marine: ["marine"],
-  //     fire: ["burglary", "shopkeeper", "property"],
-  //     engineering: ["liability"],
-  //     misc: ["cattle"],
-  //   };
-
-  //   const fetchCattleDashboardData = async () => {
-  //     console.log("[MiscDashboard] Fetching dashboard data...");
-  //     console.log("[MiscDashboard] Type:", type);
-  //     const selectedTypes = typeMapping[type] || ["cattle"];
-
-  //     if (!userSurveyorLoginId || !companyGenId || !roleId) {
-  //       console.error("[MiscDashboard] Missing required parameters");
-  //       return;
-  //     }
-
-
-  //     try {
-  //       setLoading(true);
-
-  //       const response =
-  //         await miscDashboardService.getCattleDashboardData({
-  //           userSurveyorLoginId,
-  //           companyRegGenId: companyGenId,
-  //           roleId,
-  //           page,
-  //           size,
-  //           nonMotorType: selectedTypes,
-  //         });
-
-  //       if (response.data && response.data.requests) {
-  //         console.log("[MiscDashboard] Raw API Data:", response.data.requests);
-
-  //         // ✅ Step 1: Filter based on type
-  //         const selectedTypes = typeMapping[type] || ["cattle"];
-
-
-  //         // ✅ Step 2: Transform filtered data
-  //         const transformedData: CaseData[] =
-  //           response.data.requests.map((item: any, index: number) => {
-
-  //             const formatDate = (isoDate: string) => {
-  //               if (!isoDate) return "";
-  //               const date = new Date(isoDate);
-  //               const day = String(date.getDate()).padStart(2, "0");
-  //               const month = String(date.getMonth() + 1).padStart(2, "0");
-  //               const year = date.getFullYear();
-  //               return `${day}/${month}/${year}`;
-  //             };
-
-  //             return {
-  //               createdDtm: formatDate(item.createdDtm),
-  //               cattleIntimationGenId: item.cattleIntimationGenId,
-  //               intimationOn: formatDate(item.dateIntimation),
-  //               refNo: item.referenceNo,
-  //               insurer: item.insurer?.toUpperCase(),
-  //               insurerName: item.insurerName,
-  //               policyNo: item.policyNo || "-",
-  //               claimNo: item.claimNo || "-",
-  //               dateLoss: formatDate(item.dateLoss),
-  //               placeLoss: item.placeLoss || "-",
-  //               assetDetail: item.assetDetail || "-",
-  //               estimatedAmount: item.estimatedAmount || 0,
-  //               provisionalAmount: item.provisionalAmount || 0,
-  //               branch: item.branch || "-",
-  //               surveyor: item.surveyor || "select",
-  //               staff: item.backOfficer || "select",
-  //               status: item.currentStatusDes || "NA",
-
-  //               nonMotorType: item.nonMotorType,
-
-  //               // Raw API fields
-  //               referenceNo: item.referenceNo,
-  //               dateIntimation: item.dateIntimation,
-  //               workshopName: item.workshopName,
-  //               backOfficer: item.backOfficer,
-  //               createdBy: item.createdBy,
-  //               currentStatus: item.currentStatus,
-  //               assignTo: item.assignTo,
-  //               currentStatusDes: item.currentStatusDes,
-  //             };
-  //           });
-
-  //         console.log("[MiscDashboard] Final Data:", transformedData);
-
-  //         setRowData(transformedData);
-  //         setFilteredData(transformedData);
-  //       } else {
-  //         console.warn("[MiscDashboard] No data in API response");
-  //         setRowData([]);
-  //         setFilteredData([]);
-  //       }
-  //     } catch (error) {
-  //       console.error("[MiscDashboard] Error fetching data:", error);
-  //       setRowData([]);
-  //       setFilteredData([]);
-  //     } finally {
-  //       setLoading(false);
-  //       console.log("[MiscDashboard] Data fetch completed");
-  //     }
-  //   };
-
-  //   fetchCattleDashboardData();
-
-  // }, [userSurveyorLoginId, companyGenId, roleId, page, size, type]);
-
-
-  // useEffect(() => {
-  //   console.log(
-  //     "[MiscDashboard] Starting data fetch useEffect",
-  //   );
-  //   const fetchCattleDashboardData = async () => {
-  //     console.log(
-  //       "[MiscDashboard] Fetching cattle dashboard data...",
-  //     );
-  //     console.log("[MiscDashboard] Parameters:", {
-  //       userSurveyorLoginId,
-  //       companyGenId,
-  //       roleId,
-  //       page,
-  //       size,
-  //     });
-
-  //     if (!userSurveyorLoginId || !companyGenId || !roleId) {
-  //       console.error(
-  //         "[MiscDashboard] Missing required parameters for API call",
-  //       );
-  //       return;
-  //     }
-
-  //     try {
-  //       setLoading(true);
-  //       console.log(
-  //         "[MiscDashboard] Calling API with parameters...",
-  //       );
-
-  //       const response =
-  //         await miscDashboardService.getCattleDashboardData({
-  //           userSurveyorLoginId,
-  //           companyRegGenId: companyGenId,
-  //           roleId,
-  //           page,
-  //           size,
-  //         });
-
-  //       console.log(
-  //         "[MiscDashboard] API response received:",
-  //         response,
-  //       );
-
-  //       if (response.data && response.data.requests) {
-  //         console.log(
-  //           "[MiscDashboard] Transforming API data to table format",
-  //         );
-
-  //         // Transform API response to match table structure
-  //         const transformedData: CaseData[] =
-  //           response.data.requests.map((item, index) => {
-  //             // Format date from ISO string to DD/MM/YYYY
-  //             const formatDate = (isoDate: string) => {
-  //               if (!isoDate) return "";
-  //               const date = new Date(isoDate);
-  //               const day = String(date.getDate()).padStart(
-  //                 2,
-  //                 "0",
-  //               );
-  //               const month = String(
-  //                 date.getMonth() + 1,
-  //               ).padStart(2, "0");
-  //               const year = date.getFullYear();
-  //               return `${day}/${month}/${year}`;
-  //             };
-
-  //             return {
-  //               // sNo: index + 1,
-  //               createdDtm: formatDate(item.createdDtm),
-  //               cattleIntimationGenId:
-  //                 item.cattleIntimationGenId,
-  //               intimationOn: formatDate(item.dateIntimation),
-  //               refNo: item.referenceNo,
-  //               insurer: item.insurer.toUpperCase(),
-  //               insurerName: item.insurerName,
-  //               policyNo: item.policyNo || "-",
-  //               claimNo: item.claimNo || "-",
-  //               dateLoss: formatDate(item.dateLoss),
-  //               placeLoss: item.placeLoss || "-",
-  //               assetDetail: item.assetDetail || "-",
-  //               estimatedAmount: item.estimatedAmount || 0,
-  //               provisionalAmount: item.provisionalAmount || 0,
-  //               branch: item.branch || "-",
-  //               surveyor: item.surveyor || "select",
-  //               staff: item.backOfficer || "select",
-  //               status: item.currentStatusDes || "NA",
-
-  //               // Raw API fields
-  //               referenceNo: item.referenceNo,
-  //               dateIntimation: item.dateIntimation,
-  //               workshopName: item.workshopName,
-  //               backOfficer: item.backOfficer,
-  //               createdBy: item.createdBy,
-  //               currentStatus: item.currentStatus,
-  //               assignTo: item.assignTo,
-  //               currentStatusDes: item.currentStatusDes,
-  //             };
-  //           });
-
-  //         console.log(
-  //           "[MiscDashboard] Transformed data:",
-  //           transformedData,
-  //         );
-  //         setRowData(transformedData);
-  //         setFilteredData(transformedData);
-  //       } else {
-  //         console.warn(
-  //           "[MiscDashboard] No data in API response",
-  //         );
-  //         setRowData([]);
-  //         setFilteredData([]);
-  //       }
-  //     } catch (error) {
-  //       console.error(
-  //         "[MiscDashboard] Error fetching cattle dashboard data:",
-  //         error,
-  //       );
-  //       setRowData([]);
-  //       setFilteredData([]);
-  //     } finally {
-  //       setLoading(false);
-  //       console.log("[MiscDashboard] Data fetch completed");
-  //     }
-  //   };
-
-  //   fetchCattleDashboardData();
-  // }, [userSurveyorLoginId, companyGenId, roleId, page, size]);
-
 
   useEffect(() => {
     const typeFromUrl =
@@ -551,7 +331,6 @@ export function MiscDashboard({
     dispatch(setActiveType(typeFromUrl));
   }, [location.search]);
 
-  // Update row data when initialData prop changes
   useEffect(() => {
     if (initialData && initialData.length > 0) {
       console.log(
@@ -562,6 +341,21 @@ export function MiscDashboard({
       setFilteredData(initialData);
     }
   }, [initialData]);
+
+  useEffect(() => {
+  if (!globalFilter.trim()) {
+    setFilteredData(rowData);
+    return;
+  }
+
+  const filtered = rowData.filter((item) =>
+    item.refNo
+      ?.toLowerCase()
+      .includes(globalFilter.toLowerCase())
+  );
+
+  setFilteredData(filtered);
+}, [globalFilter, rowData]);
 
   const StatusCellRenderer = (props: any) => {
     const status = props.value;
@@ -622,7 +416,10 @@ export function MiscDashboard({
       dispatch(setReduxSelectedCase(selectedCaseData));
 
       // Call the callback if provided
-      onRefNoClick?.(props.data);
+      onRefNoClick?.({
+        ...props.data,
+        dashboardType: type,
+      });
     };
 
     return (
@@ -745,6 +542,13 @@ export function MiscDashboard({
       cellClass: "font-mono text-xs tracking-tight",
     },
     {
+      headerName: "TaT(Days)",
+      field: "tatdays",
+      width: 115,
+      filter: "agTextColumnFilter",
+      cellClass: "font-mono text-xs tracking-tight",
+    },
+    {
       headerName: "Claim No",
       field: "claimNo",
       width: 200,
@@ -772,6 +576,31 @@ export function MiscDashboard({
       filter: "agTextColumnFilter",
       cellClass: "text-[#ff9800]",
     },
+    ...(type === "marine"
+  ? [
+      {
+        headerName: "Origin",
+        field: "origin",
+        width: 180,
+        filter: "agTextColumnFilter",
+      },
+      {
+        headerName: "Destination",
+        field: "destination",
+        width: 180,
+        filter: "agTextColumnFilter",
+      },
+      {
+        headerName: "Net Assessment",
+        field: "netAssessment",
+        width: 180,
+        filter: "agNumberColumnFilter",
+        cellClass: "text-right",
+        valueFormatter: AmountFormatter,
+      },
+    ]
+  : []),
+
     {
       headerName: "Estimated Amount",
       field: "estimatedAmount",
@@ -1365,7 +1194,7 @@ export function MiscDashboard({
         <div className="flex-1 max-w-md">
           <Input
             type="text"
-            placeholder="Search across all columns..."
+            placeholder="Search Reference Number..."
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
           />
@@ -1387,7 +1216,7 @@ export function MiscDashboard({
             Export
           </Button>
           <Button
-            onClick={onAddNewCase}
+            onClick={() => onAddNewCase?.(type)}
             className="bg-[#ff9800] hover:bg-[#ffb74d] text-[#333]"
           >
             <Plus size={16} className="mr-2" />
@@ -1465,7 +1294,7 @@ export function MiscDashboard({
             paginationPageSize={10}
             paginationPageSizeSelector={[10, 20, 50, 100]}
             animateRows={true}
-            quickFilterText={globalFilter}
+            //quickFilterText={globalFilter}
             theme="legacy"
             domLayout="autoHeight"
 

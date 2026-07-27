@@ -16,6 +16,7 @@ import { UserProfilePage } from '../pages/UserProfile/UserProfilePage';
 import { AddNewRolePage } from '../pages/AddNewRolePage';
 import { MasterDataPage } from '../pages/MasterDataPage';
 import { LetterHeadPage } from '../pages/LetterHeadPage';
+import PiDashboard from '../components/dashboards/PiDashboard';
 
 /**
  * Main Application Router
@@ -122,6 +123,9 @@ export function AppRouter({ showToast }: AppRouterProps) {
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
       */}
       {/* ==================== END ORIGINAL ROUTES ==================== */}
+
+      {/* aayush */}
+      <Route path="/pi-dashboard" element={<PiDashboard />} />
     </Routes>
   );
 }

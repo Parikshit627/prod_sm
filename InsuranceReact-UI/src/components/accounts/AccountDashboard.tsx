@@ -77,6 +77,12 @@ export function AccountDashboard({
   const [apiInvoices, setApiInvoices] = useState<InvoiceData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Pagination states
+const [currentPage, setCurrentPage] = useState(0);
+const [pageSize, setPageSize] = useState(10);
+const [totalRows, setTotalRows] = useState(0);
+const [totalPages, setTotalPages] = useState(0);
+
   // Cell Renderer Components (following MiscDashboard.tsx pattern)
   const InvoiceNoCellRenderer = (props: any) => {
     console.log('[AccountDashboard] InvoiceNoCellRenderer rendering:', props.data);
@@ -141,7 +147,7 @@ export function AccountDashboard({
       const type = invoice.igst > 0 ? 'B2B' : 'B2B';
 
       const mappedData: InvoiceData = {
-        sr: index + 1,
+        sr: currentPage * pageSize + index + 1,
         invoiceNo: invoice.invoiceNo || 'N/A',
         invoiceDate: invoice.date || 'N/A',
         type: type,
@@ -150,6 +156,8 @@ export function AccountDashboard({
         companyCode: invoice.consignee?.officeCode || 'N/A',
         officeName: invoice.consignee?.officeName || 'N/A',
         gstnNo: invoice.consignee?.gstn || 'N/A',
+        claimNumber: invoice.insuranceInfo?.claimNumber || 'N/A',
+        policyNumber: invoice.insuranceInfo?.policyNumber || 'N/A',
         code: invoice.consignee?.stateCode || 0,
         state: invoice.consignee?.state || 'N/A',
         taxableAmount: invoice.subtotal || 0,
@@ -180,7 +188,19 @@ export function AccountDashboard({
     () => apiInvoices.length > 0 ? apiInvoices : invoiceRowData,
     [apiInvoices],
   );
+//////////////////////////////////////////////
+//   const filteredRowData = useMemo(() => {
+//   if (!globalFilter) return rowData;
 
+//   const search = globalFilter.toLowerCase();
+
+//   return rowData.filter(
+//     (item) =>
+//       item.invoiceNo?.toLowerCase().includes(search) ||
+//       item.referenceNumber?.toLowerCase().includes(search)
+//   );
+// }, [rowData, globalFilter]);
+//////////////////////////////////////////////
   // Column definitions
   const columnDefs = useMemo(
     () => [
@@ -254,6 +274,25 @@ export function AccountDashboard({
         filter: "agTextColumnFilter",
         hide: !showHiddenColumns,
       },
+      {
+        headerName: "GSTN No",
+        field: "gstnNo",
+        width: 180,
+        filter: "agTextColumnFilter",
+        hide: !showHiddenColumns,
+      },
+      {
+  headerName: "Claim Number",
+  field: "claimNumber",
+  width: 220,
+  filter: "agTextColumnFilter",
+},
+{
+  headerName: "Policy Number",
+  field: "policyNumber",
+  width: 220,
+  filter: "agTextColumnFilter",
+},
       {
         headerName: "Code",
         field: "code",
@@ -384,14 +423,14 @@ export function AccountDashboard({
   }, []);
 
   // Apply quick filter
-  useEffect(() => {
-    if (gridRef.current?.api) {
-      gridRef.current.api.setGridOption(
-        "quickFilterText",
-        globalFilter,
-      );
-    }
-  }, [globalFilter]);
+  // useEffect(() => {
+  //   if (gridRef.current?.api) {
+  //     gridRef.current.api.setGridOption(
+  //       "quickFilterText",
+  //       globalFilter,
+  //     );
+  //   }
+  // }, [globalFilter]);
 
   // Fetch invoices from API
   useEffect(() => {
@@ -416,15 +455,19 @@ export function AccountDashboard({
         console.log('[AccountDashboard] Calling getAllInvoicesByCompany API...');
         const response = await miscBillingService.getAllInvoicesByCompany(
           companyGenId,
-          invoiceType
+          invoiceType,
+          currentPage,
+          pageSize
         );
 
         console.log('[AccountDashboard] API Response:', response);
-        console.log('[AccountDashboard] Number of invoices received:', response.data?.length || 0);
+        console.log('[AccountDashboard] Number of invoices received:', response.data.invoices?.length || 0);
 
         // Map API data to table format
-        const mappedData = mapAPIDataToTableFormat(response.data);
+        const mappedData = mapAPIDataToTableFormat(response.data.invoices || []);
         setApiInvoices(mappedData);
+        setTotalRows(response.data.totalElements || 0);
+        setTotalPages(response.data.totalPages || 0);
 
         // Update totals
         const totalInvoices = mappedData.length;
@@ -450,8 +493,51 @@ export function AccountDashboard({
     };
 
     fetchInvoices();
-  }, []);
+  }, [currentPage, pageSize]);
 
+  const searchInvoices = async (searchText: string) => {
+  try {
+
+    const companyGenId =
+      localStorage.getItem("companyGenId");
+
+    if (!companyGenId) return;
+
+    const response =
+      await miscBillingService.searchInvoices(
+        companyGenId,
+        searchText
+      );
+
+    const mappedData =
+      mapAPIDataToTableFormat(
+        response.data || []
+      );
+
+    setApiInvoices(mappedData);
+
+  } catch (error) {
+    console.error(
+      "[AccountDashboard] Search failed",
+      error
+    );
+  }
+};
+useEffect(() => {
+
+  const search = globalFilter.trim();
+
+  if (!search) {
+    return;
+  }
+
+  const timer = setTimeout(() => {
+    searchInvoices(search);
+  }, 500);
+
+  return () => clearTimeout(timer);
+
+}, [globalFilter]);
   // Reset filters
   const resetFilters = () => {
     setIdentityFilter("");
@@ -535,6 +621,29 @@ export function AccountDashboard({
     ].filter(Boolean);
   };
 
+  const applyFilters = () => {
+  if (!identityFilter || !identityValue) {
+    gridRef.current?.api?.setFilterModel(null);
+    return;
+  }
+
+  const fieldMap: any = {
+    company: "companyName",
+    office: "officeName",
+    surveyor: "surveyor",
+    state: "state",
+  };
+
+  const field = fieldMap[identityFilter];
+
+  gridRef.current?.api?.setFilterModel({
+    [field]: {
+      filterType: "text",
+      type: "equals",
+      filter: identityValue,
+    },
+  });
+};
   return (
     <section className="min-h-screen bg-background">
       <div className="max-w-[1800px] mx-auto px-4 py-6">
@@ -854,7 +963,7 @@ export function AccountDashboard({
             )}
 
             <div className="flex flex-col gap-2 justify-end">
-              <Button className="bg-purple-600 hover:bg-purple-700">
+              <Button onClick={applyFilters} className="bg-purple-600 hover:bg-purple-700">
                 Apply Filters
               </Button>
             </div>
@@ -877,7 +986,7 @@ export function AccountDashboard({
             <div className="flex-1 max-w-md">
               <Input
                 type="text"
-                placeholder="Search across all columns..."
+               placeholder="Search Invoice / Reference / Policy / Claim No..."
                 value={globalFilter}
                 onChange={(e) =>
                   setGlobalFilter(e.target.value)
@@ -908,11 +1017,12 @@ export function AccountDashboard({
         </div>
 
         {/* AG Grid */}
-        <div className="bg-card rounded-xl shadow-lg overflow-hidden mb-6 h-[500px]">
+        <div className="bg-card rounded-xl shadow-lg  mb-6 min-h-[500px]">
           <div
-            className="ag-theme-alpine h-full rounded-lg overflow-hidden shadow-md"
+            className="ag-theme-alpine rounded-lg shadow-md"
             style={
               {
+                 height: "430px",
                 "--ag-header-background-color": "#9333ea",
                 "--ag-header-foreground-color": "#fff",
                 "--ag-border-color": "#e0e0e0",
@@ -928,18 +1038,122 @@ export function AccountDashboard({
             <AgGridReact
               ref={gridRef}
               rowData={rowData}
+              pagination={true}
               columnDefs={columnDefs}
               defaultColDef={defaultColDef}
-              pagination={true}
-              paginationPageSize={10}
+              suppressPaginationPanel={true}
+              paginationPageSize={pageSize}
               paginationPageSizeSelector={[10, 20, 50, 100]}
               animateRows={true}
               rowSelection={{ mode: "singleRow" }}
-              quickFilterText={globalFilter}
+              //quickFilterText={globalFilter}
               theme="legacy"
+             
             />
+        
           </div>
+              
+            <div className="flex justify-end items-center gap-6 px-4 py-3 bg-white border-t">
+
+  <div className="flex items-center gap-2">
+
+    <span>Page Size:</span>
+
+    <select
+      value={pageSize}
+      onChange={(e) => {
+
+        const size = Number(e.target.value);
+
+        setPageSize(size);
+        setCurrentPage(0);
+
+      }}
+      className="border rounded px-2 py-1"
+    >
+      <option value={10}>10</option>
+      <option value={20}>20</option>
+      <option value={50}>50</option>
+      <option value={100}>100</option>
+    </select>
+
+  </div>
+
+  <div>
+    {currentPage * pageSize + 1}
+    -
+    {Math.min(
+      (currentPage + 1) * pageSize,
+      totalRows
+    )}{" "}
+    of {totalRows}
+  </div>
+
+  <div className="flex items-center gap-3">
+
+  {/* FIRST PAGE */}
+
+  <button
+    disabled={currentPage === 0}
+    onClick={() => {
+      setCurrentPage(0);
+    }}
+  >
+    «
+  </button>
+
+  {/* PREV */}
+
+  <button
+    disabled={currentPage === 0}
+    onClick={() => {
+
+      const prevPage = currentPage - 1;
+
+      setCurrentPage(prevPage);
+
+    }}
+  >
+    ‹
+  </button>
+
+  {/* PAGE INFO */}
+
+  <span>
+    Page {currentPage + 1} of {totalPages}
+  </span>
+
+  {/* NEXT */}
+
+  <button
+    disabled={currentPage + 1 >= totalPages}
+    onClick={() => {
+
+      const nextPage = currentPage + 1;
+
+      setCurrentPage(nextPage);
+
+    }}
+  >
+    ›
+  </button>
+
+  {/* LAST PAGE */}
+
+  <button
+    disabled={currentPage + 1 >= totalPages}
+    onClick={() => {
+      setCurrentPage(totalPages - 1);
+    }}
+  >
+    »
+  </button>
+
+</div>
+
+</div>
         </div>
+        
 
         {/* Invoice Creation Modal */}
         {showInvoiceModal && (

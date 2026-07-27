@@ -77,7 +77,7 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
   const [registrationDetails, setRegistrationDetails] = useState<any>(null);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [isInvoiceLoaded, setIsInvoiceLoaded] = useState(false);
-
+  const [invoiceDate, setInvoiceDate] = useState('');
 
 
 
@@ -190,8 +190,11 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
 
           console.log('[BillingPage] Invoice API Response:', invoiceResponse);
 
-          if (invoiceResponse.data && invoiceResponse.data.length > 0) {
-            const invoiceData = invoiceResponse.data[0];
+          if (invoiceResponse.data &&
+  invoiceResponse.data.invoices &&
+  invoiceResponse.data.invoices.length > 0
+) {
+            const invoiceData = invoiceResponse.data.invoices[0];
             console.log('[BillingPage] Invoice Data (first element):', invoiceData);
 
             // Map invoice data to intimation details format
@@ -335,8 +338,10 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
           companyGenId,
           referenceNumber: refNo || undefined,
         });
-        if (invoiceResponse.data && invoiceResponse.data.length > 0) {
-          const invoiceData = invoiceResponse.data[0];
+        if (invoiceResponse.data && invoiceResponse.data.invoices && invoiceResponse.data.invoices.length > 0) {
+          const invoiceData = invoiceResponse.data.invoices[0];
+          setInvoiceDate(invoiceData.date || '');
+console.log('Invoice Date =>', invoiceData.date);
           const mapApiFormatToType = (apiFormat: string): string => {
             switch (apiFormat) {
               case 'Deputing-office':
@@ -360,13 +365,13 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
               qty: item.qty || 1,
               price: item.price || 0,
               taxable: item.taxable || 0,
-              gst: item.gst || '18%',
+              gst: `${item.gst || '18'}%`,
               amount: item.total || 0,
             }));
             setItems(formattedItems);
           }
-          if (invoiceResponse.data && invoiceResponse.data.length > 0) {
-            const invoiceData = invoiceResponse.data[0];
+          if (invoiceResponse.data && invoiceResponse.data.invoices && invoiceResponse.data.invoices.length > 0) {
+            const invoiceData = invoiceResponse.data.invoices[0];
 
             setIsInvoiceLoaded(true); // ✅ IMPORTANT
           }
@@ -444,7 +449,7 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
   // TODO: Generate from database sequence
   const [invoiceSequence] = useState(1); // This will come from database
   const [invNo] = useState(generateInvoiceNumber(billingConfig.defaultInvoicePrefix, invoiceSequence));
-  const [invDate] = useState(new Date().toLocaleDateString('en-GB'));
+  const [invDate] = useState('');
 
   const totals = calculateInvoiceTotals(items, taxEnabled, shipToAddress.stateCode, billToAddress.stateCode);
   const normalizeStateCode = (code: any) => {
@@ -1131,8 +1136,8 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
           referenceNumber: refNo,
         });
 
-        if (response.data && response.data.length > 0) {
-          const invoiceNo = response.data[0].invoiceNo;
+        if (response.data && response.data.invoices && response.data.invoices.length > 0) {
+          const invoiceNo = response.data.invoices[0].invoiceNo;
 
           console.log('Invoice No:', invoiceNo);
           setInvoiceNo(invoiceNo);
@@ -1466,7 +1471,7 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
                   <text style={{ display: 'flex', justifyContent: "flex-end", marginRight: "10px" }}>Invoice No: {invoiceNo}</text>
                   <div className="inv-meta">
                     {/* Invoice No.: <span className="inv-no">{invNo}</span><br /> */}
-                    <span className="inv-date">Date: {invDate}</span>
+                    <span className="inv-date">Date: {invoiceDate || invDate}</span>
                   </div>
                 </div>
               </div>

@@ -22,9 +22,10 @@ interface MiscTabBarProps {
   tabs: Tab[];
   activeTab: string;
   onTabChange: (tabName: string) => void;
+  inspectionGenId?: string | null;
 }
 
-export function MiscTabBar({ tabs, activeTab, onTabChange }: MiscTabBarProps) {
+export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: MiscTabBarProps) {
   console.log('[MiscTabBar] Component rendered with activeTab:', activeTab);
 
   // Get navigation and selected case from Redux
@@ -86,54 +87,60 @@ export function MiscTabBar({ tabs, activeTab, onTabChange }: MiscTabBarProps) {
   ];
 
   const isTabDisabled = (
-    tabName: string,
-    currentStatus: number
-  ): boolean => {
-    const type = nonMotorType?.toLowerCase();
+  tabName: string,
+  currentStatus: number
+): boolean => {
+  const type = nonMotorType?.toLowerCase();
 
-    console.log('[MiscTabBar] Checking tab:', tabName, currentStatus, type);
-
-    // 🚨 1. Business override for NON-CATTLE
-    if (
-      type &&
-      type !== 'cattle' &&
-      FINAL_TABS_OVERRIDE.includes(tabName)
-    ) {
-      console.log('[MiscTabBar] Override OPEN for:', tabName);
-      return false;
+  console.log('[MiscTabBar] Checking tab:', tabName, currentStatus, type);
+  if (
+    tabName === "Assessment Details" ||
+    tabName === "Analysis & Inspection" ||
+    tabName === "Valuation"
+) {
+    return false;
+}
+  // ── 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES ──
+  if (type === 'marine') {
+    if (tabName === 'JIR') {
+      return currentStatus < 12;
     }
 
-    // 🚨 2. Status global unlock
-    if (currentStatus === 26 || currentStatus === 34) {
-      console.log('[MiscTabBar] Global unlock applied');
-      return false;
+    if (tabName === 'Preliminary Stage') {
+      return currentStatus < 15;
     }
+  }
 
-    // 📌 normal rules
-    const tabAccessMap: Record<string, number> = {
-      Intimation: 1,
-      'Incident detail': 12,
-      'Preliminary Stage': 34,
-      Assessment: 36,
-      Conclusion: 39,
-      Procedure: 39,
-      Schedule: 39,
-      'General Details': 39,
-      Annexure: 39,
-      'Report Generation': 39,
-    };
+  // ── 2. GLOBAL UNLOCKS ──
+  if (currentStatus === 26 || currentStatus === 34) {
+    return false;
+  }
 
-    const requiredStatus = tabAccessMap[tabName];
-
-    if (!requiredStatus) return true;
-
-    return currentStatus < requiredStatus;
+  // ── 3. DEFAULT WORKFLOW FALLBACK MAP ──
+  const tabAccessMap: Record<string, number> = {
+    Intimation: 1,
+    'Incident detail': 12,
+    'Preliminary Stage': 34,
+    Assessment: 36,
+    Conclusion: 39,
+    Procedure: 39,
+    Schedule: 39,
+    'General Details': 39,
+    Annexure: 39,
+    'Report Generation': 39,
   };
+
+  const requiredStatus = tabAccessMap[tabName];
+  if (!requiredStatus) return true;
+
+  return currentStatus < requiredStatus;
+};
 
   const getTabIcon = (tabName: string) => {
     const iconMap: Record<string, any> = {
       'Intimation': FileText,
       'Incident detail': AlertCircle,
+      'JIR': ClipboardCheck,
       'Preliminary Stage': ClipboardCheck,
       'Procedure': FileCheck,
       'General Details': Info,
@@ -147,7 +154,7 @@ export function MiscTabBar({ tabs, activeTab, onTabChange }: MiscTabBarProps) {
 
   const handleBackToDashboard = () => {
     console.log('[MiscTabBar] Back button clicked, navigating to misc dashboard');
-    navigate('/misc/dashboard');
+    navigate(-1);
   };
 
   useEffect(() => {
@@ -327,6 +334,9 @@ export function MiscTabBar({ tabs, activeTab, onTabChange }: MiscTabBarProps) {
 
               // Build query parameters
               const queryParams = new URLSearchParams();
+              if (inspectionGenId) {
+                queryParams.append("inspectionGenId", inspectionGenId);
+              }
               if (cattleIntimationGenId !== undefined && cattleIntimationGenId !== null) {
                 queryParams.append('cattleIntimationGenId', String(cattleIntimationGenId));
               }

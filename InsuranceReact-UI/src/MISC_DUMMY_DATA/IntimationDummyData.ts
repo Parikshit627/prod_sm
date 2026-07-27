@@ -52,7 +52,8 @@ export interface IntimationFormData {
   dateIntimation: string; // ISO date string
   dateLoss: string; // ISO date string
   placeLoss: string;
-  
+  lossTime: string;      // ← ADD
+  dateSurvey: string;    // ← ADD
   // Asset & Policy Details
   assetDetail: string;
   policyStart: string; // ISO date string
@@ -287,6 +288,8 @@ export const defaultIntimationData: IntimationFormData = {
   surveyType: 'final',
   dateIntimation: '',
   dateLoss: '',
+  lossTime: '',          // ← ADD
+  dateSurvey: '',        // ← ADD
   placeLoss: '',
   assetDetail: '',
   policyStart: '',
@@ -401,6 +404,8 @@ export const sampleCattleData: IntimationFormData = {
   surveyType: 'final',
   dateIntimation: '2024-12-20',
   dateLoss: '2024-12-18',
+  lossTime: '14:30',     // ← ADD
+  dateSurvey: '2024-12-20', // ← ADD
   placeLoss: 'Village Rampur, Baghpat District, Uttar Pradesh',
   assetDetail: 'CATTLE-TAG-7892',
   policyStart: '2024-06-01',

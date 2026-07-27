@@ -31,6 +31,9 @@ export const miscBillingRoutes = {
    * Example: ?referenceNumber=SM0012/ATLS/2025-26/92&companyGenId=admin@allied.co.in
    */
   Get_Invoice_By_Reference: 'invoice/getAllInvoiceByCompanyGenIdAndReferenceNumberOrsubjectMatter',
+
+
+  Search_Invoice: 'invoice/searchInvoice',
 } as const;
 
 console.log('[MiscBillingRoutes] Misc billing routes loaded:', miscBillingRoutes);

@@ -250,6 +250,8 @@ export interface CattleIntimationDetails {
   surveyType: string;
   dateIntimation: string;
   dateLoss: string;
+  lossTime: string;      // ← ADD
+  dateSurvey: string;    // ← ADD
   placeLoss: string;
   assetDetail: string;
   policyStart: string;
@@ -332,6 +334,8 @@ export interface SaveCattleIntimationDetailsRequest {
   surveyType: string;
   dateIntimation: string;
   dateLoss: string;
+  lossTime: string;      // ← ADD
+  dateSurvey: string;    // ← ADD
   placeLoss: string;
   assetDetail: string;
   policyStart: string;

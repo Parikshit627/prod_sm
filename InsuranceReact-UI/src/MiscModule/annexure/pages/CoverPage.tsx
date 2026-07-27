@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useImperativeHandle } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../store/store';
@@ -87,6 +87,9 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(React.forwardRef<CoverPag
   // ===== GET URL PARAMS =====
   const { refNo } = useParams<{ refNo: string }>();
   const decodedRefNo = refNo ? decodeURIComponent(refNo) : '';
+
+
+
 
   // Use props directly - controlled by parent
   const currentTheme = propTheme as 'blue' | 'green' | 'purple';
@@ -284,7 +287,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(React.forwardRef<CoverPag
         orientation: 'p',
         format: 'a4',
         enableLogging: true,
-        logPrefix: '[CoverPage]'
+        logPrefix: '[CoverPage]',
+        fitToWidth: true
       });
       return result.base64;
     }
@@ -732,7 +736,7 @@ useEffect(() => {
 
         /* Left column */
         .left-column {
-          padding: 5mm 6mm 0 8mm;
+          padding: 10mm 6mm 0 8mm;
           position: relative;
           background: white;
           height: 100%;
@@ -751,7 +755,7 @@ useEffect(() => {
         /* Yellow vertical bar */
         .yellow-vertical-bar {
           background: linear-gradient(135deg, var(--secondary-color) 0%, var(--dark-secondary) 100%);
-          padding: 5mm 3mm 0 3mm;
+          padding: 10mm 3mm 0 3mm;
           display: flex;
           flex-direction: column;
           position: relative;
@@ -1287,7 +1291,7 @@ useEffect(() => {
           .left-column::before {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
-          }import { selectCattleIntimationGenId } from './../../../store/selectors/selectedCaseSelectors';
+          }
 
         }
       `}</style>

@@ -21,6 +21,9 @@ export const miscPreliminaryRoutes = {
    * Purpose: Fetches complete cattle policy details by cattle intimation ID
    */
   Get_Cattle_About_Policy: 'cattle/getAboutPolicyDetails',
+
+  Save_Marine_About_Policy: 'marine/savePolicyDetails',
+  Get_Marine_About_Policy: 'marine/getAboutPolicyDetails',
 } as const;
 
 console.log('[MiscPreliminaryRoutes] Misc preliminary routes loaded:', miscPreliminaryRoutes);

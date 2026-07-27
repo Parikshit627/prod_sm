@@ -15,6 +15,8 @@ export interface InvoiceData {
   companyCode: string;
   officeName: string;
   gstnNo: string;
+  claimNumber: string;
+  policyNumber: string;
   code: number;
   state: string;
   taxableAmount: number;
@@ -59,7 +61,9 @@ export const invoiceRowData: InvoiceData[] = [
     dated: '', 
     loss: 'N/A', 
     expenses: 0, 
-    surveyor: 'Arun Dev Singh' 
+    surveyor: 'Arun Dev Singh', 
+    claimNumber: 'CLM001', 
+    policyNumber: 'POL001' 
   },
   { 
     sr: 2, 
@@ -84,7 +88,7 @@ export const invoiceRowData: InvoiceData[] = [
     dated: '', 
     loss: 'N/A', 
     expenses: 0, 
-    surveyor: 'Rajneesh Kumar' 
+    surveyor: 'Rajneesh Kumar', 
   },
   { 
     sr: 3, 
