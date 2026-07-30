@@ -6,6 +6,7 @@ import { FormBuilder, FormGroup, FormControl } from '@angular/forms';
 import { map, Observable, startWith } from 'rxjs';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 
 @Component({
   selector: 'app-basic-details-view',
@@ -15,6 +16,8 @@ import { MatDialog } from '@angular/material/dialog';
 export class BasicDetailsViewComponent implements OnInit {
   rowId: any;
   apiConstant = API_PATH;
+  appConstant = APP_CONSTANTS;
+  services: string[] = [];
   claimDetails: any = {};
   companyGenId: any;
   isEditMode = false;
@@ -91,6 +94,9 @@ export class BasicDetailsViewComponent implements OnInit {
     localStorage.setItem('docView', String(false));
     localStorage.setItem('selectedTabIndex', '0');
     localStorage.setItem('showMediaSection', JSON.stringify(true));
+
+    this.services = localStorage.getItem('service')?.split(',') || [];
+    console.log("services", this.services);
     // Change -- Aman -- End -- 08-09-2025
 
     // Change -- Aman -- Start
@@ -137,47 +143,47 @@ export class BasicDetailsViewComponent implements OnInit {
 
           // ================= PROXIMITY CHECK =================
 
-const dateOfLoss = this.claimDetails.dateOfloss;
-const policyStartDate = this.claimDetails.policyStartDate;
-const policyEndDate = this.claimDetails.policyEndDate;
+          const dateOfLoss = this.claimDetails.dateOfloss;
+          const policyStartDate = this.claimDetails.policyStartDate;
+          const policyEndDate = this.claimDetails.policyEndDate;
 
-let isCloseProximity = false;
+          let isCloseProximity = false;
 
-if (dateOfLoss && policyStartDate && policyEndDate) {
+          if (dateOfLoss && policyStartDate && policyEndDate) {
 
-  const dol = new Date(dateOfLoss);
-  const start = new Date(policyStartDate);
-  const end = new Date(policyEndDate);
+            const dol = new Date(dateOfLoss);
+            const start = new Date(policyStartDate);
+            const end = new Date(policyEndDate);
 
-  dol.setHours(0, 0, 0, 0);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
+            dol.setHours(0, 0, 0, 0);
+            start.setHours(0, 0, 0, 0);
+            end.setHours(0, 0, 0, 0);
 
-  const diffStart =
-    Math.abs(dol.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+            const diffStart =
+              Math.abs(dol.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
 
-  const diffEnd =
-    Math.abs(end.getTime() - dol.getTime()) / (1000 * 60 * 60 * 24);
+            const diffEnd =
+              Math.abs(end.getTime() - dol.getTime()) / (1000 * 60 * 60 * 24);
 
-  if (diffStart <= 5 || diffEnd <= 5) {
-    isCloseProximity = true;
-  }
-}
+            if (diffStart <= 5 || diffEnd <= 5) {
+              isCloseProximity = true;
+            }
+          }
 
-// ================= WARNING POPUP =================
+          // ================= WARNING POPUP =================
 
-if (isCloseProximity) {
+          if (isCloseProximity) {
 
-  this.dialog.open(ConfirmDialogComponent, {
-    data: {
-      action: 'warning',
-      message:
-        'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
-    },
-    panelClass: 'custom-dialog-container'
-  });
+            this.dialog.open(ConfirmDialogComponent, {
+              data: {
+                action: 'warning',
+                message:
+                  'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+              },
+              panelClass: 'custom-dialog-container'
+            });
 
-}
+          }
           this.updateInsuranceForm.patchValue({
             referenceNo: this.claimDetails.referenceNo || '',
             policyNo: this.claimDetails.policyNo || '',
@@ -383,32 +389,32 @@ if (isCloseProximity) {
 
       // ================= PROXIMITY CHECK =================
 
-let isCloseProximity = false;
+      let isCloseProximity = false;
 
-const dateOfLoss = this.updateInsuranceForm.get('dateOfloss')?.value;
-const policyStartDate = this.updateInsuranceForm.get('policyStartDate')?.value;
-const policyEndDate = this.updateInsuranceForm.get('policyEndDate')?.value;
+      const dateOfLoss = this.updateInsuranceForm.get('dateOfloss')?.value;
+      const policyStartDate = this.updateInsuranceForm.get('policyStartDate')?.value;
+      const policyEndDate = this.updateInsuranceForm.get('policyEndDate')?.value;
 
-if (dateOfLoss && policyStartDate && policyEndDate) {
+      if (dateOfLoss && policyStartDate && policyEndDate) {
 
-  const dol = new Date(dateOfLoss);
-  const start = new Date(policyStartDate);
-  const end = new Date(policyEndDate);
+        const dol = new Date(dateOfLoss);
+        const start = new Date(policyStartDate);
+        const end = new Date(policyEndDate);
 
-  dol.setHours(0, 0, 0, 0);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
+        dol.setHours(0, 0, 0, 0);
+        start.setHours(0, 0, 0, 0);
+        end.setHours(0, 0, 0, 0);
 
-  const diffStart =
-    Math.abs(dol.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+        const diffStart =
+          Math.abs(dol.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
 
-  const diffEnd =
-    Math.abs(end.getTime() - dol.getTime()) / (1000 * 60 * 60 * 24);
+        const diffEnd =
+          Math.abs(end.getTime() - dol.getTime()) / (1000 * 60 * 60 * 24);
 
-  if (diffStart <= 5 || diffEnd <= 5) {
-    isCloseProximity = true;
-  }
-}
+        if (diffStart <= 5 || diffEnd <= 5) {
+          isCloseProximity = true;
+        }
+      }
       const updateRequest = {
         ...this.updateInsuranceForm.value,
         companyRegGenId: this.companyGenId,
@@ -419,54 +425,54 @@ if (dateOfLoss && policyStartDate && policyEndDate) {
 
       const proceedSave = () => {
 
-  this.service.postService(this.apiConstant.Update_Basic_Details, updateRequest).subscribe(
-    (response) => {
+        this.service.postService(this.apiConstant.Update_Basic_Details, updateRequest).subscribe(
+          (response) => {
 
-      console.log('Update Success:', response);
+            console.log('Update Success:', response);
 
-      this.claimDetails = {
-        ...this.claimDetails,
-        ...this.updateInsuranceForm.value
+            this.claimDetails = {
+              ...this.claimDetails,
+              ...this.updateInsuranceForm.value
+            };
+
+            this.openConfirmationPopup(
+              'success',
+              'Data saved successfully.'
+            );
+          },
+          (error) => {
+
+            console.error('Update Error:', error);
+
+            this.openConfirmationPopup(
+              'error',
+              'Something went wrong with the API call.'
+            );
+          }
+        );
       };
 
-      this.openConfirmationPopup(
-        'success',
-        'Data saved successfully.'
-      );
-    },
-    (error) => {
+      // ================= WARNING POPUP =================
 
-      console.error('Update Error:', error);
+      if (isCloseProximity) {
 
-      this.openConfirmationPopup(
-        'error',
-        'Something went wrong with the API call.'
-      );
-    }
-  );
-};
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          data: {
+            action: 'warning',
+            message:
+              'Proximity Alert: The Date of Loss is near the Policy Start/End Date. Do you want to continue?'
+          },
+          panelClass: 'custom-dialog-container'
+        });
 
-// ================= WARNING POPUP =================
+        dialogRef.afterClosed().subscribe(() => {
+          proceedSave();
+        });
 
-if (isCloseProximity) {
+      } else {
 
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    data: {
-      action: 'warning',
-      message:
-        'Proximity Alert: The Date of Loss is near the Policy Start/End Date. Do you want to continue?'
-    },
-    panelClass: 'custom-dialog-container'
-  });
-
-  dialogRef.afterClosed().subscribe(() => {
-    proceedSave();
-  });
-
-} else {
-
-  proceedSave();
-}
+        proceedSave();
+      }
     } else {
       console.warn('Form is invalid');
       this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
@@ -477,6 +483,12 @@ if (isCloseProximity) {
     localStorage.setItem('insurenceGenId', this.rowId);
     localStorage.setItem('referenceNo', this.claimDetails.referenceNo);
     this.router.navigate(['/Survey_Wizard']);
+  }
+
+  movePhotoWizard(): void {
+    localStorage.setItem('insurenceGenId', this.rowId);
+    localStorage.setItem('referenceNo', this.claimDetails.referenceNo);
+    this.router.navigate(['/Photo_Wizard']);
   }
 
   /*  getBranchList(companyGenId: String): void {
@@ -910,6 +922,9 @@ if (isCloseProximity) {
       }
     });
   }
+
+ 
+
 
   goToSmStatement(): void {
 

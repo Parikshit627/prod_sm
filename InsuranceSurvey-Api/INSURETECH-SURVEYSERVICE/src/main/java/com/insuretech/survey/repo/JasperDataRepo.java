@@ -160,13 +160,13 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     		+ "FROM insuredb.part_assessment_pro ap\r\n"
     		+ "LEFT JOIN insuredb.labour_assessment_pro lb \r\n"
     		+ "ON ap.insurence_gen_id = lb.insurence_gen_id and lb.s_no = ap.s_no "
-    		+ " where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId order by ap.s_no  ",nativeQuery=true)
+    		+ " where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId order by ap.id  ",nativeQuery=true)
     List<Map<String, Object>> getComPartListTableData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId); 
     
     
     @Query(value="select lb.s_no,lb.parts_name,lb.paint_estimate,lb.allowed,lb.paint25part,lb.paint75labour,lb.lab_gst from insuredb.labour_assessment_pro lb \r\n"
-    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId order by lb.s_no ",nativeQuery=true)
+    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId order by lb.id ",nativeQuery=true)
     List<Map<String, Object>>  getComLabourListTableData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId);
     
@@ -186,7 +186,7 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     		+ "v.dor,c.full_name,l.cashless,\r\n"
     		+ "p.nil_dep,r.signuuid,r.phone_no as surveyor_phoneNo,cc.accidental_labour_depreciation,cc.accidental_labourgst,cc.accidental_labour_actual_allowed,cc.accidental_labour_assessed,\r\n"
     		+ "cc.towing_charges_final,cc.imt23deduction,cc.salvage_charges,cc.sub_total,cc.average_clause,cc.compulsory_excess,cc.paint_labour75depreciation,cc.paint_labour75gst,cc.paint_labour75actual_allowed,cc.paint_labour75assessed,\r\n"
-    		+ "cc.voluntary_imposed_excess,cc.gross_loss_assesed_gross_allowed,cc.net_loss_assessed,cc.paint_material25depreciation,cc.paint_material25gst,cc.paint_material25actual_allowed,cc.paint_material25assessed,cc.paint_material25gross_allowed ,cc.assessmentpercent,cc.metal_part_percent,cc.gross_loss_assesed_assessed,\r\n"
+    		+ "cc.voluntary_imposed_excess,cc.gross_loss_assesed_gross_allowed,cc.net_loss_assessed,cc.paint_material25depreciation,cc.paint_material25gst,cc.paint_material25actual_allowed,cc.paint_material25assessed,cc.paint_material25gross_allowed ,cc.assessmentpercent,cc.metal_part_percent,cc.gross_loss_assesed_assessed,cc.is_assessment_needed,cc.is_matal_parts_needed ,\r\n"
     		+ "cap.invoice_number,cap.amount,cap.issued_on,cap.received_on,cap.total_tax0percent,cap.total_tax18percent,cap.total_tax28percent,cap.isimt23,cap.gst_on_estimate,cap.gst_type,cap.gst_enabled \r\n"
     		+ "from insuredb.user_surveyor_basic_details b\r\n"
     		+ "left join  insuredb.calculation_part_assessment_pro cap on b.insurance_claim_id=cap.insurence_gen_id\r\n"
@@ -213,12 +213,12 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
             "l.date_of_loss, l.cause_of_loss, l.reported_to, l.injury, l.location, l.spot_survey,l.address as vechicle_shifted_add,l.workshop,l.cashless,l.remark as vechicle_shifted_remark,l.estimated,\r\n"
             +"l.dated as vechicle_shifted_date,l.gst_summary_allowed_part as parts_allowed_amt,l.gst_summary_dep_part as  parts_allowed_dep,l.gst_summary_gst_part as parts_allowed_gst,l.dep50percent as paint_amt,l.total_labour_amount,l.total_labourgst,\r\n"
             +"l.towing_amount as towing_amt,l.towinggst,l.labour_part25percent_tax,l.dealer_type,l.occupancy,l.remarks_loss,l.survey_date, " +
-            "c.full_name,c.license_number AS title_license_number,c.logouuid ,c.pan_number as title_pan_card,c.gst_number as title_gst_no, c.license_validity AS title_license_validity, c.email_id AS title_email_id, c.phone_no AS title_phone_no,c.other_phone_no as title_other_phone_no, CONCAT(c.location,', ', c.state, '-', c.pin_code) AS title_address," +
+            "c.full_name,c.sub_heading,c.tagline,c.license_number AS title_license_number,c.logouuid ,c.pan_number as title_pan_card,c.gst_number as title_gst_no, c.license_validity AS title_license_validity, c.email_id AS title_email_id, c.phone_no AS title_phone_no,c.other_phone_no as title_other_phone_no, CONCAT(c.location,', ', c.state, '-', c.pin_code) AS title_address," +
             "con.remark as conclusion_remark,con.sr as conclusion_id,con.compulsory_clause,con.salvage_charges,con.average_clause,con.other_deductibles,con.cashless as assess_cashless,con.lessassessment,con.less_metal_parts,con.created_dtm as conclusion_submit_date, "+
             "cp.concluding_remark as final_conclusion_remark,cp.notes as note_desc,cp.survey_inspection_details,cp.voluntary_imposed_excess as final_other_deductibles,cp.observation as observation_desc,cp.accidental_labour_depreciation,cp.accidental_labour_actual_allowed,cp.accidental_labour_assessed,cp.paint_labour75gross_allowed,cp.paint_labour75depreciation,cp.paint_labour75gst,cp.paint_labour75actual_allowed,cp.paint_labour75assessed,\r\n"
             + "cp.salvage_charges as final_salvage_charges,cp.average_clause as final_average_clause,cp.compulsory_excess as final_compulsory_clause,r.signuuid,r.phone_no as surveyor_phoneNo,inv.date as bill_date, cp.net_loss_assessed,cp.metal_part_percent as final_less_metal_parts,cp.assessmentpercent as final_lessassessment,cp.towing_charges_final,cp.imt23deduction,cp.sub_total,"
             +"cp.total_est_parts_gross_allowed,cp.total_est_parts_depreciation,cp.total_est_partsgst,cp.total_est_parts_actual_allowed,cp.total_est_parts_assessed,cp.paint_material25gross_allowed,cp.paint_material25depreciation,cp.paint_material25gst,cp.paint_material25actual_allowed,cp.paint_material25assessed,cp.gross_loss_assesed_gross_allowed,cp.gross_loss_assesed_depreciation,cp.gross_loss_assesed_appliedgst,cp.total_est_parts,cp.paint_material25,cp.accidental_labour,cp.paint_labour75,cp.total_estimate,cp.accidental_labour_gross_allowed,cp.gross_loss_assesed_assessed,cp.gross_loss_assesed_actual_allowed,cp.accidental_labourgst, "
-            + "cp.towing_charges,sl.photo_wizard_link  "+
+            + "cp.towing_charges,sl.photo_wizard_link,cp.is_assessment_needed,cp.is_matal_parts_needed  "+
             "FROM insuredb.user_surveyor_basic_details b " +
             "LEFT JOIN insuredb.policy_details p ON b.insurance_claim_id = p.insurence_gen_id " +
             "LEFT JOIN insuredb.driver_particulars_details d ON b.insurance_claim_id = d.insurence_gen_id " +

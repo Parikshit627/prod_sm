@@ -30,6 +30,8 @@ import * as XLSX from 'xlsx-js-style';
 import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { TransportVerificationDialogComponent } from 'src/app/Pages/transport-verification-dialog/transport-verification-dialog.component';
+import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
+import { PhotoViewerComponent } from '../../Pages/photo-viewer/photo-viewer.component';
 //import { TransportVerificationDialogComponent } from '../pages/transport-verification-dialog/transport-verification-dialog.component';
 // Note: Verify the file path and Class Name match your project
 
@@ -67,6 +69,8 @@ export class SurveyWizardComponent implements OnInit {
   metalCalculation!: FormGroup;
   // spot:boolean =true;
   apiConstant = API_PATH;
+  appConstant = APP_CONSTANTS;
+  services: string[] = [];
   intimationDetails: any;
   companyGenId: any;
   insurenceGenId: any;
@@ -157,6 +161,7 @@ export class SurveyWizardComponent implements OnInit {
   mediaTabIndex: number = 0;
 
   showMediaSection = true;
+  showBottomPhotoViewer = false;
 
   // Dropdown options
   vehicleTypes = ['Private Car', 'Two-Wheeler', 'Commercial', 'Other'];
@@ -293,6 +298,8 @@ export class SurveyWizardComponent implements OnInit {
 
   licenceTypeOptions: string[] = [];
   licenceTypeFullData: any[] = [];
+  licenceSearchQuery: string = '';
+  @ViewChild('licenceInput') licenceInput!: ElementRef<HTMLInputElement>;
 
   // Subject to handle subscription cleanup
   private destroy$ = new Subject<void>();
@@ -799,6 +806,10 @@ export class SurveyWizardComponent implements OnInit {
 
   }
 
+  toggleBottomPhotoViewer(): void {
+    this.showBottomPhotoViewer = !this.showBottomPhotoViewer;
+  }
+
   addDamageRow(): void {
     this.damagedesc.push(this.createDamageAssemblyRow());
   }
@@ -836,51 +847,51 @@ export class SurveyWizardComponent implements OnInit {
 
   //kishore start
   removePartsRow(index: number): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: '400px',
-    data: {
-      action: 'delete',
-      message: 'Are you sure you want to delete this row?'
-    }
-  });
-
-  dialogRef.afterClosed().subscribe(result => {
-    if (result === true) {
-      const assembly = this.assemblies.at(index).value;
-      const sr = assembly.sr;
-      const insurenceGenId = assembly.insurenceGenId || this.insurenceGenId;
-
-      if (sr) {
-        // Only call API if SR exists (it's an existing record in DB)
-        const selectedIds = [sr];
-        const apiUrl = `${this.apiConstant.Delete_Labour_Part_list_Entery}idList=${selectedIds}&insurenceGenId=${insurenceGenId}`;
-
-        this.service.deleteService(apiUrl).subscribe({
-          next: (res) => {
-            console.log('Deleted successfully from DB:', res);
-            this.finalizeRowRemoval(index);
-             alert('Row deleted successfully');
-          },
-          error: (err) => console.error('Delete failed:', err)
-        });
-      } else {
-        // Just remove from UI if it was a newly added blank row
-        this.finalizeRowRemoval(index);
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        action: 'delete',
+        message: 'Are you sure you want to delete this row?'
       }
-    }
-  });
-}
-// Helper to handle UI cleanup after delete confirmation
-private finalizeRowRemoval(index: number) {
-  this.assemblies.removeAt(index);
-  if (this.labourList.length > index) {
-    this.labourList.removeAt(index);
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result === true) {
+        const assembly = this.assemblies.at(index).value;
+        const sr = assembly.sr;
+        const insurenceGenId = assembly.insurenceGenId || this.insurenceGenId;
+
+        if (sr) {
+          // Only call API if SR exists (it's an existing record in DB)
+          const selectedIds = [sr];
+          const apiUrl = `${this.apiConstant.Delete_Labour_Part_list_Entery}idList=${selectedIds}&insurenceGenId=${insurenceGenId}`;
+
+          this.service.deleteService(apiUrl).subscribe({
+            next: (res) => {
+              console.log('Deleted successfully from DB:', res);
+              this.finalizeRowRemoval(index);
+              alert('Row deleted successfully');
+            },
+            error: (err) => console.error('Delete failed:', err)
+          });
+        } else {
+          // Just remove from UI if it was a newly added blank row
+          this.finalizeRowRemoval(index);
+        }
+      }
+    });
   }
-  this.calculateTotals();
-  this.updateCombinedSerialNumbers();
-  this.getSurveyWizardDetails();
-}
-//kishore end
+  // Helper to handle UI cleanup after delete confirmation
+  private finalizeRowRemoval(index: number) {
+    this.assemblies.removeAt(index);
+    if (this.labourList.length > index) {
+      this.labourList.removeAt(index);
+    }
+    this.calculateTotals();
+    this.updateCombinedSerialNumbers();
+    this.getSurveyWizardDetails();
+  }
+  //kishore end
 
 
 
@@ -898,26 +909,26 @@ private finalizeRowRemoval(index: number) {
   }
   //kishore start
   removeLabourRow(index: number): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: '400px',
-    data: {
-      action: 'delete',
-      message: 'Are you sure you want to delete this labour row?'
-    }
-  });
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        action: 'delete',
+        message: 'Are you sure you want to delete this labour row?'
+      }
+    });
 
-  dialogRef.afterClosed().subscribe(result => {
-    if (result === true) {
-      this.labourList.removeAt(index);
-      this.snackBar.open('Labour row deleted successfully', 'Close', {
-        duration: 3000,
-        horizontalPosition: 'right',
-        verticalPosition: 'top'
-      });
-      this.updateCombinedSerialNumbers();
-    }
-  });
-}
+    dialogRef.afterClosed().subscribe(result => {
+      if (result === true) {
+        this.labourList.removeAt(index);
+        this.snackBar.open('Labour row deleted successfully', 'Close', {
+          duration: 3000,
+          horizontalPosition: 'right',
+          verticalPosition: 'top'
+        });
+        this.updateCombinedSerialNumbers();
+      }
+    });
+  }
   //kishore end
 
 
@@ -1197,6 +1208,7 @@ private finalizeRowRemoval(index: number) {
   driverParticularsFormApi: any;
   viewImages: boolean = false;
   viewDoc: boolean = false;
+  private inputSubject = new Subject<Event>();
   ngOnInit(): void {
     // Initialize local storage values
     this.companyGenId = localStorage.getItem('companyGenId');
@@ -1210,6 +1222,7 @@ private finalizeRowRemoval(index: number) {
     this.selectedTabIndex = Number(localStorage.getItem('selectedTabIndex'));
 
     const savedMediaSection = localStorage.getItem('showMediaSection');
+    this.services = localStorage.getItem('service')?.split(',') || [];
 
     if (savedMediaSection !== null) {
       this.showMediaSection = JSON.parse(savedMediaSection);
@@ -1217,6 +1230,10 @@ private finalizeRowRemoval(index: number) {
       this.showMediaSection = true; // or true
       localStorage.setItem('showMediaSection', JSON.stringify(this.showMediaSection));
     }
+
+    this.inputSubject
+      .pipe(debounceTime(500))
+      .subscribe(event => this.onContentInputs(event));
 
 
 
@@ -1289,16 +1306,16 @@ private finalizeRowRemoval(index: number) {
     // Fetch and patch API data
     this.getSurveyWizardDetails();
     this.finalconclusionForm.get('lessMetalParts')
-?.valueChanges
-.subscribe(() => {
-  this.calculateSalvageCharges();
-});
+      ?.valueChanges
+      .subscribe(() => {
+        this.calculateSalvageCharges();
+      });
 
-this.finalconclusionForm.get('lessassessment')
-?.valueChanges
-.subscribe(() => {
-  this.calculateAverageClause();
-});
+    this.finalconclusionForm.get('lessassessment')
+      ?.valueChanges
+      .subscribe(() => {
+        this.calculateAverageClause();
+      });
 
     this.metalCalculation.get('subtotal')?.valueChanges.subscribe(() => {
       console.log('Subtotal changed FORM:', this.metalCalculation.get('subtotal')?.value);
@@ -1594,16 +1611,16 @@ this.finalconclusionForm.get('lessassessment')
     const currentValue = this.finalconclusionForm.get('finalObservationsandFinding')?.value?.trim();
     // if (!currentValue ) {
     this.finalconclusionForm.patchValue({
-    //   finalObservationsandFinding: `
-    //       <p>
-    //         As per the instructions received by us on dated <b>${this.dateofintimation}</b> from <b>${this.insurerName}</b>, <b>${this.deputingOfficeFull}</b>, the undersigned visited the said repairer facility known as <b>${surveyLocationNames}</b> and carefully inspected/examined the captioned vehicle, reported for the loss which occurred on <b>${this.dateOfloss}</b>.
-    //         Discussed all the circumstances, initial photographs were collected from different angles, and the repairer was instructed to open the vehicle for observing possible internal damages, if any.
-    //         A part-by-part discussion was held with the repairer against the produced estimation, keeping in view the proximity of the cause and the nature of the loss.
-    //         Preliminary observations are outlined as follows:
-    //       </p>
-    //     `
-    // });
-     finalObservationsandFinding: `
+      //   finalObservationsandFinding: `
+      //       <p>
+      //         As per the instructions received by us on dated <b>${this.dateofintimation}</b> from <b>${this.insurerName}</b>, <b>${this.deputingOfficeFull}</b>, the undersigned visited the said repairer facility known as <b>${surveyLocationNames}</b> and carefully inspected/examined the captioned vehicle, reported for the loss which occurred on <b>${this.dateOfloss}</b>.
+      //         Discussed all the circumstances, initial photographs were collected from different angles, and the repairer was instructed to open the vehicle for observing possible internal damages, if any.
+      //         A part-by-part discussion was held with the repairer against the produced estimation, keeping in view the proximity of the cause and the nature of the loss.
+      //         Preliminary observations are outlined as follows:
+      //       </p>
+      //     `
+      // });
+      finalObservationsandFinding: `
           <p>
             As per the instructions received by us on dated <b>${this.dateofintimation}</b> from <b>${this.insurerAbbreviation}</b>, the undersigned visited the said repairer facility known as <b>${surveyLocationNames}</b> and carefully inspected/examined the captioned vehicle, reported for the loss which occurred on <b>${this.dateOfloss}</b>.
             Discussed all the circumstances, initial photographs were collected from different angles, and the repairer was instructed to open the vehicle for observing possible internal damages, if any.
@@ -1768,12 +1785,12 @@ this.finalconclusionForm.get('lessassessment')
     ).toFixed(2));
 
     const assessedAmount =
-  (Number(this.netLossValue) || 0) +
-  (Number(this.grossLossDep) || 0);
+      (Number(this.netLossValue) || 0) +
+      (Number(this.grossLossDep) || 0);
 
-const estimatedAmount =
-  (Number(this.getLabourPaintTotal()) || 0) +
-  (Number(this.getFinalTotalEstimate()) || 0);
+    const estimatedAmount =
+      (Number(this.getLabourPaintTotal()) || 0) +
+      (Number(this.getFinalTotalEstimate()) || 0);
     // Determine current tab index and flag
     /* const currentTabIndex = this.tabGroup.selectedIndex ?? 0;
     this.flag = currentTabIndex + 1; */
@@ -1906,10 +1923,10 @@ const estimatedAmount =
         ...this.lossDetailsForm.value,
         surveyDate: this.lossDetailsForm.value.surveyDate
           ? formatDate(
-              this.lossDetailsForm.value.surveyDate,
-              'yyyy-MM-dd',
-              'en-US'
-            )
+            this.lossDetailsForm.value.surveyDate,
+            'yyyy-MM-dd',
+            'en-US'
+          )
           : null
       };
     }
@@ -1952,13 +1969,13 @@ const estimatedAmount =
 
     if (this.damageDetails.valid) {
       allFormData.damageDetails = this.damageDetails.get('damagedesc')!.value;
-    } 
+    }
     else {
-        this.snackBar.open('Please fill in all Parts Names in the Damage Details section.', 'Close', {
+      this.snackBar.open('Please fill in all Parts Names in the Damage Details section.', 'Close', {
         duration: 3000,
         panelClass: ['warning-snackbar']
       });
-      return; 
+      return;
     }
 
     if (this.conclusionForm.valid) {
@@ -2002,7 +2019,7 @@ const estimatedAmount =
           labourPaintTotal: this.labourPaintTotal,
           finalTotalEstimate: this.finalTotalEstimate,
           assessedAmount: assessedAmount.toFixed(2),
-      estimatedAmount: estimatedAmount.toFixed(2)
+          estimatedAmount: estimatedAmount.toFixed(2)
         });
         allFormData.finalConclusionForm = this.finalconclusionForm.value;
       }
@@ -2021,10 +2038,10 @@ const estimatedAmount =
       if (this.finalTotalEstimate) allFormData.finalConclusionForm.finalTotalEstimate = this.finalTotalEstimate;
 
       allFormData.finalConclusionForm.assessedAmount =
-  assessedAmount.toFixed(2);
+        assessedAmount.toFixed(2);
 
-allFormData.finalConclusionForm.estimatedAmount =
-  estimatedAmount.toFixed(2);
+      allFormData.finalConclusionForm.estimatedAmount =
+        estimatedAmount.toFixed(2);
     }
 
     // 7. Submit API Call
@@ -2487,6 +2504,17 @@ allFormData.finalConclusionForm.estimatedAmount =
           console.log('vishal11111', this.lossdate, this.surveyLocationNames, this.surveyLocationAddress, this.insurerFinalconclusion);
 
 
+          const rawDate = this.intimationDate ? new Date(this.intimationDate) : null;
+          this.dateofintimation = rawDate
+            ? `${String(rawDate.getDate()).padStart(2, '0')}/${String(rawDate.getMonth() + 1).padStart(2, '0')}/${rawDate.getFullYear()}`
+            : 'NA';
+
+          const rawLossDate = this.lossdate ? new Date(this.lossdate) : null;
+          this.dateOfloss = rawLossDate
+            ? `${String(rawLossDate.getDate()).padStart(2, '0')}/${String(rawLossDate.getMonth() + 1).padStart(2, '0')}/${rawLossDate.getFullYear()}`
+            : 'NA';
+
+
           if (res.data.userSurveyorBasicDetails.remarks != '' && res.data.userSurveyorBasicDetails.remarks != null) {
             this.deptRemarks = res.data.userSurveyorBasicDetails.remarks;
             console.log(this.deptRemarks, "am,an");
@@ -2610,12 +2638,16 @@ allFormData.finalConclusionForm.estimatedAmount =
         }
       }
       // Set save status based on API response
-      this.isPolicyFormSaved = !!data.policyForm || !!data.userSurveyorBasicDetails?.policyNo;
-      this.isVehicleFormSaved = !!data.vehicleForm || !!data.userSurveyorBasicDetails?.asset;
+      // this.isPolicyFormSaved = !!data.policyForm || !!data.userSurveyorBasicDetails?.policyNo;
+      this.isPolicyFormSaved = !!data.policyForm;
+      // this.isVehicleFormSaved = !!data.vehicleForm || !!data.userSurveyorBasicDetails?.asset;
+      this.isVehicleFormSaved = !!data.vehicleForm;
       this.isDriverParticularsFormSaved = !!data.driverParticularsForm;
-      this.isLossDetailsFormSaved = !!data.lossDetailsForm || !!data.userSurveyorBasicDetails?.dateOfloss;
+      // this.isLossDetailsFormSaved = !!data.lossDetailsForm || !!data.userSurveyorBasicDetails?.dateOfloss;
+      this.isLossDetailsFormSaved = !!data.lossDetailsForm;
       this.isDamageDetailsSaved = data.damageDetails?.length > 0;
-      this.isLossAssessmentSaved = !!data.assemblyForm?.length || !!data.labourForm?.length;
+      // this.isLossAssessmentSaved = !!data.assemblyForm?.length || !!data.labourForm?.length;
+      this.isLossAssessmentSaved = !!data.assemblyForm?.length;
       this.isConclusionFormSaved = !!data.conclusionForm;
       this.isFinalConclusionFormSaved = !!data.finalconclusionForm;
       console.error('checksettimeout', data);
@@ -2628,7 +2660,7 @@ allFormData.finalConclusionForm.estimatedAmount =
         // Re-patch default values to ensure dynamic fields are updated with API data
         this.patchDefaultFormValues();
         //  this.initialNetLossValue();this.calculatePartTypeSummary(); 
-        this.calculatePartTypeSummary(); 
+        this.calculatePartTypeSummary();
         this.cdr.detectChanges();
         console.error('checksettimeout', data);
 
@@ -2717,6 +2749,14 @@ allFormData.finalConclusionForm.estimatedAmount =
     });
 
     // Driver Particulars Form
+    let licenceTypeVal = data.driverParticularsForm?.licenceType || [];
+    if (typeof licenceTypeVal === 'string') {
+      licenceTypeVal = licenceTypeVal
+        .split(',')
+        .map((item: string) => item.trim())
+        .filter((item: string) => item !== '');
+    }
+
     this.driverParticularsForm = this.fb.group({
       dlNo: [data.driverParticularsForm?.dlNo || ''],
       issuedOn: [data.driverParticularsForm?.issuedOn || ''],
@@ -2727,7 +2767,7 @@ allFormData.finalConclusionForm.estimatedAmount =
       validUptoNt: [data.driverParticularsForm?.validUptoNt || ''],
       validUptoTv: [data.driverParticularsForm?.validUptoTv || ''],
       address: [data.driverParticularsForm?.address || ''],
-      licenceType: [data.driverParticularsForm?.licenceType || []],
+      licenceType: [licenceTypeVal],
       endorsement: [data.driverParticularsForm?.endorsement || 'Standard'],
       issuingAuthority: [data.driverParticularsForm?.issuingAuthority || 'Licensing Authority'],
       remarkAccident: [data.driverParticularsForm?.remarkAccident || 'Vehicle was not parked.'],
@@ -2836,18 +2876,18 @@ allFormData.finalConclusionForm.estimatedAmount =
     if (data.damageDetails?.length > 0) {
       while (this.damagedesc.length) this.damagedesc.removeAt(0);
 
-       const sortedDamageDetails = [...data.damageDetails].sort((a: any, b: any) => {
-       return (a.sr || 0) - (b.sr || 0);
+      const sortedDamageDetails = [...data.damageDetails].sort((a: any, b: any) => {
+        return (a.sr || 0) - (b.sr || 0);
       });
 
       sortedDamageDetails.forEach((item: any) => {
         this.damagedesc.push(this.fb.group({
-        partsName: [item.partsName || ''],
-        description: [item.description || '']
-      }));
+          partsName: [item.partsName || ''],
+          description: [item.description || '']
+        }));
       });
-   }
-   //kishore change end
+    }
+    //kishore change end
     // else {
     //   this.damagedesc.push(this.createDamageAssemblyRow());
     // }
@@ -3793,13 +3833,13 @@ allFormData.finalConclusionForm.estimatedAmount =
       companyGenId: this.companyGenId,
       insurenceGenId: this.insurenceGenId,
     });
-    
-    //kishore start
-    const newGrossLoss = (this.totalGstSummary.allowed + this.totalGstSummary.gst - this.totalGstSummary.dep) + 
-                     this.labourSummary.netLabour + this.towingAmount;
 
-    this.finalconclusionForm.patchValue({grossLossAmount: newGrossLoss.toFixed(2)}, { emitEvent: false });
-    this.calculateSalvageCharges(); 
+    //kishore start
+    const newGrossLoss = (this.totalGstSummary.allowed + this.totalGstSummary.gst - this.totalGstSummary.dep) +
+      this.labourSummary.netLabour + this.towingAmount;
+
+    this.finalconclusionForm.patchValue({ grossLossAmount: newGrossLoss.toFixed(2) }, { emitEvent: false });
+    this.calculateSalvageCharges();
     this.calculateAverageClause();
     this.updateNetLossOnly();
     console.log("FINAL Metal Calculation Form:", this.metalCalculation.value);
@@ -3826,6 +3866,10 @@ allFormData.finalConclusionForm.estimatedAmount =
   onContentInputs(event: Event) {
     const content = (event.target as HTMLElement).innerHTML;
     this.conclusionForm.get('remark')?.setValue(content);
+  }
+
+  onEditorInput(event: Event) {
+    this.inputSubject.next(event);
   }
 
 
@@ -4050,6 +4094,55 @@ allFormData.finalConclusionForm.estimatedAmount =
   isLicenceTypeString(): boolean {
     const val = this.driverParticularsForm.get('licenceType')?.value;
     return typeof val === 'string' && val.trim() !== '';
+  }
+
+  get allLicenceOptions(): string[] {
+    if (!this.driverParticularsForm) {
+      return this.licenceTypeOptions;
+    }
+    const selected = this.driverParticularsForm.get('licenceType')?.value || [];
+    const selectedArr = Array.isArray(selected) ? selected : [selected];
+    const combined = [...new Set([...this.licenceTypeOptions, ...selectedArr])];
+    return combined;
+  }
+
+  get filteredLicenceTypes(): string[] {
+    const query = this.licenceSearchQuery.toLowerCase().trim();
+    if (!query) {
+      return this.allLicenceOptions;
+    }
+    return this.allLicenceOptions.filter(type =>
+      type.toLowerCase().includes(query)
+    );
+  }
+
+  hasExactMatch(): boolean {
+    if (!this.licenceSearchQuery) return true;
+    const query = this.licenceSearchQuery.toLowerCase().trim();
+    return this.allLicenceOptions.some(type => type.toLowerCase().trim() === query);
+  }
+
+  addCustomLicence(value: string) {
+    if (!value) return;
+    const cleanValue = value.trim();
+    if (!cleanValue) return;
+
+    const currentSelected = this.driverParticularsForm.get('licenceType')?.value || [];
+    const selectedArr = Array.isArray(currentSelected) ? [...currentSelected] : [currentSelected];
+
+    if (!selectedArr.includes(cleanValue)) {
+      selectedArr.push(cleanValue);
+      this.driverParticularsForm.get('licenceType')?.setValue(selectedArr);
+    }
+    this.licenceSearchQuery = '';
+  }
+
+  focusLicenceInput() {
+    setTimeout(() => {
+      if (this.licenceInput) {
+        this.licenceInput.nativeElement.focus();
+      }
+    }, 100);
   }
 
   convertStringToArray(event: Event): void {
@@ -4291,14 +4384,14 @@ allFormData.finalConclusionForm.estimatedAmount =
   }
   //kishore start
   updateCombinedSerialNumbers(): void {
-  this.assemblies.controls.forEach((control, index) => {
-    control.get('orderSr')?.setValue(index + 1, { emitEvent: false });
-  });
-  this.labourList.controls.forEach((control, index) => {
-    control.get('orderSr')?.setValue(index + 1, { emitEvent: false });
-  });
-}
-//kishore end
+    this.assemblies.controls.forEach((control, index) => {
+      control.get('orderSr')?.setValue(index + 1, { emitEvent: false });
+    });
+    this.labourList.controls.forEach((control, index) => {
+      control.get('orderSr')?.setValue(index + 1, { emitEvent: false });
+    });
+  }
+  //kishore end
   // Redo the last undone action
   applyRedo(): void {
     document.execCommand('redo');
@@ -5836,7 +5929,8 @@ allFormData.finalConclusionForm.estimatedAmount =
     let url = "";
 
     if (reportType == 'report') {
-      if (this.vehicleForm && this.vehicleForm.get('vehicleType')?.value === 'Commercial') {
+      const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" : this.vehicleForm.get('vehicleType')?.value;
+      if (this.vehicleForm && type === 'Commercial') {
         url = this.apiConstant.Generate_Commercial_Report;
       } else {
         url = this.apiConstant.Generate_Spot_Final_Report;
@@ -6841,205 +6935,205 @@ allFormData.finalConclusionForm.estimatedAmount =
   //kishore start of ocr
   // Navigate to OCR
   openOcrComponent() {
-    this.router.navigate(['/ocr-upload']); 
+    this.router.navigate(['/ocr-upload']);
   }
   //kishore of vahan
-openVerificationDialog(type: 'DL' | 'RC' | 'Fitness'): void {
-  const idValue = type === 'DL' 
-    ? this.driverParticularsForm.get('dlNo')?.value 
-    : this.vehicleForm.get('regNo')?.value;
+  openVerificationDialog(type: 'DL' | 'RC' | 'Fitness'): void {
+    const idValue = type === 'DL'
+      ? this.driverParticularsForm.get('dlNo')?.value
+      : this.vehicleForm.get('regNo')?.value;
 
-  const dialogRef = this.dialog.open(TransportVerificationDialogComponent, {
-    width: '550px',
-    data: { 
-      type: type, 
-      id: idValue, 
-      dob: this.driverParticularsForm.get('dob')?.value,
-      companyGenId: this.companyGenId 
-    }
-  });
-
-  dialogRef.afterClosed().subscribe(result => {
-    if (result && result.verifiedData) {
-      this.patchVerificationData(type, result.verifiedData);
-    }
-  });
-}
-
-private patchVerificationData(type: string, apiData: any) {
-  if (type === 'DL') {
-    this.driverParticularsForm.patchValue({
-      driverName: apiData.name,
-      dlActive: 'Yes',
-      dlRemark: `DL Verified: Issued at ${apiData.issuedAt}`
+    const dialogRef = this.dialog.open(TransportVerificationDialogComponent, {
+      width: '550px',
+      data: {
+        type: type,
+        id: idValue,
+        dob: this.driverParticularsForm.get('dob')?.value,
+        companyGenId: this.companyGenId
+      }
     });
-  } 
-  else if (type === 'RC') {
-    this.driverParticularsForm.patchValue({
-      rcActive: 'Yes',
-      rcRemark: `RC Verified: ${apiData.vehicleMake} ${apiData.vehicleModel}`
-    });
-    this.vehicleForm.patchValue({
-       regOwner: apiData.name,
-       chassisNo: apiData.chassisNo,
-       motorNo: apiData.engineNo,
-       fuel: apiData.fuelType
-    });
-  } 
-  else if (type === 'Fitness') {
-    
-    const parts = apiData.fitnessValidUpto.split('-');
-    const expiryDate = new Date(+parts[2], +parts[1] - 1, +parts[0]);
 
-    this.vehicleForm.patchValue({
-      fitnessUpto: expiryDate,
-      remark: `Fitness verified online. Valid upto: ${apiData.fitnessValidUpto}`
+    dialogRef.afterClosed().subscribe(result => {
+      if (result && result.verifiedData) {
+        this.patchVerificationData(type, result.verifiedData);
+      }
     });
   }
 
-  this.snackBar.open(`${type} details updated successfully`, 'Close', { duration: 3000 });
-}
+  private patchVerificationData(type: string, apiData: any) {
+    if (type === 'DL') {
+      this.driverParticularsForm.patchValue({
+        driverName: apiData.name,
+        dlActive: 'Yes',
+        dlRemark: `DL Verified: Issued at ${apiData.issuedAt}`
+      });
+    }
+    else if (type === 'RC') {
+      this.driverParticularsForm.patchValue({
+        rcActive: 'Yes',
+        rcRemark: `RC Verified: ${apiData.vehicleMake} ${apiData.vehicleModel}`
+      });
+      this.vehicleForm.patchValue({
+        regOwner: apiData.name,
+        chassisNo: apiData.chassisNo,
+        motorNo: apiData.engineNo,
+        fuel: apiData.fuelType
+      });
+    }
+    else if (type === 'Fitness') {
+
+      const parts = apiData.fitnessValidUpto.split('-');
+      const expiryDate = new Date(+parts[2], +parts[1] - 1, +parts[0]);
+
+      this.vehicleForm.patchValue({
+        fitnessUpto: expiryDate,
+        remark: `Fitness verified online. Valid upto: ${apiData.fitnessValidUpto}`
+      });
+    }
+
+    this.snackBar.open(`${type} details updated successfully`, 'Close', { duration: 3000 });
+  }
 
 
-//kishore start (savage calculation)
-// kishore start (savage calculation fixed)
-calculateSalvageCharges(): void {
-  const metalAllowed = this.partTypeSummary['M']?.allowed || 0;
-  const metalGst = this.partTypeSummary['M']?.gst || 0;
+  //kishore start (savage calculation)
+  // kishore start (savage calculation fixed)
+  calculateSalvageCharges(): void {
+    const metalAllowed = this.partTypeSummary['M']?.allowed || 0;
+    const metalGst = this.partTypeSummary['M']?.gst || 0;
 
-  // Base matches TL guidance exactly: (Allowed + GST)
-  const salvageBase = metalAllowed + metalGst;
-  
-  const salvagePercent = Number(
-    (this.finalconclusionForm.get('lessMetalParts')?.value || '0')
-      .toString().replace('%', '').trim()
-  );
-  const salvageAmount = (salvageBase * salvagePercent) / 100;
+    // Base matches TL guidance exactly: (Allowed + GST)
+    const salvageBase = metalAllowed + metalGst;
 
-  this.finalconclusionForm.patchValue({ salvageCharges: salvageAmount.toFixed(2) }, { emitEvent: false });
-  this.updateNetLossOnly();
-}
+    const salvagePercent = Number(
+      (this.finalconclusionForm.get('lessMetalParts')?.value || '0')
+        .toString().replace('%', '').trim()
+    );
+    const salvageAmount = (salvageBase * salvagePercent) / 100;
 
-calculateAverageClause(): void {
-  // Use the exact operational summary fields to determine real-time Gross Loss Assessed
-  const allowedParts = this.totalGstSummary.allowed || 0;
-  const gstParts = this.totalGstSummary.gst || 0;
-  const depParts = this.totalGstSummary.dep || 0;
-  const netLabour = Number(this.labourSummary?.netLabour || 0);
-  const towing = Number(this.towingAmount || 0);
+    this.finalconclusionForm.patchValue({ salvageCharges: salvageAmount.toFixed(2) }, { emitEvent: false });
+    this.updateNetLossOnly();
+  }
 
-  const currentGrossLoss = (allowedParts + gstParts - depParts) + netLabour + towing;
-  
-  const averagePercent = Number(
-    (this.finalconclusionForm.get('lessassessment')?.value || '0')
-      .toString().replace('%', '').trim()
-  );
-  const averageClauseAmount = (currentGrossLoss * averagePercent) / 100;
+  calculateAverageClause(): void {
+    // Use the exact operational summary fields to determine real-time Gross Loss Assessed
+    const allowedParts = this.totalGstSummary.allowed || 0;
+    const gstParts = this.totalGstSummary.gst || 0;
+    const depParts = this.totalGstSummary.dep || 0;
+    const netLabour = Number(this.labourSummary?.netLabour || 0);
+    const towing = Number(this.towingAmount || 0);
 
-  this.finalconclusionForm.patchValue({ averageClause: averageClauseAmount.toFixed(2) }, { emitEvent: false });
-  this.updateNetLossOnly();
-}
+    const currentGrossLoss = (allowedParts + gstParts - depParts) + netLabour + towing;
 
-updateNetLossOnly(): void {
-  // Use the exact same computation base block to maintain 100% data parity
-  const allowedParts = this.totalGstSummary.allowed || 0;
-  const gstParts = this.totalGstSummary.gst || 0;
-  const depParts = this.totalGstSummary.dep || 0;
-  const netLabour = Number(this.labourSummary?.netLabour || 0);
-  const towing = Number(this.towingAmount || 0);
+    const averagePercent = Number(
+      (this.finalconclusionForm.get('lessassessment')?.value || '0')
+        .toString().replace('%', '').trim()
+    );
+    const averageClauseAmount = (currentGrossLoss * averagePercent) / 100;
 
-  const grossLoss = (allowedParts + gstParts - depParts) + netLabour + towing;
+    this.finalconclusionForm.patchValue({ averageClause: averageClauseAmount.toFixed(2) }, { emitEvent: false });
+    this.updateNetLossOnly();
+  }
 
-  const salvage = Number(this.finalconclusionForm.get('salvageCharges')?.value || 0);
-  const averageClause = Number(this.finalconclusionForm.get('averageClause')?.value || 0);
-  const compulsoryClause = Number(this.finalconclusionForm.get('compulsoryClause')?.value || 0);
-  const otherDeductibles = Number(this.finalconclusionForm.get('otherDeductibles')?.value || 0);
+  updateNetLossOnly(): void {
+    // Use the exact same computation base block to maintain 100% data parity
+    const allowedParts = this.totalGstSummary.allowed || 0;
+    const gstParts = this.totalGstSummary.gst || 0;
+    const depParts = this.totalGstSummary.dep || 0;
+    const netLabour = Number(this.labourSummary?.netLabour || 0);
+    const towing = Number(this.towingAmount || 0);
 
-  // Pure mathematical reduction loop
-  let netLoss = grossLoss - salvage - averageClause - compulsoryClause - otherDeductibles;
+    const grossLoss = (allowedParts + gstParts - depParts) + netLabour + towing;
 
-  netLoss = Math.max(0, netLoss);
-  this.netLossValue = netLoss.toFixed(2);
+    const salvage = Number(this.finalconclusionForm.get('salvageCharges')?.value || 0);
+    const averageClause = Number(this.finalconclusionForm.get('averageClause')?.value || 0);
+    const compulsoryClause = Number(this.finalconclusionForm.get('compulsoryClause')?.value || 0);
+    const otherDeductibles = Number(this.finalconclusionForm.get('otherDeductibles')?.value || 0);
 
-  this.finalconclusionForm.patchValue({ netLossValue: this.netLossValue }, { emitEvent: false });
-  
-  const totalDep = Number(this.totalGstSummary.dep || 0) + Number(this.lossDetailsForms?.dep50Percent || 0);
-  this.netLossValueWithDep = (netLoss + totalDep).toFixed(2);
+    // Pure mathematical reduction loop
+    let netLoss = grossLoss - salvage - averageClause - compulsoryClause - otherDeductibles;
 
-  // Instantly force UI bindings to drop stale data and render changes
-  this.cdr.detectChanges();
-}
-// kishore end
-//kishore end  (savage calculation)
-//kishore end of vahan
+    netLoss = Math.max(0, netLoss);
+    this.netLossValue = netLoss.toFixed(2);
 
-  
+    this.finalconclusionForm.patchValue({ netLossValue: this.netLossValue }, { emitEvent: false });
+
+    const totalDep = Number(this.totalGstSummary.dep || 0) + Number(this.lossDetailsForms?.dep50Percent || 0);
+    this.netLossValueWithDep = (netLoss + totalDep).toFixed(2);
+
+    // Instantly force UI bindings to drop stale data and render changes
+    this.cdr.detectChanges();
+  }
+  // kishore end
+  //kishore end  (savage calculation)
+  //kishore end of vahan
+
+
   async downloadExcelTemplate() {
-  const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Assessment', {
-    views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }] 
-  });
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Assessment', {
+      views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }]
+    });
 
-  const headers = [
-    'hsn', 'partsName', 'type', 'estimated', 
-    'remarks', 'allowed', 'gstRate', 'billSr'
-  ];
+    const headers = [
+      'hsn', 'partsName', 'type', 'estimated',
+      'remarks', 'allowed', 'gstRate', 'billSr'
+    ];
 
-  
-  const headerRow = worksheet.addRow(headers);
 
-  
-  headerRow.eachCell((cell) => {
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FFE6A06C' } 
-    };
-    cell.font = {
-      bold: true,
-      color: { argb: 'FFFFFFFF' },
-      size: 12
-    };
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
-    cell.border = {
-      top: { style: 'thin' },
-      left: { style: 'thin' },
-      bottom: { style: 'thin' },
-      right: { style: 'thin' }
-    };
-    
-    
-    cell.protection = { locked: true };
-  });
+    const headerRow = worksheet.addRow(headers);
 
-  
-  worksheet.columns = [
-    { width: 15 }, { width: 30 }, { width: 10 }, { width: 15 }, 
-    { width: 20 }, { width: 15 }, { width: 12 }, { width: 10 }
-  ];
 
-  
-  for (let i = 2; i <= 1000; i++) {
-    const row = worksheet.getRow(i);
-    for (let j = 1; j <= headers.length; j++) {
-      row.getCell(j).protection = { locked: false };
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE6A06C' }
+      };
+      cell.font = {
+        bold: true,
+        color: { argb: 'FFFFFFFF' },
+        size: 12
+      };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+
+
+      cell.protection = { locked: true };
+    });
+
+
+    worksheet.columns = [
+      { width: 15 }, { width: 30 }, { width: 10 }, { width: 15 },
+      { width: 20 }, { width: 15 }, { width: 12 }, { width: 10 }
+    ];
+
+
+    for (let i = 2; i <= 1000; i++) {
+      const row = worksheet.getRow(i);
+      for (let j = 1; j <= headers.length; j++) {
+        row.getCell(j).protection = { locked: false };
+      }
     }
+
+
+    await worksheet.protect('1234', {
+      selectLockedCells: true,
+      selectUnlockedCells: true,
+      formatCells: true,
+      insertRows: true,
+      deleteRows: true
+    });
+
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, 'Private_Vehicle_Template.xlsx');
   }
-
-  
-  await worksheet.protect('1234', {
-    selectLockedCells: true,
-    selectUnlockedCells: true,
-    formatCells: true,
-    insertRows: true,
-    deleteRows: true
-  });
-
- 
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  saveAs(blob, 'Private_Vehicle_Template.xlsx');
-}
 
   // Open File Picker for Import
   openImportDialog() {
@@ -7063,94 +7157,94 @@ updateNetLossOnly(): void {
   }
 
   private processImportedData(importedRows: any[]) {
-  if (!importedRows || importedRows.length === 0) return;
+    if (!importedRows || importedRows.length === 0) return;
 
-  const rowsArray = this.assemblies;
-  const labourArray = this.labourList;
+    const rowsArray = this.assemblies;
+    const labourArray = this.labourList;
 
-  for (let i = rowsArray.length - 1; i >= 0; i--) {
-    const uiRow = rowsArray.at(i).value;
-    const isBlank = !uiRow.assemblyName && (!uiRow.estimated || parseFloat(uiRow.estimated) === 0);
-    
-    if (isBlank) {
-      rowsArray.removeAt(i);
-      if (labourArray.length > i) {
-        labourArray.removeAt(i);
+    for (let i = rowsArray.length - 1; i >= 0; i--) {
+      const uiRow = rowsArray.at(i).value;
+      const isBlank = !uiRow.assemblyName && (!uiRow.estimated || parseFloat(uiRow.estimated) === 0);
+
+      if (isBlank) {
+        rowsArray.removeAt(i);
+        if (labourArray.length > i) {
+          labourArray.removeAt(i);
+        }
       }
     }
+
+    importedRows.forEach((row) => {
+      let rawGst = row.gstRate;
+      let gstValue: string;
+
+      if (rawGst === null || rawGst === undefined || rawGst === '') {
+        gstValue = '18%';
+      } else {
+        let cleanGst = rawGst.toString().trim().replace('%', '');
+        let numGst = parseFloat(cleanGst);
+        if (numGst > 0 && numGst < 1) {
+          numGst = numGst * 100;
+        }
+        gstValue = numGst + '%';
+      }
+
+      const nextSrNo = rowsArray.length + 1;
+
+      const newRow = this.fb.group({
+        orderSr: [nextSrNo],
+        hsnCode: [row.hsn || row.hsnCode || ''],
+        assemblyName: [row.partsName || row.assemblyName || ''],
+        partType: [row.type || row.partType || 'M'],
+        depreciation: [row.dep || row.depreciation || '0'],
+        estimated: [Number(parseFloat(row.estimated) || 0).toFixed(2)],
+        remarks: [row.remarks || 'Allowed'],
+        allowed: [Number(parseFloat(row.allowed) || 0).toFixed(2)],
+        gst: [gstValue],
+        billSr: [row.billSr !== null && row.billSr !== undefined ? row.billSr : ''],
+        imt: [row.imt || 'No'],
+        withTaxwithTax: [Number(parseFloat(row['With Tax'] || row.withTaxwithTax) || 0).toFixed(2)],
+        depreciated: [Number(parseFloat(row['Depreciated'] || row.depreciated) || 0).toFixed(2)],
+        assessed: [Number(parseFloat(row['Assessed'] || row.assessed) || 0).toFixed(2)],
+        selected: [false]
+      });
+
+      this.setupCalculationSubscriptions(newRow);
+      rowsArray.push(newRow);
+
+      const labourRow = this.fb.group({
+        orderSr: [nextSrNo],
+        sr: [''],
+        labourhsnCode: [row.hsn || row.hsnCode || ''],
+        labourPartsName: [row.partsName || row.assemblyName || ''],
+        remark: ['Not Allowed'],
+        loaborEstimated: [''],
+        replace: [''],
+        repair: [''],
+        paintEstimate: [0],
+        allowed: [''],
+        less: [''],
+        comment: [''],
+        labGst: [18]
+      });
+
+      this.labourList.push(labourRow);
+      const insertedIndex = rowsArray.length - 1;
+
+      this.onPartTypeChange(
+        { target: { value: row.type || row.partType || 'M' } } as any,
+        insertedIndex
+      );
+    });
+
+    // 3. Final refresh of calculations and sequence
+    this.calculateTotals();
+    this.updateCombinedSerialNumbers();
+
+    this.dialog.open(ConfirmDialogComponent, {
+      data: { action: 'success', message: `Imported ${importedRows.length} rows successfully.` }
+    });
   }
-
-  importedRows.forEach((row) => {
-    let rawGst = row.gstRate;
-    let gstValue: string;
-
-    if (rawGst === null || rawGst === undefined || rawGst === '') {
-      gstValue = '18%';
-    } else {
-      let cleanGst = rawGst.toString().trim().replace('%', '');
-      let numGst = parseFloat(cleanGst);
-      if (numGst > 0 && numGst < 1) {
-        numGst = numGst * 100;
-      }
-      gstValue = numGst + '%';
-    }
-
-    const nextSrNo = rowsArray.length + 1;
-
-    const newRow = this.fb.group({
-      orderSr: [nextSrNo], 
-      hsnCode: [row.hsn || row.hsnCode || ''],
-      assemblyName: [row.partsName || row.assemblyName || ''],
-      partType: [row.type || row.partType || 'M'],
-      depreciation: [row.dep || row.depreciation || '0'],
-      estimated: [Number(parseFloat(row.estimated) || 0).toFixed(2)],
-      remarks: [row.remarks || 'Allowed'],
-      allowed: [Number(parseFloat(row.allowed) || 0).toFixed(2)],
-      gst: [gstValue],
-      billSr: [row.billSr !== null && row.billSr !== undefined ? row.billSr : ''],
-      imt: [row.imt || 'No'],
-      withTaxwithTax: [Number(parseFloat(row['With Tax'] || row.withTaxwithTax) || 0).toFixed(2)],
-      depreciated: [Number(parseFloat(row['Depreciated'] || row.depreciated) || 0).toFixed(2)],
-      assessed: [Number(parseFloat(row['Assessed'] || row.assessed) || 0).toFixed(2)],
-      selected: [false]
-    });
-
-    this.setupCalculationSubscriptions(newRow);
-    rowsArray.push(newRow);
-
-    const labourRow = this.fb.group({
-      orderSr: [nextSrNo], 
-      sr: [''],
-      labourhsnCode: [row.hsn || row.hsnCode || ''],
-      labourPartsName: [row.partsName || row.assemblyName || ''],
-      remark: ['Not Allowed'],
-      loaborEstimated: [''],
-      replace: [''],
-      repair: [''],
-      paintEstimate: [0],
-      allowed: [''],
-      less: [''],
-      comment: [''],
-      labGst: [18]
-    });
-
-    this.labourList.push(labourRow);
-    const insertedIndex = rowsArray.length - 1;
-
-    this.onPartTypeChange(
-      { target: { value: row.type || row.partType || 'M' } } as any,
-      insertedIndex
-    );
-  });
-
-  // 3. Final refresh of calculations and sequence
-  this.calculateTotals();
-  this.updateCombinedSerialNumbers(); 
-
-  this.dialog.open(ConfirmDialogComponent, {
-    data: { action: 'success', message: `Imported ${importedRows.length} rows successfully.` }
-  });
-}
   //kishore end of ocr
 
   submitInspectionDocument(doc: any) {
@@ -7479,103 +7573,103 @@ updateNetLossOnly(): void {
 
   //kishore start
   deleteSelectedPartsRows(): void {
-  const selectedIds: number[] = [];
-  const selectedIndices: number[] = [];
+    const selectedIds: number[] = [];
+    const selectedIndices: number[] = [];
 
-  // 1. Identify selected rows
-  this.assemblies.controls.forEach((control: any, index: number) => {
-    if (control.get('selected')?.value === true) {
-      const sr = control.get('sr')?.value;
-      if (sr) selectedIds.push(sr);
-      selectedIndices.push(index);
-    }
-  });
-
-  // 2. Warning if nothing is selected
-  if (selectedIndices.length === 0) {
-    this.dialog.open(ConfirmDialogComponent, {
-      width: '400px',
-      data: { 
-        action: 'warning', 
-        message: 'Please select at least one row to delete.' 
+    // 1. Identify selected rows
+    this.assemblies.controls.forEach((control: any, index: number) => {
+      if (control.get('selected')?.value === true) {
+        const sr = control.get('sr')?.value;
+        if (sr) selectedIds.push(sr);
+        selectedIndices.push(index);
       }
     });
-    return;
+
+    // 2. Warning if nothing is selected
+    if (selectedIndices.length === 0) {
+      this.dialog.open(ConfirmDialogComponent, {
+        width: '400px',
+        data: {
+          action: 'warning',
+          message: 'Please select at least one row to delete.'
+        }
+      });
+      return;
+    }
+
+    // 3. Confirmation Dialog
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        action: 'delete',
+        message: `Are you sure you want to delete ${selectedIndices.length} selected row(s)?`
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result === true) {
+        // 4. API Call if rows exist in Database
+        if (selectedIds.length > 0) {
+          const apiUrl = `${this.apiConstant.Delete_Labour_Part_list_Entery}idList=${selectedIds}&insurenceGenId=${this.insurenceGenId}`;
+
+          this.service.deleteService(apiUrl).subscribe({
+            next: (res: any) => {
+              // Remove from UI
+              this.performUiCleanup(selectedIndices);
+
+              // 5. SUCCESS POPUP (Matching the commercial style)
+              this.dialog.open(ConfirmDialogComponent, {
+                width: '400px',
+                data: {
+                  action: 'success',
+                  message: 'Selected rows deleted successfully'
+                }
+              });
+            },
+            error: (err) => {
+              this.openConfirmationPopup('error', 'Server error: Failed to delete data.');
+            }
+          });
+        } else {
+          // Just remove from UI if they are new unsaved rows
+          this.performUiCleanup(selectedIndices);
+        }
+      }
+    });
   }
 
-  // 3. Confirmation Dialog
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: '400px',
-    data: {
-      action: 'delete',
-      message: `Are you sure you want to delete ${selectedIndices.length} selected row(s)?`
-    }
-  });
-
-  dialogRef.afterClosed().subscribe(result => {
-    if (result === true) {
-      // 4. API Call if rows exist in Database
-      if (selectedIds.length > 0) {
-        const apiUrl = `${this.apiConstant.Delete_Labour_Part_list_Entery}idList=${selectedIds}&insurenceGenId=${this.insurenceGenId}`;
-        
-        this.service.deleteService(apiUrl).subscribe({
-          next: (res: any) => {
-            // Remove from UI
-            this.performUiCleanup(selectedIndices);
-
-            // 5. SUCCESS POPUP (Matching the commercial style)
-            this.dialog.open(ConfirmDialogComponent, {
-              width: '400px',
-              data: { 
-                action: 'success', 
-                message: 'Selected rows deleted successfully' 
-              }
-            });
-          },
-          error: (err) => {
-            this.openConfirmationPopup('error', 'Server error: Failed to delete data.');
-          }
-        });
-      } else {
-        // Just remove from UI if they are new unsaved rows
-        this.performUiCleanup(selectedIndices);
+  /** * Helper method to clean up FormArrays and recalculate
+   */
+  private performUiCleanup(indices: number[]) {
+    // Sort descending to prevent index shifting while removing
+    indices.sort((a, b) => b - a).forEach(index => {
+      this.assemblies.removeAt(index);
+      if (this.labourList.length > index) {
+        this.labourList.removeAt(index);
       }
-    }
-  });
-}
+    });
 
-/** * Helper method to clean up FormArrays and recalculate
- */
-private performUiCleanup(indices: number[]) {
-  // Sort descending to prevent index shifting while removing
-  indices.sort((a, b) => b - a).forEach(index => {
-    this.assemblies.removeAt(index);
-    if (this.labourList.length > index) {
-      this.labourList.removeAt(index);
-    }
-  });
+    this.selectAllParts = false;
+    this.calculateTotals();
+    this.updateCombinedSerialNumbers();
+    // Refresh data from server to ensure sync
+    this.getSurveyWizardDetails();
+  }
 
-  this.selectAllParts = false;
-  this.calculateTotals();
-  this.updateCombinedSerialNumbers();
-  // Refresh data from server to ensure sync
-  this.getSurveyWizardDetails();
-}
+  private removeRowsFromUI(indices: number[]) {
 
-private removeRowsFromUI(indices: number[]) {
- 
-  indices.sort((a, b) => b - a).forEach(index => {
-    this.assemblies.removeAt(index);
-    if (this.labourList.length > index) {
-      this.labourList.removeAt(index);
-    }
-  });
+    indices.sort((a, b) => b - a).forEach(index => {
+      this.assemblies.removeAt(index);
+      if (this.labourList.length > index) {
+        this.labourList.removeAt(index);
+      }
+    });
 
-  this.selectAllParts = false;
-  this.calculateTotals();
-  this.updateCombinedSerialNumbers();
-}
- 
+    this.selectAllParts = false;
+    this.calculateTotals();
+    this.updateCombinedSerialNumbers();
+  }
+
   //kishore end
 
   selectInputValue(event: any): void {

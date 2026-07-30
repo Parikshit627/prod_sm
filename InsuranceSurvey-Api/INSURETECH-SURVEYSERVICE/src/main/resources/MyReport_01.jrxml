@@ -153,6 +153,9 @@
 	<field name="remarks_loss" class="java.lang.String"/>
 	<field name="title_other_phone_no" class="java.lang.String"/>
 	<field name="survey_date" class="java.lang.String"/>
+	<field name="services" class="java.lang.String"/>
+	<field name="sub_heading" class="java.lang.String"/>
+	<field name="tagline" class="java.lang.String"/>
 	<background>
 		<band splitType="Stretch"/>
 	</background>
@@ -290,6 +293,12 @@
 				</subreportParameter>
 				<subreportParameter name="title_other_phone_no">
 					<subreportParameterExpression><![CDATA[$F{title_other_phone_no}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="services">
+					<subreportParameterExpression><![CDATA[$F{services}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="sub_heading">
+					<subreportParameterExpression><![CDATA[$F{sub_heading}]]></subreportParameterExpression>
 				</subreportParameter>
 				<dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource()]]></dataSourceExpression>
 				<subreportExpression><![CDATA[$P{titleParam}]]></subreportExpression>

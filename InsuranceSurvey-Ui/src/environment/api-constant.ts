@@ -1,14 +1,21 @@
 
 import { ApplicationInitStatus } from "@angular/core";
+import { APP_CONFIG } from "src/app/config";
 import { API_URL } from "src/url/api.url";
 
 
-const api = API_URL.api;
-//const api1 = API_URL.api1;
-const dmsApi = API_URL.dmsApi;
+const api = window.location.hostname === 'localhost'
+  ? API_URL.api
+  : API_URL.api;
+const dmsApi = window.location.hostname === 'localhost'
+  ? API_URL.dmsApi
+  : API_URL.dmsApi;
 
-const apiFileSystem = API_URL.apiFileSystem;
+const apiFileSystem = window.location.hostname === 'localhost'
+  ? API_URL.apiFileSystem
+  : API_URL.apiFileSystem;
 
+//const api1 ='http://localhost:4001';
 
 export const API_PATH = {
   linkUrl: API_URL.linkUrl,
@@ -78,7 +85,7 @@ export const API_PATH = {
   Delete_Labour_Part_list_Entery: `${api}/surveyWizad/deleteAssemblyAndLabour?`,
   Account_Dashboard_Details: `${api}/invoice/getAllInvoiceByCompanyGenIdAndReferenceNumberOrsubjectMatter?`,
   deleteItemByRefrenceIdAndCompanyGenIdAndSNo: `${api}/invoice/deleteItemByRefrenceIdAndCompanyGenIdAndSNo?`,
-  deleteFileByReferenceNoAndUid: `${api}/restore/deleteFileByReferenceNoAndUid`,
+  deleteFileByReferenceNoAndUid: `${apiFileSystem}/restore/deleteFileByReferenceNoAndUid`,
   apache_dms_get: `${dmsApi}/apache/getDocFromDMS`,
   Get_Added_User_List: `${api}/registration/getUserByCompanyGenId?companyGenId=`,
   Update_User_Active_Status: `${api}/registration/updateUserActiveStatus?regId=`,
@@ -133,6 +140,7 @@ export const API_PATH = {
   Asesment_Pro_Parts_Save: `${api}/surveyWizad/save/PartAssessmentPro`,
   Asesment_Pro_Parts_View: `${api}/surveyWizad/view/ViewPartsAssessmentPro`,
   Assesment_Pro_Parts_Delete: `${api}/surveyWizad/delete/PartAndLabour/AssessmentPro`,
+  Assesment_Pro_Labour_Delete: `${api}/surveyWizad/delete/PartAndLabour/LabourAssessmentPro`,
   Assesment_Pro_Labour_Save: `${api}/surveyWizad/save/LabourAssessmentPro`,
   Asesment_Pro_Labour_View: `${api}/surveyWizad/view/ViewLabourAssessmentPro`,
   Assesment_Pro_Parts_Pannel_Calculation: `${api}/calc/Find/FindCalculationTotalAssessmentPro`,
@@ -194,6 +202,10 @@ export const API_PATH = {
   getAnalyticDashboardData: `${api}/defineDataIntimation/getAnalyticDashboardData?companyGenId=`,
   GetAllknowledgeContent: `${api}/knowledge/fetchAllknowledgeContent`,
   GetContentHtmlByGenId: `${api}/knowledge/fetchContentHtmlByGenId`,
+
+
+  Search_Invoice: `${api}/invoice/searchInvoice?`,
+  Update_Invoice_Payment: `${api}/invoice/updatePaymentFields`,
 }
 /////////////
 

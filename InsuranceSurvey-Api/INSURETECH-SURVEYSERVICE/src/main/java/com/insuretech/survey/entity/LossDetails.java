@@ -37,9 +37,10 @@ public class LossDetails {
     private String timeOfloss;
     private String location;
     private String spotSurvey;
-    @Column(length=1000)
+    @Column(columnDefinition = "TEXT")
     private String causeOfLoss;
     private String reportedTo;
+    @Column(length=1000)
     private String occupancy;
     private String injury;
     private String remarksLoss;

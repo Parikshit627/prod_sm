@@ -46,6 +46,7 @@ import { AuthGuard } from './guards/auth.guard';
 import { CreditHistoryComponent } from './Pages/credit-history/credit-history.component';
 import { SeoLandingPageComponent } from './Pages/seo-landing-page/seo-landing-page.component';
 import { BookshellComponent } from './Pages/bookshell/bookshell.component';
+import { PhotoViewerComponent } from './Pages/photo-viewer/photo-viewer.component';
 
 
 const routes: Routes = [
@@ -288,6 +289,11 @@ const routes: Routes = [
     // canActivate: [AuthGuard]
   }
   ,
+  {
+    path: 'photo-viewer',
+    component: PhotoViewerComponent,
+    title: 'Photo Viewer'
+  },
 
   {
     path: 'credit-history',

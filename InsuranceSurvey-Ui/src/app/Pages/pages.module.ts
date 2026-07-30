@@ -45,6 +45,8 @@ import { TransportVerificationDialogComponent } from './transport-verification-d
 import { SeoLandingPageComponent } from './seo-landing-page/seo-landing-page.component';
 import { BookshellComponent } from './bookshell/bookshell.component';
 import { PricingSectionComponent } from './pricing-section/pricing-section.component';
+import { ContactDialogComponent } from './contact-dialog/contact-dialog.component';
+import { PhotoViewerComponent } from './photo-viewer/photo-viewer.component';
 
 
 @NgModule({
@@ -83,7 +85,9 @@ import { PricingSectionComponent } from './pricing-section/pricing-section.compo
     TransportVerificationDialogComponent,
     SeoLandingPageComponent,
     BookshellComponent,
-    PricingSectionComponent
+    PricingSectionComponent,
+    ContactDialogComponent,
+    PhotoViewerComponent
   ],
   imports: [
     CommonModule,
@@ -101,7 +105,8 @@ import { PricingSectionComponent } from './pricing-section/pricing-section.compo
   exports: [
     UserRegistrationComponent,
     ProfileComponent,
-    MasterDataComponent
+    MasterDataComponent,
+    PhotoViewerComponent
   ],
   providers: [DatePipe],
 })

@@ -9,5 +9,7 @@ import com.insuretech.auth.entity.Efficiency;
 public interface EfficiencyRepo extends JpaRepository<Efficiency, Long> {
 
 	List<Efficiency> findByUserNameOrderByEfficiencyIdDesc(String userName);
+	
+	Efficiency findTopByUserNameOrderByEfficiencyIdDesc(String userName);
 
 }

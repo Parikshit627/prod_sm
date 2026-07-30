@@ -695,7 +695,7 @@
               <span><strong>Office Code:</strong> {{ claimOffice.office_code || '' }},</span>
               <span><strong>Address:</strong> {{ claimOffice.address || '' }}, {{ claimOffice.city || '' }}, {{ claimOffice.state || '' }}, {{ claimOffice.pincode || '' }},</span>
               <span><strong>GST Number:</strong> {{ claimOffice.gstn || '' }}</span>
-              <!-- <button mat-raised-button color="accent" (click)="editClaimIndex = i">Edit</button> -->
+              <button mat-raised-button color="accent" (click)="editClaimIndex = i">Edit</button> 
             </ng-container>
             <ng-template #editClaimForm>
               <div class="edit-fields">
@@ -726,7 +726,7 @@
               <span><strong>Office Code:</strong> {{ underWritting.office_code || '' }},</span>
               <span><strong>Address:</strong> {{ underWritting.address || '' }}, {{ underWritting.city || '' }}, {{ underWritting.state || '' }}, {{ underWritting.pincode || '' }},</span>
               <span><strong>GST Number:</strong> {{ underWritting.gstn || '' }}</span>
-              <!-- <button mat-raised-button color="accent" (click)="editUnderwritingIndex = i">Edit</button> -->
+              <button mat-raised-button color="accent" (click)="editUnderwritingIndex = i">Edit</button>
             </ng-container>
             <ng-template #editUnderwritingForm>
               <div class="edit-fields">

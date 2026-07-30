@@ -1,197 +1,258 @@
 <div class="dc-wrapper">
-    <!-- Header -->
-    <header class="dc-header">
-        <div class="dc-container">
-            <div class="dc-header-flex">
-                <div class="dc-logo-brand" (click)="goBack()">
-                    <div class="dc-logo-icon-box">
-                        <i class="fas fa-download"></i>
-                    </div>
-                    <div>
-                        <h1 class="dc-logo-title">SURVEYMASTER</h1>
-                        <p class="dc-logo-subtitle">Professional Survey Documents & Resources</p>
-                    </div>
-                </div>
-                <div class="dc-header-actions">
-                    <button class="btn-admin">
-                        <i class="fas fa-user-shield"></i> Admin
-                    </button>
-                    <button routerLink="/insurer-list" class="btn-list">
-                        <i class="fas fa-list-ul"></i> Insurer List
-                    </button>
-                </div>
-            </div>
+  <!-- Header -->
+  <header class="dc-header">
+    <div class="dc-container">
+      <div class="dc-header-flex">
+        <div class="dc-logo-brand" (click)="goBack()">
+          <div class="dc-logo-icon-box">
+            <i class="fas fa-download"></i>
+          </div>
+          <div>
+            <h1 class="dc-logo-title">SURVEYMASTER</h1>
+            <p class="dc-logo-subtitle">
+              Professional Survey Documents & Resources
+            </p>
+          </div>
         </div>
-    </header>
-
-    <main class="dc-container dc-main">
-        <!-- Stats Grid -->
-        <div class="stats-grid">
-            <div *ngFor="let stat of stats" class="stat-card">
-                <div [ngClass]="stat.bg" class="stat-icon-wrapper">
-                    <i [class]="stat.icon + ' ' + stat.color"></i>
-                </div>
-                <div>
-                    <div class="stat-info-flex">
-                        <span *ngIf="stat.count !== null" class="stat-count">{{stat.count}}</span>
-                        <span class="stat-label">{{stat.label}}</span>
-                    </div>
-                    <p class="stat-sub">{{stat.sub}}</p>
-                </div>
-            </div>
+        <div class="dc-header-actions">
+          <button class="btn-list" (click)="goBack()">
+            <i class="fas fa-arrow-left"></i>
+            Back to Home
+          </button>
+          <button class="btn-admin">
+            <i class="fas fa-user-shield"></i> Admin
+          </button>
+          <button routerLink="/insurer-list" class="btn-list">
+            <i class="fas fa-list-ul"></i> Insurer List
+          </button>
         </div>
+      </div>
+    </div>
+  </header>
 
-        <!-- Search & Filter Bar -->
-        <div class="filter-card">
-            <div class="search-box">
-                <div class="search-icon">
-                    <i class="fas fa-search"></i>
-                </div>
-                <input type="text" [(ngModel)]="searchQuery" (input)="filterDocuments()"
-                    (keyup.enter)="filterDocuments()" placeholder="Search by name, description, company or category..."
-                    class="search-input">
-                <div class="search-results-badge" *ngIf="searchQuery">
-                    Found {{totalResults}} matches
-                </div>
-                <button (click)="filterDocuments()" class="search-btn">
-                    <i class="fas fa-filter"></i> Apply
-                </button>
-            </div>
-
-            <div class="filter-controls">
-                <div class="form-group">
-                    <label>Insurance Company</label>
-                    <div class="select-wrapper">
-                        <select [(ngModel)]="selectedCompany" (change)="filterDocuments()" class="custom-select">
-                            <option *ngFor="let c of companies" [value]="c">{{c}}</option>
-                        </select>
-                        <i class="fas fa-university select-arrow"></i>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Document Category</label>
-                    <div class="select-wrapper">
-                        <select [(ngModel)]="selectedType" (change)="filterDocuments()" class="custom-select">
-                            <option *ngFor="let t of documentTypes" [value]="t">{{t}}</option>
-                        </select>
-                        <i class="fas fa-tags select-arrow"></i>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Sort By</label>
-                    <div class="select-wrapper">
-                        <select [(ngModel)]="sortBy" (change)="filterDocuments()" class="custom-select">
-                            <option>Newest First</option>
-                            <option>Oldest First</option>
-                            <option>Name A-Z</option>
-                        </select>
-                        <i class="fas fa-sort-amount-down select-arrow"></i>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <button (click)="resetFilters()" class="btn-reset">
-                        <i class="fas fa-undo"></i> Reset
-                    </button>
-                </div>
-            </div>
+  <main class="dc-container dc-main">
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div *ngFor="let stat of stats" class="stat-card">
+        <div [ngClass]="stat.bg" class="stat-icon-wrapper">
+          <i [class]="stat.icon + ' ' + stat.color"></i>
         </div>
-
-        <!-- Documents List -->
-        <div class="documents-card">
-            <div class="card-header">
-                <h2 class="header-title">
-                    <i class="fas fa-file-invoice"></i>
-                    <span>Document Repository</span>
-                    <span class="results-count" *ngIf="totalResults > 0">({{totalResults}} Files)</span>
-                </h2>
-                <div class="header-actions">
-                    <button (click)="resetFilters()" class="btn-refresh" title="Refresh List">
-                        <i class="fas fa-sync-alt"></i>
-                    </button>
-                    <button class="view-toggle">
-                        <i class="fas fa-th-list"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="table-scroll">
-                <table class="doc-table">
-                    <thead class="table-head">
-                        <tr>
-                            <th class="th-name">Document Information</th>
-                            <th class="th-category">Classification</th>
-                            <th class="th-date">Release Date</th>
-                            <th class="th-actions">Operations</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <ng-container *ngFor="let group of filteredDocuments">
-                            <!-- Company Header -->
-                            <tr class="company-row">
-                                <td colspan="4">
-                                    <div class="company-title">
-                                        <i class="fas fa-building"></i>
-                                        {{group.company}}
-                                    </div>
-                                </td>
-                            </tr>
-                            <!-- Document Rows -->
-                            <tr *ngFor="let doc of group.docs" class="doc-row">
-                                <td class="doc-main-info">
-                                    <div [ngClass]="{'doc-pdf': doc.type === 'PDF', 'doc-docx': doc.type === 'DOCX', 'doc-xlsx': doc.type === 'XLSX'}"
-                                        class="file-icon-box">
-                                        <i
-                                            [class]="doc.type === 'PDF' ? 'fas fa-file-pdf' : (doc.type === 'DOCX' ? 'fas fa-file-word' : 'fas fa-file-excel')"></i>
-                                    </div>
-                                    <div class="doc-details">
-                                        <h4>{{doc.name}}</h4>
-                                        <p class="doc-desc">{{doc.description}}</p>
-                                        <div class="doc-meta">
-                                            <span><i class="fas fa-file"></i> {{doc.type}}</span>
-                                            <span><i class="fas fa-weight-hanging"></i> {{doc.size}}</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="cat-cell">
-                                    <span class="category-tag">
-                                        {{doc.category}}
-                                    </span>
-                                </td>
-                                <td class="date-cell">
-                                    {{doc.date}}
-                                </td>
-                                <td class="actions-cell">
-                                    <div class="actions-flex">
-                                        <button (click)="view(doc)" class="btn-icon btn-view" title="Quick View">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button (click)="download(doc)" class="btn-download">
-                                            <i class="fas fa-download"></i> Download
-                                        </button>
-                                        <button (click)="share(doc)" class="btn-icon btn-share" title="Share link">
-                                            <i class="fas fa-share-alt"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </ng-container>
-
-                        <tr *ngIf="filteredDocuments.length === 0">
-                            <td colspan="4">
-                                <div class="empty-state">
-                                    <div class="empty-icon-circle">
-                                        <i class="fas fa-folder-open"></i>
-                                    </div>
-                                    <h3 class="empty-title">No documents found</h3>
-                                    <p class="empty-text">We couldn't find any documents matching your current search or
-                                        filter criteria.</p>
-                                    <button (click)="resetFilters()" class="btn-clear">Clear all filters</button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        <div>
+          <div class="stat-info-flex">
+            <span *ngIf="stat.count !== null" class="stat-count">{{
+              stat.count
+            }}</span>
+            <span class="stat-label">{{ stat.label }}</span>
+          </div>
+          <p class="stat-sub">{{ stat.sub }}</p>
         </div>
-    </main>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="filter-card">
+      <div class="search-box">
+        <div class="search-icon">
+          <i class="fas fa-search"></i>
+        </div>
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (input)="filterDocuments()"
+          (keyup.enter)="filterDocuments()"
+          [placeholder]="isMobile ? 'Search' : 'Search by name, description, company or category...'"
+          class="search-input"
+        />
+        <div class="search-results-badge" *ngIf="searchQuery">
+          Found {{ totalResults }} matches
+        </div>
+        <button (click)="filterDocuments()" class="search-btn">
+          <i class="fas fa-filter"></i> Apply
+        </button>
+      </div>
+
+      <div class="filter-controls">
+        <div class="form-group">
+          <label>Insurance Company</label>
+          <div class="select-wrapper">
+            <select
+              [(ngModel)]="selectedCompany"
+              (change)="filterDocuments()"
+              class="custom-select"
+            >
+              <option *ngFor="let c of companies" [value]="c">{{ c }}</option>
+            </select>
+            <i class="fas fa-university select-arrow"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Document Category</label>
+          <div class="select-wrapper">
+            <select
+              [(ngModel)]="selectedType"
+              (change)="filterDocuments()"
+              class="custom-select"
+            >
+              <option *ngFor="let t of documentTypes" [value]="t">
+                {{ t }}
+              </option>
+            </select>
+            <i class="fas fa-tags select-arrow"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sort By</label>
+          <div class="select-wrapper">
+            <select
+              [(ngModel)]="sortBy"
+              (change)="filterDocuments()"
+              class="custom-select"
+            >
+              <option>Newest First</option>
+              <option>Oldest First</option>
+              <option>Name A-Z</option>
+            </select>
+            <i class="fas fa-sort-amount-down select-arrow"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <button (click)="resetFilters()" class="btn-reset">
+            <i class="fas fa-undo"></i> Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents List -->
+    <div class="documents-card">
+      <div class="card-header">
+        <h2 class="header-title">
+          <i class="fas fa-file-invoice"></i>
+          <span>Document Repository</span>
+          <span class="results-count" *ngIf="totalResults > 0"
+            >({{ totalResults }} Files)</span
+          >
+        </h2>
+        <div class="header-actions">
+          <button
+            (click)="resetFilters()"
+            class="btn-refresh"
+            title="Refresh List"
+          >
+            <i class="fas fa-sync-alt"></i>
+          </button>
+          <button class="view-toggle">
+            <i class="fas fa-th-list"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="doc-table">
+          <thead class="table-head">
+            <tr>
+              <th class="th-name">Document Information</th>
+              <th class="th-category">Classification</th>
+              <th class="th-date">Release Date</th>
+              <th class="th-actions">Operations</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let group of filteredDocuments">
+              <!-- Company Header -->
+              <tr class="company-row">
+                <td colspan="4">
+                  <div class="company-title">
+                    <i class="fas fa-building"></i>
+                    {{ group.company }}
+                  </div>
+                </td>
+              </tr>
+              <!-- Document Rows -->
+              <tr *ngFor="let doc of group.docs" class="doc-row">
+                <td class="doc-main-info">
+                  <div
+                    [ngClass]="{
+                      'doc-pdf': doc.type === 'PDF',
+                      'doc-docx': doc.type === 'DOCX',
+                      'doc-xlsx': doc.type === 'XLSX',
+                    }"
+                    class="file-icon-box"
+                  >
+                    <i
+                      [class]="
+                        doc.type === 'PDF'
+                          ? 'fas fa-file-pdf'
+                          : doc.type === 'DOCX'
+                            ? 'fas fa-file-word'
+                            : 'fas fa-file-excel'
+                      "
+                    ></i>
+                  </div>
+                  <div class="doc-details">
+                    <h4>{{ doc.name }}</h4>
+                    <p class="doc-desc">{{ doc.description }}</p>
+                    <div class="doc-meta">
+                      <span><i class="fas fa-file"></i> {{ doc.type }}</span>
+                      <span
+                        ><i class="fas fa-weight-hanging"></i>
+                        {{ doc.size }}</span
+                      >
+                    </div>
+                  </div>
+                </td>
+                <td class="cat-cell">
+                  <span class="category-tag">
+                    {{ doc.category }}
+                  </span>
+                </td>
+                <td class="date-cell">
+                  {{ doc.date }}
+                </td>
+                <td class="actions-cell">
+                  <div class="actions-flex">
+                    <button
+                      (click)="view(doc)"
+                      class="btn-icon btn-view"
+                      title="Quick View"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </button>
+                    <button (click)="download(doc)" class="btn-download">
+                      <i class="fas fa-download"></i> Download
+                    </button>
+                    <button
+                      (click)="share(doc)"
+                      class="btn-icon btn-share"
+                      title="Share link"
+                    >
+                      <i class="fas fa-share-alt"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+
+            <tr *ngIf="filteredDocuments.length === 0">
+              <td colspan="4">
+                <div class="empty-state">
+                  <div class="empty-icon-circle">
+                    <i class="fas fa-folder-open"></i>
+                  </div>
+                  <h3 class="empty-title">No documents found</h3>
+                  <p class="empty-text">
+                    We couldn't find any documents matching your current search
+                    or filter criteria.
+                  </p>
+                  <button (click)="resetFilters()" class="btn-clear">
+                    Clear all filters
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
 </div>

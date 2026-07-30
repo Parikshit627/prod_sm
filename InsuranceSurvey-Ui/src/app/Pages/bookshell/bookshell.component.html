@@ -28,8 +28,8 @@
       📚 <span class="tb-lbl">Library</span>
     </button>
     
-    <button *ngIf="!currentPub" class="tb-btn" id="btn-login" routerLink="/login" title="Back to Login">
-      ← <span class="tb-lbl">Back to Login</span>
+    <button *ngIf="!currentPub" class="tb-btn" id="btn-login" (click)="goBack()" title="Back to Login">
+      ← <span class="tb-lbl">Back</span>
     </button>
     
     <button class="tb-btn" (click)="printPage()" aria-label="Print">

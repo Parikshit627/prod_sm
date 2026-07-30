@@ -52,15 +52,15 @@
 
 
             <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
-              <button class="small-btn ocr-btn" title="Extract Details from PDF/Excel" (click)="openOcrComponent()">
+              <button *ngIf="currentTable === 'parts'" class="small-btn ocr-btn" title="Extract Details from PDF/Excel" (click)="openOcrComponent()">
                   <i class="fas fa-file-invoice"></i>&nbsp;Extract Details
               </button>
 
-              <button id="downloadBtn" class="small-btn" title="Download Excel Template" (click)="downloadTemplate()">
+              <button *ngIf="currentTable === 'parts'" id="downloadBtn" class="small-btn" title="Download Excel Template" (click)="downloadTemplate()">
                   <i class="fas fa-download"></i>&nbsp;Download Excel Template
                </button>
 
-              <button id="importBtn" class="small-btn" title="Import Data" (click)="openImportDialog()">
+              <button *ngIf="currentTable === 'parts'" id="importBtn" class="small-btn" title="Import Data" (click)="openImportDialog()">
                   <i class="fas fa-file-import"></i>&nbsp;Import Data
               </button>
             </div>
@@ -157,20 +157,42 @@
               </div>
 
               <div class="right grid-controls">
-                <button id="toggleBreakdownCols" class="small-btn" 
-                  [class.active]="isBreakdownVisible"
-                  (click)="toggleBreakdownColumns()" 
-                  title="Show/Hide breakdown columns">
-                  <i class="fas fa-columns"></i> Breakdown
+                <div *ngIf="currentTable === 'labour'" class="labour-toolbar">
+
+              <div class="sync-toggle">
+                <label class="switch" title="Show/Hide Breakdown Columns">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="isSyncPartToLabour"
+                    (click)="toggleSyncPartToLabour()">
+                  <span class="slider"></span>
+                </label>
+
+                <span class="toggle-label">Sync Parts to Labour</span>
+              </div>
+            </div>
+            <button
+                id="toggleBreakdownCols"
+                class="breakdown-btn"
+                [class.active]="isBreakdownVisible"
+                (click)="toggleBreakdownColumns()"
+                title="Show/Hide Breakdown Columns">
+
+                <i class="fas fa-columns"></i>
+                <span>Breakdown</span>
+
+              </button>
+                <button *ngIf="currentTable === 'parts'" id="importSubPartsBtn" class="small-btn" (click)="openSubPartImportDialog()" title="Import Sub-Parts from Excel/CSV">
+                  <i class="fas fa-file-import"></i>&nbsp;Import Sub-Parts
                 </button>
                 <button id="exportBtn" class="small-btn" (click)="exportToExcel()">
                      <i class="fas fa-file-export"></i>&nbsp;Export Data
                 </button>
                 <button id="savePartsBtn" class="small-btn" title="Save"
-                      (click)="currentTable === 'parts' ? saveParts() : saveLabour()">
+                       (click)="currentTable === 'parts' ? saveParts() : saveLabour()">
                   <i class="fas fa-save"></i> Save
                 </button>
-                  <button  *ngIf="currentTable === 'parts'" class="delete-btn" (click)="deleteSelectedRows()">
+                  <button  *ngIf="currentTable === 'parts' || currentTable === 'labour'" class="delete-btn" (click)="deleteSelectedRows()">
                     Delete Selected
                   </button>
                 
@@ -219,7 +241,7 @@
 
             <div class="footer-actions">
               <button id="add-row-footer" class="small-btn" 
-                      (click)="addRow()" *ngIf="currentTable === 'parts'">
+                      (click)="addRow()" *ngIf="currentTable === 'parts' || currentTable === 'labour'">
                 <i class="fas fa-plus-circle"></i> &nbsp;+1 Rows
               </button>
              <button id="savePartsBtn" class="small-btn" title="Save"
@@ -298,6 +320,78 @@
     <button class="fab" title="Add New Row"><i class="fa fa-plus"></i></button>
     <div class="toast" id="toast"></div>
 
-    <!-- <div style="background: yellow; padding: 10px; margin-top: 20px;">
-    <strong>DEBUG DATA:</strong> {{ liveTotals | json }}
-  </div> -->
+    <ng-template #importValidationDialog>
+      <div class="dialog-container import-validation-dialog">
+        <div class="dialog-header">
+          <h2 class="dialog-title">
+            <i class="material-icons title-icon">playlist_add_check</i>
+            {{ importParentRow ? 'Sub-Part Import Validation Report' : 'Import Validation Report' }}
+          </h2>
+          <button class="close-btn-icon" (click)="closeImportDialog()">
+            <i class="material-icons">close</i>
+          </button>
+        </div>
+        
+        <div class="dialog-content">
+          <div class="parent-info-card" *ngIf="importParentRow">
+            <span class="label">Target Parent Part:</span>
+            <span class="value">[{{ importParentRow.sNo }}] {{ importParentRow.partsName }}</span>
+          </div>
+
+          <!-- Cards Summary -->
+          <div class="summary-cards">
+            <div class="summary-card total" [class.active]="activeValidationFilter === 'all'" (click)="setValidationFilter('all')" style="cursor: pointer;">
+              <span class="card-count">{{ validationSummary.total }}</span>
+              <span class="card-label">Total Rows</span>
+            </div>
+            <div class="summary-card valid" [class.active]="activeValidationFilter === 'valid'" (click)="setValidationFilter('valid')" style="cursor: pointer;">
+              <span class="card-count">{{ validationSummary.valid }}</span>
+              <span class="card-label">Valid Rows</span>
+            </div>
+            <div class="summary-card invalid" [class.active]="activeValidationFilter === 'invalid'" (click)="setValidationFilter('invalid')" style="cursor: pointer;">
+              <span class="card-count">{{ validationSummary.invalid }}</span>
+              <span class="card-label">Invalid Rows</span>
+            </div>
+            <div class="summary-card duplicate" [class.active]="activeValidationFilter === 'duplicate'" (click)="setValidationFilter('duplicate')" style="cursor: pointer;">
+              <span class="card-count">{{ validationSummary.duplicate }}</span>
+              <span class="card-label">Duplicates</span>
+            </div>
+          </div>
+
+          <!-- Report Details list -->
+          <div class="details-section">
+            <h3 class="details-heading">Detailed Report</h3>
+            <div class="details-table-wrapper">
+              <table class="details-table">
+                <thead>
+                  <tr>
+                    <th>Row</th>
+                    <th>Part Name</th>
+                    <th>Status</th>
+                    <th>Notes / Errors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of getFilteredValidationRecords()" [ngClass]="item.status">
+                    <td>{{ item.rowNum }}</td>
+                    <td>{{ item.partsName || '(Empty)' }}</td>
+                    <td>
+                      <span class="status-badge" [ngClass]="item.status">{{ item.status }}</span>
+                    </td>
+                    <td class="notes-cell" [title]="item.message">{{ item.message }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="btn btn-secondary" (click)="closeImportDialog()">Cancel</button>
+          <button class="btn btn-primary" [disabled]="validationSummary.valid === 0" (click)="confirmImport()">
+            <i class="material-icons btn-icon"></i>
+            Import Valid Records ({{ validationSummary.valid }})
+          </button>
+        </div>
+      </div>
+    </ng-template>

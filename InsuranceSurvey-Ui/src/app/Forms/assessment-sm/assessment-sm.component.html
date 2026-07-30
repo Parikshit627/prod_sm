@@ -139,11 +139,11 @@
       </tr>
 
       <tr>
-        <td colspan="4" style="text-align: center;">
-  
+        <td colspan="4" style="text-align: center; white-space: nowrap; vertical-align: middle;">
           Remark: only for metal parts @
-          <input type="number" [(ngModel)]="metalRate" (ngModelChange)="updateSalvageCharges()" step="0.01" min="0" max="100" style="width:70px; text-align:right; border:1px solid #ccc; background:#ffe0b2; font-weight:bold;" />
-          %
+          <input type="number" [(ngModel)]="metalRate" (ngModelChange)="updateSalvageCharges()" step="0.01" min="0" max="100" style="width:70px; text-align:right; border:1px solid #ccc; background:#ffe0b2; font-weight:bold; vertical-align: middle;" />
+          <span style="vertical-align: middle;">%</span>
+          <input type="checkbox" [(ngModel)]="isMatalPartsNeeded" style="margin: 0; vertical-align: middle;" title="Do you want % of metal parts on report?" />
         </td>
         <td>Less: Salvage Charges</td>
         <td class="highlight-yellow" style="text-align:right;">
@@ -157,10 +157,11 @@
         <td style="text-align:right;">{{ subTotal | number:'1.2-2' }}</td>
       </tr>
       <tr>
-        <td colspan="4" style="text-align: center;">
+        <td colspan="4" style="text-align: center; white-space: nowrap; vertical-align: middle;">
           Remark: of the assessment @
-          <input type="number" [(ngModel)]="assessmentRate" (ngModelChange)="updateAverageClause()" step="0.01" min="0" max="100" style="width:70px; text-align:right; border:1px solid #ccc; background:#ffe0b2; font-weight:bold;" />
-          %
+          <input type="number" [(ngModel)]="assessmentRate" (ngModelChange)="updateAverageClause()" step="0.01" min="0" max="100" style="width:70px; text-align:right; border:1px solid #ccc; background:#ffe0b2; font-weight:bold; vertical-align: middle;" />
+          <span style="vertical-align: middle;">%</span>
+          <input type="checkbox" [(ngModel)]="isAssessmentNeeded" style="margin: 0; vertical-align: middle;" title="Do you want % of assessment on report?" />
         </td>
         <td>Less: Average Clause (if any)</td>
         <td class="highlight-yellow" style="text-align:right;">
@@ -189,15 +190,15 @@
   </div>
 
   <div class="action-footer">
-    <div class="left-action">
-      <button class="btn-blue-filled" (click)="saveAssessment()">
-        Save Assessment Data
-      </button>
-    </div>
-
-    <div class="right-actions">
+    <div class="left-actions">
       <button class="btn-blue-outline" (click)="exportToCSV()">
         Export to CSV
+      </button>
+    </div>
+    
+    <div class="right-action">
+      <button class="btn-blue-filled" (click)="saveAssessment()">
+        Save Assessment Data
       </button>
     </div>
   </div>

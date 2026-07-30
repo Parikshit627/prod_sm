@@ -42,6 +42,7 @@ export class BasicDetailsComponent implements OnInit {
   underwritingOfficeSearchControl = new FormControl(''); // Search control for underwriting dropdown
   companyGenId: any;
   services: String[] = [];
+  departments: { serviceId: string; serviceName: string }[] = [];
   displayStartDate: string = '';
   displayEndDate: string = '';
   matcher = new MaxDateErrorMatcher();
@@ -70,7 +71,7 @@ export class BasicDetailsComponent implements OnInit {
     private route: Router,
     private service: CommonService,
     private dialog: MatDialog
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.userId = localStorage.getItem('userName');
@@ -79,12 +80,14 @@ export class BasicDetailsComponent implements OnInit {
     this.regCode = localStorage.getItem('regCode');
     this.role = localStorage.getItem('role');
     this.roleId = (localStorage.getItem('roleId') || '').split(',').map((id: string) => id.trim());
+
+    this.getDepartment();
     this.claimForm = this.fb.group({
-       // Change -- Aman -- Start
+      // Change -- Aman -- Start
       surveyType: ['', Validators.required],
       // surveyMode: ['', Validators.required],
       selfSurvey: [false, Validators.required],
-          // Change -- Aman -- End
+      // Change -- Aman -- End
       dateOfIntimation: ['', [Validators.required, this.dateOfIntimationValidator.bind(this)]],
       dateOfloss: ['', [Validators.required, this.dateOfLossValidator.bind(this)]],
       timeOfloss: ['', Validators.required],
@@ -121,7 +124,7 @@ export class BasicDetailsComponent implements OnInit {
       surveyLocationAddress: [''],
       surveyLocationMobile: [''],
       surveyLocationEmail: ['', [Validators.email]],
-      
+
       // Change -- Aman -- Start
       branch: ['', Validators.required],
       branchId: [''],
@@ -129,25 +132,25 @@ export class BasicDetailsComponent implements OnInit {
       surveyorRegId: [''],
       surveyorEmail: ['', Validators.required],
       assistantEmail: ['', Validators.required],
-          // Change -- Aman -- End
+      // Change -- Aman -- End
       officer: [''],
       officerRegId: [''],
       estimateAmount: ['', [Validators.pattern('^[0-9]+(.[0-9]{1,2})?$')]],
       provisionAmount: ['', [Validators.pattern('^[0-9]+(.[0-9]{1,2})?$')]],
       createdBy: [this.userId, Validators.required],
       companyGenId: [this.companyGenId, Validators.required],
-     // Change -- Aman -- Start
+      // Change -- Aman -- Start
       // regCode: [this.regCode, Validators.required],
       // Change -- Aman -- End
       surveyorAppointedDate: ['', Validators.required],
       surveyLocationGST: ['', [
-  Validators.required]],
-natureOfLoss: ['Accidental', Validators.required],
-expectedDateOfCompletionOfRepair: ['', Validators.required],
+        Validators.required]],
+      natureOfLoss: ['Accidental', Validators.required],
+      expectedDateOfCompletionOfRepair: ['', Validators.required],
     });
     if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
       const surveyorFields = ['branch', 'surveyor', 'surveyorEmail', 'assistantEmail'];
-      
+
       surveyorFields.forEach(field => {
         this.claimForm.get(field)?.clearValidators();
         this.claimForm.get(field)?.updateValueAndValidity();
@@ -172,22 +175,22 @@ expectedDateOfCompletionOfRepair: ['', Validators.required],
     this.claimForm.get('dateOfIntimation')?.valueChanges.subscribe(() => {
       this.updateDateOfIntimationValidation();
     });
-// Add these to trigger duplicate check on changes (with debounce to avoid too many API calls)
+    // Add these to trigger duplicate check on changes (with debounce to avoid too many API calls)
     // this.claimForm.get('dateOfloss')?.valueChanges.subscribe(() => this.checkDuplicate());
     // this.claimForm.get('asset')?.valueChanges.subscribe(() => this.checkDuplicate());
     this.claimForm.get('asset')?.valueChanges.subscribe((val: string) => {
-  const dateOfloss = this.claimForm.get('dateOfloss')?.value;
-  if (val && val.replace(/-/g, '').trim().length >= 8 && dateOfloss) {
-    this.checkDuplicate();
-  }
-});
+      const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+      if (val && val.replace(/-/g, '').trim().length >= 8 && dateOfloss) {
+        this.checkDuplicate();
+      }
+    });
 
-this.claimForm.get('dateOfloss')?.valueChanges.subscribe((val: string) => {
-  const vehicleNo = this.claimForm.get('asset')?.value;
-  if (vehicleNo && vehicleNo.replace(/-/g, '').trim().length >= 8 && val) {
-    this.checkDuplicate();
-  }
-});
+    this.claimForm.get('dateOfloss')?.valueChanges.subscribe((val: string) => {
+      const vehicleNo = this.claimForm.get('asset')?.value;
+      if (vehicleNo && vehicleNo.replace(/-/g, '').trim().length >= 8 && val) {
+        this.checkDuplicate();
+      }
+    });
 
     // Initialize office search
     this.officeSearchControl.valueChanges
@@ -211,88 +214,88 @@ this.claimForm.get('dateOfloss')?.valueChanges.subscribe((val: string) => {
 
     this.getBranchList(this.companyGenId);
   }
-// public checkDuplicate(): void {
-//   let vehicleNo = this.claimForm.get('asset')?.value;
-//   const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+  // public checkDuplicate(): void {
+  //   let vehicleNo = this.claimForm.get('asset')?.value;
+  //   const dateOfloss = this.claimForm.get('dateOfloss')?.value;
 
-//   if (!vehicleNo || !dateOfloss) {
-//     this.claimForm.get('asset')?.setErrors(null);
-//     this.claimForm.get('dateOfloss')?.setErrors(null);
-//     return;
-//   }
+  //   if (!vehicleNo || !dateOfloss) {
+  //     this.claimForm.get('asset')?.setErrors(null);
+  //     this.claimForm.get('dateOfloss')?.setErrors(null);
+  //     return;
+  //   }
 
-//   // Clean vehicle no
-//   vehicleNo = vehicleNo.replace(/-/g, '').trim();
+  //   // Clean vehicle no
+  //   vehicleNo = vehicleNo.replace(/-/g, '').trim();
 
-//   // Format date: yyyy-M-d
-//   const date = new Date(dateOfloss);
-//   const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  //   // Format date: yyyy-M-d
+  //   const date = new Date(dateOfloss);
+  //   const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-//   // ✅ Build HttpParams correctly
-//   const params = new HttpParams()
-//     .set('vehicleNo', vehicleNo)
-//     .set('dol', formattedDol);
+  //   // ✅ Build HttpParams correctly
+  //   const params = new HttpParams()
+  //     .set('vehicleNo', vehicleNo)
+  //     .set('dol', formattedDol);
 
-//   this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
-//     next: (res: any) => {
-//       console.log("Duplicate API response:", res);
+  //   this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
+  //     next: (res: any) => {
+  //       console.log("Duplicate API response:", res);
 
-//       if (res.httpStatus === 'CONFLICT') {
-//         this.duplicateMessage = res.message;
-//         this.claimForm.get('asset')?.setErrors({ duplicate: true });
-//         this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
-//       } else if (res.httpStatus === 'OK') {
-//         this.duplicateMessage = null;
-//         this.claimForm.get('asset')?.setErrors(null);
-//         this.claimForm.get('dateOfloss')?.setErrors(null);
-//       }
-//     },
-//     error: (err) => {
-//       console.error("Duplicate check API error:", err);
-//       this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
-//     }
-//   });
-// }
+  //       if (res.httpStatus === 'CONFLICT') {
+  //         this.duplicateMessage = res.message;
+  //         this.claimForm.get('asset')?.setErrors({ duplicate: true });
+  //         this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
+  //       } else if (res.httpStatus === 'OK') {
+  //         this.duplicateMessage = null;
+  //         this.claimForm.get('asset')?.setErrors(null);
+  //         this.claimForm.get('dateOfloss')?.setErrors(null);
+  //       }
+  //     },
+  //     error: (err) => {
+  //       console.error("Duplicate check API error:", err);
+  //       this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
+  //     }
+  //   });
+  // }
 
 
 
-private checkDuplicate(): void {
-  let vehicleNo = this.claimForm.get('asset')?.value;
-  const dateOfloss = this.claimForm.get('dateOfloss')?.value;
+  private checkDuplicate(): void {
+    let vehicleNo = this.claimForm.get('asset')?.value;
+    const dateOfloss = this.claimForm.get('dateOfloss')?.value;
 
-  if (!vehicleNo || !dateOfloss || vehicleNo.length < 8) {
-    return; //  Ab agar length < 8 hai toh API call hi nahi hogi
-  }
-
-  // Clean vehicle no
- // vehicleNo = vehicleNo.replace(/-/g, '').trim();
-
-  // Format date
-  const date = new Date(dateOfloss);
-  const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-
-  const params = new HttpParams()
-    .set('vehicleNo', vehicleNo)
-    .set('dol', formattedDol);
-
-  this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
-    next: (res: any) => {
-      if (res.httpStatus === 'CONFLICT') {
-        this.duplicateMessage = res.message;
-        this.claimForm.get('asset')?.setErrors({ duplicate: true });
-        this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
-        
-      } else {
-        this.duplicateMessage = null;
-        this.claimForm.get('asset')?.setErrors(null);
-        this.claimForm.get('dateOfloss')?.setErrors(null);
-      }
-    },
-    error: () => {
-      this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
+    if (!vehicleNo || !dateOfloss || vehicleNo.length < 8) {
+      return; //  Ab agar length < 8 hai toh API call hi nahi hogi
     }
-  });
-}
+
+    // Clean vehicle no
+    // vehicleNo = vehicleNo.replace(/-/g, '').trim();
+
+    // Format date
+    const date = new Date(dateOfloss);
+    const formattedDol = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+    const params = new HttpParams()
+      .set('vehicleNo', vehicleNo)
+      .set('dol', formattedDol);
+
+    this.service.getService(this.apiConstant.Duplicate_Check_DOL_VehicleNo, params).subscribe({
+      next: (res: any) => {
+        if (res.httpStatus === 'CONFLICT') {
+          this.duplicateMessage = res.message;
+          this.claimForm.get('asset')?.setErrors({ duplicate: true });
+          this.claimForm.get('dateOfloss')?.setErrors({ duplicate: true });
+
+        } else {
+          this.duplicateMessage = null;
+          this.claimForm.get('asset')?.setErrors(null);
+          this.claimForm.get('dateOfloss')?.setErrors(null);
+        }
+      },
+      error: () => {
+        this.openConfirmationPopup('error', 'Unable to check duplicate. Please try again.');
+      }
+    });
+  }
 
 
 
@@ -426,7 +429,7 @@ private checkDuplicate(): void {
   private formatDateTime(date: Date): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-           `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+      `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
   }
 
   onAbbreviationInput(event: any): void {
@@ -669,61 +672,61 @@ private checkDuplicate(): void {
       // 2. OVERRIDE FOR INDIVIDUAL SURVEYOR - Force assign to self!
       if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
         formData.surveyor = localStorage.getItem('fullName') || 'Self';
-        formData.surveyorEmail = this.userId; 
-        formData.assignTo = this.userId;      
-        formData.selfSurvey = true;          
+        formData.surveyorEmail = this.userId;
+        formData.assignTo = this.userId;
+        formData.selfSurvey = true;
       }
       const proceedSave = () => {
 
-  this.service
-    .postService(this.apiConstant.Basic_save_Details, formData)
-    .subscribe(
-      (res: any) => {
+        this.service
+          .postService(this.apiConstant.Basic_save_Details, formData)
+          .subscribe(
+            (res: any) => {
 
-        if (res.httpStatus === 'OK') {
+              if (res.httpStatus === 'OK') {
 
-          const refNo = res?.data?.referenceNo || '';
-          this.rowData = res.data;
+                const refNo = res?.data?.referenceNo || '';
+                this.rowData = res.data;
 
-          this.linkSurveyor();
+                this.linkSurveyor();
 
-          this.saveLinksToDB();
+                this.saveLinksToDB();
 
-          const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-            data: {
-              action: 'success',
-              message: `Reference No: ${refNo}\n\nData saved successfully.`
+                const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+                  data: {
+                    action: 'success',
+                    message: `Reference No: ${refNo}\n\nData saved successfully.`
+                  },
+                  panelClass: 'custom-dialog-container'
+                });
+
+                dialogRef.afterClosed().subscribe(() => {
+                  this.resetForm();
+                });
+
+              } else {
+
+                this.datasave = false;
+
+                this.openConfirmationPopup(
+                  'error',
+                  'Failed to save data. Please try again.'
+                );
+              }
             },
-            panelClass: 'custom-dialog-container'
-          });
+            (error: any) => {
 
-          dialogRef.afterClosed().subscribe(() => {
-            this.resetForm();
-          });
+              console.error('Error during API call:', error);
 
-        } else {
-
-          this.datasave = false;
-
-          this.openConfirmationPopup(
-            'error',
-            'Failed to save data. Please try again.'
+              this.openConfirmationPopup(
+                'error',
+                'Something went wrong with the API call.'
+              );
+            }
           );
-        }
-      },
-      (error: any) => {
+      };
 
-        console.error('Error during API call:', error);
-
-        this.openConfirmationPopup(
-          'error',
-          'Something went wrong with the API call.'
-        );
-      }
-    );
-};
-
-  proceedSave();
+      proceedSave();
 
     } else {
       this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
@@ -753,11 +756,11 @@ private checkDuplicate(): void {
   }
 
   resetForm() {
-     // Change -- Aman -- Start --10-09-2025
+    // Change -- Aman -- Start --10-09-2025
     //  setTimeout(() => {
     //  window.location.reload();
     //  }, 1500);
-     // Change -- Aman -- End --10-09-2025
+    // Change -- Aman -- End --10-09-2025
     this.claimForm.reset();
     this.isWithinStart7Days = false;
     this.isWithinEnd7Days = false;
@@ -778,7 +781,7 @@ private checkDuplicate(): void {
     }
   }
 
-getBranchList(companyGenId: String): void {
+  getBranchList(companyGenId: String): void {
     const request = `${companyGenId}&branchName=${''}`;
     this.service.getService(this.apiConstant.Get_Branch_Details, request).subscribe(
       (response: any) => {
@@ -789,7 +792,7 @@ getBranchList(companyGenId: String): void {
               branchName: item.branchName
             }));
           console.log('Branch List:', this.branchIdList);
-        } 
+        }
         if (response.httpStatus === 'NO_CONTENT') {
           // NEW FIX: Skip warning for Individual Surveyor
           if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
@@ -816,13 +819,13 @@ getBranchList(companyGenId: String): void {
       this.claimForm.get('branch')?.setValue(selectedBranch.branchName);
       this.claimForm.get('branchId')?.setValue(selectedBranch.branchGenId);
       console.log('Selected Branch:', this.claimForm.get('branch')?.value);
-          // Change -- Aman -- Start
+      // Change -- Aman -- Start
       this.getUserList(selectedBranch.branchGenId, this.companyGenId, 'Surveyor')
         .subscribe((userList) => {
           this.surveyorList = userList;
           console.log('Surveyor List:', this.surveyorList);
         });
-          // Change -- Aman -- End
+      // Change -- Aman -- End
 
       this.getUserList(selectedBranch.branchGenId, this.companyGenId, 'back-office')
         .subscribe((userList) => {
@@ -872,9 +875,9 @@ getBranchList(companyGenId: String): void {
     if (selectedAssistant) {
       this.claimForm.get('officer')?.setValue(selectedAssistant.fullName);
       this.claimForm.get('officerRegId')?.setValue(selectedAssistant.regId);
-          // Change -- Aman -- Start
+      // Change -- Aman -- Start
       this.claimForm.get('assistantEmail')?.setValue(selectedAssistant.emailId);
-          // Change -- Aman -- End
+      // Change -- Aman -- End
       console.log('Selected Assistant:', this.claimForm.get('officer')?.value);
     }
   }
@@ -898,95 +901,116 @@ getBranchList(companyGenId: String): void {
 
   linkSurveyor(): void {
 
-  this.generatedSurveyLink =
-    `${this.apiConstant.linkUrl}/survey` +
-    `?vehicleNumber=${this.rowData.asset}` +
-    `&companyGenId=${this.rowData.companyGenId}` +
-    `&referenceNo=${this.rowData.referenceNo}` +
-    `&insuranceGenId=${this.rowData.insuranceClaimId}`;
+    this.generatedSurveyLink =
+      `${this.apiConstant.linkUrl}/survey` +
+      `?vehicleNumber=${this.rowData.asset}` +
+      `&companyGenId=${this.rowData.companyGenId}` +
+      `&referenceNo=${this.rowData.referenceNo}` +
+      `&insuranceGenId=${this.rowData.insuranceClaimId}`;
 
-  console.log('Generated Survey Link:', this.generatedSurveyLink);
-}
-
-getPhotoWizardLink(): string {
-
-  const baseUrl = this.apiConstant.reactApplicationLink;
-
-  return `${baseUrl}photowizardView` +
-    `?assetNumber=${encodeURIComponent(this.rowData.asset || '')}` +
-    `&companyGenId=${encodeURIComponent(this.rowData.companyGenId || '')}` +
-    `&referenceNo=${encodeURIComponent(this.rowData.referenceNo || '')}` +
-    `&insuranceGenId=${encodeURIComponent(this.rowData.insuranceClaimId || '')}` +
-    `&applicationType=motor`;
-}
-
-saveLinksToDB() {
-
-  if (!this.generatedSurveyLink) return;
-
-  const payload = {
-    referenceNo: this.rowData.referenceNo,
-    surveyLink: this.generatedSurveyLink,
-    photoWizardLink: this.getPhotoWizardLink()
-  };
-
-  this.service.postService(this.apiConstant.Save_Survey_Links, payload)
-  .subscribe({
-    next: (res: any) => {
-      console.log("Links saved successfully", res);
-    },
-    error: (err) => {
-      console.error("Error saving links", err);
-    }
-  });
-}
-
-
-/////////////////////////////////////// PROXIMITY ALERT LOGIC STARTS HERE
-private proximityPopupShown = false;
-
-checkProximityAlert(): void {
-
-  const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
-  const policyStartDate = this.claimForm.get('policyStartDate')?.value;
-  const policyEndDate = this.claimForm.get('policyEndDate')?.value;
-
-  if (!dateOfLoss || !policyStartDate || !policyEndDate) {
-    return;
+    console.log('Generated Survey Link:', this.generatedSurveyLink);
   }
 
-  const dol = new Date(dateOfLoss);
-  const start = new Date(policyStartDate);
-  const end = new Date(policyEndDate);
+  getPhotoWizardLink(): string {
 
-  dol.setHours(0, 0, 0, 0);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
+    const baseUrl = this.apiConstant.reactApplicationLink;
 
-  const diffStart =
-    Math.abs(dol.getTime() - start.getTime()) /
-    (1000 * 60 * 60 * 24);
+    return `${baseUrl}photowizardView` +
+      `?assetNumber=${encodeURIComponent(this.rowData.asset || '')}` +
+      `&companyGenId=${encodeURIComponent(this.rowData.companyGenId || '')}` +
+      `&referenceNo=${encodeURIComponent(this.rowData.referenceNo || '')}` +
+      `&insuranceGenId=${encodeURIComponent(this.rowData.insuranceClaimId || '')}` +
+      `&applicationType=motor`;
+  }
 
-  const diffEnd =
-    Math.abs(end.getTime() - dol.getTime()) /
-    (1000 * 60 * 60 * 24);
+  saveLinksToDB() {
 
-  const isCloseProximity = diffStart <= 5 || diffEnd <= 5;
+    if (!this.generatedSurveyLink) return;
 
-  // popup only once
-  if (isCloseProximity && !this.proximityPopupShown) {
+    const payload = {
+      referenceNo: this.rowData.referenceNo,
+      surveyLink: this.generatedSurveyLink,
+      photoWizardLink: this.getPhotoWizardLink()
+    };
 
-    this.proximityPopupShown = true;
+    this.service.postService(this.apiConstant.Save_Survey_Links, payload)
+      .subscribe({
+        next: (res: any) => {
+          console.log("Links saved successfully", res);
+        },
+        error: (err) => {
+          console.error("Error saving links", err);
+        }
+      });
+  }
 
-    this.openConfirmationPopup(
-      'warning',
-      'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+  getDepartment(): void {
+
+    this.service.getService(this.apiConstant.Get_All_Services, "").subscribe(
+      (response: any) => {
+        if (response.httpStatus === "OK") {
+          this.departments = response.data.service
+            .filter((item: { serviceId: any }) => item.serviceId !== "105" && item.serviceId !== "106")
+            .map((item: { serviceId: any; serviceName: any }) => ({
+              serviceId: item.serviceId,
+              serviceName: item.serviceName
+            }));
+
+        } if (response.httpStatus === "NO_CONTENT") {
+          alert('no data found');
+        }
+      },
+      (error) => {
+        alert('Issue in api'); // Reset error on API failure
+      }
     );
   }
 
-  // reset if user changes to non-proximity date
-  if (!isCloseProximity) {
-    this.proximityPopupShown = false;
+  /////////////////////////////////////// PROXIMITY ALERT LOGIC STARTS HERE
+  private proximityPopupShown = false;
+
+  checkProximityAlert(): void {
+
+    const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
+    const policyStartDate = this.claimForm.get('policyStartDate')?.value;
+    const policyEndDate = this.claimForm.get('policyEndDate')?.value;
+
+    if (!dateOfLoss || !policyStartDate || !policyEndDate) {
+      return;
+    }
+
+    const dol = new Date(dateOfLoss);
+    const start = new Date(policyStartDate);
+    const end = new Date(policyEndDate);
+
+    dol.setHours(0, 0, 0, 0);
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+
+    const diffStart =
+      Math.abs(dol.getTime() - start.getTime()) /
+      (1000 * 60 * 60 * 24);
+
+    const diffEnd =
+      Math.abs(end.getTime() - dol.getTime()) /
+      (1000 * 60 * 60 * 24);
+
+    const isCloseProximity = diffStart <= 5 || diffEnd <= 5;
+
+    // popup only once
+    if (isCloseProximity && !this.proximityPopupShown) {
+
+      this.proximityPopupShown = true;
+
+      this.openConfirmationPopup(
+        'warning',
+        'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+      );
+    }
+
+    // reset if user changes to non-proximity date
+    if (!isCloseProximity) {
+      this.proximityPopupShown = false;
+    }
   }
-}
 }

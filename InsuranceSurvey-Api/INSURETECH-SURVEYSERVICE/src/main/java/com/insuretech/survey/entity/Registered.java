@@ -55,8 +55,7 @@ public class Registered implements Serializable {
 	private Boolean logoFlag;
 	private String 	signUUID;
 	private String signName;
-
-
+	
 	private Timestamp updatedDate;
     
     private String companyRegGenId;

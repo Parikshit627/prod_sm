@@ -1,6 +1,6 @@
 package com.insuretech.auth.model;
 
-import java.util.List;
+import java.util.Set;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -30,7 +30,7 @@ public class AuthDetailModel{
 	
 	private String regAbbreviation;
 	
-	private List<String> service;	
+	private Set service;	
 	
 	private String regCode;
 	

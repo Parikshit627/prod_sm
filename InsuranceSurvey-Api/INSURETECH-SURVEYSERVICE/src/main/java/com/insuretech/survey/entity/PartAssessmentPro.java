@@ -3,8 +3,6 @@ package com.insuretech.survey.entity;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -15,6 +13,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -22,6 +21,7 @@ import lombok.Setter;
 @Getter
 @Entity
 @Table(name = "part_assessment_pro", schema = "insuredb")
+@ToString
 public class PartAssessmentPro {
 
     @Id
@@ -29,7 +29,7 @@ public class PartAssessmentPro {
     private Long id;
 
     @Column(name = "s_no")
-    private BigDecimal sNo;
+    private String sNo;
 
     @Column(name = "hsn")
     private String hsn;
@@ -186,10 +186,10 @@ public class PartAssessmentPro {
     private BigDecimal exDep;
     private BigDecimal exAllowed;
     private BigDecimal exTax;
-	public BigDecimal getsNo() {
+	public String getsNo() {
 		return sNo;
 	}
-	public void setsNo(BigDecimal sNo) {
+	public void setsNo(String sNo) {
 		this.sNo = sNo;
 	}
 

@@ -18,8 +18,8 @@ public interface LabourAssessmentProRepo extends JpaRepository<LabourAssessmentP
 
 
 	LabourAssessmentPro findByPartsNameAndInsurenceGenId(String partName, Long insurenceGenId);
-
-
 	
+	List<LabourAssessmentPro> findByIdIn(List<Long> idList);
+
 	
 }

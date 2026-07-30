@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,6 +9,7 @@ import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { InsurerListComponent } from 'src/app/Pages/insurer-list/insurer-list.component';
+import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 
 @Component({
   selector: 'app-bill-format',
@@ -17,6 +18,8 @@ import { InsurerListComponent } from 'src/app/Pages/insurer-list/insurer-list.co
 })
 export class BillFormatComponent implements OnInit {
   apiConstant = API_PATH;
+  appConstant = APP_CONSTANTS;
+  services: string[] = [];
   today: Date = new Date();
   invoiceForm!: FormGroup;
   showInvoiceBox: boolean = true;
@@ -46,52 +49,52 @@ export class BillFormatComponent implements OnInit {
   selectedInsurance: any = null;
   selectedConsignee: any = null;
   defaultItems = [
-  {
-    description: 'Professional Fees',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: 0,
-    gstRate: '18',
-    gst: 0,
-    total: 0,
-    selectedAmountType: '',
-    isDefault: true,
-    isLocked: false
-  },
-  {
-    description: 'Conveyance Charges',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: 0,
-    gstRate: '18',
-    gst: 0,
-    total: 0,
-    isDefault: true,
-    isLocked: false
-  },
-  {
-    description: 'Photo Charges',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: 0,
-    gstRate: '18',
-    gst: 0,
-    total: 0,
-    isDefault: true,
-    isLocked: false
-  }
-];
+    {
+      description: 'Professional Fees',
+      hsn: '9971',
+      qty: 1,
+      price: '',
+      taxable: 0,
+      gstRate: '18',
+      gst: 0,
+      total: 0,
+      selectedAmountType: '',
+      isDefault: true,
+      isLocked: false
+    },
+    {
+      description: 'Conveyance Charges',
+      hsn: '9971',
+      qty: 1,
+      price: '',
+      taxable: 0,
+      gstRate: '18',
+      gst: 0,
+      total: 0,
+      isDefault: true,
+      isLocked: false
+    },
+    {
+      description: 'Photo Charges',
+      hsn: '9971',
+      qty: 1,
+      price: '',
+      taxable: 0,
+      gstRate: '18',
+      gst: 0,
+      total: 0,
+      isDefault: true,
+      isLocked: false
+    }
+  ];
   items: any[] = [];
-  currentStatus:any;
-  insurenceGenId:any;
+  currentStatus: any;
+  insurenceGenId: any;
   idvAmount: any = '';
   vehicleType: any = '';
   assessedAmount: any = '';
   estimatedAmount: any = '';
-
+  branch:string = '';
   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef;
 
   invoiceData = {
@@ -135,104 +138,96 @@ export class BillFormatComponent implements OnInit {
   surveyor: string = '';
   asset: string = '';
   reportRef: string = '';
-  logoImage: any; // Default image path
+  logoImage: string = 'assets/Act_logo/letterhead.webp'; // Default image path
   registeredData: any;
   companyData: any;
   remark: string = '';
+  isPrinting: boolean = false;
+  regAbbreviation: any;
 
   constructor(
     private fb: FormBuilder,
     private route: Router,
     private service: CommonService,
     private dialog: MatDialog,
-    private routes: ActivatedRoute
-  ) {}
+    private routes: ActivatedRoute,
+    private cdr: ChangeDetectorRef
+  ) { }
 
-  reportRefFlag=false;
-  subjectMatter:any;
-  fullName:any;
-  logoUUID:any;
-  userName:any;
-  surveyors:any
-  
-  
- ngOnInit(): void {
-  this.fullName = localStorage.getItem('fullName');
-  this.logoUUID = localStorage.getItem('logoUUID');
+  reportRefFlag = false;
+  subjectMatter: any;
+  fullName: any;
+  logoUUID: any;
+  userName: any;
+  surveyors: any
+
+
+  ngOnInit(): void {
+    this.fullName = localStorage.getItem('fullName');
+    this.logoUUID = localStorage.getItem('logoUUID');
     this.userName = localStorage.getItem('userName');
-        this.surveyors = localStorage.getItem('surveyor');
+    this.surveyors = localStorage.getItem('surveyor');
+
+    this.services = localStorage.getItem('service')?.split(',') || [];
 
 
 
-   const request = this.userName+'&companyRegGenId='+this.companyGenId;
+    const request = this.userName + '&companyRegGenId=' + this.companyGenId;
     this.service.getService(this.apiConstant.Get_Registration_Details, request).subscribe((res: any) => {
       if (res.httpStatus == "OK") {
         this.registeredData = res.data.registered;
-        console.log(this.registeredData,'wehgui')
+        console.log(this.registeredData, 'wehgui')
         this.companyData = res.data.companyRegistered;
       }
     });
-    
-    
 
-  this.createForm();
-  // this.generateInvoiceNumber();
-  this.generateCurrentDate();
 
-  this.routes.queryParams.subscribe(params => {
-    this.reportRef = params['reportRef'] || '';
-    this.subjectMatter = params['subjectMatter'] || '';
-    this.referenceNumber = this.reportRef;
-    this.invoiceForm.patchValue({ referenceNumber: this.reportRef });
-    this.loadInvoiceData();
-  });
-  
-  if(this.reportRef != ''){
-    this.isPdfSaved = true;
-  }
 
-/*   if (this.logoUUID) {
-    const request = { uuid: this.logoUUID };
-    this.service.postService(this.apiConstant.alfresco_dms_get, request).subscribe(
-      (response: any) => {
-        if (response?.base64Data) {
-          const base64String = response.base64Data;
-          const blob = base64ToBlob(base64String, 'image/jpeg');
+    this.createForm();
+    // this.generateInvoiceNumber();
+    this.generateCurrentDate();
 
-          const reader = new FileReader();
-          reader.onload = () => {
-            this.logoImage = reader.result as string;
-            console.log('Logo image loaded:', this.logoImage);
-          };
-          reader.readAsDataURL(blob);
+    this.routes.queryParams.subscribe(params => {
+      this.reportRef = params['reportRef'] || '';
+      this.subjectMatter = params['subjectMatter'] || '';
+      this.referenceNumber = this.reportRef;
+      this.invoiceForm.patchValue({ referenceNumber: this.reportRef });
+
+      this.loadInvoiceData();
+    });
+
+    if (this.reportRef != '') {
+      this.isPdfSaved = true;
+    }
+
+    this.regAbbreviation = localStorage.getItem('regAbbreviation') || '';
+    if (this.logoUUID) {
+      const request = `${this.logoUUID}&regAbbreviation=${this.regAbbreviation}&uploadType=logo`;
+      this.service.getService(this.apiConstant.GET_File_Syste_Data_RegAbbreviation, request).subscribe(
+        (response: any) => {
+          if (response?.base64Data) {
+            const base64String = response.base64Data;
+            const blob = base64ToBlob(base64String, 'image/jpeg');
+            const reader = new FileReader();
+            reader.onload = () => {
+              this.logoImage = reader.result as string;
+              console.log('Logo image loaded:', this.logoImage);
+            };
+            reader.readAsDataURL(blob);
+          }
+        },
+        (error) => {
+          console.error(`Error fetching base64 for logoUUID ${this.logoUUID}:`, error);
         }
-      },
-      (error) => {
-        console.error(`Error fetching base64 for logoUUID ${this.logoUUID}:`, error);
-        // Use default image if error
-      }
-    );
-  } else {
-    console.warn('No logoUUID found in localStorage. Using default image.');
-    // Use default logoImage already defined
-  } */
-  
+      );
+    } else {
+      console.warn('No logoUUID found in localStorage. Using default image.');
+    }
+
     this.items = [
-  ...this.defaultItems,
-  {
-    description: '',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: '',
-    gstRate: '18',
-    gst: '',
-    total: '',
-    isDefault: false,
-    isLocked: false
+      ...this.defaultItems
+    ];
   }
-];
-}
 
 
 
@@ -253,7 +248,7 @@ export class BillFormatComponent implements OnInit {
       // if (this.reportRef && this.reportRef !== '') {
       //   await this.fetchRefrenceNoSubjectMatterData(this.reportRef, '');
       // } else {
-        await this.ViewDetailsAccountDashboardData();
+      await this.ViewDetailsAccountDashboardData();
       // }
       this.findIgst();
     } catch (error) {
@@ -274,7 +269,7 @@ export class BillFormatComponent implements OnInit {
       gst: '',
       total: '',
       isDefault: false,
-    isLocked: false
+      isLocked: false
     });
     this.updateSummary();
   }
@@ -285,9 +280,9 @@ export class BillFormatComponent implements OnInit {
       this.items.splice(index, 1);
       this.updateSummary();
 
-      if(this.refrenceNo != ''){
-      const sNo = index.toString(); 
-      this.deleteItem(this.refrenceNo, this.companyGenId || '', sNo);
+      if (this.refrenceNo != '') {
+        const sNo = index.toString();
+        this.deleteItem(this.refrenceNo, this.companyGenId || '', sNo);
       }
     }
   }
@@ -408,54 +403,54 @@ export class BillFormatComponent implements OnInit {
 
   //   this.updateSummary();
   // }
-findIgst(): void {
-  const consignerStateCode = String(this.companyData.stateCode || '').padStart(2, '0');
-  let receiverStateCode: string;
+  findIgst(): void {
+    const consignerStateCode = String(this.companyData.stateCode || '').padStart(2, '0');
+    let receiverStateCode: string;
 
-  console.log(`findIgst called with billToOption: ${this.billToOption}`);
-  console.log(`Consigner State Code: ${consignerStateCode}`);
+    console.log(`findIgst called with billToOption: ${this.billToOption}`);
+    console.log(`Consigner State Code: ${consignerStateCode}`);
 
-  switch (this.billToOption) {
-    case 'Deputing-office':
-      receiverStateCode = String(this.claimProcessdata?.state_code || '').padStart(2, '0');
-      console.log(`Deputing-office selected, Receiver State Code: ${receiverStateCode}`);
-      break;
+    switch (this.billToOption) {
+      case 'Deputing-office':
+        receiverStateCode = String(this.claimProcessdata?.state_code || '').padStart(2, '0');
+        console.log(`Deputing-office selected, Receiver State Code: ${receiverStateCode}`);
+        break;
 
 
-    case 'Underwriting-office':
-      receiverStateCode = String(this.underWrittingData?.state_code || '').padStart(2, '0');
-      console.log(`Underwriting-office selected, Receiver State Code: ${receiverStateCode}`);
-      break;
+      case 'Underwriting-office':
+        receiverStateCode = String(this.underWrittingData?.state_code || '').padStart(2, '0');
+        console.log(`Underwriting-office selected, Receiver State Code: ${receiverStateCode}`);
+        break;
 
-    case 'Insured':
-      receiverStateCode = String(this.invoiceData.receiver?.stateCode || '').padStart(2, '0');
-      console.log(`Insured selected, Receiver State Code: ${receiverStateCode}`);
-      break;
+      case 'Insured':
+        receiverStateCode = String(this.invoiceData.receiver?.stateCode || '').padStart(2, '0');
+        console.log(`Insured selected, Receiver State Code: ${receiverStateCode}`);
+        break;
 
-    default:
-      receiverStateCode = consignerStateCode;
-      console.warn(`Receiver state code not available for ${this.billToOption}. Defaulting to consigner state code: ${receiverStateCode}`);
-      this.openConfirmationPopup(
-        'warning',
-        `Receiver state code not available for ${this.billToOption}. Defaulting to consigner state (${this.invoiceData.consigner?.state || 'Unknown'}) for tax calculation.`
-      );
+      default:
+        receiverStateCode = consignerStateCode;
+        console.warn(`Receiver state code not available for ${this.billToOption}. Defaulting to consigner state code: ${receiverStateCode}`);
+        this.openConfirmationPopup(
+          'warning',
+          `Receiver state code not available for ${this.billToOption}. Defaulting to consigner state (${this.invoiceData.consigner?.state || 'Unknown'}) for tax calculation.`
+        );
+    }
+
+    // IGST calculation: true if states are different, false otherwise
+    this.Igst = consignerStateCode !== receiverStateCode;
+    console.log(`IGST calculation: ${consignerStateCode} !== ${receiverStateCode} => Igst = ${this.Igst}`);
+
+    // Optional: Validate state codes against a predefined list
+    const validStateCodes = ['09', '27', '33', '29', '24']; // Add full list if needed
+    if (!validStateCodes.includes(consignerStateCode) || !validStateCodes.includes(receiverStateCode)) {
+      console.warn(`Invalid state code detected - Consigner: ${consignerStateCode}, Receiver: ${receiverStateCode}`);
+      // Optional: Show a warning popup
+      // this.openConfirmationPopup('warning', 'Invalid state code detected. Please verify the consigner or receiver address.');
+    }
+
+    // Update the final summary or recalculation
+    this.updateSummary();
   }
-
-  // IGST calculation: true if states are different, false otherwise
-  this.Igst = consignerStateCode !== receiverStateCode;
-  console.log(`IGST calculation: ${consignerStateCode} !== ${receiverStateCode} => Igst = ${this.Igst}`);
-
-  // Optional: Validate state codes against a predefined list
-  const validStateCodes = ['09', '27', '33', '29', '24']; // Add full list if needed
-  if (!validStateCodes.includes(consignerStateCode) || !validStateCodes.includes(receiverStateCode)) {
-    console.warn(`Invalid state code detected - Consigner: ${consignerStateCode}, Receiver: ${receiverStateCode}`);
-    // Optional: Show a warning popup
-    // this.openConfirmationPopup('warning', 'Invalid state code detected. Please verify the consigner or receiver address.');
-  }
-
-  // Update the final summary or recalculation
-  this.updateSummary();
-}
 
   billTo(event: any): void {
     this.billToOption = event.value;
@@ -474,11 +469,11 @@ findIgst(): void {
   async fetchRefrenceNoSubjectMatterData(referenceNumber: string, subjectMatter: string): Promise<void> {
     const queryParams = `referenceNumber=${referenceNumber}&subjectMatter=${subjectMatter}&companyRegGenId=${this.companyGenId}`;
     try {
-          // this.ViewDetailsAccountDashboardData();
+      // this.ViewDetailsAccountDashboardData();
 
       const res: any = await this.service.getService(this.apiConstant.Report_Search_Refrence_Subject_Matter, queryParams).toPromise();
       console.log('fetchRefrenceNoSubjectMatterData Response:', res);
-      if (res.httpStatus === 'OK') { 
+      if (res.httpStatus === 'OK') {
 
         // Change -- Aman -- Start 
         this.currentStatus = String(res.data.currentStatus);
@@ -501,12 +496,12 @@ findIgst(): void {
         this.invoiceData.receiver.stateCode = res.data.stateCode || this.getStateCodeFromAddress(this.invoiceData.receiver.address);
         this.invoiceData.consignee.stateCode = res.data.stateCode || this.getStateCodeFromAddress(this.invoiceData.consignee.address);
         this.insurenceGenId = res.data.insuranceClaimId || '';
-
+        this.branch = res.data.branch || '';
         if (this.insurenceGenId) {
-   this.getSurveyWizardDetails();
-}
+          this.getSurveyWizardDetails();
+        }
         // if(this.refrenceNo === ''){
-          this.isPdfSaved = true;  
+        this.isPdfSaved = true;
         // }
 
         try {
@@ -557,7 +552,7 @@ findIgst(): void {
           shippedToOption: this.shippedToOption
         });
       } else {
-        this.isPdfSaved = false;  
+        this.isPdfSaved = false;
         console.error('Error fetching invoice data:', res);
         this.initializeDefaults();
       }
@@ -569,26 +564,26 @@ findIgst(): void {
   }
 
   async ViewDetailsAccountDashboardData(): Promise<void> {
-     let request = '';
-    if(this.referenceNumber !== ''){
+    let request = '';
+    if (this.referenceNumber !== '') {
       request = 'referenceNumber=' + this.referenceNumber + '&companyGenId=' + this.companyGenId;
-    }else if(this.inputSubjectMatter !== ''){
+    } else if (this.inputSubjectMatter !== '') {
       request = 'subjectMatter=' + this.inputSubjectMatter + '&companyGenId=' + this.companyGenId;
-    }else{
+    } else {
       request = 'referenceNumber=' + this.reportRef + '&companyGenId=' + this.companyGenId;
     }
     try {
       const res: any = await this.service.getService(this.apiConstant.Account_Dashboard_Details, request).toPromise();
       console.log('ViewDetailsAccountDashboardData Response:', res);
       // if (res.httpStatus === 'OK' && res.data && res.data.length > 0) {
-      if (res.httpStatus === 'OK' && res.data && res.data.invoices && res.data.invoices.length > 0){
+      if (res.httpStatus === 'OK' && res.data && res.data.invoices && res.data.invoices.length > 0) {
 
         // Change -- Aman -- Start 
         this.currentStatus = String(26);
         // Change -- Aman -- End 
 
-        
-        let invoiceData = res.data.invoices.find((item: any) => item.referenceNumber === this.reportRef) || res.data.invoices.reduce((latest: any, current: any) =>!latest || current.id > latest.id ? current : latest,null);
+
+        let invoiceData = res.data.invoices.find((item: any) => item.referenceNumber === this.reportRef) || res.data.invoices.reduce((latest: any, current: any) => !latest || current.id > latest.id ? current : latest, null);
         console.log('Selected invoiceData:', invoiceData);
         this.insurerName = invoiceData.receiver.insurerName || '';
         this.deputingOfficCode = invoiceData.receiver.officeCode || '';
@@ -602,7 +597,7 @@ findIgst(): void {
         this.dateOfloss = invoiceData.insuranceInfo.dateOfLoss || '';
         this.insuredName = invoiceData.insuranceInfo.insuredName || '';
         this.surveyor = invoiceData.consigner.contact || '';
-        this.asset =this.asset || '';
+        this.asset = this.asset || '';
         this.billToOption = invoiceData.billToOption || 'Deputing-office';
         this.shippedToOption = invoiceData.shippedToOption || 'Deputing-office';
         this.selectedLetterType = invoiceData.letterType || 'Bill Invoice';
@@ -619,7 +614,7 @@ findIgst(): void {
         this.invoiceData.totalValueWords = invoiceData.totalValueWords || 'Zero';
 
         this.remark = invoiceData.remark || '';
-        
+
         this.invoiceData.receiver = {
           ...this.invoiceData.receiver,
           address: invoiceData.receiver.address || '',
@@ -657,62 +652,50 @@ findIgst(): void {
         this.assessedAmount = invoiceData.assessedAmount || '';
         this.estimatedAmount = invoiceData.estimatedAmount || '';
         const defaultDescriptions = [
-  'Professional Fees',
-  'Conveyance Charges',
-  'Photo Charges'
-];
+          'Professional Fees',
+          'Conveyance Charges',
+          'Photo Charges'
+        ];
 
-const mergedDefaults = this.defaultItems.map(def => {
-  const match = invoiceData.items?.find((item: any) => item.description === def.description);
+        const mergedDefaults = this.defaultItems.map(def => {
+          const match = invoiceData.items?.find((item: any) => item.description === def.description);
 
-  if (match) {
-    return {
-      ...def,
-      qty: match.qty || 1,
-      price: match.price ?? '',
-      taxable: match.taxable || 0,
-      gstRate: match.gst || '18',
-      gst: match.taxable * (parseFloat(match.gst || '18') / 100),
-      total: match.total || 0,
-       selectedAmountType: match.professionalFeeType || '',
-      isLocked: false,
-    };
-  }
+          if (match) {
+            return {
+              ...def,
+              qty: match.qty || 1,
+              price: match.price ?? '',
+              taxable: match.taxable || 0,
+              gstRate: match.gst || '18',
+              gst: match.taxable * (parseFloat(match.gst || '18') / 100),
+              total: match.total || 0,
+              selectedAmountType: match.professionalFeeType || '',
+              isLocked: false,
+            };
+          }
 
-  return def;
-});
-const otherItems = invoiceData.items?.filter((item: any) =>
-  !defaultDescriptions.includes(item.description)
-).map((item: any) => ({
-  id: item.id,
-  description: item.description,
-  hsn: item.hsn,
-  qty: item.qty,
-  price: item.price?? '',
-  taxable: item.taxable,
-  gstRate: item.gst,
-  gst: item.taxable * (parseFloat(item.gst || '18') / 100),
-  total: item.total,
-  isDefault: false,
-  isLocked: false
-})) || [];
+          return def;
+        });
+        const otherItems = invoiceData.items?.filter((item: any) =>
+          !defaultDescriptions.includes(item.description)
+        ).map((item: any) => ({
+          id: item.id,
+          description: item.description,
+          hsn: item.hsn,
+          qty: item.qty,
+          price: item.price ?? '',
+          taxable: item.taxable,
+          gstRate: item.gst,
+          gst: item.taxable * (parseFloat(item.gst || '18') / 100),
+          total: item.total,
+          isDefault: false,
+          isLocked: false
+        })) || [];
 
-this.items = [
-  ...mergedDefaults,
-  ...otherItems,
-  {
-    description: '',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: '',
-    gstRate: '18',
-    gst: '',
-    total: '',
-    isDefault: false,
-    isLocked: false
-  }
-];
+        this.items = [
+          ...mergedDefaults,
+          ...otherItems
+        ];
         this.invoiceForm.patchValue({
           referenceNumber: this.refrenceNo,
           subjectMatter: this.insuredName,
@@ -769,20 +752,8 @@ this.items = [
       state_code: 9
     };
     this.items = [
-  ...this.defaultItems,
-  {
-    description: '',
-    hsn: '9971',
-    qty: 1,
-    price: '',
-    taxable: '',
-    gstRate: '18',
-    gst: '',
-    total: '',
-    isDefault: false,
-    isLocked: false
-  }
-];
+      ...this.defaultItems
+    ];
     this.invoiceForm.patchValue({
       referenceNumber: this.refrenceNo,
       subjectMatter: this.insuredName,
@@ -793,15 +764,15 @@ this.items = [
     this.updateSummary();
   }
 
-  inputSubjectMatter:any;
+  inputSubjectMatter: any;
   onSubjectSelected($event: MatAutocompleteSelectedEvent): void {
     const selectedSubject = $event.option.viewValue;
     this.invoiceForm.patchValue({ subjectMatter: selectedSubject });
     console.log('Selected Subject Matter:', selectedSubject);
-this.inputSubjectMatter = selectedSubject;
+    this.inputSubjectMatter = selectedSubject;
     this.fetchRefrenceNoSubjectMatterData('', selectedSubject);
     this.loadInvoiceData();
-    
+
   }
 
   onSubjectInput($event: Event): void {
@@ -810,7 +781,7 @@ this.inputSubjectMatter = selectedSubject;
     if (subjectMatter.length > 9) {
       this.inputSubjectMatter = subjectMatter;
       this.fetchRefrenceNoSubjectMatterData('', subjectMatter);
-    this.loadInvoiceData();
+      this.loadInvoiceData();
     }
   }
 
@@ -845,12 +816,12 @@ this.inputSubjectMatter = selectedSubject;
     if (date.getMonth() < 3) {
       financialYearStart -= 1;
     }
-  //   const financialYear = `${financialYearStart}-${financialYearStart + 1}`;
-  //   let count = parseInt(localStorage.getItem(`invoiceCount-${financialYear}`) || '0', 10);
-  //   count += 1;
-  //   const countStr = count.toString().padStart(4, '0');
-  //   // this.invoiceData.invoiceNo = `TISLA/${financialYear}/${countStr}`;
-  //   localStorage.setItem(`invoiceCount-${financialYear}`, count.toString());
+    //   const financialYear = `${financialYearStart}-${financialYearStart + 1}`;
+    //   let count = parseInt(localStorage.getItem(`invoiceCount-${financialYear}`) || '0', 10);
+    //   count += 1;
+    //   const countStr = count.toString().padStart(4, '0');
+    //   // this.invoiceData.invoiceNo = `TISLA/${financialYear}/${countStr}`;
+    //   localStorage.setItem(`invoiceCount-${financialYear}`, count.toString());
   }
 
   generateCurrentDate(): void {
@@ -885,10 +856,10 @@ this.inputSubjectMatter = selectedSubject;
 
   public getStateFromAddress(address: string | undefined): string {
     const addressParts = (address || '').split(', ');
-    const state = addressParts.find(part => 
-      part.includes('Uttar-Pradesh') || 
-      part.includes('') || 
-      part.includes('') || 
+    const state = addressParts.find(part =>
+      part.includes('Uttar-Pradesh') ||
+      part.includes('') ||
+      part.includes('') ||
       part.includes('UP') ||
       part.includes('Maharashtra') ||
       part.includes('Tamil Nadu') ||
@@ -908,20 +879,28 @@ this.inputSubjectMatter = selectedSubject;
     const addressParts = (address || '').split(', ');
     return addressParts[addressParts.length - 1]?.split(' - ').pop() || 'Unknown';
   }
-isPdfSaved: boolean = false;
-confirmAndSavePDF(): void {
-  const confirmed = window.confirm('Are you sure you want to save this invoice before generating PDF?');
+  isPdfSaved: boolean = false;
+  confirmAndSavePDF(): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '350px',
+      data: {
+        action: 'Save Invoice',
+        message: 'Are you sure you want to save this invoice ?'
+      }
+    });
 
-  if (confirmed) {
-    this.onSubmit();
+    dialogRef.afterClosed().subscribe((result: boolean) => {
+      if (result) {
+        this.onSubmit();
+      }
+    });
   }
-}
 
   onSubmit(): void {
     console.log('Form Values:', this.invoiceForm.value);
     console.log('Form Valid:', this.invoiceForm.valid);
     console.log('Items:', this.items);
-    
+
     // Validate form
     if (!this.invoiceForm.valid) {
       const errors = [];
@@ -939,7 +918,7 @@ confirmAndSavePDF(): void {
       this.openConfirmationPopup('warning', 'Some items are missing description or valid price. Using defaults for submission.');
       this.items = this.items.map(item => ({
         ...item,
-        id:item.id,
+        id: item.id,
         description: item.description || '',
         price: item.price && item.price > 0 ? item.price : 0,
         taxable: item.taxable || 0,
@@ -967,69 +946,69 @@ confirmAndSavePDF(): void {
       billToOption: this.billToOption,
       shippedToOption: this.shippedToOption,
       consigner: {
-      name: this.companyData.fullName ,
-      address: this.companyData.location + ' , ' + this.companyData.district+ ' , ' +this.companyData.state+ ' , ' +this.companyData.pinCode,
-      email: this.companyData.emailId,
-      contact: this.surveyors,
-      phone: this.companyData.phoneNo,
-      gstin: this.companyData.gstNumber,
-      state: this.companyData.state,
-      stateCode: this.companyData.stateCode
+        name: this.companyData.fullName,
+        address: this.companyData.location + ' , ' + this.companyData.district + ' , ' + this.companyData.state + ' , ' + this.companyData.pinCode,
+        email: this.companyData.emailId,
+        contact: this.surveyors,
+        phone: this.companyData.phoneNo,
+        gstin: this.companyData.gstNumber,
+        state: this.companyData.state,
+        stateCode: this.companyData.stateCode
       },
       receiver: {
         insurerName: this.insurerName,
         officeCode: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.office_code :
-                    this.billToOption === 'Underwriting-office' ? this.underWrittingData?.office_code : '',
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.office_code : '',
         officeName: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.office_name :
-                    this.billToOption === 'Underwriting-office' ? this.underWrittingData?.office_name : '',
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.office_name : '',
         address: this.billToOption === 'Deputing-office' ?
           `${this.claimProcessdata?.address}, ${this.claimProcessdata?.city}, ${this.claimProcessdata?.state}, ${this.claimProcessdata?.pincode}` :
           this.billToOption === 'Underwriting-office' ?
-          `${this.underWrittingData?.address}, ${this.underWrittingData?.city}, ${this.underWrittingData?.state}, ${this.underWrittingData?.pincode}` :
-          this.invoiceData.receiver.address,
+            `${this.underWrittingData?.address}, ${this.underWrittingData?.city}, ${this.underWrittingData?.state}, ${this.underWrittingData?.pincode}` :
+            this.invoiceData.receiver.address,
         gstn: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.gstn :
-              this.billToOption === 'Underwriting-office' ? this.underWrittingData?.gstn : '',
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.gstn : '',
         state: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.state :
-               this.billToOption === 'Underwriting-office' ? this.underWrittingData?.state :
-               this.getStateFromAddress(this.invoiceData.receiver.address),
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.state :
+            this.getStateFromAddress(this.invoiceData.receiver.address),
         stateCode: this.billToOption === 'Deputing-office' ? String(this.claimProcessdata?.state_code).padStart(2, '0') :
-                   this.billToOption === 'Underwriting-office' ? String(this.underWrittingData?.state_code).padStart(2, '0') :
-                   String(this.invoiceData.receiver.stateCode).padStart(2, '0'),
+          this.billToOption === 'Underwriting-office' ? String(this.underWrittingData?.state_code).padStart(2, '0') :
+            String(this.invoiceData.receiver.stateCode).padStart(2, '0'),
         pan: this.billToOption === 'Insured' ? this.invoiceData.receiver.pan : this.pan,
         gst: this.billToOption === 'Insured' ? '' : this.gst,
         city: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.city :
-              this.billToOption === 'Underwriting-office' ? this.underWrittingData?.city :
-              this.getCityFromAddress(this.invoiceData.receiver.address),
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.city :
+            this.getCityFromAddress(this.invoiceData.receiver.address),
         pincode: this.billToOption === 'Deputing-office' ? this.claimProcessdata?.pincode :
-                 this.billToOption === 'Underwriting-office' ? this.underWrittingData?.pincode :
-                 this.getPincodeFromAddress(this.invoiceData.receiver.address)
+          this.billToOption === 'Underwriting-office' ? this.underWrittingData?.pincode :
+            this.getPincodeFromAddress(this.invoiceData.receiver.address)
       },
       consignee: {
         insurerName: this.insurerName,
         officeCode: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.office_code :
-                    this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.office_code : '',
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.office_code : '',
         officeName: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.office_name :
-                    this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.office_name : '',
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.office_name : '',
         address: this.shippedToOption === 'Deputing-office' ?
           `${this.claimProcessdata?.address}, ${this.claimProcessdata?.city}, ${this.claimProcessdata?.state}, ${this.claimProcessdata?.pincode}` :
           this.shippedToOption === 'Underwriting-office' ?
-          `${this.underWrittingData?.address}, ${this.underWrittingData?.city}, ${this.underWrittingData?.state}, ${this.underWrittingData?.pincode}` :
-          this.invoiceData.consignee.address,
+            `${this.underWrittingData?.address}, ${this.underWrittingData?.city}, ${this.underWrittingData?.state}, ${this.underWrittingData?.pincode}` :
+            this.invoiceData.consignee.address,
         gstn: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.gstn :
-              this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.gstn :
-              this.invoiceData.consignee.gstin,
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.gstn :
+            this.invoiceData.consignee.gstin,
         state: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.state :
-               this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.state :
-               this.getStateFromAddress(this.invoiceData.consignee.address),
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.state :
+            this.getStateFromAddress(this.invoiceData.consignee.address),
         stateCode: this.shippedToOption === 'Deputing-office' ? String(this.claimProcessdata?.state_code).padStart(2, '0') :
-                   this.shippedToOption === 'Underwriting-office' ? String(this.underWrittingData?.state_code).padStart(2, '0') :
-                   String(this.invoiceData.consignee.stateCode).padStart(2, '0'),
+          this.shippedToOption === 'Underwriting-office' ? String(this.underWrittingData?.state_code).padStart(2, '0') :
+            String(this.invoiceData.consignee.stateCode).padStart(2, '0'),
         city: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.city :
-              this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.city :
-              this.getCityFromAddress(this.invoiceData.consignee.address),
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.city :
+            this.getCityFromAddress(this.invoiceData.consignee.address),
         pincode: this.shippedToOption === 'Deputing-office' ? this.claimProcessdata?.pincode :
-                 this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.pincode :
-                 this.getPincodeFromAddress(this.invoiceData.consignee.address)
+          this.shippedToOption === 'Underwriting-office' ? this.underWrittingData?.pincode :
+            this.getPincodeFromAddress(this.invoiceData.consignee.address)
       },
       insuranceInfo: {
         reportRefNumber: this.refrenceNo,
@@ -1044,11 +1023,11 @@ confirmAndSavePDF(): void {
       estimate: this.invoiceData.estimate,
       assessment: this.invoiceData.assessment,
       items: this.items.filter(item => item.description && item.description.trim() !== '' && item.price > 0).map(item => ({
-        id:item.id,
+        id: item.id,
         description: item.description,
         hsn: item.hsn,
         qty: item.qty,
-        price: item.price??'',
+        price: item.price ?? '',
         taxable: item.taxable,
         gst: item.gstRate,
         total: item.total,
@@ -1061,15 +1040,16 @@ confirmAndSavePDF(): void {
       totalValue: this.invoiceData.totalValue,
       roundoff: this.invoiceData.totalValue,
       totalValueWords: this.invoiceData.totalValueWords,
-      paymentInfo: this.companyData.fullName+ '<br>Account: ' +this.companyData.accountNumber+ '<br>Bank: ' +this.companyData.bankName+ '<br>IFSC: ' +this.companyData.ifscCode,
+      paymentInfo: this.companyData.fullName + '<br>Account: ' + this.companyData.accountNumber + '<br>Bank: ' + this.companyData.bankName + '<br>IFSC: ' + this.companyData.ifscCode,
       // paymentInfo :'<p>{{fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}</p>',
       fileData: this.fileData,
       letterType: this.selectedLetterType,
-       remark: this.remark, 
-       idvAmount: this.idvAmount,
-        vehicleType: this.vehicleType,
-        assessedAmount: this.assessedAmount,
-        estimatedAmount: this.estimatedAmount
+      remark: this.remark,
+      idvAmount: this.idvAmount,
+      vehicleType: this.vehicleType,
+      assessedAmount: this.assessedAmount,
+      estimatedAmount: this.estimatedAmount,
+      branch: this.branch,
     };
 
     console.log('Invoice Payload:', JSON.stringify(invoicePayload, null, 2));
@@ -1077,8 +1057,10 @@ confirmAndSavePDF(): void {
     this.service.postService(this.apiConstant.Bill_Format_Save, invoicePayload).subscribe({
       next: (res: any) => {
         if (res.httpStatus === 'OK') {
-              this.isPdfSaved = true;               // ✅ show Generate PDF button
+          this.isPdfSaved = true;
+          this.invoiceData.invoiceNo = res.data.invoiceNo;       // ✅ show Generate PDF button
           this.openConfirmationPopup('success', 'Invoice saved successfully!');
+
           // this.downloadAsPDF();
           // this.saveInvoice();
         } else {
@@ -1099,50 +1081,115 @@ confirmAndSavePDF(): void {
     });
   }
 
- downloadAsPDF(): void {
-  const element = this.pdfTable.nativeElement;
+  downloadAsPDF(): void {
+    this.isPrinting = true;
+    this.cdr.detectChanges();
 
-  html2canvas(element, {
-    scale: 2,
-    useCORS: true,
-    backgroundColor: '#ffffff'
-  }).then((canvas) => {
+    const element = this.pdfTable.nativeElement;
 
-    const pdf = new jsPDF('p', 'mm', 'a4');
+    html2canvas(element, {
+      scale: 3, // High resolution for crisp text
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      windowWidth: 794 // standard A4 pixel width
+    }).then((canvas) => {
+      const pdf = new jsPDF('p', 'mm', 'a4');
 
-    const imgWidth = 210;
-    const pageHeight = 297;
+      const pageWidth = pdf.internal.pageSize.getWidth(); // 210
+      const pageHeight = pdf.internal.pageSize.getHeight(); // 297
+      const margin = 12; // 12mm margin on all sides
 
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const contentWidth = pageWidth - 2 * margin; // 186
+      const contentHeight = pageHeight - 2 * margin; // 273
 
-    let heightLeft = imgHeight;
-    let position = 0;
+      // Scale the image width to fit the content area width
+      const imgWidth = contentWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    const imgData = canvas.toDataURL('image/png');
+      const imgData = canvas.toDataURL('image/png', 1.0);
 
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-    heightLeft -= pageHeight;
+      // Calculate total page count
+      const totalPages = Math.max(1, Math.ceil(imgHeight / contentHeight));
 
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight;
+      let heightLeft = imgHeight;
+      let position = 0;
+      let currentPage = 1;
 
-      pdf.addPage();
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      // Add Page 1 image
+      pdf.addImage(imgData, 'PNG', margin, margin + position, imgWidth, imgHeight, undefined, 'FAST');
 
-      heightLeft -= pageHeight;
-    }
+      // Draw white frames, page borders, and page numbers on Page 1
+      this.drawPageDecorations(pdf, currentPage, totalPages, margin, contentWidth, contentHeight);
 
-    pdf.save('TaxInvoice.pdf');
-  });
-}
+      heightLeft -= contentHeight;
 
-  deleteItem(referenceNumber:string, companyGenId: string, sNo: string){
-     const queryParams = `referenceId=${referenceNumber}&companyGenId=${companyGenId}&sNo=${sNo}`;
-      this.service.getService(this.apiConstant.deleteItemByRefrenceIdAndCompanyGenIdAndSNo, queryParams).subscribe({
+      // Add subsequent pages if needed
+      while (heightLeft > 0) {
+        pdf.addPage();
+        currentPage++;
+        position -= contentHeight;
+
+        pdf.addImage(imgData, 'PNG', margin, margin + position, imgWidth, imgHeight, undefined, 'FAST');
+
+        // Draw decorations on current page
+        this.drawPageDecorations(pdf, currentPage, totalPages, margin, contentWidth, contentHeight);
+
+        heightLeft -= contentHeight;
+      }
+
+      pdf.save('TaxInvoice.pdf');
+
+      this.isPrinting = false;
+      this.cdr.detectChanges();
+    }).catch((error) => {
+      console.error('Error generating PDF:', error);
+      this.isPrinting = false;
+      this.cdr.detectChanges();
+    });
+  }
+
+  private drawPageDecorations(
+    pdf: any,
+    pageNum: number,
+    totalPages: number,
+    margin: number,
+    contentWidth: number,
+    contentHeight: number
+  ): void {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // 1. Draw solid white rectangles over margins to mask image overflow
+    pdf.setFillColor(255, 255, 255);
+
+    // Top mask
+    pdf.rect(0, 0, pageWidth, margin, 'F');
+    // Bottom mask
+    pdf.rect(0, pageHeight - margin, pageWidth, margin, 'F');
+    // Left mask
+    pdf.rect(0, 0, margin, pageHeight, 'F');
+    // Right mask
+    pdf.rect(pageWidth - margin, 0, margin, pageHeight, 'F');
+
+    // 2. Draw a clean, professional border around the content area
+    pdf.setDrawColor(15, 43, 91); // primary theme color (#0f2b5b)
+    pdf.setLineWidth(0.4); // 0.4mm thin line
+    pdf.rect(margin, margin, contentWidth, contentHeight, 'D');
+
+    // 3. Add Page Number in footer
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.setTextColor(100, 100, 100);
+    pdf.text(`Page ${pageNum} of ${totalPages}`, pageWidth / 2, pageHeight - (margin / 2), { align: 'center' });
+  }
+
+  deleteItem(referenceNumber: string, companyGenId: string, sNo: string) {
+    const queryParams = `referenceId=${referenceNumber}&companyGenId=${companyGenId}&sNo=${sNo}`;
+    this.service.getService(this.apiConstant.deleteItemByRefrenceIdAndCompanyGenIdAndSNo, queryParams).subscribe({
       next: (res: any) => {
         if (res.httpStatus === 'OK') {
           this.openConfirmationPopup('success', 'Item deleted successfully!');
-        } 
+        }
       },
       error: (error: any) => {
         console.error('Error deleting Item:', error);
@@ -1153,94 +1200,93 @@ confirmAndSavePDF(): void {
 
   ////////////////////////
 
- private getSurveyWizardDetails() {
-  const request =
-    `${this.companyGenId}` +
-    `&insurenceGenId=${this.insurenceGenId}` +
-    `&workedByUserId=${this.userName}`;
+  private getSurveyWizardDetails() {
+    const request =
+      `${this.companyGenId}` +
+      `&insurenceGenId=${this.insurenceGenId}` +
+      `&workedByUserId=${this.userName}`;
 
-  this.service
-    .getService(this.apiConstant.View_Survey_Wizard_save_Details, request)
-    .subscribe({
-      next: (res: any) => {
-        console.log('Survey Wizard Response', res);
+    this.service
+      .getService(this.apiConstant.View_Survey_Wizard_save_Details, request)
+      .subscribe({
+        next: (res: any) => {
+          console.log('Survey Wizard Response', res);
 
-        if (res?.data) {
+          if (res?.data) {
 
-          this.idvAmount = res.data.policyForm?.idv || '';
-          
-          this.vehicleType =
-            res.data.vehicleForm?.vehicleType || '';
+            this.idvAmount = res.data.policyForm?.idv || 0;
 
-          console.log('Vehicle Type =>', this.vehicleType);
+            this.vehicleType =
+              res.data.vehicleForm?.vehicleType || '';
 
-          if (
-            this.vehicleType &&
-            this.vehicleType.toLowerCase().includes('commercial')
-          ) {
-            console.log('Commercial Vehicle Found');
-            this.getConclusionAssessment();
-          }else{
+            console.log('Vehicle Type =>', this.vehicleType);
 
-          this.assessedAmount =res.data.finalconclusionForm?.assessedAmount || 0;
-          this.estimatedAmount =res.data.finalconclusionForm?.estimatedAmount || 0;
+            if (
+              this.vehicleType &&
+              this.vehicleType.toLowerCase().includes('commercial')
+            ) {
+              console.log('Commercial Vehicle Found');
+              this.getConclusionAssessment();
+            } else {
+
+              this.assessedAmount = res.data.finalconclusionForm?.assessedAmount || 0;
+              this.estimatedAmount = res.data.finalconclusionForm?.estimatedAmount || 0;
+            }
+
           }
-
+        },
+        error: (err) => {
+          console.error('Survey Wizard Error', err);
         }
-      },
-      error: (err) => {
-        console.error('Survey Wizard Error', err);
-      }
-    });
-}
-private getConclusionAssessment() {
+      });
+  }
+  private getConclusionAssessment() {
 
-  const request =
-    `?companyGenId=${this.companyGenId}` +
-    `&insurenceGenId=${this.insurenceGenId}`;
+    const request =
+      `?companyGenId=${this.companyGenId}` +
+      `&insurenceGenId=${this.insurenceGenId}`;
 
-  this.service
-    .getService(
-      this.apiConstant.Assesement_Conclusion_View,
-      request
-    )
-    .subscribe({
-      next: (res: any) => {
+    this.service
+      .getService(
+        this.apiConstant.Assesement_Conclusion_View,
+        request
+      )
+      .subscribe({
+        next: (res: any) => {
 
-        console.log('Conclusion Assessment Response', res);
+          console.log('Conclusion Assessment Response', res);
+          this.assessedAmount =
+            res?.data?.netLossAssessed || 0;
 
-        this.assessedAmount =
-          res?.data?.netLossAssessed || 0;
+          this.estimatedAmount =
+            (res?.data?.totalEstimate || 0) + (res?.data?.towingCharges || 0);
 
-        this.estimatedAmount =
-          (res?.data?.totalEstimate || 0) + (res?.data?.towingCharges || 0);
-
-        console.log('Assessed Amount:', this.assessedAmount);
-        console.log('Estimated Amount:', this.estimatedAmount);
-      },
-      error: (err) => {
-        console.error('Conclusion Assessment Error', err);
-      }
-    });
-}
-
-
-onAmountTypeChange(item: any, index: number) {
-
-  if (item.selectedAmountType === 'IDV') {
-    item.price = Number(this.idvAmount || 0);
+          console.log('Assessed Amount:', this.assessedAmount);
+          console.log('Estimated Amount:', this.estimatedAmount);
+        },
+        error: (err) => {
+          console.error('Conclusion Assessment Error', err);
+        }
+      });
   }
 
-  if (item.selectedAmountType === 'ASSESSED') {
-    item.price = Number(this.assessedAmount || 0);
-  }
 
-  if (item.selectedAmountType === 'ESTIMATED') {
-    item.price = Number(this.estimatedAmount || 0);
-  }
+  onAmountTypeChange(item: any, index: number) {
 
-  this.calculateRow(index);
-}
+    if (item.selectedAmountType === 'IDV') {
+      item.price = Number(this.idvAmount || 0);
+    }
+
+    if (item.selectedAmountType === 'ASSESSED') {
+      item.price = Number(this.assessedAmount || 0);
+    }
+
+    if (item.selectedAmountType === 'ESTIMATED') {
+      item.price = Number(this.estimatedAmount || 0);
+    }
+
+    this.calculateRow(index);
+  }
   ////////////////////////
 }
 
@@ -1270,7 +1316,7 @@ function base64ToBlob(base64Data: string, contentType: string = 'application/oct
     console.error('Error converting base64 to Blob:', error);
     throw new Error('Invalid base64 string');
   }
-  
+
 
 
 }

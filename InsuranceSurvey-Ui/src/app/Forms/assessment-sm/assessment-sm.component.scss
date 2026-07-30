@@ -219,3 +219,13 @@ td input[type="number"][style*="width: 70px"]:focus {
     background-color: #eff6ff;
   }
 }
+
+/* Checkbox input styling override */
+td input[type="checkbox"] {
+  display: inline-block !important;
+  width: auto !important;
+  height: auto !important;
+  vertical-align: middle !important;
+  margin: 0 0 0 8px !important;
+  cursor: pointer;
+}

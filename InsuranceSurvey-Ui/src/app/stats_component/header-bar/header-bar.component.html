@@ -12,34 +12,34 @@
   <nav class="nav-links" [ngClass]="{ 'nav-open': isSidenavOpen }">
     <a routerLink="/dashboard" class="nav-link">Dashboard</a>
     <a
-      *ngIf="services.includes('motor')"
+      *ngIf="services.includes(appConstant.featureCode.motor_dashboard)"
       routerLink="/moter_dashboard"
       class="nav-link"
       >Motor</a
     >
     <a
-      *ngIf="services.includes('eng')"
+      *ngIf="services.includes(appConstant.featureCode.eng)"
       [href]="getReactLink('engineering')"
       class="nav-link"
       >Engineering</a
     >
 
     <a
-      *ngIf="services.includes('fire')"
+      *ngIf="services.includes(appConstant.featureCode.fire)"
       [href]="getReactLink('fire')"
       class="nav-link"
       >Fire</a
     >
 
     <a
-      *ngIf="services.includes('marine cargo')"
+      *ngIf="services.includes(appConstant.featureCode.marine)"
       [href]="getReactLink('marine')"
       class="nav-link"
       >Marine-Cargo</a
     >
 
     <a
-      *ngIf="services.includes('misc')"
+      *ngIf="services.includes(appConstant.featureCode.cattle)"
       [href]="getReactLink('misc')"
       class="nav-link"
       >Cattle</a
@@ -49,7 +49,7 @@
     >
     <!-- <a routerLink="/Analytics_Dashboard" class="nav-link">Analytics</a> -->
     <!-- <a [href]="analyticsApplicationLink" class="nav-link">Analytics</a> -->
-         <a routerLink="/analyticsHtml" class="nav-link">Analytics</a>
+      <a *ngIf="services.includes(appConstant.featureCode.analytics)" routerLink="/analyticsHtml" class="nav-link">Analytics</a>
     <a routerLink="/Account_Dashboard" class="nav-link">Accounts</a>
   </nav>
 

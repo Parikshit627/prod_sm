@@ -190,3 +190,17 @@
 
   </div>
 </div>
+
+<!-- Bottom photo viewer drawer visible on every tab of survey wizard -->
+<div class="photo-viewer-bottom-drawer no-print" [class.open]="showBottomPhotoViewer" *ngIf="services.includes(appConstant.featureCode.photo_media_new)">
+  <div class="drawer-bg"></div>
+  <div class="drawer-header" (click)="toggleBottomPhotoViewer()" style="position: relative; z-index: 2;">
+    <span class="drawer-title">
+      <mat-icon>photo_library</mat-icon> Media Center
+    </span>
+    <mat-icon class="toggle-icon">{{ showBottomPhotoViewer ? 'keyboard_arrow_down' : 'keyboard_arrow_up' }}</mat-icon>
+  </div>
+  <div class="drawer-content" *ngIf="showBottomPhotoViewer" style="position: relative; z-index: 2;">
+    <app-photo-viewer [isSmallSection]="false" [theme]="'glass'" [isPhotoWizard]="false"></app-photo-viewer>
+  </div>
+</div>

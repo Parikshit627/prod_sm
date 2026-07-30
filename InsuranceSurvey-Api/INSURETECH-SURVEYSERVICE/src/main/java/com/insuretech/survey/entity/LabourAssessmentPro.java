@@ -33,7 +33,7 @@ public class LabourAssessmentPro {
     private Long id;
 
 	   @Column(name = "s_no")
-	    private BigDecimal sNo;   // ✅ changed from int → BigDecimal
+	    private String sNo;   // ✅ changed from int → BigDecimal
 
 	    private String hsn;
 
@@ -87,11 +87,11 @@ public class LabourAssessmentPro {
 
 	    private Timestamp updatedDtm;
 
-		public BigDecimal getsNo() {
+		public String getsNo() {
 			return sNo;
 		}
 
-		public void setsNo(BigDecimal sNo) {
+		public void setsNo(String sNo) {
 			this.sNo = sNo;
 		}
 	    

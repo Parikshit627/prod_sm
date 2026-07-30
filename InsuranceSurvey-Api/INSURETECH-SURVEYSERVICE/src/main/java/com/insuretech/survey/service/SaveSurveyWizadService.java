@@ -30,6 +30,8 @@ public interface SaveSurveyWizadService {
 	ResponseModel ViewLabourAssessmentPro(String companyGenId, Long insurenceGenId);
 
 	ResponseModel deletePartAndLabourAssessmentPro(List<Long> idList, Long insurenceGenId);
+	
+	ResponseModel deleteLabourAssessmentPro(List<Long> idList, Long insurenceGenId);
 
 	ResponseModel ViewAssessmentProSabRowNo(String companyGenId, Long insurenceGenId, Integer sabRowNo);
 
@@ -48,5 +50,6 @@ public interface SaveSurveyWizadService {
 	ResponseModel saveLabourAssessmentPannelPro(CalculationLabourAssessmentProModel pannelCal);
 	
 	ResponseModel deleteAssemblyAndLabourEntry(List<Long> idList, Long insurenceGenId);
+	
 	
 }

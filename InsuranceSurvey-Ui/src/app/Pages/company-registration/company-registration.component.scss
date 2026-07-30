@@ -1,16 +1,17 @@
-
 /* Overview Section */
 .overview {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 101%;
-    margin-top: -8px;
-    margin-left: -8px;
+    width: 100%;
+    margin: 0;
     // padding: 15px 30px;
-    background: #0f2b5b; /* Matie Navy Blue */
-    color: #f9f2d8; /* Yellow Cream */
-    border-bottom: 2px solid #5d060e; /* Maroon */
+    background: #0f2b5b;
+    /* Matie Navy Blue */
+    color: #f9f2d8;
+    /* Yellow Cream */
+    border-bottom: 2px solid #5d060e;
+    /* Maroon */
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
@@ -21,14 +22,17 @@
 }
 
 .additonal mat-icon {
-    color: #f9f2d8; /* Yellow Cream */
+    color: #f9f2d8;
+    /* Yellow Cream */
     font-size: 22px;
     cursor: pointer;
     transition: color 0.3s ease;
 }
 
-.additonal mat-icon:hover, .additonal h4:hover {
-    color: #5d060e; /* Maroon */
+.additonal mat-icon:hover,
+.additonal h4:hover {
+    color: #5d060e;
+    /* Maroon */
 }
 
 .additonal h4 {
@@ -52,8 +56,10 @@
     align-items: flex-start;
     width: 100%;
     padding: 20px;
-    background: #f9f2d8; /* Yellow Cream */
-    min-height: calc(100vh - 70px); /* Adjust for overview height */
+    background: #f9f2d8;
+    /* Yellow Cream */
+    min-height: calc(100vh - 70px);
+    /* Adjust for overview height */
 }
 
 form {
@@ -68,7 +74,8 @@ form {
 form h2 {
     font-size: 28px;
     font-weight: 700;
-    color: #0f2b5b; /* Matie Navy Blue */
+    color: #0f2b5b;
+    /* Matie Navy Blue */
     text-align: center;
     margin-bottom: 15px;
     position: relative;
@@ -79,7 +86,8 @@ form h2::after {
     display: block;
     width: 50px;
     height: 2px;
-    background: #5d060e; /* Maroon */
+    background: #5d060e;
+    /* Maroon */
     margin: 5px auto;
     border-radius: 3px;
 }
@@ -106,56 +114,76 @@ mat-form-field {
 }
 
 .mat-form-field-wrapper {
-    padding-bottom: 0.5em; /* Reduce padding to decrease height */
+    padding-bottom: 0.5em;
+    /* Reduce padding to decrease height */
 }
 
 .mat-form-field-infix {
-    padding: 0.3em 0; /* Reduce vertical padding */
-    line-height: 1.2; /* Tighten line height */
+    padding: 0.3em 0;
+    /* Reduce vertical padding */
+    line-height: 1.2;
+    /* Tighten line height */
 }
 
 mat-form-field .mat-form-field-outline {
-    color: #0f2b5b; /* Matie Navy Blue */
+    color: #0f2b5b;
+    /* Matie Navy Blue */
 }
 
 mat-form-field .mat-form-field-label {
-    color: #0f2b5b; /* Matie Navy Blue */
-    top: 1.2em; /* Adjust label position */
+    color: #0f2b5b;
+    /* Matie Navy Blue */
+    top: 1.2em;
+    /* Adjust label position */
     font-size: 14px;
 }
 
 mat-form-field.mat-focused .mat-form-field-outline {
-    color: #5d060e; /* Maroon */
+    color: #5d060e;
+    /* Maroon */
 }
 
 mat-form-field.mat-focused .mat-form-field-label {
-    color: #5d060e; /* Maroon */
-    font-size: 12px; /* Smaller label when focused */
+    color: #5d060e;
+    /* Maroon */
+    font-size: 12px;
+    /* Smaller label when focused */
 }
 
-mat-form-field input, mat-form-field mat-select {
-    color: #0f2b5b; /* Matie Navy Blue */
-    background: #f9f2d8; /* Yellow Cream */
+mat-form-field input,
+mat-form-field mat-select {
+    color: #0f2b5b;
+    /* Matie Navy Blue */
+    background: #f9f2d8;
+    /* Yellow Cream */
     border-radius: 4px;
-    padding: 4px 8px; /* Reduce padding for smaller height */
-    line-height: 1.2; /* Ensure text is clear */
+    padding: 4px 8px;
+    /* Reduce padding for smaller height */
+    line-height: 1.2;
+    /* Ensure text is clear */
     font-size: 14px;
 }
 
-mat-form-field input:focus, mat-form-field mat-select:focus {
-    outline: none; /* Prevent blur */
+mat-form-field input:focus,
+mat-form-field mat-select:focus {
+    outline: none;
+    /* Prevent blur */
 }
 
 mat-error {
-    color: #5d060e; /* Maroon */
+    color: #5d060e;
+    /* Maroon */
     font-size: 11px;
-    margin-top: 2px; /* Reduce space for errors */
+    margin-top: 2px;
+    /* Reduce space for errors */
 }
 
 /* Upload Card */
 .upload-card {
-    background: #f9f2d8; /* Yellow Cream */
-    border: 1px solid #0f2b5b; /* Matie Navy Blue */
+    background: #f9f2d8;
+    /* Yellow Cream */
+    border: 1px solid #0f2b5b;
+    /* Matie Navy Blue */
     border-radius: 8px;
     padding: 15px;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
@@ -170,7 +198,8 @@ mat-error {
 .upload-title {
     font-weight: 600;
     font-size: 16px;
-    color: #0f2b5b; /* Matie Navy Blue */
+    color: #0f2b5b;
+    /* Matie Navy Blue */
     margin-bottom: 8px;
 }
 
@@ -181,11 +210,13 @@ mat-error {
 }
 
 .upload-btn mat-icon {
-    color: #5d060e; /* Maroon */
+    color: #5d060e;
+    /* Maroon */
 }
 
 mat-hint {
-    color: #0f2b5b; /* Matie Navy Blue */
+    color: #0f2b5b;
+    /* Matie Navy Blue */
     font-size: 11px;
     font-style: italic;
 }
@@ -199,29 +230,35 @@ mat-hint {
 }
 
 .reset-btn {
-    background: #0f2b5b; /* Matie Navy Blue */
-    color: #f9f2d8; /* Yellow Cream */
+    background: #0f2b5b;
+    /* Matie Navy Blue */
+    color: #f9f2d8;
+    /* Yellow Cream */
     padding: 10px 25px;
     border-radius: 5px;
     transition: all 0.3s ease;
 }
 
 .reset-btn:hover {
-    background: #5d060e; /* Maroon */
+    background: #5d060e;
+    /* Maroon */
     transform: translateY(-1px);
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
 .submit-btn {
-    background: #5d060e; /* Maroon */
-    color: #f9f2d8; /* Yellow Cream */
+    background: #5d060e;
+    /* Maroon */
+    color: #f9f2d8;
+    /* Yellow Cream */
     padding: 10px 25px;
     border-radius: 5px;
     transition: all 0.3s ease;
 }
 
 .submit-btn:hover {
-    background: #0f2b5b; /* Matie Navy Blue */
+    background: #0f2b5b;
+    /* Matie Navy Blue */
     transform: translateY(-1px);
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
@@ -246,7 +283,7 @@ mat-hint {
     }
 
     .col-form {
-        min-width: 100%;
+        flex: 1 1 100%;
         color: black;
         font-weight: 500;
     }
@@ -260,51 +297,108 @@ mat-hint {
     }
 }
 
+
+
 @media (max-width: 576px) {
-    .additonal {
-        gap: 8px;
+
+    /* ---------- Header ---------- */
+
+    .overview {
+        width: 100%;
+        margin: 0;
+        padding: 12px;
+        box-sizing: border-box;
     }
 
-    .additonal h2 {
-        font-size: 20px;
+    .additonal {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        min-height: 100px;
+    }
+
+    /* Login button stays in top-left */
+
+    .additonal mat-icon {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        font-size: 18px;
     }
 
     .additonal h4 {
+        position: absolute;
+        top: 12px;
+        left: 38px;
         font-size: 14px;
+        margin: 0;
     }
 
-    .additonal mat-icon {
-        font-size: 18px;
+    /* Logo */
+
+    .company-logo {
+        width: 50px;
+        height: 50px;
+        margin-bottom: 8px;
+    }
+
+    /* Heading */
+
+    .additonal h2 {
+        font-size: 20px;
+        text-align: center;
+        margin: 0;
+    }
+
+    /* ---------- Form ---------- */
+
+    .form-container {
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    form {
+        width: 100%;
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 16px;
+        box-sizing: border-box;
     }
 
     form h2 {
         font-size: 22px;
     }
 
-    .button-container {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .reset-btn, .submit-btn {
-        width: 100%;
-        padding: 8px;
-    }
-
-    .form-container {
-        padding: 10px;
-    }
+    /* ---------- Material ---------- */
 
     mat-form-field .mat-form-field-label {
         font-size: 12px;
     }
 
-    mat-form-field input, mat-form-field mat-select {
+    mat-form-field input,
+    mat-form-field mat-select {
         font-size: 12px;
         padding: 3px 6px;
     }
+
+    /* ---------- Buttons ---------- */
+
+    .button-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .reset-btn,
+    .submit-btn {
+        width: 100%;
+        padding: 8px;
+    }
 }
+
 .col-form {
-  width: 100%;
-  margin-bottom: 10px;
+    width: 100%;
+    margin-bottom: 10px;
 }

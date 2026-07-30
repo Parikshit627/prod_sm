@@ -912,9 +912,9 @@
                         0,
                   }"
                 >
-                  <i class="fas fa-car"></i> Licence Type
+                  <i class="fas fa-car"></i> Licence Type (Select or Enter)
                 </mat-label>
-                <mat-select formControlName="licenceType" multiple required>
+                <mat-select formControlName="licenceType" multiple required (opened)="focusLicenceInput()">
                   <mat-select-trigger>
                     {{
                       isArray(driverParticularsForm.get("licenceType")?.value)
@@ -924,8 +924,37 @@
                         : driverParticularsForm.get("licenceType")?.value
                     }}
                   </mat-select-trigger>
+
+                  <!-- Search & Add Custom Input Field -->
+                  <div 
+                    class="licence-search-container" 
+                    (click)="$event.stopPropagation()" 
+                    (keydown)="$event.stopPropagation()"
+                    style="position: sticky; top: 0; background: white; z-index: 100; padding: 8px 12px; border-bottom: 1px solid #eee;"
+                  >
+                    <input
+                      #licenceInput
+                      type="text"
+                      placeholder="Search or enter custom licence type..."
+                      [(ngModel)]="licenceSearchQuery"
+                      [ngModelOptions]="{standalone: true}"
+                      style="width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px;"
+                    />
+                  </div>
+
+                  <!-- Add Custom Value Option -->
+                  <div
+                    *ngIf="licenceSearchQuery && !hasExactMatch()"
+                    class="custom-add-option"
+                    (click)="addCustomLicence(licenceSearchQuery)"
+                    style="padding: 10px 16px; cursor: pointer; color: #1976d2; font-weight: 500; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px;"
+                  >
+                    <mat-icon style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon>
+                    Add "{{ licenceSearchQuery }}" (Custom)
+                  </div>
+
                   <mat-option
-                    *ngFor="let type of licenceTypeOptions"
+                    *ngFor="let type of filteredLicenceTypes"
                     [value]="type"
                   >
                     {{ type }}
@@ -1101,7 +1130,7 @@
         </form>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           (currentStatus != '1' &&
             currentStatus != '2' &&
@@ -1109,7 +1138,8 @@
             currentStatus != '4') ||
           currentStatus === '12'
         "
-      >
+      > -->
+         <mat-tab>
         <ng-template mat-tab-label>
           <span>Loss Details</span>
           <mat-icon *ngIf="isLossDetailsFormSaved" class="saved-icon"
@@ -1339,7 +1369,7 @@
         </form>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           (surveyType === 'spot' &&
             currentStatus != '1' &&
@@ -1348,7 +1378,8 @@
             currentStatus != '4') ||
           currentStatus === '12'
         "
-      >
+      > -->
+         <mat-tab *ngIf="surveyType === 'spot'">
         <ng-template mat-tab-label>
           <span>Damage Details</span>
           <mat-icon *ngIf="isDamageDetailsSaved" class="saved-icon"
@@ -1450,7 +1481,7 @@
         </form>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           vehicleForm.get('vehicleType')?.value === 'Commercial' &&
           surveyType === 'final' &&
@@ -1460,6 +1491,16 @@
             currentStatus != '4') ||
             currentStatus === '12')
         "
+      > -->
+      <!-- <mat-tab
+        *ngIf="
+          vehicleForm.get('vehicleType')?.value === 'Commercial' &&
+          surveyType === 'final' "
+      > -->
+        <mat-tab
+        *ngIf="
+          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
+          surveyType === 'final' "
       >
         <ng-template mat-tab-label>
           <span>Parts & Labour</span>
@@ -1468,7 +1509,7 @@
         <app-com-component></app-com-component>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           surveyType === 'final' &&
           vehicleForm.get('vehicleType')?.value != 'Commercial' &&
@@ -1478,6 +1519,16 @@
             currentStatus != '4') ||
             currentStatus === '12')
         "
+      > -->
+       <!-- <mat-tab
+        *ngIf="
+          surveyType === 'final' &&
+          vehicleForm.get('vehicleType')?.value != 'Commercial'"
+      > -->
+      <mat-tab
+        *ngIf="
+          surveyType === 'final' &&
+          ((!services.includes(appConstant.featureCode.commen_interface) && vehicleForm.get('vehicleType')?.value != 'Commercial'))"
       >
         <ng-template mat-tab-label>
           <span>Loss Assessment</span>
@@ -2990,7 +3041,7 @@
         </div>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           ((vehicleForm.get('vehicleType')?.value == 'Commercial' &&
             surveyType != 'final') ||
@@ -3004,6 +3055,14 @@
           currentStatus != '10' &&
           currentStatus != '12' &&
           currentStatus != '25'
+        "
+      > -->
+       <mat-tab
+        *ngIf="
+          ((vehicleForm.get('vehicleType')?.value == 'Commercial' &&
+            surveyType != 'final') ||
+           ((!services.includes(appConstant.featureCode.commen_interface) && vehicleForm.get('vehicleType')?.value != 'Commercial')) ) &&
+          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
@@ -3172,7 +3231,7 @@
               contenteditable="true"
               class="text-editor"
               [innerHTML]="conclusionForm.get('remark')?.value"
-              (input)="onContentInputs($event)"
+              (input)="onEditorInput($event)"
               style="
                 min-height: 150px;
                 border: 2px solid #ccc;
@@ -4748,7 +4807,7 @@
         </form>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           vehicleForm.get('vehicleType')?.value === 'Commercial' &&
           surveyType === 'final' &&
@@ -4763,6 +4822,18 @@
           currentStatus != '25' &&
           currentStatus != '32'
         "
+      > -->
+         <!-- <mat-tab
+        *ngIf="
+          vehicleForm.get('vehicleType')?.value === 'Commercial' &&
+          surveyType === 'final' &&
+          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')"
+      > -->
+      <mat-tab
+        *ngIf="
+          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
+          surveyType === 'final' &&
+          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')"
       >
         <ng-template mat-tab-label>
           <span>Assessment-SM</span>
@@ -4772,12 +4843,12 @@
           *ngIf="loadConclusion"
           [companyGenId]="companyGenId"
           [insurenceGenId]="insurenceGenId"
-          [vehicleType]="vehicleForm.get('vehicleType')?.value"
+          [vehicleType]="'Commercial'"
           [lossAssessmentSaved]="isLossAssessmentSaved"
         ></app-assessment-sm>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           vehicleForm.get('vehicleType')?.value === 'Commercial' &&
           surveyType === 'final' &&
@@ -4791,6 +4862,13 @@
           currentStatus != '12' &&
           currentStatus != '25' &&
           currentStatus != '32'
+        "
+      > -->
+      <mat-tab
+        *ngIf="
+          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
+          surveyType === 'final' &&
+          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
@@ -4808,7 +4886,7 @@
         </app-assesment-conclusion>
       </mat-tab>
 
-      <mat-tab
+      <!-- <mat-tab
         *ngIf="
           surveyType === 'final' &&
           currentStatus != '1' &&
@@ -4821,6 +4899,12 @@
           currentStatus != '12' &&
           currentStatus != '25' &&
           currentStatus != '32'
+        "
+      > -->
+         <mat-tab
+        *ngIf="
+          surveyType === 'final' &&
+          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
@@ -4846,7 +4930,7 @@
         </app-survey-preview>
       </mat-tab>
     </mat-tab-group>
-    <button
+    <button *ngIf="services.includes(appConstant.featureCode.photo_media_old)"
       class="floating-toggle-btn"
       mat-fab
       color="primary"
@@ -4922,7 +5006,8 @@
         currentStatus == '6' ||
         currentStatus == '12' ||
         currentStatus == '25' ||
-        currentStatus == '32')
+        currentStatus == '32' || 
+       currentStatus == '33' )
     "
     (click)="openAssignDialog()"
   >
@@ -4933,7 +5018,7 @@
     </div>
   </div>
 
-  <div class="right-panel" [class.visible]="showMediaSection">
+  <div class="right-panel" *ngIf="services.includes(appConstant.featureCode.photo_media_old)" [class.visible]="showMediaSection">
     <div *ngIf="showMediaSection" class="media-section">
       <mat-tab-group [(selectedIndex)]="mediaTabIndex">
         <mat-tab label="Upload Media">
@@ -6009,9 +6094,23 @@
     </div>
 
     <div style="display: flex; justify-content: center">
-      <button mat-raised-button color="accent" (click)="photoMoveBtn()">
+      <button  *ngIf="services.includes(appConstant.featureCode.photo_wizard)" mat-raised-button color="accent" (click)="photoMoveBtn()">
         Move to Photo Wizard
       </button>
     </div>
+  </div>
+</div>
+
+<!-- Bottom photo viewer drawer visible on every tab of survey wizard -->
+<div class="photo-viewer-bottom-drawer" [class.open]="showBottomPhotoViewer" *ngIf="services.includes(appConstant.featureCode.photo_media_new)">
+  <div class="drawer-bg"></div>
+  <div class="drawer-header" (click)="toggleBottomPhotoViewer()" style="position: relative; z-index: 2;">
+    <span class="drawer-title">
+      <mat-icon>photo_library</mat-icon> Media Center
+    </span>
+    <mat-icon class="toggle-icon">{{ showBottomPhotoViewer ? 'keyboard_arrow_down' : 'keyboard_arrow_up' }}</mat-icon>
+  </div>
+  <div class="drawer-content" *ngIf="showBottomPhotoViewer" style="position: relative; z-index: 2;">
+    <app-photo-viewer [isSmallSection]="true" [theme]="'glass'"></app-photo-viewer>
   </div>
 </div>

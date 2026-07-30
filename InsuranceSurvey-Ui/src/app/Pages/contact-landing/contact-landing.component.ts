@@ -5,6 +5,7 @@ import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 
 
 @Component({
@@ -16,12 +17,14 @@ export class ContactLandingComponent implements OnInit {
 
   contactForm!: FormGroup;
   loading = false;
+  
 
   constructor(
     private fb: FormBuilder,
     private service: CommonService,   // 👈 tumhara existing service
     private snackBar: MatSnackBar,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -90,4 +93,8 @@ Object.keys(this.contactForm.controls).forEach(key => {
         panelClass: 'custom-dialog-container'
       });
     }
+
+    goBack(): void {
+  this.router.navigate(['']);
+}
 }

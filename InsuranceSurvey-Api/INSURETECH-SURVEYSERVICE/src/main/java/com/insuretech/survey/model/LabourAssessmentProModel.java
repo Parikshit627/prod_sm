@@ -15,7 +15,7 @@ public class LabourAssessmentProModel {
 
     private Long id;
 
-    private BigDecimal sNo;   // can handle 1, 1.1, etc.
+    private String sNo;   // can handle 1, 1.1, etc.
 
     private String hsn;
 
@@ -65,11 +65,11 @@ public class LabourAssessmentProModel {
 
     private Long insurenceGenId; // JSON sends string, not number
 
-	public BigDecimal getsNo() {
+	public String getsNo() {
 		return sNo;
 	}
 
-	public void setsNo(BigDecimal sNo) {
+	public void setsNo(String sNo) {
 		this.sNo = sNo;
 	}
     

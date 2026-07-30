@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { API_PATH } from 'src/environment/api-constant';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 
 @Component({
   selector: 'app-photo-wizard',
@@ -37,12 +38,14 @@ export class PhotoWizardComponent implements OnInit {
   mobileViewDetails: any;
   blobFileList: { name: string; type: string; blob: Blob }[] = [];
   apiConstant = API_PATH;
+  appConstant = APP_CONSTANTS;
+  services: string[] = [];
   highlighted: string = '';
   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef;
   userName: any;
   surveyType: any;
   referenceNo: any;
-
+  showBottomPhotoViewer = false;
   currentPage = 0;
   selectedSlots = 8; // default
 
@@ -54,7 +57,7 @@ export class PhotoWizardComponent implements OnInit {
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
     private location: Location
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.companyGenId = localStorage.getItem('companyGenId');
@@ -63,6 +66,7 @@ export class PhotoWizardComponent implements OnInit {
     this.userName = localStorage.getItem('username');
     this.referenceNo = localStorage.getItem('referenceNo');
     this.surveyType = localStorage.getItem('surveyType')?.toUpperCase();
+    this.services = localStorage.getItem('service')?.split(',') || [];
 
     this.fetchMediaFiles();
 
@@ -219,7 +223,7 @@ export class PhotoWizardComponent implements OnInit {
         //     }
         //   );
         // });
-      this.mobileViewDetails.forEach((doc: any, index: number) => {
+        this.mobileViewDetails.forEach((doc: any, index: number) => {
           if (!doc.docUuid || (doc.documentId === undefined || doc.documentId === null)) {
             console.warn(`Document at index ${index} missing docUuid or documentId.`, doc);
             return;
@@ -232,7 +236,7 @@ export class PhotoWizardComponent implements OnInit {
             docUuid = doc.docName;
           }
 
-         const request = `${docUuid}&referenceNo=${this.referenceNo}&uploadType=images`;
+          const request = `${docUuid}&referenceNo=${this.referenceNo}&uploadType=images`;
 
           console.log(`Fetching base64 for docUuid: ${doc.docUuid}`);
 
@@ -245,7 +249,7 @@ export class PhotoWizardComponent implements OnInit {
                 return;
               }
 
-               console.log('Get_File_System_Data_By_RefNo response:', response);
+              console.log('Get_File_System_Data_By_RefNo response:', response);
 
               try {
                 const base64String = response.data.base64Data;
@@ -434,15 +438,15 @@ export class PhotoWizardComponent implements OnInit {
     return (mm * 96) / 25.4; // 96dpi
   }
 
-    private async generatePDF(quality: 'standard' | 'high'): Promise<jsPDF> {
+  private async generatePDF(quality: 'standard' | 'high'): Promise<jsPDF> {
 
-   // let pdf = new jsPDF('p', 'mm', 'a4');
+    // let pdf = new jsPDF('p', 'mm', 'a4');
     let pdf = new jsPDF({
-  orientation: 'portrait',
-  unit: 'mm',
-  format: 'a4',
-  compress: true // Enables internal compression
-});
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      compress: true // Enables internal compression
+    });
 
     let pageWidth = pdf.internal.pageSize.getWidth();
     let pageHeight = pdf.internal.pageSize.getHeight();
@@ -461,13 +465,13 @@ export class PhotoWizardComponent implements OnInit {
       const page = this.pages[pageIndex];
       const images: string[] = page.photoSlots.filter((img): img is string => !!img);
       const numImages = images.length;
-      const orientation ='p';
+      const orientation = 'p';
 
       if (pageIndex > 0) {
         pdf.addPage('a4', orientation);
         pageWidth = pdf.internal.pageSize.getWidth();
         pageHeight = pdf.internal.pageSize.getHeight();
-      } 
+      }
       // else if (numImages === 4) {
       //   pdf = new jsPDF('l', 'mm', 'a4');
       //   pageWidth = pdf.internal.pageSize.getWidth();
@@ -478,28 +482,28 @@ export class PhotoWizardComponent implements OnInit {
 
       pdf.setTextColor(0, 0, 0);
       if (orientation === 'p') {
-       pdf.setFillColor(255, 247, 230);
-pdf.rect(0, 0, pageWidth, headerHeight, 'F');
+        pdf.setFillColor(255, 247, 230);
+        pdf.rect(0, 0, pageWidth, headerHeight, 'F');
 
-pdf.setFontSize(12);
-pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(12);
+        pdf.setFont('helvetica', 'bold');
 
-const companyLines = pdf.splitTextToSize(companyName, pageWidth * 0.4);
-pdf.text(companyLines[0], 10, 12);
+        const companyLines = pdf.splitTextToSize(companyName, pageWidth * 0.4);
+        pdf.text(companyLines[0], 10, 12);
 
-if (companyLines.length > 1) {
-  pdf.text(companyLines.slice(1), 10, 17);
-}
+        if (companyLines.length > 1) {
+          pdf.text(companyLines.slice(1), 10, 17);
+        }
 
-pdf.setFontSize(14);
-const centerX = pageWidth / 2 + 10; 
+        pdf.setFontSize(14);
+        const centerX = pageWidth / 2 + 10;
 
-pdf.text(`${surveyType} SURVEY`, centerX, 12, { align: 'center' });
+        pdf.text(`${surveyType} SURVEY`, centerX, 12, { align: 'center' });
 
-pdf.setFontSize(12);
-pdf.setFont('helvetica', 'normal');
-pdf.text(`Vehicle no : ${vehicleNo}`, pageWidth - 10, 12, { align: 'right' });
-      } 
+        pdf.setFontSize(12);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`Vehicle no : ${vehicleNo}`, pageWidth - 10, 12, { align: 'right' });
+      }
       else {
         const padding = 50;
         const availableHeight = pageHeight - 2 * padding;
@@ -537,13 +541,14 @@ pdf.text(`Vehicle no : ${vehicleNo}`, pageWidth - 10, 12, { align: 'right' });
             borderWidth,
             borderRadius
           );
-    if (quality === 'standard') {
-const compressedImage = await this.compressImage(processedImg, 1600, 1200, 0.9);
+          if (quality === 'standard') {
+            const compressedImage = await this.compressImage(processedImg, 1600, 1200, 0.9);
 
-//const compressedImage = await this.compressImage(processedImg, 800, 600, 0.4);
-pdf.addImage(compressedImage, 'JPEG', margin, yPos+margin, imgW, imgH);
-    }else{
-          pdf.addImage(processedImg, 'PNG', margin, yPos + margin, imgW, imgH);}
+            //const compressedImage = await this.compressImage(processedImg, 800, 600, 0.4);
+            pdf.addImage(compressedImage, 'JPEG', margin, yPos + margin, imgW, imgH);
+          } else {
+            pdf.addImage(processedImg, 'PNG', margin, yPos + margin, imgW, imgH);
+          }
           yPos += imageHeight;
         }
       } else {
@@ -579,15 +584,15 @@ pdf.addImage(compressedImage, 'JPEG', margin, yPos+margin, imgW, imgH);
             borderWidth,
             borderRadius
           );
-              if (quality === 'standard') {
+          if (quality === 'standard') {
 
-//const compressedImage = await this.compressImage(processedImg, 800, 600, 0.4);
-const compressedImage = await this.compressImage(processedImg, 1600, 1200, 0.9);
+            //const compressedImage = await this.compressImage(processedImg, 800, 600, 0.4);
+            const compressedImage = await this.compressImage(processedImg, 1600, 1200, 0.9);
 
-pdf.addImage(compressedImage, 'JPEG', x + margin , y+ margin, imgW, imgH);
-              }else{
-        pdf.addImage(processedImg, 'PNG', x + margin, y + margin, imgW, imgH);
-              }
+            pdf.addImage(compressedImage, 'JPEG', x + margin, y + margin, imgW, imgH);
+          } else {
+            pdf.addImage(processedImg, 'PNG', x + margin, y + margin, imgW, imgH);
+          }
         }
       }
     }
@@ -698,55 +703,55 @@ pdf.addImage(compressedImage, 'JPEG', x + margin , y+ margin, imgW, imgH);
   }
 
   redirectMotoSurvey() {
-  const base = this.apiConstant.AI_Wizard_link;
+    const base = this.apiConstant.AI_Wizard_link;
 
-  const params = {
-   companyGenId: this.companyGenId,
-   insurenceGenId: this.insurenceGenId,
-   referenceNo: this.referenceNo,
-   vechileNo:this.vechileNo
-  };
-
-  const queryString = new URLSearchParams(params).toString();
-
-  // redirect same tab
-  window.location.href = `${base}?${queryString}`;
-
-  //  new tab
-  // window.open(`${base}?${queryString}`, '_blank');
-}
-
-
-private compressImage(base64: string, maxWidth = 800, maxHeight = 600, quality = 0.4): Promise<string> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      const aspectRatio = width / height;
-
-      if (width > maxWidth) {
-        width = maxWidth;
-        height = width / aspectRatio;
-      }
-      if (height > maxHeight) {
-        height = maxHeight;
-        width = height * aspectRatio;
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext('2d');
-      ctx?.drawImage(img, 0, 0, width, height);
-
-      // Compress to JPEG with lower quality
-      const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
-      resolve(compressedBase64);
+    const params = {
+      companyGenId: this.companyGenId,
+      insurenceGenId: this.insurenceGenId,
+      referenceNo: this.referenceNo,
+      vechileNo: this.vechileNo
     };
-    img.src = base64;
-  });
-}
+
+    const queryString = new URLSearchParams(params).toString();
+
+    // redirect same tab
+    window.location.href = `${base}?${queryString}`;
+
+    //  new tab
+    // window.open(`${base}?${queryString}`, '_blank');
+  }
+
+
+  private compressImage(base64: string, maxWidth = 800, maxHeight = 600, quality = 0.4): Promise<string> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        const aspectRatio = width / height;
+
+        if (width > maxWidth) {
+          width = maxWidth;
+          height = width / aspectRatio;
+        }
+        if (height > maxHeight) {
+          height = maxHeight;
+          width = height * aspectRatio;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        // Compress to JPEG with lower quality
+        const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressedBase64);
+      };
+      img.src = base64;
+    });
+  }
 
   downloadBase64File(base64Data: string, mimeType: string, filename: string): void {
     const blob = base64ToBlob(base64Data, mimeType);
@@ -774,18 +779,18 @@ private compressImage(base64: string, maxWidth = 800, maxHeight = 600, quality =
     // const pdfBlob = this.base64ToBlob(base64PDF, 'application/pdf');
     // const formDataForReq = new FormData();
     // formDataForReq.append('file', pdfBlob, 'Photo_Wizard_Report.pdf');
- // 🔥 Compress and export as Blob (much better than base64)
-  const pdfBlob = pdf.output('blob');
-console.log('Generated PDF Blob:', pdfBlob);
+    // 🔥 Compress and export as Blob (much better than base64)
+    const pdfBlob = pdf.output('blob');
+    console.log('Generated PDF Blob:', pdfBlob);
 
 
-  // Optional: Log size
-  console.log('Compressed PDF size:', (pdfBlob.size / 1024 / 1024).toFixed(2), 'MB');
+    // Optional: Log size
+    console.log('Compressed PDF size:', (pdfBlob.size / 1024 / 1024).toFixed(2), 'MB');
 
-  const formDataForReq = new FormData();
-  formDataForReq.append('file', pdfBlob,'Photo_Wizard_Report.pdf');
-  formDataForReq.append('referenceNo', this.referenceNo);
-   formDataForReq.append('uploadType', 'document');
+    const formDataForReq = new FormData();
+    formDataForReq.append('file', pdfBlob, 'Photo_Wizard_Report.pdf');
+    formDataForReq.append('referenceNo', this.referenceNo);
+    formDataForReq.append('uploadType', 'document');
 
     this.service.postService(this.apiConstant.Save_File_Syste_Data_RefNo, formDataForReq).subscribe({
       next: (res: any) => {
@@ -976,6 +981,10 @@ console.log('Generated PDF Blob:', pdfBlob);
     }
   }
 
+  toggleBottomPhotoViewer(): void {
+    this.showBottomPhotoViewer = !this.showBottomPhotoViewer;
+  }
+
   removeDocument(index: number): void {
     this.documentFiles.splice(index, 1);
     console.log('Removed document at index:', index);
@@ -988,8 +997,8 @@ console.log('Generated PDF Blob:', pdfBlob);
     console.log('Closed document preview');
   }
   goBack() {
-  this.location.back();
-}
+    this.location.back();
+  }
 
 }
 

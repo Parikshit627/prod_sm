@@ -2,23 +2,20 @@ package com.insuretech.survey.model;
 
 import java.math.BigDecimal;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @NoArgsConstructor
 @AllArgsConstructor
 @Setter
 @Getter
+@ToString
 public class PartAssessmentProModel {
 
-	  private BigDecimal sNo;
+	  private String sNo;
 	    private String hsn;
 	    private String partsName;
 	    private String type;
@@ -90,10 +87,10 @@ public class PartAssessmentProModel {
     private BigDecimal exDep;
     private BigDecimal exAllowed;
     private BigDecimal exTax;
-	public BigDecimal getsNo() {
+	public String getsNo() {
 		return sNo;
 	}
-	public void setsNo(BigDecimal sNo) {
+	public void setsNo(String sNo) {
 		this.sNo = sNo;
 	}
     

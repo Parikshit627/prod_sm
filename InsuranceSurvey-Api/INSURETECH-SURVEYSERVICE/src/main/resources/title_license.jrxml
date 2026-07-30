@@ -20,6 +20,8 @@
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="qr_link" class="java.lang.String"/>
 	<parameter name="title_other_phone_no" class="java.lang.String"/>
+	<parameter name="services" class="java.lang.String"/>
+	<parameter name="sub_heading" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select email_id,license_number,license_validity,phone_no from insuredb.company_registered where registered_id=11]]>
 	</queryString>
@@ -34,7 +36,9 @@
 		<band height="118" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<frame>
-				<reportElement x="10" y="0" width="539" height="118" uuid="dc5705d8-1a3b-4ef3-af86-e23ef65e4b5f"/>
+				<reportElement x="4" y="0" width="539" height="118" uuid="dc5705d8-1a3b-4ef3-af86-e23ef65e4b5f">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#FFFFFF"/>
 					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -126,7 +130,7 @@ $P{full_name}
 					<textElement>
 						<font fontName="Serif" size="11" isBold="true"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$P{full_name} == null ? "" :
+					<textFieldExpression><![CDATA[$P{sub_heading} !=null ? $P{sub_heading} : ($P{full_name} == null ? "" :
 (
   $P{full_name}.matches("(?i).*\\bSurveyor(s)?\\s*(and|&)\\s*Loss(\\s*Assessors)?\\b.*")
   ?
@@ -140,7 +144,7 @@ $P{full_name}
       .trim()
   :
   ""
-)]]></textFieldExpression>
+))]]></textFieldExpression>
 				</textField>
 				<image>
 					<reportElement x="454" y="28" width="85" height="87" uuid="3b413886-cc0a-44c1-8e6a-97c8883c02e2">
@@ -150,16 +154,16 @@ $P{full_name}
 					</reportElement>
 					<imageExpression><![CDATA[$P{logo}]]></imageExpression>
 				</image>
-				<staticText>
-					<reportElement x="10" y="50" width="340" height="13" uuid="994ef98b-721b-4dcf-9d33-c66e01bee218">
+				<textField>
+					<reportElement x="10" y="50" width="340" height="13" uuid="843e7b2f-7843-4cdd-a761-b69aad6f8088">
 						<property name="com.jaspersoft.studio.unit.y" value="px"/>
 						<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					</reportElement>
 					<textElement>
 						<font fontName="Serif" size="10" isBold="true"/>
 					</textElement>
-					<text><![CDATA[Motor | Marine Cargo | Fire | Engg | Misc.]]></text>
-				</staticText>
+					<textFieldExpression><![CDATA[$P{services}==null ? "":$P{services}]]></textFieldExpression>
+				</textField>
 				<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 					<reportElement x="10" y="63" width="110" height="13" uuid="2127bdc8-35ad-40f4-bb53-7601acda4149">
 						<property name="com.jaspersoft.studio.unit.y" value="px"/>
@@ -177,7 +181,9 @@ $P{full_name}
 					<textElement textAlignment="Left">
 						<font size="9.5"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$P{title_license_validity}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[$P{title_license_validity} == null
+    ? ""
+    : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{title_license_validity})]]></textFieldExpression>
 				</textField>
 				<staticText>
 					<reportElement x="120" y="63" width="45" height="13" uuid="cbf63e0f-0eb7-417b-b314-f27c72148186">

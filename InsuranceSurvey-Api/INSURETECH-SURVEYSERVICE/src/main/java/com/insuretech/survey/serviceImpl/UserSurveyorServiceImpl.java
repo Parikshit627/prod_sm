@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -22,18 +21,18 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import com.insuretech.survey.constant.CommonConstants;
 import com.insuretech.survey.entity.DamageDetails;
 import com.insuretech.survey.entity.Efficiency;
+import com.insuretech.survey.entity.FeatureMaster;
 import com.insuretech.survey.entity.LinkGeneratedHistory;
 import com.insuretech.survey.entity.PhotoPendingAi;
 import com.insuretech.survey.entity.PolicyDetails;
 import com.insuretech.survey.entity.ReferenceNoCounter;
 import com.insuretech.survey.entity.Status;
 import com.insuretech.survey.entity.SurveyLinks;
+import com.insuretech.survey.entity.UserFeatureOverride;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.entity.VehicleDetails;
 import com.insuretech.survey.helper.QueryConstants;
@@ -107,7 +106,37 @@ public class UserSurveyorServiceImpl extends AbstractMasterRepository implements
 			userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
 
 			if (efficiency != null) {
-				efficiency.setUsedCredit(efficiency.getUsedCredit() + 1);
+				if(efficiency.getPlan()!=null) {
+					Set<String> features = planFeatureMappingRepo
+					        .getPlanFeatures(efficiency.getPlan().getPricingGenId())
+					        .stream()
+					        .map(FeatureMaster::getFeatureCode)
+					        .collect(Collectors.toSet());
+
+							List<UserFeatureOverride> overrides =
+									userFeatureOverrideRepo.findByCompanyGenId(saveUserSurveyorBasicDetailsModel.getCompanyGenId());
+						
+							for (UserFeatureOverride override : overrides) {
+						
+							    String code = override.getFeature().getFeatureCode();
+						
+							    if (!override.getAccessGrant()) {
+							    	features.remove(code);      // Revoke
+							    }
+							    else {
+							    	features.add(code);
+							    }
+							}
+							
+							efficiency.setFeatures(features);
+			
+			}
+				Integer token =userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.MOTOR_FEATURE, saveUserSurveyorBasicDetailsModel.getCompanyGenId());
+				if(token!=null && efficiency.getFeatures()!=null && efficiency.getFeatures().contains(CommonConstants.SURVEY_WIZARD_FEATURE)) {
+					token+=userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.SURVEY_WIZARD_FEATURE, saveUserSurveyorBasicDetailsModel.getCompanyGenId());
+				}
+				
+				efficiency.setUsedCredit(efficiency.getUsedCredit() + (token!=null?token:1));
 				efficiencyRepo.save(efficiency);
 			}
 

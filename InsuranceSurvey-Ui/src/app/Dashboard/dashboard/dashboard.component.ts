@@ -5,6 +5,7 @@ import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
@@ -24,7 +25,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     'insurerAbbreviation',
     'deputingOfficeName',
     'category',
-    'policyNo', 
+    'policyNo',
     'tat',
     'asset',
     'dateOfloss',
@@ -35,6 +36,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     'createdBy',
     'assignTo',
     'status',
+    'docSubmitted',
     'actions',
     //Change -- Aman -- End
   ];
@@ -50,6 +52,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   companyGenId: any;
   role: any;
   apiConstant = API_PATH;
+  appConstant = APP_CONSTANTS;
+  services: string[] = [];
   dashboardData: any[] = [];
   insurenceGenId: any;
   surveyType: any;
@@ -103,7 +107,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.companyGenId = localStorage.getItem('companyGenId');
     this.role = localStorage.getItem('role');
 
-    this. creditDetails();
+    this.creditDetails();
+
+    this.services = localStorage.getItem('service')?.split(',') || [];
 
     // Change -- Aman -- Start
     this.roleId = (localStorage.getItem('roleId') || '').split(',').map(id => id.trim());
@@ -126,46 +132,46 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   // Change -- Aman -- Start -- 28-08-25
   applyFilter(searchText: string | null) {
-    if(searchText === ""){
+    if (searchText === "") {
       this.DashboardData(this.selectedBranchId, this.dashboardDataRange, this.caseType);
-    }else {
-    const request = 'userSurveyorLoginId=' + this.userName + '&companyRegGenId=' + this.companyGenId + '&roleId=' + this.roleId + '&branchId=' + this.selectedBranchId + "&searchText=" + searchText;
-    
-    this.service.getService(this.apiConstant.getAllDashboardDataBySearch, request).subscribe({
-      next: async (res: any) => {
-        console.log('API Response:', res);
-        this.dataSource.data = res?.data || [];
-this.totalItems = res.data?.length || 0;
+    } else {
+      const request = 'userSurveyorLoginId=' + this.userName + '&companyRegGenId=' + this.companyGenId + '&roleId=' + this.roleId + '&branchId=' + this.selectedBranchId + "&searchText=" + searchText;
 
-if (this.paginator) {
-  this.paginator.length = this.totalItems;
-}
-      },
-      error: (error) => {
-        console.error('Error fetching claim details:', error);
-      }
-    });
-    // const filterValue = (value || '').trim().toLowerCase();
-    // this.dataSource.filterPredicate = (data: any, filter: string): boolean => {
-    //   return (
-    //     (data.asset?.toLowerCase().includes(filter) || false) ||
-    //     (data.insuredName?.toLowerCase().includes(filter) || false) ||
-    //     (data.referenceNo?.toLowerCase().includes(filter) || false) ||
-    //     (data.policyNumber?.toLowerCase().includes(filter) || false) ||
-    //     (data.claimNo?.toLowerCase().includes(filter) || false)
-    //   );
-    // };
-    // this.dataSource.filter = filterValue;
+      this.service.getService(this.apiConstant.getAllDashboardDataBySearch, request).subscribe({
+        next: async (res: any) => {
+          console.log('API Response:', res);
+          this.dataSource.data = res?.data || [];
+          this.totalItems = res.data?.length || 0;
+
+          if (this.paginator) {
+            this.paginator.length = this.totalItems;
+          }
+        },
+        error: (error) => {
+          console.error('Error fetching claim details:', error);
+        }
+      });
+      // const filterValue = (value || '').trim().toLowerCase();
+      // this.dataSource.filterPredicate = (data: any, filter: string): boolean => {
+      //   return (
+      //     (data.asset?.toLowerCase().includes(filter) || false) ||
+      //     (data.insuredName?.toLowerCase().includes(filter) || false) ||
+      //     (data.referenceNo?.toLowerCase().includes(filter) || false) ||
+      //     (data.policyNumber?.toLowerCase().includes(filter) || false) ||
+      //     (data.claimNo?.toLowerCase().includes(filter) || false)
+      //   );
+      // };
+      // this.dataSource.filter = filterValue;
     }
   }
-// Change -- Aman -- End -- 28-08-25
+  // Change -- Aman -- End -- 28-08-25
 
-    // Change -- Aman -- Start -- 03-09-2025
+  // Change -- Aman -- Start -- 03-09-2025
   clearSearch() {
     this.searchControl.setValue('');
     this.applyFilter(this.searchControl.value);
   }
-      // Change -- Aman -- End -- 03-09-2025
+  // Change -- Aman -- End -- 03-09-2025
 
   ngAfterViewInit() {
     // this.dataSource.paginator = this.paginator;
@@ -183,13 +189,13 @@ if (this.paginator) {
         console.log('API Response:', res);
         this.dataSource.data = res.data?.data || [];
 
-  this.totalItems = res.data?.totalCount || 0;
+        this.totalItems = res.data?.totalCount || 0;
 
-   if (this.paginator) {
-    this.paginator.length = this.totalItems;
-  }
-  console.log('Rows:', this.dataSource.data.length);
-  console.log('Total:', this.totalItems);
+        if (this.paginator) {
+          this.paginator.length = this.totalItems;
+        }
+        console.log('Rows:', this.dataSource.data.length);
+        console.log('Total:', this.totalItems);
       },
       error: (error) => {
         console.error('Error fetching claim details:', error);
@@ -216,7 +222,7 @@ if (this.paginator) {
   }
   // Change -- Aman -- End
 
-  
+
   onAdjust() {
     console.log('Adjust button clicked');
   }
@@ -277,33 +283,33 @@ if (this.paginator) {
   }
 
   //kihore start
-   clicked(row: any): void {
-  
-  localStorage.setItem('asset', row.asset);
-  localStorage.setItem('surveyor', row.surveyor);
+  clicked(row: any): void {
 
-  if (row.department === 'CATTLE') {
-    
-    const encodedRef = encodeURIComponent(row.referenceNo);
-    const cattleId = row.insuranceClaimId;
-    
-    
-    const fullUrl = `${this.apiConstant.linkUrl}/misc/${encodedRef}?cattleIntimationGenId=${cattleId}`;
-    
-    console.log("Navigating to Cattle Module:", fullUrl);
-    
-    
-    window.open(fullUrl, "_blank", "noopener,noreferrer");
-    
-  } else {
-    if (row?.insuranceClaimId !== undefined && row?.insuranceClaimId !== null) {
-      this.router.navigate(['/Basic_view', row.insuranceClaimId]);
+    localStorage.setItem('asset', row.asset);
+    localStorage.setItem('surveyor', row.surveyor);
+
+    if (row.department === 'CATTLE') {
+
+      const encodedRef = encodeURIComponent(row.referenceNo);
+      const cattleId = row.insuranceClaimId;
+
+
+      const fullUrl = `${this.apiConstant.linkUrl}/misc/${encodedRef}?cattleIntimationGenId=${cattleId}`;
+
+      console.log("Navigating to Cattle Module:", fullUrl);
+
+
+      window.open(fullUrl, "_blank", "noopener,noreferrer");
+
     } else {
-      console.error('Invalid insuranceClaimId for Motor:', row.insuranceClaimId);
+      if (row?.insuranceClaimId !== undefined && row?.insuranceClaimId !== null) {
+        this.router.navigate(['/Basic_view', row.insuranceClaimId]);
+      } else {
+        console.error('Invalid insuranceClaimId for Motor:', row.insuranceClaimId);
+      }
     }
   }
-}
-//kishore end
+  //kishore end
 
   transform(value: string, search: string): string {
     if (!search || !value) return value;
@@ -547,55 +553,55 @@ if (this.paginator) {
   }
   // Change -- Aman -- End - 28-08-25
 
- //kishore start
+  //kishore start
   linkSurveyor(row: any): void {
-  if (row.department === 'CATTLE') {
-    // Update this if Cattle has a different survey link structure
-    this.generatedSurveyLink = `${this.apiConstant.linkUrl}/cattle-survey?referenceNo=${row.referenceNo}&cattleId=${row.insuranceClaimId}`;
-  } else {
-    this.generatedSurveyLink = `${this.apiConstant.linkUrl}/survey?vehicleNumber=${row.asset}&companyGenId=${this.companyGenId}&referenceNo=${row.referenceNo}&insuranceGenId=${row.insuranceClaimId}`;
+    if (row.department === 'CATTLE') {
+      // Update this if Cattle has a different survey link structure
+      this.generatedSurveyLink = `${this.apiConstant.linkUrl}/cattle-survey?referenceNo=${row.referenceNo}&cattleId=${row.insuranceClaimId}`;
+    } else {
+      this.generatedSurveyLink = `${this.apiConstant.linkUrl}/survey?vehicleNumber=${row.asset}&companyGenId=${this.companyGenId}&referenceNo=${row.referenceNo}&insuranceGenId=${row.insuranceClaimId}`;
+    }
+    console.log('Link Request:', this.generatedSurveyLink);
   }
-  console.log('Link Request:', this.generatedSurveyLink);
-}
-//kishore ennd
+  //kishore ennd
 
   // Change -- Aman -- Start 
- /*  getBranchList(companyGenId: string, dashboardRange: any): void {
-    const request = `${companyGenId}&branchName=${''}`;
-    this.service.getService(this.apiConstant.Get_Branch_Details, request).subscribe(
-      (response: any) => {
-        if (response.httpStatus === 'OK') {
-          // Map API response and append to existing branchIdList (preserving "All")
-          const apiBranches = response.data.map((item: { branchGenId: any; branchName: any }) => ({
-            branchGenId: item.branchGenId,
-            branchName: item.branchName
-          }));
-          this.branchIdList = [{ branchGenId: null, branchName: 'Select Branch -- All' }, ...apiBranches];
-          this.selectedBranch = this.branchIdList[0]; // Ensure "All" remains selected
-          console.log('Branch List:', this.branchIdList);
-
-
-          // Change -- Aman -- Start
-          this.DashboardData(this.branchIdList[0].branchGenId, dashboardRange, 'all');
-          // Change -- Aman -- End
-
-        }
-        if (response.httpStatus === 'NO_CONTENT') {
-          // Keep only "All" option if no data is returned
-          this.branchIdList = [{ branchGenId: null, branchName: 'all' }];
-          this.selectedBranch = this.branchIdList[0]; // Ensure "All" is selected
-          this.openConfirmationPopup('warning', 'No Branch Register for this company, Please register a branch.');
-          console.log('no branch data found');
-        }
-      },
-      (error) => {
-        // Keep only "All" option on error
-        this.branchIdList = [{ branchGenId: null, branchName: 'all' }];
-        this.selectedBranch = this.branchIdList[0]; // Ensure "All" is selected
-        this.openConfirmationPopup('error', 'Issue in branch API.');
-      }
-    );
-  } */
+  /*  getBranchList(companyGenId: string, dashboardRange: any): void {
+     const request = `${companyGenId}&branchName=${''}`;
+     this.service.getService(this.apiConstant.Get_Branch_Details, request).subscribe(
+       (response: any) => {
+         if (response.httpStatus === 'OK') {
+           // Map API response and append to existing branchIdList (preserving "All")
+           const apiBranches = response.data.map((item: { branchGenId: any; branchName: any }) => ({
+             branchGenId: item.branchGenId,
+             branchName: item.branchName
+           }));
+           this.branchIdList = [{ branchGenId: null, branchName: 'Select Branch -- All' }, ...apiBranches];
+           this.selectedBranch = this.branchIdList[0]; // Ensure "All" remains selected
+           console.log('Branch List:', this.branchIdList);
+ 
+ 
+           // Change -- Aman -- Start
+           this.DashboardData(this.branchIdList[0].branchGenId, dashboardRange, 'all');
+           // Change -- Aman -- End
+ 
+         }
+         if (response.httpStatus === 'NO_CONTENT') {
+           // Keep only "All" option if no data is returned
+           this.branchIdList = [{ branchGenId: null, branchName: 'all' }];
+           this.selectedBranch = this.branchIdList[0]; // Ensure "All" is selected
+           this.openConfirmationPopup('warning', 'No Branch Register for this company, Please register a branch.');
+           console.log('no branch data found');
+         }
+       },
+       (error) => {
+         // Keep only "All" option on error
+         this.branchIdList = [{ branchGenId: null, branchName: 'all' }];
+         this.selectedBranch = this.branchIdList[0]; // Ensure "All" is selected
+         this.openConfirmationPopup('error', 'Issue in branch API.');
+       }
+     );
+   } */
   getBranchList(companyGenId: string, dashboardRange: any): void {
     const request = `${companyGenId}&branchName=${''}`;
     this.service.getService(this.apiConstant.Get_Branch_Details, request).subscribe(
@@ -619,7 +625,7 @@ if (this.paginator) {
           // Keep only "All" option if no data is returned
           this.branchIdList = [{ branchGenId: null, branchName: 'all' }];
           this.selectedBranch = this.branchIdList[0]; // Ensure "All" is selected
-          
+
           // NEW FIX: Role Check
           if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
             // It is completely normal for Individual Surveyors to have no branch. Load the table!
@@ -674,17 +680,17 @@ if (this.paginator) {
   filterCases(dashboardType: string): void {
     this.caseType = dashboardType;
     this.dashboardTabCount = 0;
-  this.dashboardDataRange = [0, this.pageSize];
+    this.dashboardDataRange = [0, this.pageSize];
 
-  if (this.paginator) {
-    this.paginator.firstPage(); 
-  }
+    if (this.paginator) {
+      this.paginator.firstPage();
+    }
     this.DashboardData(this.selectedBranchId, this.dashboardDataRange, dashboardType);
   }
 
   goToClaimSync(): void {
-  this.router.navigate(['/claim-sync']);
-}
+    this.router.navigate(['/claim-sync']);
+  }
 
 
   todayCase() {
@@ -694,17 +700,17 @@ if (this.paginator) {
     this.service.getService(this.apiConstant.ToadyDashboardData, request).subscribe({
       next: async (res: any) => {
         console.log('API Response:', res);
-        this.dataSource.data = res?.data|| [];
-this.totalItems = res.data?.length || 0;
-this.dashboardTabCount = 0;
-  this.dashboardDataRange = [0, this.pageSize];
+        this.dataSource.data = res?.data || [];
+        this.totalItems = res.data?.length || 0;
+        this.dashboardTabCount = 0;
+        this.dashboardDataRange = [0, this.pageSize];
 
-  if (this.paginator) {
-    this.paginator.firstPage(); // ⭐ UI reset
-  }
-if (this.paginator) {
-  this.paginator.length = this.totalItems;
-}
+        if (this.paginator) {
+          this.paginator.firstPage(); // ⭐ UI reset
+        }
+        if (this.paginator) {
+          this.paginator.length = this.totalItems;
+        }
       },
       error: (error) => {
         console.error('Error fetching claim details:', error);
@@ -713,7 +719,7 @@ if (this.paginator) {
   }
 
   // Change -- Aman -- End 
-  
+
   //   creditDetails() {
   //   this.service
   //     .getService(this.apiConstant.Get_Credit_Details, this.companyGenId)
@@ -735,70 +741,70 @@ if (this.paginator) {
   // }
   creditDetails() {
 
-  this.service
-    .getService(
-      this.apiConstant.Get_Credit_History + this.companyGenId
-    )
-    .subscribe((res: any) => {
+    this.service
+      .getService(
+        this.apiConstant.Get_Credit_History + this.companyGenId
+      )
+      .subscribe((res: any) => {
 
-      const creditHistory = res.data || [];
+        const creditHistory = res.data || [];
 
-      // Total Assigned
-      this.creditAssigned = creditHistory.reduce(
-        (total: number, item: any) =>
-          total + (item.assignedCredit || 0),
-        0
-      );
+        // Total Assigned
+        this.creditAssigned = creditHistory.reduce(
+          (total: number, item: any) =>
+            total + (item.assignedCredit || 0),
+          0
+        );
 
-      // Total Used
-      this.creditUsed = creditHistory.reduce(
-        (total: number, item: any) =>
-          total + (item.usedCredit || 0),
-        0
-      );
+        // Total Used
+        this.creditUsed = creditHistory.reduce(
+          (total: number, item: any) =>
+            total + (item.usedCredit || 0),
+          0
+        );
 
-      // Available
-      this.creditBalance =
-        this.creditAssigned - this.creditUsed;
+        // Available
+        this.creditBalance =
+          this.creditAssigned - this.creditUsed;
 
-      if (this.creditBalance < 0) {
-        this.creditBalance = 0;
+        if (this.creditBalance < 0) {
+          this.creditBalance = 0;
+        }
+
+        console.log('Credit Balance:', this.creditBalance);
+
+        if (this.creditBalance <= 0) {
+          this.openCreditPopup();
+        }
+
+      });
+  }
+
+  openCreditPopup(): void {
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      disableClose: true,
+      panelClass: 'custom-dialog-container',
+      data: {
+        isCreditPopup: true,
+
+        action: 'warning',
+
+        message:
+          'Your credit balance is 0. Please add credits to continue creating requests.',
       }
+    });
 
-      console.log('Credit Balance:', this.creditBalance);
+    dialogRef.afterClosed().subscribe((result: any) => {
 
-      if (this.creditBalance <= 0) {
-        this.openCreditPopup();
+      if (result === true) {
+        this.router.navigate(['/recharge']);
       }
 
     });
-}
 
- openCreditPopup(): void {
-
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: '420px',
-    disableClose: true,
-    panelClass: 'custom-dialog-container',
-    data: {
-      isCreditPopup: true,
-
-      action: 'warning',
-
-      message:
-        'Your credit balance is 0. Please add credits to continue creating requests.',
-    }
-  });
-
-  dialogRef.afterClosed().subscribe((result: any) => {
-
-    if (result === true) {
-      this.router.navigate(['/recharge']);
-    }
-
-  });
-
-}
+  }
 
 }
 

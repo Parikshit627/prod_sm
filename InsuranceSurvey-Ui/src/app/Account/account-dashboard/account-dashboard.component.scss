@@ -515,3 +515,484 @@ mat-paginator {
     align-items: center !important;
   }
 }
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.overview-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .back-icon-btn {
+    color: #555;
+  }
+
+  .back-label {
+    font-size: 13px;
+    color: #666;
+    cursor: pointer;
+
+    &:hover {
+      color: #1a1a1a;
+    }
+  }
+
+  .vertical-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(0, 0, 0, 0.12);
+    margin: 0 4px;
+  }
+
+  .profile-avatar {
+    object-fit: cover;
+  }
+
+  .page-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin: 0;
+    color: #1a1a1a;
+  }
+}
+
+.overview-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .search-field {
+    width: 220px;
+
+    // Compact height override
+    .mat-mdc-form-field-infix {
+      padding-top: 6px;
+      padding-bottom: 6px;
+      min-height: unset;
+    }
+
+    .mat-mdc-text-field-wrapper {
+      height: 40px;
+    }
+  }
+
+  .create-bill-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 500;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .action-icon-btn {
+    color: #555;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    width: 40px;
+    height: 40px;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  .export-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: #444;
+    border-color: rgba(0, 0, 0, 0.2);
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+  }
+}
+
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  gap: 12px;
+  min-height: 60px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.overview-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;   // ← prevents left side from squishing
+}
+
+.overview-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;   // ← prevents right side from squishing
+
+  // Kill mat-form-field's extra wrapper height
+  .search-field {
+    width: 230px;
+
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;  // removes the error/hint space below input
+    }
+
+    .mat-mdc-text-field-wrapper {
+      height: 36px;
+      padding: 0 12px;
+    }
+
+    .mat-mdc-form-field-infix {
+      padding-top: 8px;
+      padding-bottom: 8px;
+      min-height: unset;
+    }
+  }
+
+  .create-bill-btn {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  }
+
+  .action-icon-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .export-btn {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  }
+}
+
+///////////////////////////////////////////////////////////////
+/// 
+// ─── Toolbar ────────────────────────────────────────────────────────────────
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 90px;                          // fixed height — no more padding bloat
+  padding: 1px  20px 0px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  position: sticky;
+  top: 0;                                // adjust to your header height if needed
+  z-index: 15;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+// ── Left side ────────────────────────────────────────────────────────────────
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+  }
+
+  &:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+
+  &:active { opacity: 0.7; }
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.toolbar-avatar {
+  width: 50px;          // was 28px
+  height: 50px;         // was 28px
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.toolbar-title {
+  font-size: 25px;      // was 15px
+  font-weight: 600;     // was 500
+  color: #111827;
+  white-space: nowrap;
+}
+
+// ── Right side ───────────────────────────────────────────────────────────────
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+// Search — bypasses mat-form-field height issues entirely
+.search-wrap {
+  position: relative;
+  flex-shrink: 0;
+
+  .search-ico {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+    line-height: 17px;
+    color: #9ca3af;
+    pointer-events: none;
+  }
+}
+
+.search-input {
+  height: 34px;
+  width: 220px;
+  padding: 0 10px 0 32px;
+  font-size: 13px;
+  color: #111827;
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+
+  &::placeholder { color: #9ca3af; }
+
+  &:focus {
+    background: #ffffff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+}
+
+// ── Button tokens ─────────────────────────────────────────────────────────────
+
+// Shared base for all toolbar buttons
+%btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, transform 0.1s;
+
+  mat-icon {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+    line-height: 17px;
+  }
+
+  &:active { transform: scale(0.97); }
+}
+
+// Primary — solid blue, no glow, no animation
+.btn-create {
+  @extend %btn-base;
+  padding: 0 14px;
+  background: #1d4ed8;
+  color: #ffffff;
+  border: none;
+
+  &:hover { background: #1e40af; }
+}
+
+// Ghost — icon only, bordered
+.btn-ghost {
+  @extend %btn-base;
+  width: 34px;
+  padding: 0;
+  background: #ffffff;
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+
+  &:hover {
+    background: #f9fafb;
+    color: #111827;
+    border-color: #d1d5db;
+  }
+}
+
+// Secondary — green outlined export
+.btn-export {
+  @extend %btn-base;
+  padding: 0 14px;
+  background: #16a34a;  // solid green
+  color: #ffffff;       // white text
+  border: none;
+
+  mat-icon { color: #ffffff; }  // white icon
+
+  &:hover { background: #15803d; }
+}
+
+// ── Responsive ───────────────────────────────────────────────────────────────
+
+@media (max-width: 768px) {
+  .toolbar {
+    padding: 0 12px;
+    height: 52px;
+  }
+
+  .search-input { width: 150px; }
+
+  // Collapse labelled buttons to icon-only on small screens
+  .btn-create span,
+  .btn-export span { display: none; }
+
+  .btn-create,
+  .btn-export {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .search-input { width: 180px; }
+}
+tr.row-editing td {
+  background-color: #fffde7 !important;
+}
+
+.inline-edit-input {
+  width: 100%;
+  min-width: 90px;
+  padding: 4px 8px;
+  border: 1.5px solid #1976d2;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+
+  &:focus {
+    border-color: #0d47a1;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
+  }
+
+  &[type='number'] {
+    -moz-appearance: textfield;
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; }
+  }
+}
+
+.inline-edit-date { min-width: 130px; }
+
+.action-col {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  background: transparent;
+
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+
+  &--edit   { color: #1976d2; &:hover { background: rgba(25,118,210,0.12); } }
+  &--save   { color: #2e7d32; &:hover { background: rgba(46,125,50,0.12);  } }
+  &--cancel { color: #c62828; &:hover { background: rgba(198,40,40,0.12);  } }
+}
+
+.loss-positive { color: #c62828; font-weight: 600; }
+.loss-negative { color: #2e7d32; font-weight: 600; }
+
+.row-received {
+  background: #e0ffd3 !important;
+}
+.success-snackbar {
+  --mdc-snackbar-container-color: #22c55e !important;
+  --mdc-snackbar-supporting-text-color: white !important;
+}

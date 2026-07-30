@@ -94,26 +94,25 @@ import jakarta.transaction.Transactional;
 @Service
 public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implements SaveSurveyWizadService {
 
-	 @Value("${REMOVE_PHOTO_DAYS}")
-	    private int removePhotoDays;
-	 
+	@Value("${REMOVE_PHOTO_DAYS}")
+	private int removePhotoDays;
+
 	Logger log = LoggerFactory.getLogger(SaveSurveyWizadServiceImp.class);
-	
-	
 
 	@Autowired
 	private EntityManager entityManager;
 
 	@Autowired
 	EmailServiceImpl emailServiceImpl;
-	
+
 	SimpleDateFormat dateFormate = new SimpleDateFormat("dd/MM/yyyy");
 
 	@Override
 	public ResponseModel saveSurveyWizad(SurveyWizardModel surveyWizardModel) {
 		String methodName = "saveSurveyWizad";
 		ResponseModel response = new ResponseModel();
-		boolean isIndividualSurveyor = surveyWizardModel.getRoleId() != null && surveyWizardModel.getRoleId().contains("010");
+		boolean isIndividualSurveyor = surveyWizardModel.getRoleId() != null
+				&& surveyWizardModel.getRoleId().contains("010");
 		Map<String, Object> map = new HashMap<>();
 		String saveFor = "";
 		try {
@@ -245,7 +244,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				driverParticularsDetails.setWorkedBySurveyName(workedBySurveyName);
 				driverParticularsDetails.setWorkedByUserId(workedByUserId);
 				try {
-					if(driverParticularsForm.getLicenceType()!=null && !driverParticularsForm.getLicenceType().isEmpty()) {
+					if (driverParticularsForm.getLicenceType() != null
+							&& !driverParticularsForm.getLicenceType().isEmpty()) {
 						List<String> licenceTypeList = driverParticularsForm.getLicenceType();
 						String licenceTypeStr = convertListToString(licenceTypeList);
 						driverParticularsDetails.setLicenceType(licenceTypeStr);
@@ -277,7 +277,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 
 			}
 			if ((surveyWizardModel.getLossDetailsForm() != null || surveyWizardModel.getPannelCalculation() != null)
-			        && (surveyWizardModel.getFlag() == 4 || surveyWizardModel.getFlag() == 5 || surveyWizardModel.getFlag() == 31)) {
+					&& (surveyWizardModel.getFlag() == 4 || surveyWizardModel.getFlag() == 5
+							|| surveyWizardModel.getFlag() == 31)) {
 				log.info("Saving Survey Wizad for : " + CommonConstants.SAVE_FOR_LOSS_DATA + "  Method Name"
 						+ methodName + " Class : " + this.getClass());
 				saveFor = CommonConstants.SAVE_FOR_LOSS_DATA;
@@ -314,8 +315,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					lossDetails.setAddress(lossDetailsForm.getAddress());
 					lossDetails.setRemark(lossDetailsForm.getRemark());
 					lossDetails.setDealerType(lossDetailsForm.getDealerType());
-					
-					
+
 					// Change -- Aman -- Start -- 12-11-2025
 					lossDetails.setVehicleLoaded(lossDetailsForm.getVehicleLoaded());
 					lossDetails.setLoadedWeight(lossDetailsForm.getLoadedWeight());
@@ -373,7 +373,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				String metalDep = calculateMetalDep(insurenceGenId, companyGenId);
 
 				// Change -- Aman -- Start
-				if (currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK) {
+				if (currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK || currentStatus == CommonConstants.DRIVER_DETAILS_FILLED) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.LOSS_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -388,7 +388,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 						+ "  Method Name" + methodName + " Class : " + this.getClass());
 			}
 			if (surveyWizardModel.getAssemblyForm() != null && !surveyWizardModel.getAssemblyForm().isEmpty()
-			        && (surveyWizardModel.getFlag() == 5 || surveyWizardModel.getFlag() == 31)) {
+					&& (surveyWizardModel.getFlag() == 5 || surveyWizardModel.getFlag() == 31)) {
 
 				log.info("Saving Survey Wizard for: " + CommonConstants.SAVE_FOR_ASSEMBLY_DATA + " Method: "
 						+ methodName + " Class: " + this.getClass());
@@ -439,7 +439,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			}
 
 			if (surveyWizardModel.getLabourForm() != null && !surveyWizardModel.getLabourForm().isEmpty()
-			        && (surveyWizardModel.getFlag() == 5 || surveyWizardModel.getFlag() == 31)) {
+					&& (surveyWizardModel.getFlag() == 5 || surveyWizardModel.getFlag() == 31)) {
 				log.info("Request : Saving Survey Wizad for : " + CommonConstants.SAVE_FOR_LABOUR_DATA + "  Method Name"
 						+ methodName + " Class : " + this.getClass());
 				saveFor = CommonConstants.SAVE_FOR_LABOUR_DATA;
@@ -741,20 +741,19 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 //				}
 
 				// Change -- Aman -- Start
-				//if (currentStatus == CommonConstants.APPROVED_STATUS) {
-				//	userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CONCLUSION_FILLED);
-				//}
+				// if (currentStatus == CommonConstants.APPROVED_STATUS) {
+				// userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CONCLUSION_FILLED);
+				// }
 //				Change -- Aman -- End
-				//kishore start
-				if (currentStatus == CommonConstants.APPROVED_STATUS 
-					    || (isIndividualSurveyor && (currentStatus == CommonConstants.LOSS_DETAILS_FILLED 
-                        || currentStatus == CommonConstants.DAMAGE_DETAILS_FILLED 
-                        || currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK))
-                       ) {
-					    
-					    userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CONCLUSION_FILLED);
+				// kishore start
+				if (currentStatus == CommonConstants.APPROVED_STATUS
+						|| (isIndividualSurveyor && (currentStatus == CommonConstants.LOSS_DETAILS_FILLED
+								|| currentStatus == CommonConstants.DAMAGE_DETAILS_FILLED
+								|| currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK))) {
+
+					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CONCLUSION_FILLED);
 				}
-				//kishore end
+				// kishore end
 				response.setData(map);
 				response.setHttpStatus(HttpStatus.OK);
 				response.setMessage("Data get Successfully");
@@ -802,8 +801,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					finalConclusion.setFinalTotalEstimate(model.getFinalTotalEstimate());
 					finalConclusion.setNetLossValue(model.getNetLossValue());
 					finalConclusion.setFinalObservationsandFinding(model.getFinalObservationsandFinding());
-					
-					//////////////////////Aayush chnges
+
+					////////////////////// Aayush chnges
 					finalConclusion.setAssessedAmount(model.getAssessedAmount());
 					finalConclusion.setEstimatedAmount(model.getEstimatedAmount());
 					///
@@ -842,20 +841,19 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					}
 
 					// Change -- Aman -- Start -- 15-09-2025
-					//if (currentStatus == CommonConstants.APPROVED_STATUS) {
-					//	userSurveyorBasicDetails.setCurrentStatus(CommonConstants.FINAL_CONCLUSION_FILLED);
-					//}
+					// if (currentStatus == CommonConstants.APPROVED_STATUS) {
+					// userSurveyorBasicDetails.setCurrentStatus(CommonConstants.FINAL_CONCLUSION_FILLED);
+					// }
 //					Change -- Aman -- End -- 15-09-2025
-					//kishore start
-					if (currentStatus == CommonConstants.APPROVED_STATUS 
-						    || (isIndividualSurveyor && (currentStatus == CommonConstants.LOSS_DETAILS_FILLED 
-						                              || currentStatus == CommonConstants.DAMAGE_DETAILS_FILLED 
-						                              || currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK))
-						   ) {
-						    
-						    userSurveyorBasicDetails.setCurrentStatus(CommonConstants.FINAL_CONCLUSION_FILLED);
+					// kishore start
+					if (currentStatus == CommonConstants.APPROVED_STATUS
+							|| (isIndividualSurveyor && (currentStatus == CommonConstants.LOSS_DETAILS_FILLED
+									|| currentStatus == CommonConstants.DAMAGE_DETAILS_FILLED
+									|| currentStatus == CommonConstants.DOC_IMG_UPLOAD_APK))) {
+
+						userSurveyorBasicDetails.setCurrentStatus(CommonConstants.FINAL_CONCLUSION_FILLED);
 					}
-					//kishore end
+					// kishore end
 
 					log.info("Saved FinalConclusion [new=" + isNew + "] for insurenceGenId=" + insurenceGenId
 							+ ", companyGenId=" + companyGenId + " in method: " + methodName + " | class: "
@@ -885,7 +883,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			log.error("An error occurred while Saving Survey Wizad for : " + saveFor + e.getMessage(),
 					"  Method Name" + methodName + " Class : " + this.getClass());
 			response.setMessage("Error : " + e.getLocalizedMessage());
-			//response.setMessage(e.getMessage());		
+			// response.setMessage(e.getMessage());
 		}
 
 		return response;
@@ -941,10 +939,10 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 
 //			Change -- Aman -- Start
 //			workedByUserId = userSurveyorBasicDetails.getAssistantEmail();
-			PolicyDetails policyDetails = policyDetailsRepo
-					.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
-			VehicleDetails vehicleDetails = vehicleDetailsRepo
-					.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
+			PolicyDetails policyDetails = policyDetailsRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId,
+					companyGenId);
+			VehicleDetails vehicleDetails = vehicleDetailsRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId,
+					companyGenId);
 			DriverParticularsDetails driverParticularsDetails = driverParticularsDetailsRepo
 					.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
 			MetalCalculation metalCalc = null;
@@ -956,8 +954,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				// TODO: handle exception
 				log.error("Exception occurred in {} method: ", methodName, e);
 			}
-			LossDetails lossDetails = lossDetailsRepo
-					.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
+			LossDetails lossDetails = lossDetailsRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
 			try {
 				lossDetails.setTotalEstimate(metalCalc.getTotalestimate());
 				lossDetails.setTaxPaidToggle(metalCalc.getTaxPaidToggle());
@@ -972,9 +969,9 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					.findByInsurenceGenIdAndCompanyGenIdOrderByOrderSrAsc(insurenceGenId, companyGenId);
 			List<LabourDetails> labourDetails = labourDetailsRepo
 					.findByInsurenceGenIdAndCompanyGenIdOrderByOrderSrAsc(insurenceGenId, companyGenId);
-			List<DamageDetails> damageDetails = damageDetailsRepo
-					.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
-			
+			List<DamageDetails> damageDetails = damageDetailsRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId,
+					companyGenId);
+
 			CompanyRegistered companyDetails = companyRegisteredRepo.findByCompanyGenId(companyGenId);
 			Registered register = null;
 			try {
@@ -999,11 +996,10 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			}
 
 //
-			Conclusion conclusion = conclusionRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId,companyGenId);
+			Conclusion conclusion = conclusionRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
 
 //			Change -- AMAN -- End
-			
-			
+
 			FinalConclusion finalconclusion = finalConclusionRepo.findByInsurenceGenId(insurenceGenId);
 			ConclusionModel conclusionModel = null;
 			if (conclusion != null) {
@@ -1057,42 +1053,45 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 
 		log.info("[{}] - Started final document submission process.", methodName);
 		log.debug("[{}] - Received request: {}", methodName, finalSubmissionRequest);
-		
-		CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo.findByReferenceNo(finalSubmissionRequest.getReferenceNo());
-		
-		if(cattleIntimationDetails != null) {
+
+		CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo
+				.findByReferenceNo(finalSubmissionRequest.getReferenceNo());
+
+		if (cattleIntimationDetails != null) {
 			finalSubmissionRequest.setApplicationType(CommonConstants.INVOICE_TYPE_CATTLE);
 		}
 
 		try {
-			//cattle 
-			if(finalSubmissionRequest.getApplicationType()!=null && finalSubmissionRequest.getApplicationType().equalsIgnoreCase(CommonConstants.INVOICE_TYPE_CATTLE)) {
-				
+			// cattle
+			if (finalSubmissionRequest.getApplicationType() != null && finalSubmissionRequest.getApplicationType()
+					.equalsIgnoreCase(CommonConstants.INVOICE_TYPE_CATTLE)) {
+
 //				CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo.findById(finalSubmissionRequest.getInsurenceGenId()).orElse(null);
 
 //				cattleIntimationDetails.setCurrentStatus(CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED);
 //				cattleIntimationDetailsRepo.save(cattleIntimationDetails);
 
 				if (cattleIntimationDetails == null) {
-					log.warn("[{}] - No cattleIntimationDetails details found for CattleIntimationGenId: {}", methodName,
-							finalSubmissionRequest.getInsurenceGenId());
-					
+					log.warn("[{}] - No cattleIntimationDetails details found for CattleIntimationGenId: {}",
+							methodName, finalSubmissionRequest.getInsurenceGenId());
+
 					model.setHttpStatus(HttpStatus.NO_CONTENT);
-					model.setMessage("No cattleIntimationDetails details found for CattleIntimationGenId : "+finalSubmissionRequest.getInsurenceGenId());
+					model.setMessage("No cattleIntimationDetails details found for CattleIntimationGenId : "
+							+ finalSubmissionRequest.getInsurenceGenId());
 					return model;
-					
+
 				}
 
 				List<ImageData> images = finalSubmissionRequest.getImages();
 				List<VideoData> videos = finalSubmissionRequest.getVideo();
 				List<DocumentData> documents = finalSubmissionRequest.getDocuments();
-				
+
 				finalSubmissionRequest.setCompanyGenId(cattleIntimationDetails.getCompanyGenId());
 				finalSubmissionRequest.setReferenceNo(cattleIntimationDetails.getReferenceNo());
-				if(cattleIntimationDetails.getAssetDetail()!=null && !cattleIntimationDetails.getAssetDetail().equals("")) {
+				if (cattleIntimationDetails.getAssetDetail() != null
+						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
 					finalSubmissionRequest.setVehicleNumber(cattleIntimationDetails.getAssetDetail());
 				}
-				
 
 				// Images
 				if (images != null && !images.isEmpty()) {
@@ -1100,12 +1099,12 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					for (ImageData image : images) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, image);
 						finalDocumentSubmissionRepo.save(submission);
-						
+
 //						Change -- Aman -- Start --01-09-2025
 						PhotoPendingAi photoPendingAiData = savingPhotoForAi(finalSubmissionRequest, image);
 						photoPendingAiRepo.save(photoPendingAiData);
 //						Change -- Aman -- End --01-09-2025
-						
+
 						log.debug("[{}] - Saved image: {}", methodName, image.getImgName());
 					}
 					map.put("images", images);
@@ -1133,15 +1132,15 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					map.put("documents", documents);
 
 					// Update userSurveyorBasicDetails status
-					if (cattleIntimationDetails != null 
-							&& finalSubmissionRequest.getAction().equalsIgnoreCase("submit")
+					if (cattleIntimationDetails != null && finalSubmissionRequest.getAction().equalsIgnoreCase("submit")
 //							&& (cattleIntimationDetails.getCurrentStatus() == 1
 //							        || cattleIntimationDetails.getCurrentStatus() == 2
 //							        || cattleIntimationDetails.getCurrentStatus() == 3
 //							        || cattleIntimationDetails.getCurrentStatus() == 4)
-							) {
-						
-						if(cattleIntimationDetails.getDocSubmitted()==null || cattleIntimationDetails.getDocSubmitted()!=true) {
+					) {
+
+						if (cattleIntimationDetails.getDocSubmitted() == null
+								|| cattleIntimationDetails.getDocSubmitted() != true) {
 							cattleIntimationDetails.setCurrentStatus(CommonConstants.DOC_IMG_UPLOAD_APK);
 							cattleIntimationDetails.setDocSubmitted(true);
 							cattleIntimationDetailsRepo.save(cattleIntimationDetails);
@@ -1151,31 +1150,31 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 						log.info("[{}] - Updated surveyor status to DOC_IMG_UPLOAD_APK.", methodName);
 					}
 				}
-			
-			}else {
+
+			} else {
 				UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
 						.findByInsuranceClaimId(finalSubmissionRequest.getInsurenceGenId());
 
 				if (userSurveyorBasicDetails == null) {
 					log.warn("[{}] - No userSurveyorBasicDetails details found for InsuranceGenId: {}", methodName,
 							finalSubmissionRequest.getInsurenceGenId());
-					
+
 					model.setHttpStatus(HttpStatus.NO_CONTENT);
-					model.setMessage("No userSurveyorBasicDetails details found for InsuranceGenId: "+finalSubmissionRequest.getInsurenceGenId());
+					model.setMessage("No userSurveyorBasicDetails details found for InsuranceGenId: "
+							+ finalSubmissionRequest.getInsurenceGenId());
 					return model;
-					
+
 				}
 
 				List<ImageData> images = finalSubmissionRequest.getImages();
 				List<VideoData> videos = finalSubmissionRequest.getVideo();
 				List<DocumentData> documents = finalSubmissionRequest.getDocuments();
-				
+
 				finalSubmissionRequest.setCompanyGenId(userSurveyorBasicDetails.getCompanyGenId());
 				finalSubmissionRequest.setReferenceNo(userSurveyorBasicDetails.getReferenceNo());
-				if(userSurveyorBasicDetails.getAsset()!=null && !userSurveyorBasicDetails.getAsset().equals("")) {
+				if (userSurveyorBasicDetails.getAsset() != null && !userSurveyorBasicDetails.getAsset().equals("")) {
 					finalSubmissionRequest.setVehicleNumber(userSurveyorBasicDetails.getAsset());
 				}
-				
 
 				// Images
 				if (images != null && !images.isEmpty()) {
@@ -1183,12 +1182,12 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					for (ImageData image : images) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, image);
 						finalDocumentSubmissionRepo.save(submission);
-						
+
 //						Change -- Aman -- Start --01-09-2025
 						PhotoPendingAi photoPendingAiData = savingPhotoForAi(finalSubmissionRequest, image);
 						photoPendingAiRepo.save(photoPendingAiData);
 //						Change -- Aman -- End --01-09-2025
-						
+
 						log.debug("[{}] - Saved image: {}", methodName, image.getImgName());
 					}
 					map.put("images", images);
@@ -1216,22 +1215,20 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					map.put("documents", documents);
 
 					// Update userSurveyorBasicDetails status
-					if (userSurveyorBasicDetails != null 
+					if (userSurveyorBasicDetails != null
 							&& finalSubmissionRequest.getAction().equalsIgnoreCase("submit")
 							&& (userSurveyorBasicDetails.getCurrentStatus() == 1
-							        || userSurveyorBasicDetails.getCurrentStatus() == 2
-							        || userSurveyorBasicDetails.getCurrentStatus() == 3
-							        || userSurveyorBasicDetails.getCurrentStatus() == 4)
-							) {
-						
-						userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DOC_IMG_UPLOAD_APK);
+									|| userSurveyorBasicDetails.getCurrentStatus() == 2
+									|| userSurveyorBasicDetails.getCurrentStatus() == 3
+									|| userSurveyorBasicDetails.getCurrentStatus() == 4)) {
+
+//						userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DOC_IMG_UPLOAD_APK);
 						userSurveyorBasicDetails.setDocSubmitted(true);
 						userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
 						log.info("[{}] - Updated surveyor status to DOC_IMG_UPLOAD_APK.", methodName);
 					}
 				}
 			}
-
 
 			model.setData(map);
 			model.setHttpStatus(HttpStatus.OK);
@@ -1261,7 +1258,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 		submission.setDocUploadTime(image.getImgUploadTime());
 		return submission;
 	}
-	
+
 //	Change -- Aman -- Start --01-09-2025
 	private PhotoPendingAi savingPhotoForAi(FinalSubmissionRequest request, ImageData image) {
 		PhotoPendingAi submission = new PhotoPendingAi();
@@ -1325,23 +1322,26 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 		try {
 //			change -- Aman -- Start -- 08-09-2025
 			List<String> formatsToFetch = new ArrayList<>();
-			if(requestFor.equalsIgnoreCase("images")) {
+			if (requestFor.equalsIgnoreCase("images")) {
 //				formatsToFetch = Arrays.asList("jpeg", "png", "jpg", "mp4", "avi", "mov", "mkv");
 				formatsToFetch = Arrays.asList("photo", "video");
-			}else if(requestFor.equalsIgnoreCase("documents")) {
+			} else if (requestFor.equalsIgnoreCase("documents")) {
 //				formatsToFetch = Arrays.asList("pdf", "doc", "docx", "xls", "xlsx");
 				formatsToFetch = Arrays.asList("document");
 			}
 
 			// Case-insensitive search
-			List<FinalDocumentSubmission> documentList =
-			        finalDocumentSubmissionRepo.findByInsurenceGenIdAndCompanyGenIdAndVehicleNumberLikeIgnoreCaseAndUploadTypeIn(
-			                insurenceGenId,
-			                companyGenId,
-			                vehicleNumber.trim(),
-			                formatsToFetch
-			        );
-			
+//			List<FinalDocumentSubmission> documentList =
+//			        finalDocumentSubmissionRepo.findByInsurenceGenIdAndCompanyGenIdAndVehicleNumberLikeIgnoreCaseAndUploadTypeInAndIsDeletedNotTrue(
+//			                insurenceGenId,
+//			                companyGenId,
+//			                vehicleNumber.trim(),
+//			                formatsToFetch
+//			        );
+
+			List<FinalDocumentSubmission> documentList = finalDocumentSubmissionRepo.findDocuments(insurenceGenId,
+					companyGenId, vehicleNumber.trim(), formatsToFetch);
+
 //			change -- Aman -- End -- 08-09-2025
 
 			if (documentList == null || documentList.isEmpty()) {
@@ -1359,7 +1359,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			log.error("[{}] - Error occurred while fetching documents for vehicleNumber: {} - {}", methodName,
 					vehicleNumber, e.getMessage(), e);
 			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-			response.setMessage("An error occurred while fetching final document details. : " + e.getLocalizedMessage());
+			response.setMessage(
+					"An error occurred while fetching final document details. : " + e.getLocalizedMessage());
 		}
 
 		return response;
@@ -1425,12 +1426,12 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			}
 			// Fetch vehicle details from the repository using either of the parameters
 			VehicleDetails vehicleDetails = vehicleDetailsRepo.findByInsurenceGenId(details.getInsuranceClaimId());
-			
-			UserViewStatus status=userViewStatusRepo.findByStatusId(details.getCurrentStatus());
-			if(status!=null) {
+
+			UserViewStatus status = userViewStatusRepo.findByStatusId(details.getCurrentStatus());
+			if (status != null) {
 				details.setStatus(status.getDescription());
 			}
- 
+
 //				Change -- Aman -- End
 
 			// If no details found, return an error response
@@ -1628,11 +1629,12 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 			param.put("insured_name", userSurveyorBasicDetails.getInsuredName());
 
 			List<String> docUUIDList = new ArrayList<>();
-			
-			List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo.findByCompanyGenIdAndAndInsurenceGenIdAndDocName(
-					userSurveyorBasicDetails.getCompanyGenId(),userSurveyorBasicDetails.getInsuranceClaimId(),"final_report");
-			if(docList!=null && !docList.isEmpty()) {
-				FinalDocumentSubmission finalDocumentSubmission=docList.get(0);
+
+			List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo
+					.findByCompanyGenIdAndAndInsurenceGenIdAndDocName(userSurveyorBasicDetails.getCompanyGenId(),
+							userSurveyorBasicDetails.getInsuranceClaimId(), "final_report");
+			if (docList != null && !docList.isEmpty()) {
+				FinalDocumentSubmission finalDocumentSubmission = docList.get(0);
 				docUUIDList.add(finalDocumentSubmission.getDocUuid().toString());
 			}
 
@@ -1652,7 +1654,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 //			}
 
 			commonMailModel.setInsurenceGenId(userSurveyorBasicDetails.getInsuranceClaimId());
-			commonMailModel.setReferenceNo(userSurveyorBasicDetails.getReferenceNo());;
+			commonMailModel.setReferenceNo(userSurveyorBasicDetails.getReferenceNo());
+			;
 			commonMailModel.setCompanyGenId(userSurveyorBasicDetails.getCompanyGenId());
 			commonMailModel.setTemplateId(CommonConstants.FINAL_SUBMISSION_EMAIL_TEMPLATE_ID);
 			commonMailModel.setParam(param);
@@ -1778,11 +1781,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 		log.info("[{}] - Deletion started. sr: {}, insurenceGenId: {}", methodName, idList.toString(), insurenceGenId);
 
 		try {
-			List<AssemblyDetails> partList=assemblyDetailsRepo.findBySrInAndInsurenceGenId(idList,insurenceGenId);
-			
-			if(partList!=null && !partList.isEmpty()) {
-				
-				for(AssemblyDetails part : partList) {
+			List<AssemblyDetails> partList = assemblyDetailsRepo.findBySrInAndInsurenceGenId(idList, insurenceGenId);
+
+			if (partList != null && !partList.isEmpty()) {
+
+				for (AssemblyDetails part : partList) {
 					Optional<AssemblyDetails> assemblyOpt = Optional.of(part);
 
 					if (assemblyOpt.isPresent()) {
@@ -1799,33 +1802,29 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 
 						if (labourOpt.isPresent()) {
 							labourDetailsRepo.deleteById(labourOpt.get().getSr());
-							log.info("[{}] - Deleted LabourDetails for insurenceGenId: {}, assemblyName: {}", methodName,
-									insurenceGenId, assemblyName);
+							log.info("[{}] - Deleted LabourDetails for insurenceGenId: {}, assemblyName: {}",
+									methodName, insurenceGenId, assemblyName);
 						} else {
-							log.warn("[{}] - No LabourDetails found for insurenceGenId: {}, assemblyName: {}", methodName,
-									insurenceGenId, assemblyName);
+							log.warn("[{}] - No LabourDetails found for insurenceGenId: {}, assemblyName: {}",
+									methodName, insurenceGenId, assemblyName);
 						}
 
 						response.setHttpStatus(HttpStatus.OK);
 						response.setMessage("AssemblyDetails deleted. Corresponding LabourDetails deleted if found.");
 
-					} 
+					}
 				}
-				
-				
-				
-			}else {
+
+			} else {
 				log.warn("[{}] - AssemblyDetails not found with sr: {}", methodName, idList.toString());
 				response.setHttpStatus(HttpStatus.NOT_FOUND);
 				response.setMessage("AssemblyDetails not found.");
 			}
-			
-			
 
 		} catch (Exception e) {
 			log.error("[{}] - Error during deletion: {}", methodName, e.getMessage(), e);
 			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-			//response.setMessage("Error occurred while deleting records.");
+			// response.setMessage("Error occurred while deleting records.");
 			response.setMessage("Error occurred while deleting records : " + e.getLocalizedMessage());
 		}
 
@@ -1891,373 +1890,371 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 		return response;
 	}
 
-	
 	@Override
 	public ResponseModel saveAssesmentPro(PartsAssessmentProJson models) {
-	    ResponseModel response = new ResponseModel();
-	    try {
-	        List<PartAssessmentPro> savedList = new ArrayList<>();
+		ResponseModel response = new ResponseModel();
+		try {
+			List<PartAssessmentPro> savedList = new ArrayList<>();
 
-	        // 1. Save Parts list
-	        for (PartAssessmentProModel model : models.getParts()) {
-	            PartAssessmentPro entity =
-	                    partAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdAndId(
-	                            model.getCompanyGenId(), model.getInsurenceGenId(), model.getId());
+			// 1. Save Parts list
+			for (PartAssessmentProModel model : models.getParts()) {
+				PartAssessmentPro entity = partAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdAndId(
+						model.getCompanyGenId(), model.getInsurenceGenId(), model.getId());
 
-	            if (entity == null) {
-	                entity = new PartAssessmentPro();
-	                entity.setCreatedDtm(Timestamp.from(Instant.now())); 
-	            }
+				if (entity == null) {
+					entity = new PartAssessmentPro();
+					entity.setCreatedDtm(Timestamp.from(Instant.now()));
+				}
 
-	            // map fields
-	            entity.setCompanyGenId(model.getCompanyGenId());
-	            entity.setInsurenceGenId(model.getInsurenceGenId());
+				// map fields
+				entity.setCompanyGenId(model.getCompanyGenId());
+				entity.setInsurenceGenId(model.getInsurenceGenId());
 
-	            // ✅ Corrected sNo handling
+				// ✅ Corrected sNo handling
 				try {
 					if (model.getsNo() != null) {
-						entity.setsNo(model.getsNo().stripTrailingZeros());
+//						entity.setsNo(model.getsNo().stripTrailingZeros());
+						entity.setsNo(model.getsNo());
 					}
-					
+
 				} catch (Exception e) {
 //		            entity.setsNo(model.getsNo());
 				}
 
-	            entity.setHsn(model.getHsn());
-	            entity.setPartsName(model.getPartsName());
-	            entity.setType(model.getType());
-	            entity.setDep(model.getDep());
-	            entity.setEstimated(model.getEstimated());
-	            entity.setQeQa(model.getQeQa());
-	            entity.setRemarks(model.getRemarks());
-	            entity.setAllowed(model.getAllowed());
-	            entity.setGstRate(model.getGstRate());
-	            entity.setGst(model.getGst());
-	            entity.setBillSr(model.getBillSr());
-	            entity.setWithTax(model.getWithTax());
-	            entity.setDepAmount(model.getDepAmount());
-	            entity.setAssessed(model.getAssessed());
-	            entity.setImt(model.getImt());
-	            entity.setTax(model.getTax());
-	            entity.setTaxPaid(model.getTaxPaid());
+				entity.setHsn(model.getHsn());
+				entity.setPartsName(model.getPartsName());
+				entity.setType(model.getType());
+				entity.setDep(model.getDep());
+				entity.setEstimated(model.getEstimated());
+				entity.setQeQa(model.getQeQa());
+				entity.setRemarks(model.getRemarks());
+				entity.setAllowed(model.getAllowed());
+				entity.setGstRate(model.getGstRate());
+				entity.setGst(model.getGst());
+				entity.setBillSr(model.getBillSr());
+				entity.setWithTax(model.getWithTax());
+				entity.setDepAmount(model.getDepAmount());
+				entity.setAssessed(model.getAssessed());
+				entity.setImt(model.getImt());
+				entity.setTax(model.getTax());
+				entity.setTaxPaid(model.getTaxPaid());
 
-	            entity.setMetalParts(model.getMetalParts());
-	            entity.setMetalGst(model.getMetalGst());
-	            entity.setMetalDep(model.getMetalDep());
+				entity.setMetalParts(model.getMetalParts());
+				entity.setMetalGst(model.getMetalGst());
+				entity.setMetalDep(model.getMetalDep());
 
-	            entity.setPlasticParts(model.getPlasticParts());
-	            entity.setPlasticGst(model.getPlasticGst());
-	            entity.setPlasticDep(model.getPlasticDep());
+				entity.setPlasticParts(model.getPlasticParts());
+				entity.setPlasticGst(model.getPlasticGst());
+				entity.setPlasticDep(model.getPlasticDep());
 
-	            entity.setGlassParts(model.getGlassParts());
-	            entity.setGlassGst(model.getGlassGst());
+				entity.setGlassParts(model.getGlassParts());
+				entity.setGlassGst(model.getGlassGst());
 
-	            entity.setSecondHand(model.getSecondHand());
-	            entity.setSecondHandGst(model.getSecondHandGst());
-	            entity.setSecondHandDep(model.getSecondHandDep());
+				entity.setSecondHand(model.getSecondHand());
+				entity.setSecondHandGst(model.getSecondHandGst());
+				entity.setSecondHandDep(model.getSecondHandDep());
 
-	            entity.setOtherParts(model.getOtherParts());
-	            entity.setOtherGst(model.getOtherGst());
-	            entity.setOtherDep(model.getOtherDep());
+				entity.setOtherParts(model.getOtherParts());
+				entity.setOtherGst(model.getOtherGst());
+				entity.setOtherDep(model.getOtherDep());
 
-	            entity.setTotalParts(model.getTotalParts());
+				entity.setTotalParts(model.getTotalParts());
 
-	            entity.setGst18Percent(model.getGst18Percent());
-	            entity.setTax18Percent(model.getTax18Percent());
-	            entity.setDep18Percent(model.getDep18Percent());
+				entity.setGst18Percent(model.getGst18Percent());
+				entity.setTax18Percent(model.getTax18Percent());
+				entity.setDep18Percent(model.getDep18Percent());
 
-	            entity.setGst28Percent(model.getGst28Percent());
-	            entity.setTax28Percent(model.getTax28Percent());
-	            entity.setDep28Percent(model.getDep28Percent());
+				entity.setGst28Percent(model.getGst28Percent());
+				entity.setTax28Percent(model.getTax28Percent());
+				entity.setDep28Percent(model.getDep28Percent());
 
-	            entity.setGst0Percent(model.getGst0Percent());
-	            entity.setTax0Percent(model.getTax0Percent());
-	            entity.setDep0Percent(model.getDep0Percent());
+				entity.setGst0Percent(model.getGst0Percent());
+				entity.setTax0Percent(model.getTax0Percent());
+				entity.setDep0Percent(model.getDep0Percent());
 
-	            entity.setGst5Percent(model.getGst5Percent());
-	            entity.setTax5Percent(model.getTax5Percent());
-	            entity.setDep5Percent(model.getDep5Percent());
+				entity.setGst5Percent(model.getGst5Percent());
+				entity.setTax5Percent(model.getTax5Percent());
+				entity.setDep5Percent(model.getDep5Percent());
 
-	            entity.setMajorAssemble(model.getMajorAssemble());
-	            entity.setIsSubRow(model.getIsSubRow());
-	            entity.setParentSNo(model.getParentSNo());
-	            entity.setSubRowIndex(model.getSubRowIndex());
-	            entity.setExAllowed(model.getExAllowed());
-	            entity.setExDep(model.getExDep());
-	            entity.setExTax(model.getExTax());
+				entity.setMajorAssemble(model.getMajorAssemble());
+				entity.setIsSubRow(model.getIsSubRow());
+				entity.setParentSNo(model.getParentSNo());
+				entity.setSubRowIndex(model.getSubRowIndex());
+				entity.setExAllowed(model.getExAllowed());
+				entity.setExDep(model.getExDep());
+				entity.setExTax(model.getExTax());
 
-	            entity.setUpdatedDtm(Timestamp.from(Instant.now()));
+				entity.setUpdatedDtm(Timestamp.from(Instant.now()));
 
-	            savedList.add(partAssessmentProRepo.save(entity));
-	        }
+				savedList.add(partAssessmentProRepo.save(entity));
+			}
 
-	        // 2. Save Totals
-	        if (models.getTotals() != null) {
-	            log.info("Saving totals after saving part details for companyGenId: {}, insuranceGenId: {}",
-	                    models.getTotals().getCompanyGenId(), models.getTotals().getInsurenceGenId());
+			// 2. Save Totals
+			if (models.getTotals() != null) {
+				log.info("Saving totals after saving part details for companyGenId: {}, insuranceGenId: {}",
+						models.getTotals().getCompanyGenId(), models.getTotals().getInsurenceGenId());
 
-	            ResponseModel totalResponse = savePartTotalAssessmentPro(models.getTotals() , models.getInvoice());
+				ResponseModel totalResponse = savePartTotalAssessmentPro(models.getTotals(), models.getInvoice());
 
-	         // build invoice map
-	            Map<String, Object> invoiceMap = new HashMap<>();
-	            PartsAssessmentProJson.Invoice invoice = models.getInvoice(); // or from totalResponse if it returns invoice details
-	            if (invoice != null) {
-	                invoiceMap.put("invoiceNumber", invoice.getInvoiceNumber());
-	                invoiceMap.put("amount", invoice.getAmount());
-	                invoiceMap.put("issuedOn", invoice.getIssuedOn());
-	                invoiceMap.put("receivedOn", invoice.getReceivedOn());
-	            }
-	            
-	            // merge response data (optional)
-	            response.setData(Map.of(
-	                "parts", savedList,
-	                "totals", totalResponse.getData(),
-		            "invoice", invoiceMap
-	            ));
-	        } else {
-	            response.setData(savedList);
-	        }
-	        try {
-				
-	    		UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
-	    				.findByInsuranceClaimIdAndCompanyGenId(models.getTotals().getInsurenceGenId(), models.getTotals().getCompanyGenId());
-	    		userSurveyorBasicDetails.setUpdateDate(new Timestamp(System.currentTimeMillis()));
+				// build invoice map
+				Map<String, Object> invoiceMap = new HashMap<>();
+				PartsAssessmentProJson.Invoice invoice = models.getInvoice(); // or from totalResponse if it returns
+																				// invoice details
+				if (invoice != null) {
+					invoiceMap.put("invoiceNumber", invoice.getInvoiceNumber());
+					invoiceMap.put("amount", invoice.getAmount());
+					invoiceMap.put("issuedOn", invoice.getIssuedOn());
+					invoiceMap.put("receivedOn", invoice.getReceivedOn());
+				}
 
-	    		int currentStatus = userSurveyorBasicDetails.getCurrentStatus();
+				// merge response data (optional)
+				response.setData(Map.of("parts", savedList, "totals", totalResponse.getData(), "invoice", invoiceMap));
+			} else {
+				response.setData(savedList);
+			}
+			try {
+
+				UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
+						.findByInsuranceClaimIdAndCompanyGenId(models.getTotals().getInsurenceGenId(),
+								models.getTotals().getCompanyGenId());
+				userSurveyorBasicDetails.setUpdateDate(new Timestamp(System.currentTimeMillis()));
+
+				int currentStatus = userSurveyorBasicDetails.getCurrentStatus();
 //	    		if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS
 //	    				) {
-	    		// Change -- Aman -- Start --- 16-09-2025
+				// Change -- Aman -- Start --- 16-09-2025
 				if (currentStatus == CommonConstants.LOSS_DETAILS_FILLED) {
-		    		userSurveyorBasicDetails.setCurrentStatus(CommonConstants.ASSESSMENT_PRO_FILLED);	
-	    			userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.ASSESSMENT_PRO_FILLED);
+					userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
 				}
 //					Change -- Aman -- End --- 16-09-2025
-				
+
 //	    			userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
 //	    		}
-	        	} catch (Exception e) {
-	    			// TODO: handle exception
-	        		response.setMessage("Error : " + e.getLocalizedMessage());
-	    		}
+			} catch (Exception e) {
+				// TODO: handle exception
+				response.setMessage("Error : " + e.getLocalizedMessage());
+			}
 
-	        response.setMessage("Assessment Parts & Totals saved/updated successfully");
-	        response.setHttpStatus(HttpStatus.OK);
+			response.setMessage("Assessment Parts & Totals saved/updated successfully");
+			response.setHttpStatus(HttpStatus.OK);
 
-	    } catch (Exception e) {
-	        log.error("Error while saving assessment parts & totals", e);
-	        response.setMessage("Error while savig assessment parts & totals : " + e.getLocalizedMessage());
-	        //response.setMessage("Error while saving assessment parts: " + e.getMessage());
-	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-	    }
-	    return response;
+		} catch (Exception e) {
+			log.error("Error while saving assessment parts & totals", e);
+			response.setMessage("Error while savig assessment parts & totals : " + e.getLocalizedMessage());
+			// response.setMessage("Error while saving assessment parts: " +
+			// e.getMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return response;
 	}
 
-	
-@Override
-public ResponseModel ViewAssessmentPro(String companyGenId, Long insurenceGenId) {
-    ResponseModel response = new ResponseModel();
-    Map<String, Object> map = new HashMap<>();
-    try {
-        log.info("Fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
+	@Override
+	public ResponseModel ViewAssessmentPro(String companyGenId, Long insurenceGenId) {
+		ResponseModel response = new ResponseModel();
+		Map<String, Object> map = new HashMap<>();
+		try {
+			log.info("Fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}", companyGenId,
+					insurenceGenId);
 
-    	
 //    	Change -- Aman -- Start -- 05-09-2025
-        CalculationPartAssessmentPro entity =
-        		calculationPartAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(companyGenId,insurenceGenId);
-    	
-      map.put("policyType", entity.getPolicyType());
-      map.put("gstOnEstimate", entity.getGstOnEstimate());
-      map.put("isIMT23",entity.getIsIMT23());
-      
-      Map<String, Object> invoiceMap = new HashMap<>();
-      invoiceMap.put("invoiceNumber", entity.getInvoiceNumber());
-      invoiceMap.put("amount", entity.getAmount());
-      invoiceMap.put("issuedOn", entity.getIssuedOn());
-      invoiceMap.put("receivedOn", entity.getReceivedOn());
+			CalculationPartAssessmentPro entity = calculationPartAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
 
-      map.put("invoice", invoiceMap);
-      
+			map.put("policyType", entity.getPolicyType());
+			map.put("gstOnEstimate", entity.getGstOnEstimate());
+			map.put("isIMT23", entity.getIsIMT23());
 
-        List<PartAssessmentPro> allPartAssessmentPro =
-                partAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdOrderBySNo(companyGenId, insurenceGenId);
+			Map<String, Object> invoiceMap = new HashMap<>();
+			invoiceMap.put("invoiceNumber", entity.getInvoiceNumber());
+			invoiceMap.put("amount", entity.getAmount());
+			invoiceMap.put("issuedOn", entity.getIssuedOn());
+			invoiceMap.put("receivedOn", entity.getReceivedOn());
 
-        if (allPartAssessmentPro != null && !allPartAssessmentPro.isEmpty()) {
-            log.info("Found {} PartAssessmentPro records", allPartAssessmentPro.size());
+			map.put("invoice", invoiceMap);
 
-            // ✅ Fix sNo formatting
-            allPartAssessmentPro.forEach(p -> {
-                if (p.getsNo() != null) {
-                    p.setsNo(p.getsNo().stripTrailingZeros());
-                }
-            });
+			List<PartAssessmentPro> allPartAssessmentPro = partAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenIdOrderBySNo(companyGenId, insurenceGenId);
 
-            map.put("parts", allPartAssessmentPro);
+			if (allPartAssessmentPro != null && !allPartAssessmentPro.isEmpty()) {
+				log.info("Found {} PartAssessmentPro records", allPartAssessmentPro.size());
 
-            // ✅ Handle totals with safe exception block
-            try {
-                CalculationPartAssessmentPro totalCalcParts =
-                        calculationPartAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
-
-                if (totalCalcParts != null) {
-                    map.put("totals", totalCalcParts); // return full entity
-                } else {
-                    log.warn("No totals found for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-                    map.put("totals", new HashMap<>()); // return empty object instead of null
-                }
-            } catch (Exception ex) {
-                log.error("Error fetching totals for companyGenId: {} and insurenceGenId: {}. Exception: {}",
-                        companyGenId, insurenceGenId, ex.getMessage(), ex);
-                map.put("totals", new HashMap<>()); // fallback empty object
-            }
-
-            response.setData(map);
-            response.setMessage("Data fetched successfully");
-            response.setHttpStatus(HttpStatus.OK);
-        } else {
-            log.warn("No PartAssessmentPro records found for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-            response.setData(Collections.emptyList());
-            response.setMessage("No records found");
-            response.setHttpStatus(HttpStatus.NO_CONTENT);
-        }
-
-    } catch (Exception e) {
-        log.error("Error while fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
-                companyGenId, insurenceGenId, e.getMessage(), e);
-        response.setData(null);
-        response.setMessage("Error : " + e.getLocalizedMessage());
-        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-
-    return response;
-}
-
-
-
-@Override
-public ResponseModel LabourAssessmentPro(LabourAssessmentProJson models) {
-	 ResponseModel response = new ResponseModel();
-	    try {
-	        List<LabourAssessmentPro> savedList = new ArrayList<>();
-
-	        for (LabourAssessmentProModel model : models.getLabour()) {
-	          LabourAssessmentPro entity =
-	                    labourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdAndId(
-	                            model.getCompanyGenId(), model.getInsurenceGenId(), model.getId());
-
-	            if (entity == null) {
-	                entity = new LabourAssessmentPro(); // new record
-	                entity.setCreatedDtm(Timestamp.from(Instant.now())); // only once for new
-	            }
-
-	            // Map/update fields
-	         BeanUtils.copyProperties(model, entity,"id");
-	         try {
-					if (model.getsNo() != null) {
-						entity.setsNo(model.getsNo().stripTrailingZeros());
+				// ✅ Fix sNo formatting
+				allPartAssessmentPro.forEach(p -> {
+					if (p.getsNo() != null) {
+//						p.setsNo(p.getsNo().stripTrailingZeros());
+						p.setsNo(p.getsNo());
 					}
-					
+				});
+
+				map.put("parts", allPartAssessmentPro);
+
+				// ✅ Handle totals with safe exception block
+				try {
+					CalculationPartAssessmentPro totalCalcParts = calculationPartAssessmentProRepo
+							.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
+
+					if (totalCalcParts != null) {
+						map.put("totals", totalCalcParts); // return full entity
+					} else {
+						log.warn("No totals found for companyGenId: {} and insurenceGenId: {}", companyGenId,
+								insurenceGenId);
+						map.put("totals", new HashMap<>()); // return empty object instead of null
+					}
+				} catch (Exception ex) {
+					log.error("Error fetching totals for companyGenId: {} and insurenceGenId: {}. Exception: {}",
+							companyGenId, insurenceGenId, ex.getMessage(), ex);
+					map.put("totals", new HashMap<>()); // fallback empty object
+				}
+
+				response.setData(map);
+				response.setMessage("Data fetched successfully");
+				response.setHttpStatus(HttpStatus.OK);
+			} else {
+				log.warn("No PartAssessmentPro records found for companyGenId: {} and insurenceGenId: {}", companyGenId,
+						insurenceGenId);
+				response.setData(Collections.emptyList());
+				response.setMessage("No records found");
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+			}
+
+		} catch (Exception e) {
+			log.error(
+					"Error while fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
+					companyGenId, insurenceGenId, e.getMessage(), e);
+			response.setData(null);
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+
+		return response;
+	}
+
+	@Override
+	public ResponseModel LabourAssessmentPro(LabourAssessmentProJson models) {
+		ResponseModel response = new ResponseModel();
+		try {
+			List<LabourAssessmentPro> savedList = new ArrayList<>();
+
+			for (LabourAssessmentProModel model : models.getLabour()) {
+				LabourAssessmentPro entity = labourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdAndId(
+						model.getCompanyGenId(), model.getInsurenceGenId(), model.getId());
+
+				if (entity == null) {
+					entity = new LabourAssessmentPro(); // new record
+					entity.setCreatedDtm(Timestamp.from(Instant.now())); // only once for new
+				}
+
+				// Map/update fields
+				BeanUtils.copyProperties(model, entity, "id");
+				try {
+					if (model.getsNo() != null) {
+						entity.setsNo(model.getsNo());
+					}
+
 				} catch (Exception e) {
 //		            entity.setsNo(model.getsNo());
-				}	   
-	            // Always update this
-	         
-	            entity.setUpdatedDtm(Timestamp.from(Instant.now()));
+				}
+				// Always update this
 
-	            savedList.add(labourAssessmentProRepo.save(entity));
-	        }
-	        
-	        if (models.getTotals() != null) {
-	            log.info("Saving totals after saving part details for companyGenId: {}, insuranceGenId: {}",
-	                    models.getTotals().getCompanyGenId(), models.getTotals().getInsurenceGenId());
+				entity.setUpdatedDtm(Timestamp.from(Instant.now()));
 
-	            ResponseModel totalResponse = saveLabourTotalAssessmentPro(models.getTotals());
+				savedList.add(labourAssessmentProRepo.save(entity));
+			}
 
-	            // merge response data (optional)
-	            response.setData(Map.of(
-	                "labour", savedList,
-	                "totals", totalResponse.getData()
-	            ));
-	        }
-	        else {
-	        response.setData(savedList);}
-	        response.setMessage("Assessment labour saved/updated successfully");
+			if (models.getTotals() != null) {
+				log.info("Saving totals after saving part details for companyGenId: {}, insuranceGenId: {}",
+						models.getTotals().getCompanyGenId(), models.getTotals().getInsurenceGenId());
 
-	        response.setHttpStatus(HttpStatus.OK);
+				ResponseModel totalResponse = saveLabourTotalAssessmentPro(models.getTotals());
 
-	    } catch (Exception e) {
-	    	response.setMessage("Error while saving assessment labour: " + e.getLocalizedMessage());
-	       // response.setMessage("Error while saving assessment labour: " + e.getMessage());
-	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-	    }
-	    return response;
-}
+				// merge response data (optional)
+				response.setData(Map.of("labour", savedList, "totals", totalResponse.getData()));
+			} else {
+				response.setData(savedList);
+			}
+			response.setMessage("Assessment labour saved/updated successfully");
 
+			response.setHttpStatus(HttpStatus.OK);
 
-@Override
-public ResponseModel ViewLabourAssessmentPro(String companyGenId, Long insurenceGenId) {
-    ResponseModel response = new ResponseModel();
+		} catch (Exception e) {
+			response.setMessage("Error while saving assessment labour: " + e.getLocalizedMessage());
+			// response.setMessage("Error while saving assessment labour: " +
+			// e.getMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return response;
+	}
+
+	@Override
+	public ResponseModel ViewLabourAssessmentPro(String companyGenId, Long insurenceGenId) {
+		ResponseModel response = new ResponseModel();
 //    Map<String, Object> map = new HashMap<>();
 
-    try {
-        log.info("Fetching LabourAssessmentPro for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-        CalculationLabourAssessmentPro entity=calculationLabourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
-       boolean accidentLabour= entity.getAccidentalLabour();
-       boolean paintLabour= entity.getPaintLabour();
-       
-       Map<String ,Object > map=new HashMap<>();
-        List<LabourAssessmentPro> labourAssessmentProList =
-                labourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdOrderBySNo(companyGenId, insurenceGenId);
+		try {
+			log.info("Fetching LabourAssessmentPro for companyGenId: {} and insurenceGenId: {}", companyGenId,
+					insurenceGenId);
+			CalculationLabourAssessmentPro entity = calculationLabourAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
+			boolean accidentLabour = entity.getAccidentalLabour();
+			boolean paintLabour = entity.getPaintLabour();
 
-        if (labourAssessmentProList != null && !labourAssessmentProList.isEmpty()) {
-            log.info("Found {} LabourAssessmentPro records", labourAssessmentProList.size());
-            
-            labourAssessmentProList.forEach(p -> {
-                if (p.getsNo() != null) {
-                    p.setsNo(p.getsNo().stripTrailingZeros());
-                }
-            });
-            
+			Map<String, Object> map = new HashMap<>();
+			List<LabourAssessmentPro> labourAssessmentProList = labourAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenIdOrderBySNo(companyGenId, insurenceGenId);
+
+			if (labourAssessmentProList != null && !labourAssessmentProList.isEmpty()) {
+				log.info("Found {} LabourAssessmentPro records", labourAssessmentProList.size());
+
+				labourAssessmentProList.forEach(p -> {
+					if (p.getsNo() != null) {
+						p.setsNo(p.getsNo());
+					}
+				});
+
 //            map.put("labour", labourAssessmentProList);
 
-    
-            try {
-                CalculationLabourAssessmentPro totalCalcParts =
-                        calculationLabourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
+				try {
+					CalculationLabourAssessmentPro totalCalcParts = calculationLabourAssessmentProRepo
+							.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
 
-                if (totalCalcParts != null) {
-                    map.put("totals", totalCalcParts); // return full entity
-                } else {
-                    log.warn("No totals found for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-                    map.put("totals", new HashMap<>()); // return empty object instead of null
-                }
-            } catch (Exception ex) {
-                log.error("Error fetching totals for companyGenId: {} and insurenceGenId: {}. Exception: {}",
-                        companyGenId, insurenceGenId, ex.getMessage(), ex);
-                map.put("totals", new HashMap<>()); // fallback empty object
-            }
-            map.put("accidentLabour", accidentLabour);
-            map.put("paintLabour", paintLabour);
-            map.put("labour", labourAssessmentProList);
-            response.setData(map);
-            response.setMessage("Data fetched successfully");
-            response.setHttpStatus(HttpStatus.OK);
-        } else {
-            log.warn("No LabourAssessmentPro records found for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-            response.setData(Collections.emptyList());
-            response.setMessage("No records found");
-            response.setHttpStatus(HttpStatus.NO_CONTENT);
-        }
+					if (totalCalcParts != null) {
+						map.put("totals", totalCalcParts); // return full entity
+					} else {
+						log.warn("No totals found for companyGenId: {} and insurenceGenId: {}", companyGenId,
+								insurenceGenId);
+						map.put("totals", new HashMap<>()); // return empty object instead of null
+					}
+				} catch (Exception ex) {
+					log.error("Error fetching totals for companyGenId: {} and insurenceGenId: {}. Exception: {}",
+							companyGenId, insurenceGenId, ex.getMessage(), ex);
+					map.put("totals", new HashMap<>()); // fallback empty object
+				}
+				map.put("accidentLabour", accidentLabour);
+				map.put("paintLabour", paintLabour);
+				map.put("labour", labourAssessmentProList);
+				response.setData(map);
+				response.setMessage("Data fetched successfully");
+				response.setHttpStatus(HttpStatus.OK);
+			} else {
+				log.warn("No LabourAssessmentPro records found for companyGenId: {} and insurenceGenId: {}",
+						companyGenId, insurenceGenId);
+				response.setData(Collections.emptyList());
+				response.setMessage("No records found");
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+			}
 
-    } catch (Exception e) {
-        log.error("Error while fetching LabourAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
-                companyGenId, insurenceGenId, e.getMessage(), e);
-        response.setData(null);
-        response.setMessage("Error : " + e.getLocalizedMessage());
-        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+		} catch (Exception e) {
+			log.error(
+					"Error while fetching LabourAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
+					companyGenId, insurenceGenId, e.getMessage(), e);
+			response.setData(null);
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
 
-    return response;
-}
+		return response;
+	}
 
 //@Override
 //    @Transactional
@@ -2307,134 +2304,138 @@ public ResponseModel ViewLabourAssessmentPro(String companyGenId, Long insurence
 //        return response;
 //    }
 
+	@Override
+	@Transactional
+	public ResponseModel deletePartAndLabourAssessmentPro(List<Long> idList, Long insurenceGenId) {
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Delete request received for PartAssessmentPro with id: {} and insurenceGenId: {}",
+					idList.toString(), insurenceGenId);
 
-@Override
-@Transactional
-public ResponseModel deletePartAndLabourAssessmentPro(List<Long> idList, Long insurenceGenId) {
-    ResponseModel response = new ResponseModel();
-    try {
-        log.info("Delete request received for PartAssessmentPro with id: {} and insurenceGenId: {}", idList.toString(), insurenceGenId);
+			List<PartAssessmentPro> partList = partAssessmentProRepo.findByIdInAndInsurenceGenId(idList,
+					insurenceGenId);
 
-        List<PartAssessmentPro> partList=partAssessmentProRepo.findByIdInAndInsurenceGenId(idList, insurenceGenId);
-        
-        if(partList!=null && !partList.isEmpty()) {
-        	for(PartAssessmentPro part:partList) {
-        		Optional<PartAssessmentPro> optionalPart =Optional.of(part);
-        	        	if (optionalPart.isPresent()) {
-        	                PartAssessmentPro partEntity = optionalPart.get();
-        	                BigDecimal sNo = partEntity.getsNo();
-        	                String partName = partEntity.getPartsName();
+			if (partList != null && !partList.isEmpty()) {
+				for (PartAssessmentPro part : partList) {
+					Optional<PartAssessmentPro> optionalPart = Optional.of(part);
+					if (optionalPart.isPresent()) {
+						PartAssessmentPro partEntity = optionalPart.get();
+						String sNo = partEntity.getsNo();
+						String partName = partEntity.getPartsName();
 
-        	                // keep original string form to avoid BigDecimal normalization issue
-        	                String sNoStr = sNo.stripTrailingZeros().toPlainString();
+						// keep original string form to avoid BigDecimal normalization issue
+						String sNoStr = sNo;
 
-        	                log.debug("Part found: id={}, insurenceGenId={}, sNo={}, partName={}", part.getId(), insurenceGenId, sNoStr, partName);
+						log.debug("Part found: id={}, insurenceGenId={}, sNo={}, partName={}", part.getId(),
+								insurenceGenId, sNoStr, partName);
 
-        	                // Case 1: parent (no dot in sNo) -> delete parent + all children
-        	                if (!sNoStr.contains(".")) {
-        	                    log.info("Deleting parent part with sNo={} and all its subchildren", sNoStr);
+						// Case 1: parent (no dot in sNo) -> delete parent + all children
+						if (!sNoStr.contains(".")) {
+							log.info("Deleting parent part with sNo={} and all its subchildren", sNoStr);
 
-        	                    // delete parent
-        	                    partAssessmentProRepo.delete(partEntity);
+							// delete parent
+							partAssessmentProRepo.delete(partEntity);
 
-        	                    // delete all children starting with "1." (1.1, 1.2, 1.10 etc.)
-        	                    String prefix = sNoStr + ".";
-        	                    List<PartAssessmentPro> subChildren =
-        	                            partAssessmentProRepo.findChildrenByPrefix(insurenceGenId, prefix);
+							// delete all children starting with "1." (1.1, 1.2, 1.10 etc.)
+							String prefix = sNoStr + ".";
+							List<PartAssessmentPro> subChildren = partAssessmentProRepo
+									.findChildrenByPrefix(insurenceGenId, prefix);
 //        	                    if (subChildren != null || !subChildren.isEmpty()) {
 
-        	    	
+							for (PartAssessmentPro child : subChildren) {
+								partAssessmentProRepo.delete(child);
+								log.info("Deleted subchild PartAssessmentPro sNo={}, partName={}", child.getsNo(),
+										child.getPartsName());
 
-        	                    for (PartAssessmentPro child : subChildren) {
-        	                        partAssessmentProRepo.delete(child);
-        	                        log.info("Deleted subchild PartAssessmentPro sNo={}, partName={}", child.getsNo(), child.getPartsName());
+								// delete labour for subchild
+								LabourAssessmentPro labourChild = labourAssessmentProRepo
+										.findByPartsNameAndInsurenceGenId(child.getPartsName(), insurenceGenId);
+								if (labourChild != null) {
+									labourAssessmentProRepo.delete(labourChild);
+									log.info("Deleted LabourAssessmentPro for subchild partName={}",
+											child.getPartsName());
+								}
+							}
+							// }
+							// delete labour for parent
+							LabourAssessmentPro labourParent = labourAssessmentProRepo
+									.findByPartsNameAndInsurenceGenId(partName, insurenceGenId);
+							if (labourParent != null) {
+								labourAssessmentProRepo.delete(labourParent);
+								log.info("Deleted LabourAssessmentPro for parent partName={}", partName);
+							}
 
-        	                        // delete labour for subchild
-        	                        LabourAssessmentPro labourChild =
-        	                                labourAssessmentProRepo.findByPartsNameAndInsurenceGenId(child.getPartsName(), insurenceGenId);
-        	                        if (labourChild != null) {
-        	                            labourAssessmentProRepo.delete(labourChild);
-        	                            log.info("Deleted LabourAssessmentPro for subchild partName={}", child.getPartsName());
-        	                        }
-        	                    }
-        	    //}
-        	                    // delete labour for parent
-        	                    LabourAssessmentPro labourParent =
-        	                            labourAssessmentProRepo.findByPartsNameAndInsurenceGenId(partName, insurenceGenId);
-        	                    if (labourParent != null) {
-        	                        labourAssessmentProRepo.delete(labourParent);
-        	                        log.info("Deleted LabourAssessmentPro for parent partName={}", partName);
-        	                    }
+						} else {
+							// Case 2: child (like 1.1, 1.10) -> delete only that row
+							log.info("Deleting only subchild part with sNo={}", sNoStr);
+							partAssessmentProRepo.delete(partEntity);
 
-        	                } else {
-        	                    // Case 2: child (like 1.1, 1.10) -> delete only that row
-        	                    log.info("Deleting only subchild part with sNo={}", sNoStr);
-        	                    partAssessmentProRepo.delete(partEntity);
+							LabourAssessmentPro labourEntity = labourAssessmentProRepo
+									.findByPartsNameAndInsurenceGenId(partName, insurenceGenId);
+							if (labourEntity != null) {
+								labourAssessmentProRepo.delete(labourEntity);
+								log.info("Deleted LabourAssessmentPro for subchild partName={}", partName);
+							}
+						}
 
-        	                    LabourAssessmentPro labourEntity =
-        	                            labourAssessmentProRepo.findByPartsNameAndInsurenceGenId(partName, insurenceGenId);
-        	                    if (labourEntity != null) {
-        	                        labourAssessmentProRepo.delete(labourEntity);
-        	                        log.info("Deleted LabourAssessmentPro for subchild partName={}", partName);
-        	                    }
-        	                }
+						response.setMessage("Deleted Part(s) and related Labour successfully");
+						response.setHttpStatus(HttpStatus.OK);
 
-        	                response.setMessage("Deleted Part(s) and related Labour successfully");
-        	                response.setHttpStatus(HttpStatus.OK);
+					}
+				}
 
-        	            } 
-        	}
-        	
-        }else {
-            log.warn("No PartAssessmentPro found with ids={} and insurenceGenId={}", idList.toString(), insurenceGenId);
-            response.setMessage("No Part found with given id and insurenceGenId");
-            response.setHttpStatus(HttpStatus.NOT_FOUND);
-            return response;
-        }
+			} else {
+				log.warn("No PartAssessmentPro found with ids={} and insurenceGenId={}", idList.toString(),
+						insurenceGenId);
+				response.setMessage("No Part found with given id and insurenceGenId");
+				response.setHttpStatus(HttpStatus.NOT_FOUND);
+				return response;
+			}
 
-        
+		} catch (Exception e) {
+			log.error("Error while deleting Part/Labour with ids={} and insurenceGenId={}. Exception: {}",
+					idList.toString(), insurenceGenId, e.getMessage(), e);
+			response.setMessage("Error while deleting part/Labour: " + e.getLocalizedMessage());
+			// response.setMessage("Error while deleting Part/Labour: " + e.getMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return response;
+	}
 
-    } catch (Exception e) {
-        log.error("Error while deleting Part/Labour with ids={} and insurenceGenId={}. Exception: {}", idList.toString() , insurenceGenId, e.getMessage(), e);
-        response.setMessage("Error while deleting part/Labour: " + e.getLocalizedMessage());
-        //response.setMessage("Error while deleting Part/Labour: " + e.getMessage());
-        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-    return response;
-}
+	@Override
+	public ResponseModel ViewAssessmentProSabRowNo(String companyGenId, Long insurenceGenId, Integer sabRowNo) {
+		ResponseModel response = new ResponseModel();
 
+		try {
+			List<PartAssessmentPro> allPartAssessmentPro = partAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenIdAndIsSubRowAndParentSNoOrderBySNo(companyGenId, insurenceGenId,
+							true, sabRowNo);
 
-@Override
-public ResponseModel ViewAssessmentProSabRowNo(String companyGenId, Long insurenceGenId, Integer sabRowNo) {
-	  ResponseModel response = new ResponseModel();
+			if (allPartAssessmentPro != null && !allPartAssessmentPro.isEmpty()) {
+				log.info("Found {} PartAssessmentPro records", allPartAssessmentPro.size());
+				response.setData(allPartAssessmentPro);
+				response.setMessage("Data fetched successfully");
+				response.setHttpStatus(HttpStatus.OK);
+			} else {
+				log.warn("No PartAssessmentPro records found for companyGenId: {} and insurenceGenId: {}", companyGenId,
+						insurenceGenId);
+				response.setData(Collections.emptyList());
+				response.setMessage("No records found");
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+			}
 
-	    try {
-	 List<PartAssessmentPro> allPartAssessmentPro =
-             partAssessmentProRepo.findByCompanyGenIdAndInsurenceGenIdAndIsSubRowAndParentSNoOrderBySNo(companyGenId, insurenceGenId,true,sabRowNo);
+		} catch (Exception e) {
+			log.error(
+					"Error while fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
+					companyGenId, insurenceGenId, e.getMessage(), e);
+			response.setData(null);
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
 
-     if (allPartAssessmentPro != null && !allPartAssessmentPro.isEmpty()) {
-         log.info("Found {} PartAssessmentPro records", allPartAssessmentPro.size());
-         response.setData(allPartAssessmentPro);
-         response.setMessage("Data fetched successfully");
-         response.setHttpStatus(HttpStatus.OK);
-     } else {
-         log.warn("No PartAssessmentPro records found for companyGenId: {} and insurenceGenId: {}", companyGenId, insurenceGenId);
-         response.setData(Collections.emptyList());
-         response.setMessage("No records found");
-         response.setHttpStatus(HttpStatus.NO_CONTENT);
-     }
-	
-	    } catch (Exception e) {
-	        log.error("Error while fetching PartAssessmentPro for companyGenId: {} and insurenceGenId: {}. Exception: {}",
-	                companyGenId, insurenceGenId, e.getMessage(), e);
-	        response.setData(null);
-	        response.setMessage("Error : " + e.getLocalizedMessage());
-	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-	    }
+		return response;
 
-	    return response;
-
-}
+	}
 
 //@Override
 //public ResponseModel getAggregatedValues(String companyGenId, Long insurenceGenId) {
@@ -2499,368 +2500,366 @@ public ResponseModel ViewAssessmentProSabRowNo(String companyGenId, Long insuren
 //  
 //}
 
+	public ResponseModel savePartTotalAssessmentPro(CalculationPartAssessmentProModel partCalcModel,
+			PartsAssessmentProJson.Invoice invoice) {
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Request received to save TotalAssessmentPro for companyGenId: {}, insurenceGenId: {}",
+					partCalcModel.getCompanyGenId(), partCalcModel.getInsurenceGenId());
 
+			Timestamp now = new Timestamp(System.currentTimeMillis());
 
+			CalculationPartAssessmentPro entity = calculationPartAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(
+					partCalcModel.getCompanyGenId(), partCalcModel.getInsurenceGenId());
 
-public ResponseModel savePartTotalAssessmentPro(CalculationPartAssessmentProModel partCalcModel, PartsAssessmentProJson.Invoice invoice) {
-    ResponseModel response = new ResponseModel();
-    try {
-        log.info("Request received to save TotalAssessmentPro for companyGenId: {}, insurenceGenId: {}",
-                partCalcModel.getCompanyGenId(), partCalcModel.getInsurenceGenId());
+			if (entity == null) {
+				log.info("No existing record found → creating new record.");
+				entity = new CalculationPartAssessmentPro();
 
-        Timestamp now = new Timestamp(System.currentTimeMillis());
+				// set fields from model → entity
+				mapModelToEntity(partCalcModel, entity, invoice);
+				entity.setCreatedDtm(now);
 
-        CalculationPartAssessmentPro entity =
-            calculationPartAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(
-                partCalcModel.getCompanyGenId(),
-                partCalcModel.getInsurenceGenId()
-            );
+				response.setName("CREATE");
+				response.setMessage("New record created successfully");
+			} else {
+				log.info("Existing record found (id: {}) → updating record.", entity.getId());
 
-        if (entity == null) {
-            log.info("No existing record found → creating new record.");
-            entity = new CalculationPartAssessmentPro();
+				mapModelToEntity(partCalcModel, entity, invoice);
+				// don’t overwrite created date
+				entity.setCreatedDtm(entity.getCreatedDtm());
 
-            // set fields from model → entity
-            mapModelToEntity(partCalcModel, entity, invoice);
-            entity.setCreatedDtm(now);
+				response.setName("UPDATE");
+				response.setMessage("Record updated successfully");
+			}
 
-            response.setName("CREATE");
-            response.setMessage("New record created successfully");
-        } else {
-            log.info("Existing record found (id: {}) → updating record.", entity.getId());
+			entity.setUpdatedDtm(now);
 
-            mapModelToEntity(partCalcModel, entity, invoice); 
-            // don’t overwrite created date
-            entity.setCreatedDtm(entity.getCreatedDtm());
+			CalculationPartAssessmentPro savedEntity = calculationPartAssessmentProRepo.save(entity);
 
-            response.setName("UPDATE");
-            response.setMessage("Record updated successfully");
-        }
+			log.info("Record saved successfully with id: {}", savedEntity.getId());
 
-        entity.setUpdatedDtm(now);
+			response.setData(savedEntity);
+			response.setHttpStatus(200);
 
-        CalculationPartAssessmentPro savedEntity = calculationPartAssessmentProRepo.save(entity);
+		} catch (Exception e) {
+			log.error("Error occurred while saving TotalAssessmentPro: ", e);
 
-        log.info("Record saved successfully with id: {}", savedEntity.getId());
+			response.setName("ERROR");
+			response.setMessage("Error occurred while saving: " + e.getLocalizedMessage());
+			// response.setMessage("Error occurred while saving: " + e.getMessage());
+			response.setHttpStatus(500);
+			response.setData(null);
+		}
 
-        response.setData(savedEntity);
-        response.setHttpStatus(200);
-        
+		return response;
+	}
 
+	private void mapModelToEntity(CalculationPartAssessmentProModel model, CalculationPartAssessmentPro entity,
+			PartsAssessmentProJson.Invoice invoice) {
+		entity.setTotalEstimated(model.getTotalEstimated());
+		entity.setTotalAllowed(model.getTotalAllowed());
+		entity.setTotalGst(model.getTotalGst());
+		entity.setTotalWithTax(model.getTotalWithTax());
+		entity.setTotalDepAmount(model.getTotalDepAmount());
+		entity.setTotalAssessed(model.getTotalAssessed());
+		entity.setTotalTax(model.getTotalTax());
+		entity.setTotalTaxPaid(model.getTotalTaxPaid());
 
-    } catch (Exception e) {
-        log.error("Error occurred while saving TotalAssessmentPro: ", e);
+		entity.setTotalMetalParts(model.getTotalMetalParts());
+		entity.setTotalMetalGst(model.getTotalMetalGst());
+		entity.setTotalMetalDep(model.getTotalMetalDep());
 
-        response.setName("ERROR");
-        response.setMessage("Error occurred while saving: " + e.getLocalizedMessage());
-        //response.setMessage("Error occurred while saving: " + e.getMessage());
-        response.setHttpStatus(500);
-        response.setData(null);
-    }
+		entity.setTotalPlasticParts(model.getTotalPlasticParts());
+		entity.setTotalPlasticGst(model.getTotalPlasticGst());
+		entity.setTotalPlasticDep(model.getTotalPlasticDep());
 
-    return response;
-}
+		entity.setTotalGlassParts(model.getTotalGlassParts());
+		entity.setTotalGlassGst(model.getTotalGlassGst());
 
-private void mapModelToEntity(CalculationPartAssessmentProModel model, CalculationPartAssessmentPro entity, PartsAssessmentProJson.Invoice invoice) {
-    entity.setTotalEstimated(model.getTotalEstimated());
-    entity.setTotalAllowed(model.getTotalAllowed());
-    entity.setTotalGst(model.getTotalGst());
-    entity.setTotalWithTax(model.getTotalWithTax());
-    entity.setTotalDepAmount(model.getTotalDepAmount());
-    entity.setTotalAssessed(model.getTotalAssessed());
-    entity.setTotalTax(model.getTotalTax());
-    entity.setTotalTaxPaid(model.getTotalTaxPaid());
+		entity.setTotalSecondHand(model.getTotalSecondHand());
+		entity.setTotalSecondHandGst(model.getTotalSecondHandGst());
+		entity.setTotalSecondHandDep(model.getTotalSecondHandDep());
 
-    entity.setTotalMetalParts(model.getTotalMetalParts());
-    entity.setTotalMetalGst(model.getTotalMetalGst());
-    entity.setTotalMetalDep(model.getTotalMetalDep());
+		entity.setTotalOtherParts(model.getTotalOtherParts());
+		entity.setTotalOtherGst(model.getTotalOtherGst());
+		entity.setTotalOtherDep(model.getTotalOtherDep());
 
-    entity.setTotalPlasticParts(model.getTotalPlasticParts());
-    entity.setTotalPlasticGst(model.getTotalPlasticGst());
-    entity.setTotalPlasticDep(model.getTotalPlasticDep());
+		entity.setTotalParts(model.getTotalParts());
 
-    entity.setTotalGlassParts(model.getTotalGlassParts());
-    entity.setTotalGlassGst(model.getTotalGlassGst());
+		entity.setTotalGst18Percent(model.getTotalGst18Percent());
+		entity.setTotalTax18Percent(model.getTotalTax18Percent());
+		entity.setTotalDep18Percent(model.getTotalDep18Percent());
 
-    entity.setTotalSecondHand(model.getTotalSecondHand());
-    entity.setTotalSecondHandGst(model.getTotalSecondHandGst());
-    entity.setTotalSecondHandDep(model.getTotalSecondHandDep());
+		entity.setTotalGst28Percent(model.getTotalGst28Percent());
+		entity.setTotalTax28Percent(model.getTotalTax28Percent());
+		entity.setTotalDep28Percent(model.getTotalDep28Percent());
 
-    entity.setTotalOtherParts(model.getTotalOtherParts());
-    entity.setTotalOtherGst(model.getTotalOtherGst());
-    entity.setTotalOtherDep(model.getTotalOtherDep());
+		entity.setTotalGst0Percent(model.getTotalGst0Percent());
+		entity.setTotalTax0Percent(model.getTotalTax0Percent());
+		entity.setTotalDep0Percent(model.getTotalDep0Percent());
 
-    entity.setTotalParts(model.getTotalParts());
+		entity.setTotalGst5Percent(model.getTotalGst5Percent());
+		entity.setTotalTax5Percent(model.getTotalTax5Percent());
+		entity.setTotalDep5Percent(model.getTotalDep5Percent());
 
-    entity.setTotalGst18Percent(model.getTotalGst18Percent());
-    entity.setTotalTax18Percent(model.getTotalTax18Percent());
-    entity.setTotalDep18Percent(model.getTotalDep18Percent());
+		entity.setTotalExDep(model.getTotalExDep());
+		entity.setTotalExAllowed(model.getTotalExAllowed());
+		entity.setTotalExTax(model.getTotalExTax());
+		entity.setPolicyType(model.getPolicyType());
+		entity.setCompanyGenId(model.getCompanyGenId());
+		entity.setInsurenceGenId(model.getInsurenceGenId());
+		entity.setGstOnEstimate(model.getGstOnEstimate());
+		entity.setIsIMT23(model.getIsIMT23());
 
-    entity.setTotalGst28Percent(model.getTotalGst28Percent());
-    entity.setTotalTax28Percent(model.getTotalTax28Percent());
-    entity.setTotalDep28Percent(model.getTotalDep28Percent());
+		entity.setInvoiceNumber(invoice.getInvoiceNumber());
+		entity.setAmount(invoice.getAmount());
+		entity.setIssuedOn(invoice.getIssuedOn());
+		entity.setReceivedOn(invoice.getReceivedOn());
 
-    entity.setTotalGst0Percent(model.getTotalGst0Percent());
-    entity.setTotalTax0Percent(model.getTotalTax0Percent());
-    entity.setTotalDep0Percent(model.getTotalDep0Percent());
+		// chnge by aayush
+		entity.setGstEnabled(model.getGstEnabled());
+		entity.setGstType(model.getGstType());
 
-    entity.setTotalGst5Percent(model.getTotalGst5Percent());
-    entity.setTotalTax5Percent(model.getTotalTax5Percent());
-    entity.setTotalDep5Percent(model.getTotalDep5Percent());
+	}
 
-    entity.setTotalExDep(model.getTotalExDep());
-    entity.setTotalExAllowed(model.getTotalExAllowed());
-    entity.setTotalExTax(model.getTotalExTax());
-    entity.setPolicyType(model.getPolicyType());
-    entity.setCompanyGenId(model.getCompanyGenId());
-    entity.setInsurenceGenId(model.getInsurenceGenId());
-    entity.setGstOnEstimate(model.getGstOnEstimate());
-    entity.setIsIMT23(model.getIsIMT23());
-    
-    entity.setInvoiceNumber(invoice.getInvoiceNumber());
-    entity.setAmount(invoice.getAmount());
-    entity.setIssuedOn(invoice.getIssuedOn());
-    entity.setReceivedOn(invoice.getReceivedOn());
-    
-    //chnge by aayush
-    entity.setGstEnabled(model.getGstEnabled());
-    entity.setGstType(model.getGstType());
-   
-}
+	public ResponseModel saveLabourTotalAssessmentPro(CalculationLabourAssessmentProModel partCalcModel) {
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Request received to save Labour TotalAssessmentPro for companyGenId: {}, insurenceGenId: {}",
+					partCalcModel.getCompanyGenId(), partCalcModel.getInsurenceGenId());
 
-public ResponseModel saveLabourTotalAssessmentPro(CalculationLabourAssessmentProModel partCalcModel) {
-    ResponseModel response = new ResponseModel();
-    try {
-        log.info("Request received to save Labour TotalAssessmentPro for companyGenId: {}, insurenceGenId: {}",
-                partCalcModel.getCompanyGenId(), partCalcModel.getInsurenceGenId());
+			Timestamp now = new Timestamp(System.currentTimeMillis());
 
-        Timestamp now = new Timestamp(System.currentTimeMillis());
+			CalculationLabourAssessmentPro entity = calculationLabourAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(partCalcModel.getCompanyGenId(),
+							partCalcModel.getInsurenceGenId());
 
-        CalculationLabourAssessmentPro entity =
-            calculationLabourAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(
-                partCalcModel.getCompanyGenId(),
-                partCalcModel.getInsurenceGenId()
-            );
+			if (entity == null) {
+				log.info("No existing record found → creating new record.");
+				entity = new CalculationLabourAssessmentPro();
 
-        if (entity == null) {
-            log.info("No existing record found → creating new record.");
-            entity = new CalculationLabourAssessmentPro();
+				// set fields from model → entity
+				mapModelToEntityLabour(partCalcModel, entity);
+				entity.setCreatedDtm(now);
 
-            // set fields from model → entity
-            mapModelToEntityLabour(partCalcModel, entity);
-            entity.setCreatedDtm(now);
+				response.setName("CREATE");
+				response.setMessage("New record created successfully");
+			} else {
+				log.info("Existing record found (id: {}) → updating record.", entity.getId());
 
-            response.setName("CREATE");
-            response.setMessage("New record created successfully");
-        } else {
-            log.info("Existing record found (id: {}) → updating record.", entity.getId());
+				mapModelToEntityLabour(partCalcModel, entity);
+				// don’t overwrite created date
+				entity.setCreatedDtm(entity.getCreatedDtm());
 
-            mapModelToEntityLabour(partCalcModel, entity); 
-            // don’t overwrite created date
-            entity.setCreatedDtm(entity.getCreatedDtm());
+				response.setName("UPDATE");
+				response.setMessage("Record updated successfully");
+			}
 
-            response.setName("UPDATE");
-            response.setMessage("Record updated successfully");
-        }
+			entity.setUpdatedDtm(now);
 
-        entity.setUpdatedDtm(now);
+			CalculationLabourAssessmentPro savedEntity = calculationLabourAssessmentProRepo.save(entity);
 
-        CalculationLabourAssessmentPro savedEntity = calculationLabourAssessmentProRepo.save(entity);
+			log.info("Record saved successfully with id: {}", savedEntity.getId());
 
-        log.info("Record saved successfully with id: {}", savedEntity.getId());
+			response.setData(savedEntity);
+			response.setHttpStatus(200);
 
-        response.setData(savedEntity);
-        response.setHttpStatus(200);
+		} catch (Exception e) {
+			log.error("Error occurred while saving TotalAssessmentPro: ", e);
 
-    } catch (Exception e) {
-        log.error("Error occurred while saving TotalAssessmentPro: ", e);
+			response.setName("ERROR");
+			response.setMessage("Error occurred while saving: " + e.getLocalizedMessage());
+			// response.setMessage("Error occurred while saving: " + e.getMessage());
+			response.setHttpStatus(500);
+			response.setData(null);
+		}
 
-        response.setName("ERROR");
-        response.setMessage("Error occurred while saving: " + e.getLocalizedMessage());
-        //response.setMessage("Error occurred while saving: " + e.getMessage());
-        response.setHttpStatus(500);
-        response.setData(null);
-    }
+		return response;
+	}
 
-    return response;
-}
+	private void mapModelToEntityLabour(CalculationLabourAssessmentProModel model,
+			CalculationLabourAssessmentPro entity) {
 
-private void mapModelToEntityLabour(CalculationLabourAssessmentProModel model, CalculationLabourAssessmentPro entity) {
-   
-	
-	 entity.setTotalEstimated(model.getTotalEstimated());
-     entity.setTotalReplace(model.getTotalReplace());
-     entity.setTotalRepair(model.getTotalRepair());
-     entity.setTotalPaintEstimate(model.getTotalPaintEstimate());
-     entity.setTotalLess(model.getTotalLess());
-     entity.setTotalAllowed(model.getTotalAllowed());
-     entity.setTotalLabGst(model.getTotalLabGst());
-     entity.setTotalEstimateGst(model.getTotalEstimateGst());
-     entity.setTotalReplaceGst(model.getTotalReplaceGst());
-     entity.setTotalRepairGst(model.getTotalRepairGst());
-     entity.setTotalPaintEstimateGst(model.getTotalPaintEstimateGst());
-     entity.setTotalAllowedPaintGst(model.getTotalAllowedPaintGst());
-     entity.setTotalAllowedLabourT(model.getTotalAllowedLabourT());
-     entity.setTotalLabourGstT(model.getTotalLabourGstT());
-     entity.setTotalPaint75Labour(model.getTotalPaint75Labour());
-     entity.setTotalGstPaint75Labour(model.getTotalGstPaint75Labour());
-     entity.setTotalPaint25Part(model.getTotalPaint25Part());
-     entity.setTotalGstPaint25Part(model.getTotalGstPaint25Part());
-     entity.setPaintLabour(model.getPaintLabour());
-     entity.setAccidentalLabour(model.getAccidentalLabour());
+		entity.setTotalEstimated(model.getTotalEstimated());
+		entity.setTotalReplace(model.getTotalReplace());
+		entity.setTotalRepair(model.getTotalRepair());
+		entity.setTotalPaintEstimate(model.getTotalPaintEstimate());
+		entity.setTotalLess(model.getTotalLess());
+		entity.setTotalAllowed(model.getTotalAllowed());
+		entity.setTotalLabGst(model.getTotalLabGst());
+		entity.setTotalEstimateGst(model.getTotalEstimateGst());
+		entity.setTotalReplaceGst(model.getTotalReplaceGst());
+		entity.setTotalRepairGst(model.getTotalRepairGst());
+		entity.setTotalPaintEstimateGst(model.getTotalPaintEstimateGst());
+		entity.setTotalAllowedPaintGst(model.getTotalAllowedPaintGst());
+		entity.setTotalAllowedLabourT(model.getTotalAllowedLabourT());
+		entity.setTotalLabourGstT(model.getTotalLabourGstT());
+		entity.setTotalPaint75Labour(model.getTotalPaint75Labour());
+		entity.setTotalGstPaint75Labour(model.getTotalGstPaint75Labour());
+		entity.setTotalPaint25Part(model.getTotalPaint25Part());
+		entity.setTotalGstPaint25Part(model.getTotalGstPaint25Part());
+		entity.setPaintLabour(model.getPaintLabour());
+		entity.setAccidentalLabour(model.getAccidentalLabour());
 
-     entity.setCompanyGenId(model.getCompanyGenId());
-     entity.setInsurenceGenId(model.getInsurenceGenId());
-     entity.setPolicyType(model.getPolicyType());
-     entity.setLabourGSTEnabled(model.getLabourGSTEnabled());
-     entity.setLabourGSTType(model.getLabourGSTType());
-	
-}
+		entity.setCompanyGenId(model.getCompanyGenId());
+		entity.setInsurenceGenId(model.getInsurenceGenId());
+		entity.setPolicyType(model.getPolicyType());
+		entity.setLabourGSTEnabled(model.getLabourGSTEnabled());
+		entity.setLabourGSTType(model.getLabourGSTType());
+		entity.setIsSyncPartToLabour(model.getIsSyncPartToLabour());
+	}
 
-@Override
-public ResponseModel conclusionAssessmentPro(ConclusionAssessmentProModel models) {
-    ResponseModel response = new ResponseModel();
-    try {
-        ConclusionAssessmentPro conclusionAssessmentPro =
-                conclusionAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(
-                        models.getCompanyGenId(), models.getInsurenceGenId());
+	@Override
+	public ResponseModel conclusionAssessmentPro(ConclusionAssessmentProModel models) {
+		ResponseModel response = new ResponseModel();
+		try {
+			ConclusionAssessmentPro conclusionAssessmentPro = conclusionAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(models.getCompanyGenId(), models.getInsurenceGenId());
 
-        if (conclusionAssessmentPro == null) {
-            conclusionAssessmentPro = new ConclusionAssessmentPro();
-            conclusionAssessmentPro.setCompanyGenId(models.getCompanyGenId());
-            conclusionAssessmentPro.setInsurenceGenId(models.getInsurenceGenId());
-            conclusionAssessmentPro.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
-        }
+			if (conclusionAssessmentPro == null) {
+				conclusionAssessmentPro = new ConclusionAssessmentPro();
+				conclusionAssessmentPro.setCompanyGenId(models.getCompanyGenId());
+				conclusionAssessmentPro.setInsurenceGenId(models.getInsurenceGenId());
+				conclusionAssessmentPro.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+			}
 
-        // update timestamps
-        conclusionAssessmentPro.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-        
-        if(models.getFormFlag()!=null && models.getFormFlag().equalsIgnoreCase(CommonConstants.COMMERCIAL_CONCLUSION_FLAG)) {
-        	conclusionAssessmentPro.setNotes(models.getNotes());
-            conclusionAssessmentPro.setConcludingRemark(models.getConcludingRemark());
-            conclusionAssessmentPro.setObservation(models.getObservation());
-            conclusionAssessmentPro.setSurveyInspectionDetails(models.getSurveyInspectionDetails());
-        	
-        }else {
-        	 // map fields (BigDecimal + Strings)
-            conclusionAssessmentPro.setTotalEstParts(models.getTotalEstParts());
-            conclusionAssessmentPro.setPaintMaterial25(models.getPaintMaterial25());
-            conclusionAssessmentPro.setAccidentalLabour(models.getAccidentalLabour());
-            conclusionAssessmentPro.setPaintLabour75(models.getPaintLabour75());
-            conclusionAssessmentPro.setTotalEstimate(models.getTotalEstimate());
-            conclusionAssessmentPro.setTowingCharges(models.getTowingCharges());
-            conclusionAssessmentPro.setGrandTotal(models.getGrandTotal());
+			// update timestamps
+			conclusionAssessmentPro.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
 
-            conclusionAssessmentPro.setTotalEstPartsGrossAllowed(models.getTotalEstPartsGrossAllowed());
-            conclusionAssessmentPro.setTotalEstPartsDepreciation(models.getTotalEstPartsDepreciation());
-            conclusionAssessmentPro.setTotalEstPartsActualAllowed(models.getTotalEstPartsActualAllowed());
-            conclusionAssessmentPro.setTotalEstPartsAssessed(models.getTotalEstPartsAssessed());
-            conclusionAssessmentPro.setTotalEstPartsGST(models.getTotalEstPartsGST());
-            conclusionAssessmentPro.setPaintMaterial25GST(models.getPaintMaterial25GST());
-            conclusionAssessmentPro.setAccidentalLabourGST(models.getAccidentalLabourGST());
-            conclusionAssessmentPro.setPaintLabour75GST(models.getPaintLabour75GST());
-            conclusionAssessmentPro.setHalfIMT21I(models.getHalfIMT21I());
-            conclusionAssessmentPro.setHalfIMT21II(models.getHalfIMT21II());
+			if (models.getFormFlag() != null
+					&& models.getFormFlag().equalsIgnoreCase(CommonConstants.COMMERCIAL_CONCLUSION_FLAG)) {
+				conclusionAssessmentPro.setNotes(models.getNotes());
+				conclusionAssessmentPro.setConcludingRemark(models.getConcludingRemark());
+				conclusionAssessmentPro.setObservation(models.getObservation());
+				conclusionAssessmentPro.setSurveyInspectionDetails(models.getSurveyInspectionDetails());
 
-            conclusionAssessmentPro.setPaintMaterial25GrossAllowed(models.getPaintMaterial25GrossAllowed());
-            conclusionAssessmentPro.setPaintMaterial25Depreciation(models.getPaintMaterial25Depreciation());
-            conclusionAssessmentPro.setPaintMaterial25ActualAllowed(models.getPaintMaterial25ActualAllowed());
-            conclusionAssessmentPro.setPaintMaterial25Assessed(models.getPaintMaterial25Assessed());
+			} else {
+				// map fields (BigDecimal + Strings)
+				conclusionAssessmentPro.setTotalEstParts(models.getTotalEstParts());
+				conclusionAssessmentPro.setPaintMaterial25(models.getPaintMaterial25());
+				conclusionAssessmentPro.setAccidentalLabour(models.getAccidentalLabour());
+				conclusionAssessmentPro.setPaintLabour75(models.getPaintLabour75());
+				conclusionAssessmentPro.setTotalEstimate(models.getTotalEstimate());
+				conclusionAssessmentPro.setTowingCharges(models.getTowingCharges());
+				conclusionAssessmentPro.setGrandTotal(models.getGrandTotal());
 
-            conclusionAssessmentPro.setAccidentalLabourGrossAllowed(models.getAccidentalLabourGrossAllowed());
-            conclusionAssessmentPro.setAccidentalLabourDepreciation(models.getAccidentalLabourDepreciation());
-            conclusionAssessmentPro.setAccidentalLabourActualAllowed(models.getAccidentalLabourActualAllowed());
-            conclusionAssessmentPro.setAccidentalLabourAssessed(models.getAccidentalLabourAssessed());
+				conclusionAssessmentPro.setTotalEstPartsGrossAllowed(models.getTotalEstPartsGrossAllowed());
+				conclusionAssessmentPro.setTotalEstPartsDepreciation(models.getTotalEstPartsDepreciation());
+				conclusionAssessmentPro.setTotalEstPartsActualAllowed(models.getTotalEstPartsActualAllowed());
+				conclusionAssessmentPro.setTotalEstPartsAssessed(models.getTotalEstPartsAssessed());
+				conclusionAssessmentPro.setTotalEstPartsGST(models.getTotalEstPartsGST());
+				conclusionAssessmentPro.setPaintMaterial25GST(models.getPaintMaterial25GST());
+				conclusionAssessmentPro.setAccidentalLabourGST(models.getAccidentalLabourGST());
+				conclusionAssessmentPro.setPaintLabour75GST(models.getPaintLabour75GST());
+				conclusionAssessmentPro.setHalfIMT21I(models.getHalfIMT21I());
+				conclusionAssessmentPro.setHalfIMT21II(models.getHalfIMT21II());
 
-            conclusionAssessmentPro.setPaintLabour75GrossAllowed(models.getPaintLabour75GrossAllowed());
-            conclusionAssessmentPro.setPaintLabour75Depreciation(models.getPaintLabour75Depreciation());
-            conclusionAssessmentPro.setPaintLabour75ActualAllowed(models.getPaintLabour75ActualAllowed());
-            conclusionAssessmentPro.setPaintLabour75Assessed(models.getPaintLabour75Assessed());
+				conclusionAssessmentPro.setPaintMaterial25GrossAllowed(models.getPaintMaterial25GrossAllowed());
+				conclusionAssessmentPro.setPaintMaterial25Depreciation(models.getPaintMaterial25Depreciation());
+				conclusionAssessmentPro.setPaintMaterial25ActualAllowed(models.getPaintMaterial25ActualAllowed());
+				conclusionAssessmentPro.setPaintMaterial25Assessed(models.getPaintMaterial25Assessed());
 
-            conclusionAssessmentPro.setTowingChargesFinal(models.getTowingChargesFinal());
-            conclusionAssessmentPro.setImt23Deduction(models.getImt23Deduction());
-            conclusionAssessmentPro.setSalvageCharges(models.getSalvageCharges());
-            conclusionAssessmentPro.setSubTotal(models.getSubTotal());
-            conclusionAssessmentPro.setAverageClause(models.getAverageClause());
-            conclusionAssessmentPro.setCompulsoryExcess(models.getCompulsoryExcess());
-            conclusionAssessmentPro.setVoluntaryImposedExcess(models.getVoluntaryImposedExcess());
+				conclusionAssessmentPro.setAccidentalLabourGrossAllowed(models.getAccidentalLabourGrossAllowed());
+				conclusionAssessmentPro.setAccidentalLabourDepreciation(models.getAccidentalLabourDepreciation());
+				conclusionAssessmentPro.setAccidentalLabourActualAllowed(models.getAccidentalLabourActualAllowed());
+				conclusionAssessmentPro.setAccidentalLabourAssessed(models.getAccidentalLabourAssessed());
+
+				conclusionAssessmentPro.setPaintLabour75GrossAllowed(models.getPaintLabour75GrossAllowed());
+				conclusionAssessmentPro.setPaintLabour75Depreciation(models.getPaintLabour75Depreciation());
+				conclusionAssessmentPro.setPaintLabour75ActualAllowed(models.getPaintLabour75ActualAllowed());
+				conclusionAssessmentPro.setPaintLabour75Assessed(models.getPaintLabour75Assessed());
+
+				conclusionAssessmentPro.setTowingChargesFinal(models.getTowingChargesFinal());
+				conclusionAssessmentPro.setImt23Deduction(models.getImt23Deduction());
+				conclusionAssessmentPro.setSalvageCharges(models.getSalvageCharges());
+				conclusionAssessmentPro.setSubTotal(models.getSubTotal());
+				conclusionAssessmentPro.setAverageClause(models.getAverageClause());
+				conclusionAssessmentPro.setCompulsoryExcess(models.getCompulsoryExcess());
+				conclusionAssessmentPro.setVoluntaryImposedExcess(models.getVoluntaryImposedExcess());
 
 //            conclusionAssessmentPro.setSurveyInspectionDetails(models.getSurveyInspectionDetails());
 //            conclusionAssessmentPro.setNotes(models.getNotes());
 //            conclusionAssessmentPro.setConcludingRemark(models.getConcludingRemark());
 //            
 //            conclusionAssessmentPro.setObservation(models.getObservation());
-            conclusionAssessmentPro.setCashlessStatus(models.getCashlessStatus());
-            conclusionAssessmentPro.setNetLossAssessed(models.getNetLossAssessed());
-            conclusionAssessmentPro.setAssessmentpercent(models.getAssessmentpercent());
-            conclusionAssessmentPro.setMetalPartPercent(models.getMetalPartPercent());
-            conclusionAssessmentPro.setGrossLossAssesedAssessed(models.getGrossLossAssesedAssessed());
-            conclusionAssessmentPro.setGrossLossAssesedAppliedGST(models.getGrossLossAssesedAppliedGST());
-            conclusionAssessmentPro.setGrossLossAssesedActualAllowed(models.getGrossLossAssesedActualAllowed());
-            conclusionAssessmentPro.setGrossLossAssesedDepreciation(models.getGrossLossAssesedDepreciation());
-            conclusionAssessmentPro.setGrossLossAssesedGrossAllowed(models.getGrossLossAssesedGrossAllowed());
-        }
-
-        // save to DB
-        conclusionAssessmentProRepo.save(conclusionAssessmentPro);
-
-        response.setHttpStatus("SUCCESS");
-        response.setMessage("Conclusion Assessment saved successfully.");
-        response.setData(conclusionAssessmentPro);
-        try {
-			
-    		UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
-    				.findByInsuranceClaimIdAndCompanyGenId(models.getInsurenceGenId(), models.getCompanyGenId());
-    		userSurveyorBasicDetails.setUpdateDate(new Timestamp(System.currentTimeMillis()));
-
-    		int currentStatus = userSurveyorBasicDetails.getCurrentStatus();
-    		// Change -- Aman -- Start --- 16-09-2025
-			if (currentStatus == CommonConstants.APPROVED_STATUS) {
-	    		userSurveyorBasicDetails.setCurrentStatus(CommonConstants.COMMERCIAL_CONCLUSION_FILLED);
-    			userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+				conclusionAssessmentPro.setCashlessStatus(models.getCashlessStatus());
+				conclusionAssessmentPro.setNetLossAssessed(models.getNetLossAssessed());
+				conclusionAssessmentPro.setAssessmentpercent(models.getAssessmentpercent());
+				conclusionAssessmentPro.setMetalPartPercent(models.getMetalPartPercent());
+				conclusionAssessmentPro.setGrossLossAssesedAssessed(models.getGrossLossAssesedAssessed());
+				conclusionAssessmentPro.setGrossLossAssesedAppliedGST(models.getGrossLossAssesedAppliedGST());
+				conclusionAssessmentPro.setGrossLossAssesedActualAllowed(models.getGrossLossAssesedActualAllowed());
+				conclusionAssessmentPro.setGrossLossAssesedDepreciation(models.getGrossLossAssesedDepreciation());
+				conclusionAssessmentPro.setGrossLossAssesedGrossAllowed(models.getGrossLossAssesedGrossAllowed());
+				
+				conclusionAssessmentPro.setIsAssessmentNeeded(models.getIsAssessmentNeeded());	
+				conclusionAssessmentPro.setIsMatalPartsNeeded(models.getIsMatalPartsNeeded());;
 			}
+
+			// save to DB
+			conclusionAssessmentProRepo.save(conclusionAssessmentPro);
+
+			response.setHttpStatus("SUCCESS");
+			response.setMessage("Conclusion Assessment saved successfully.");
+			response.setData(conclusionAssessmentPro);
+			try {
+
+				UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
+						.findByInsuranceClaimIdAndCompanyGenId(models.getInsurenceGenId(), models.getCompanyGenId());
+				userSurveyorBasicDetails.setUpdateDate(new Timestamp(System.currentTimeMillis()));
+
+				int currentStatus = userSurveyorBasicDetails.getCurrentStatus();
+				// Change -- Aman -- Start --- 16-09-2025
+				if (currentStatus == CommonConstants.APPROVED_STATUS) {
+					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.COMMERCIAL_CONCLUSION_FILLED);
+					userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+				}
 //				Change -- Aman -- End --- 16-09-2025
 //    		if (currentStatus == CommonConstants.APPROVED_STATUS
 //    				) {
 //    		userSurveyorBasicDetails.setCurrentStatus(CommonConstants.COMMERCIAL_CONCLUSION_FILLED);
 //    			userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
 //    		}
-        	} catch (Exception e) {
-    			// TODO: handle exception
-    		}
-    } catch (Exception e) {
-        response.setHttpStatus("FAILED");
-        response.setMessage("Error while saving Conclusion Assessment " + e.getLocalizedMessage());
-        //response.setMessage("Error while saving Conclusion Assessment: " + e.getMessage());
-    }
-    return response;
-}
+			} catch (Exception e) {
+				// TODO: handle exception
+			}
+		} catch (Exception e) {
+			response.setHttpStatus("FAILED");
+			response.setMessage("Error while saving Conclusion Assessment " + e.getLocalizedMessage());
+			// response.setMessage("Error while saving Conclusion Assessment: " +
+			// e.getMessage());
+		}
+		return response;
+	}
 
-@Override
-public ResponseModel viewconclusionAssessment(String companyGenId, Long insurenceGenId) {
-    ResponseModel response = new ResponseModel();
-    try {
-        ConclusionAssessmentPro conclusionAssessmentPro =
-                conclusionAssessmentProRepo.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
+	@Override
+	public ResponseModel viewconclusionAssessment(String companyGenId, Long insurenceGenId) {
+		ResponseModel response = new ResponseModel();
+		try {
+			ConclusionAssessmentPro conclusionAssessmentPro = conclusionAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(companyGenId, insurenceGenId);
 
-        if (conclusionAssessmentPro == null) {
-            response.setHttpStatus("FAILED");
-            response.setMessage("No record found for the given CompanyGenId and InsuranceGenId.");
-            response.setData(null);
-        } else {
-            response.setHttpStatus("SUCCESS");
-            response.setMessage("Conclusion Assessment retrieved successfully.");
-            response.setData(conclusionAssessmentPro);
-        }
+			if (conclusionAssessmentPro == null) {
+				response.setHttpStatus("FAILED");
+				response.setMessage("No record found for the given CompanyGenId and InsuranceGenId.");
+				response.setData(null);
+			} else {
+				response.setHttpStatus("SUCCESS");
+				response.setMessage("Conclusion Assessment retrieved successfully.");
+				response.setData(conclusionAssessmentPro);
+			}
 
-    } catch (Exception e) {
-        response.setHttpStatus("FAILED");
-        response.setMessage("Error while fetching Conclusion Assessment: " + e.getLocalizedMessage());
-        //response.setMessage("Error while fetching Conclusion Assessment: " + e.getMessage());
-        response.setData(null);
-    }
-    return response;
-}
+		} catch (Exception e) {
+			response.setHttpStatus("FAILED");
+			response.setMessage("Error while fetching Conclusion Assessment: " + e.getLocalizedMessage());
+			// response.setMessage("Error while fetching Conclusion Assessment: " +
+			// e.getMessage());
+			response.setData(null);
+		}
+		return response;
+	}
+
 //
 //
 //@Override
@@ -2901,224 +2900,260 @@ public ResponseModel viewconclusionAssessment(String companyGenId, Long insurenc
 //
 //    return response;
 //}
-@Override
-public ResponseModel StatusPhotoWizard(PhotoWizardModel model) {
-    ResponseModel response = new ResponseModel();
-    try {
-        List<FinalDocumentSubmission> checkStatus =
-            finalDocumentSubmissionRepo.findByCompanyGenIdAndInsurenceGenIdAndUploadType(
-                model.getCompanyGenId(), model.getInsurenceGenId(), "photo");
+	@Override
+	public ResponseModel StatusPhotoWizard(PhotoWizardModel model) {
+		ResponseModel response = new ResponseModel();
+		try {
+			List<FinalDocumentSubmission> checkStatus = finalDocumentSubmissionRepo
+					.findByCompanyGenIdAndInsurenceGenIdAndUploadType(model.getCompanyGenId(),
+							model.getInsurenceGenId(), "photo");
 
-        if (checkStatus != null && !checkStatus.isEmpty()) {
-            Set<Long> inputDocIds = new HashSet<>();
-            // To avoid NullPointerException, check if model.getDocuments() is not null
-            if (model.getDocuments() != null) {
-                for (PhotoWizardModel.DocumentInfo docInfo : model.getDocuments()) {
-                    inputDocIds.add(docInfo.getDocumentId());
-                }
-            }
+			if (checkStatus != null && !checkStatus.isEmpty()) {
+				Set<Long> inputDocIds = new HashSet<>();
+				// To avoid NullPointerException, check if model.getDocuments() is not null
+				if (model.getDocuments() != null) {
+					for (PhotoWizardModel.DocumentInfo docInfo : model.getDocuments()) {
+						inputDocIds.add(docInfo.getDocumentId());
+					}
+				}
 
-            for (FinalDocumentSubmission submission : checkStatus) {
-                if (inputDocIds.contains(submission.getDocumentId())) {
-                    submission.setSaveStatus(true);
-                    submission.setSaveStatusChangedAt(LocalDateTime.now());
+				for (FinalDocumentSubmission submission : checkStatus) {
+					if (inputDocIds.contains(submission.getDocumentId())) {
+						submission.setSaveStatus(true);
+						submission.setSaveStatusChangedAt(LocalDateTime.now());
 
-                    // Find matching documentInfo to update page and slot
-                    if (model.getDocuments() != null) {
-                        for (PhotoWizardModel.DocumentInfo docInfo : model.getDocuments()) {
-                            if (docInfo.getDocumentId().equals(submission.getDocumentId())) {
-                                submission.setPage(docInfo.getPage());
-                                submission.setSlot(docInfo.getSlot());
-                                submission.setPageSize(docInfo.getPageSize());
-                                break;
-                            }
-                        }
-                    }
-                } else {
-                    submission.setSaveStatus(false);
-                    submission.setSaveStatusChangedAt(LocalDateTime.now());
+						// Find matching documentInfo to update page and slot
+						if (model.getDocuments() != null) {
+							for (PhotoWizardModel.DocumentInfo docInfo : model.getDocuments()) {
+								if (docInfo.getDocumentId().equals(submission.getDocumentId())) {
+									submission.setPage(docInfo.getPage());
+									submission.setSlot(docInfo.getSlot());
+									submission.setPageSize(docInfo.getPageSize());
+									break;
+								}
+							}
+						}
+					} else {
+						submission.setSaveStatus(false);
+						submission.setSaveStatusChangedAt(LocalDateTime.now());
 
-                    // Optionally clear page and slot for non-matching docs
-                    submission.setPage(null);
-                    submission.setSlot(null);
-                }
-            }
+						// Optionally clear page and slot for non-matching docs
+						submission.setPage(null);
+						submission.setSlot(null);
+					}
+				}
 
-            finalDocumentSubmissionRepo.saveAll(checkStatus);
+				finalDocumentSubmissionRepo.saveAll(checkStatus);
 
-            response.setHttpStatus("SUCCESS");
-            response.setMessage("Status, page and slot updated successfully");
-            response.setData(null);
-            response.setName(null);
-        } else {
-            response.setHttpStatus("ERROR");
-            response.setMessage("No matching documents found");
-            response.setData(null);
-            response.setName(null);
-        }
+				response.setHttpStatus("SUCCESS");
+				response.setMessage("Status, page and slot updated successfully");
+				response.setData(null);
+				response.setName(null);
+			} else {
+				response.setHttpStatus("ERROR");
+				response.setMessage("No matching documents found");
+				response.setData(null);
+				response.setName(null);
+			}
 
-    } catch (Exception e) {
-        e.printStackTrace();
-        response.setHttpStatus("ERROR");
-        response.setMessage("Something went wrong : " + e.getLocalizedMessage());
-        response.setMessage("Something went wrong: " + e.getMessage());
-        response.setData(null);
-        response.setName(null);
-    }
-    return response;
-}
-
-
-@Scheduled(cron = "0 0 0 * * ?") //  Roz subah 12 baje chalega
-public void deleteExpiredUnsavedDocuments() {
-    LocalDateTime threshold = LocalDateTime.now().minusDays(removePhotoDays); //  30 din purane
-    int count = finalDocumentSubmissionRepo.deleteAllBySaveStatusFalseAndSaveStatusChangedAtBefore(threshold);
-    System.out.println("🗑️ Auto-cleanup: Deleted " + count + " old unsaved documents.");
-}
-
-@Override
-public ResponseModel saveAssesmentPannelPro(CalculationPartAssessmentProModel pannelCal) {
-	String methodName = "saveAssesmentPannelPro";
-	ResponseModel response = new ResponseModel();
-	try {
-		log.info("Respond : saving AssesmentPannelPro by , " + "companyGenId : " + pannelCal.getCompanyGenId()
-				+ ", insurenceGenId : " + pannelCal.getInsurenceGenId() + "Method Name" + methodName + " Class : "
-				+ this.getClass());
-
-		CalculationPartAssessmentPro calculationPartAssessmentPro = calculationPartAssessmentProRepo
-				.findByCompanyGenIdAndInsurenceGenId(pannelCal.getCompanyGenId(), pannelCal.getInsurenceGenId());
-		if (calculationPartAssessmentPro != null) {
-
-			calculationPartAssessmentPro.setGlassGross(pannelCal.getGlassGross());
-			calculationPartAssessmentPro.setGstPortion(pannelCal.getGstPortion());
-			calculationPartAssessmentPro.setMetalGross(pannelCal.getMetalGross());
-			calculationPartAssessmentPro.setOtherGross(pannelCal.getOtherGross());
-			calculationPartAssessmentPro.setPlasticGross(pannelCal.getPlasticGross());
-			calculationPartAssessmentPro.setSecondHandGross(pannelCal.getSecondHandGross());
-			calculationPartAssessmentPro.setTotalActualAllowed(pannelCal.getTotalActualAllowed());
-			calculationPartAssessmentPro.setTotalAllowedByRate(pannelCal.getTotalAllowedByRate());
-			calculationPartAssessmentPro.setTotalAmount(pannelCal.getTotalAmount());
-			calculationPartAssessmentPro.setTotalAppliedDep(pannelCal.getTotalAppliedDep());
-			calculationPartAssessmentPro.setTotalDepByRate(pannelCal.getTotalDepByRate());
-			calculationPartAssessmentPro.setTotalGrossAllowed(pannelCal.getTotalGrossAllowed());
-			calculationPartAssessmentPro.setTotalTaxByRate(pannelCal.getTotalTaxByRate());
-
-			CalculationPartAssessmentPro savedCalculationPartAssessmentPro = calculationPartAssessmentProRepo
-					.save(calculationPartAssessmentPro);
-
-			log.info("Respond : successfully saved AssesmentPannelPro by , " + "companyGenId : "
-					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-					+ "Method Name" + methodName + " Class : " + this.getClass());
-
-			response.setData(savedCalculationPartAssessmentPro);
-			response.setMessage("Respond : successfully saved -- CalculationPartAssessmentPro by companyGenId : "
-					+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
-			response.setHttpStatus(HttpStatus.OK);
-
-		} else {
-			log.info("Respond : NO data found in db -- CalculationPartAssessmentPro by , " + "companyGenId : "
-					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-					+ "Method Name" + methodName + " Class : " + this.getClass());
-
-			response.setMessage("Respond : NO data found in db -- CalculationPartAssessmentPro by companyGenId : "
-					+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
-			response.setHttpStatus(HttpStatus.NOT_FOUND);
+		} catch (Exception e) {
+			e.printStackTrace();
+			response.setHttpStatus("ERROR");
+			response.setMessage("Something went wrong : " + e.getLocalizedMessage());
+			response.setMessage("Something went wrong: " + e.getMessage());
+			response.setData(null);
+			response.setName(null);
 		}
-
-	} catch (Exception e) {
-		log.error("Respond :exception occured while  saving AssesmentPannelPro by , " + "companyGenId : "
-				+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-				+ "Method Name" + methodName + " Class : " + this.getClass());
-
-		response.setMessage("Error : " + e.getLocalizedMessage());
-		response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-
-		e.printStackTrace();
+		return response;
 	}
-	return response;
-}
 
-@Override
-public ResponseModel saveLabourAssessmentPannelPro(CalculationLabourAssessmentProModel pannelCal) {
-	String methodName = "saveLabourAssessmentPannelPro";
-	ResponseModel response = new ResponseModel();
-	try {
-		log.info("Respond : saving LabourAssessmentPannelPro by , " + "companyGenId : "
-				+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-				+ "Method Name" + methodName + " Class : " + this.getClass());
+	@Scheduled(cron = "0 0 0 * * ?") // Roz subah 12 baje chalega
+	public void deleteExpiredUnsavedDocuments() {
+		LocalDateTime threshold = LocalDateTime.now().minusDays(removePhotoDays); // 30 din purane
+		int count = finalDocumentSubmissionRepo.deleteAllBySaveStatusFalseAndSaveStatusChangedAtBefore(threshold);
+		System.out.println("🗑️ Auto-cleanup: Deleted " + count + " old unsaved documents.");
+	}
 
-		CalculationLabourAssessmentPro calculationLabourAssessmentPro = calculationLabourAssessmentProRepo
-				.findByCompanyGenIdAndInsurenceGenId(pannelCal.getCompanyGenId(), pannelCal.getInsurenceGenId());
+	@Override
+	public ResponseModel saveAssesmentPannelPro(CalculationPartAssessmentProModel pannelCal) {
+		String methodName = "saveAssesmentPannelPro";
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Respond : saving AssesmentPannelPro by , " + "companyGenId : " + pannelCal.getCompanyGenId()
+					+ ", insurenceGenId : " + pannelCal.getInsurenceGenId() + "Method Name" + methodName + " Class : "
+					+ this.getClass());
 
-		if (calculationLabourAssessmentPro != null) {
-			
-			// ===== Allowed Panel =====
-			calculationLabourAssessmentPro.setAllowed25PartPannel(pannelCal.getAllowed25PartPannel());
-			calculationLabourAssessmentPro.setAllowed75LabourPannel(pannelCal.getAllowed75LabourPannel());
-			calculationLabourAssessmentPro.setAllowedDepPannel(pannelCal.getAllowedDepPannel());
-			calculationLabourAssessmentPro.setAllowedNetAllowedPanel(pannelCal.getAllowedNetAllowedPanel());
-			calculationLabourAssessmentPro.setAllowedPaintLabourPanel(pannelCal.getAllowedPaintLabourPanel());
-			calculationLabourAssessmentPro.setAllowedTotalAccLabourPannel(pannelCal.getAllowedTotalAccLabourPannel());
+			CalculationPartAssessmentPro calculationPartAssessmentPro = calculationPartAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(pannelCal.getCompanyGenId(), pannelCal.getInsurenceGenId());
+			if (calculationPartAssessmentPro != null) {
 
-			// ===== GST Panel =====
-			calculationLabourAssessmentPro.setGstDepPannel(pannelCal.getGstDepPannel());
-			calculationLabourAssessmentPro.setGstNetAllowedPanel(pannelCal.getGstNetAllowedPanel());
-			calculationLabourAssessmentPro.setGstTotalAccLabourPannel(pannelCal.getGstTotalAccLabourPannel());
+				calculationPartAssessmentPro.setGlassGross(pannelCal.getGlassGross());
+				calculationPartAssessmentPro.setGstPortion(pannelCal.getGstPortion());
+				calculationPartAssessmentPro.setMetalGross(pannelCal.getMetalGross());
+				calculationPartAssessmentPro.setOtherGross(pannelCal.getOtherGross());
+				calculationPartAssessmentPro.setPlasticGross(pannelCal.getPlasticGross());
+				calculationPartAssessmentPro.setSecondHandGross(pannelCal.getSecondHandGross());
+				calculationPartAssessmentPro.setTotalActualAllowed(pannelCal.getTotalActualAllowed());
+				calculationPartAssessmentPro.setTotalAllowedByRate(pannelCal.getTotalAllowedByRate());
+				calculationPartAssessmentPro.setTotalAmount(pannelCal.getTotalAmount());
+				calculationPartAssessmentPro.setTotalAppliedDep(pannelCal.getTotalAppliedDep());
+				calculationPartAssessmentPro.setTotalDepByRate(pannelCal.getTotalDepByRate());
+				calculationPartAssessmentPro.setTotalGrossAllowed(pannelCal.getTotalGrossAllowed());
+				calculationPartAssessmentPro.setTotalTaxByRate(pannelCal.getTotalTaxByRate());
 
-			// ===== Labour Totals =====
-			calculationLabourAssessmentPro.setLabourAccTotal(pannelCal.getLabourAccTotal());
-			calculationLabourAssessmentPro.setLabourPaintTotal(pannelCal.getLabourPaintTotal());
-			calculationLabourAssessmentPro.setLabourTotalEstimated(pannelCal.getLabourTotalEstimated());
+				CalculationPartAssessmentPro savedCalculationPartAssessmentPro = calculationPartAssessmentProRepo
+						.save(calculationPartAssessmentPro);
 
-			// ===== Net Allowed =====
-			calculationLabourAssessmentPro.setNetAllowed(pannelCal.getNetAllowed());
-			calculationLabourAssessmentPro.setNetAllowedGst(pannelCal.getNetAllowedGst());
+				log.info("Respond : successfully saved AssesmentPannelPro by , " + "companyGenId : "
+						+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+						+ "Method Name" + methodName + " Class : " + this.getClass());
 
-			// ===== Painting Panel =====
-			calculationLabourAssessmentPro.setPaintingLabourPanel(pannelCal.getPaintingLabourPanel());
-			calculationLabourAssessmentPro.setPaintingLabourGstPanel(pannelCal.getPaintingLabourGstPanel());
-			calculationLabourAssessmentPro.setPaintingMaterialPanel(pannelCal.getPaintingMaterialPanel());
+				response.setData(savedCalculationPartAssessmentPro);
+				response.setMessage("Respond : successfully saved -- CalculationPartAssessmentPro by companyGenId : "
+						+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
+				response.setHttpStatus(HttpStatus.OK);
 
-			// ===== Total Panel =====
-			calculationLabourAssessmentPro.setTotal25PartPannel(pannelCal.getTotal25PartPannel());
-			calculationLabourAssessmentPro.setTotal75LabourPannel(pannelCal.getTotal75LabourPannel());
-			calculationLabourAssessmentPro.setTotalDepPannel(pannelCal.getTotalDepPannel());
-			calculationLabourAssessmentPro.setTotalTotalPaint(pannelCal.getTotalTotalPaint());
-			
-			
-			CalculationLabourAssessmentPro savedCalculationLabourAssessmentPro = calculationLabourAssessmentProRepo
-					.save(calculationLabourAssessmentPro);
+			} else {
+				log.info("Respond : NO data found in db -- CalculationPartAssessmentPro by , " + "companyGenId : "
+						+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+						+ "Method Name" + methodName + " Class : " + this.getClass());
 
-			log.info("Respond : successfully saved CalculationLabourAssessmentPro by , " + "companyGenId : "
+				response.setMessage("Respond : NO data found in db -- CalculationPartAssessmentPro by companyGenId : "
+						+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
+				response.setHttpStatus(HttpStatus.NOT_FOUND);
+			}
+
+		} catch (Exception e) {
+			log.error("Respond :exception occured while  saving AssesmentPannelPro by , " + "companyGenId : "
 					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
 					+ "Method Name" + methodName + " Class : " + this.getClass());
 
-			response.setData(savedCalculationLabourAssessmentPro);
-			response.setMessage("Respond : successfully saved -- CalculationLabourAssessmentPro by companyGenId : "
-					+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
-			response.setHttpStatus(HttpStatus.OK);
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
 
-		} else {
-			log.info("Respond : NO data found in db -- CalculationLabourAssessmentPro by , " + "companyGenId : "
-					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-					+ "Method Name" + methodName + " Class : " + this.getClass());
-
-			response.setMessage("Respond : NO data found in db -- CalculationPartAssessmentPro by companyGenId : "
-					+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
-			response.setHttpStatus(HttpStatus.NOT_FOUND);
+			e.printStackTrace();
 		}
-
-	} catch (Exception e) {
-		log.error("Respond :exception occured while  saving LabourAssessmentPannelPro by , " + "companyGenId : "
-				+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
-				+ "Method Name" + methodName + " Class : " + this.getClass());
-
-		response.setMessage("Error : " + e.getLocalizedMessage());
-		response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-
-		e.printStackTrace();
+		return response;
 	}
-	return response;
-}
+
+	@Override
+	public ResponseModel saveLabourAssessmentPannelPro(CalculationLabourAssessmentProModel pannelCal) {
+		String methodName = "saveLabourAssessmentPannelPro";
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Respond : saving LabourAssessmentPannelPro by , " + "companyGenId : "
+					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+					+ "Method Name" + methodName + " Class : " + this.getClass());
+
+			CalculationLabourAssessmentPro calculationLabourAssessmentPro = calculationLabourAssessmentProRepo
+					.findByCompanyGenIdAndInsurenceGenId(pannelCal.getCompanyGenId(), pannelCal.getInsurenceGenId());
+
+			if (calculationLabourAssessmentPro != null) {
+
+				// ===== Allowed Panel =====
+				calculationLabourAssessmentPro.setAllowed25PartPannel(pannelCal.getAllowed25PartPannel());
+				calculationLabourAssessmentPro.setAllowed75LabourPannel(pannelCal.getAllowed75LabourPannel());
+				calculationLabourAssessmentPro.setAllowedDepPannel(pannelCal.getAllowedDepPannel());
+				calculationLabourAssessmentPro.setAllowedNetAllowedPanel(pannelCal.getAllowedNetAllowedPanel());
+				calculationLabourAssessmentPro.setAllowedPaintLabourPanel(pannelCal.getAllowedPaintLabourPanel());
+				calculationLabourAssessmentPro
+						.setAllowedTotalAccLabourPannel(pannelCal.getAllowedTotalAccLabourPannel());
+
+				// ===== GST Panel =====
+				calculationLabourAssessmentPro.setGstDepPannel(pannelCal.getGstDepPannel());
+				calculationLabourAssessmentPro.setGstNetAllowedPanel(pannelCal.getGstNetAllowedPanel());
+				calculationLabourAssessmentPro.setGstTotalAccLabourPannel(pannelCal.getGstTotalAccLabourPannel());
+
+				// ===== Labour Totals =====
+				calculationLabourAssessmentPro.setLabourAccTotal(pannelCal.getLabourAccTotal());
+				calculationLabourAssessmentPro.setLabourPaintTotal(pannelCal.getLabourPaintTotal());
+				calculationLabourAssessmentPro.setLabourTotalEstimated(pannelCal.getLabourTotalEstimated());
+
+				// ===== Net Allowed =====
+				calculationLabourAssessmentPro.setNetAllowed(pannelCal.getNetAllowed());
+				calculationLabourAssessmentPro.setNetAllowedGst(pannelCal.getNetAllowedGst());
+
+				// ===== Painting Panel =====
+				calculationLabourAssessmentPro.setPaintingLabourPanel(pannelCal.getPaintingLabourPanel());
+				calculationLabourAssessmentPro.setPaintingLabourGstPanel(pannelCal.getPaintingLabourGstPanel());
+				calculationLabourAssessmentPro.setPaintingMaterialPanel(pannelCal.getPaintingMaterialPanel());
+
+				// ===== Total Panel =====
+				calculationLabourAssessmentPro.setTotal25PartPannel(pannelCal.getTotal25PartPannel());
+				calculationLabourAssessmentPro.setTotal75LabourPannel(pannelCal.getTotal75LabourPannel());
+				calculationLabourAssessmentPro.setTotalDepPannel(pannelCal.getTotalDepPannel());
+				calculationLabourAssessmentPro.setTotalTotalPaint(pannelCal.getTotalTotalPaint());
+
+				CalculationLabourAssessmentPro savedCalculationLabourAssessmentPro = calculationLabourAssessmentProRepo
+						.save(calculationLabourAssessmentPro);
+
+				log.info("Respond : successfully saved CalculationLabourAssessmentPro by , " + "companyGenId : "
+						+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+						+ "Method Name" + methodName + " Class : " + this.getClass());
+
+				response.setData(savedCalculationLabourAssessmentPro);
+				response.setMessage("Respond : successfully saved -- CalculationLabourAssessmentPro by companyGenId : "
+						+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
+				response.setHttpStatus(HttpStatus.OK);
+
+			} else {
+				log.info("Respond : NO data found in db -- CalculationLabourAssessmentPro by , " + "companyGenId : "
+						+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+						+ "Method Name" + methodName + " Class : " + this.getClass());
+
+				response.setMessage("Respond : NO data found in db -- CalculationPartAssessmentPro by companyGenId : "
+						+ pannelCal.getCompanyGenId() + " ,insurenceGenId : " + pannelCal.getInsurenceGenId());
+				response.setHttpStatus(HttpStatus.NOT_FOUND);
+			}
+
+		} catch (Exception e) {
+			log.error("Respond :exception occured while  saving LabourAssessmentPannelPro by , " + "companyGenId : "
+					+ pannelCal.getCompanyGenId() + ", insurenceGenId : " + pannelCal.getInsurenceGenId()
+					+ "Method Name" + methodName + " Class : " + this.getClass());
+
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+
+			e.printStackTrace();
+		}
+		return response;
+	}
+
+	@Override
+	public ResponseModel deleteLabourAssessmentPro(List<Long> idList, Long insurenceGenId) {
+		String methodName = "deleteLabourAssessmentPro";
+		ResponseModel response = new ResponseModel();
+		try {
+			log.info("Delete request received for LabourAssessmentPro with id: {} and insurenceGenId: {} ,Method Name {} Class {}",
+					idList.toString(), insurenceGenId,methodName,this.getClass());
+			
+			List<LabourAssessmentPro> labourPartList=labourAssessmentProRepo.findByIdIn(idList);
+			
+			if(labourPartList!=null && !labourPartList.isEmpty()) {
+				
+				labourAssessmentProRepo.deleteAll(labourPartList);
+				log.info("Response : Deleted labour parts -- LabourAssessmentPro with id: {} and insurenceGenId: {}",
+						idList.toString(), insurenceGenId);
+				
+			}else {
+				log.info("Respond : NO data found in db -- LabourAssessmentPro , "+ "Method Name" + methodName + " Class : " + this.getClass());
+				
+				response.setMessage("NO data found in db ");
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+                return response;
+			}
+
+		} catch (Exception e) {
+			log.error("Error while deleting Labour parts with ids={} and insurenceGenId={}. Exception: {}  Method Name {} Class {}",
+					idList.toString(), insurenceGenId, e.getMessage(), e,methodName,this.getClass());
+			response.setMessage("Error while deleting Labour parts : " + e.getLocalizedMessage());
+			// response.setMessage("Error while deleting Part/Labour: " + e.getMessage());
+			response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return response;
+	
+	}
+
+
 
 }

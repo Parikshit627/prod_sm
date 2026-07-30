@@ -3,9 +3,12 @@ package com.insuretech.survey.model;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.List;
+
 import lombok.Data;
+import lombok.ToString;
 
 @Data
+@ToString
 public class PartsAssessmentProJson {
     private List<PartAssessmentProModel> parts;
     private CalculationPartAssessmentProModel totals;

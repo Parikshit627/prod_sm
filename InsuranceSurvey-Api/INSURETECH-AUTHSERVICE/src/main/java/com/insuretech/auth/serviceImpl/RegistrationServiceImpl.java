@@ -112,6 +112,8 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 				}
 
 			}
+			
+			
 			String encodedPassword = passwordEncoder
 			        .encode(saveUserRegistrationModel.getPassword());
 			

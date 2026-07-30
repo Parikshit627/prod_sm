@@ -1,0 +1,684 @@
+<div class="photo-viewer-container" [ngClass]="['theme-' + theme, isSmallSection ? 'small-section' : 'full-section', isExpanded ? 'is-expanded' : '']">
+  
+  <!-- Category Selector Tabs -->
+  <div class="photo-viewer-category-tabs">
+    <div class="category-tabs-left">
+      <button class="category-tab-btn" [class.active]="activeTab === 'media'" (click)="setActiveTab('media')">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span>PHOTO & VIDEOS</span>
+      </button>
+      <button class="category-tab-btn" [class.active]="activeTab === 'documents'" (click)="setActiveTab('documents')">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <span>DOCUMENTS</span>
+      </button>
+      <button class="category-tab-btn" [class.active]="activeTab === 'inspection'" (click)="photoMoveBtn()" *ngIf="isPhotoWizard">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <path d="M8 12h8M8 16h6"></path>
+        </svg>
+        <span>PHOTO WIZARD</span>
+      </button>
+    </div>
+
+    <div class="category-tabs-right">
+      <button class="control-text-btn upload-tab-btn" (click)="openUploadTypeModal($event)" title="Upload Files">
+        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Upload Files</span>
+      </button>
+
+      <button class="control-text-btn expand-tab-btn" (click)="toggleExpand($event)" title="Toggle Full View">
+        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>{{ isExpanded ? 'Exit Full View' : 'Full View' }}</span>
+      </button>
+    </div>
+  </div>
+  <!-- Header for Expanded Mode (Title & Close Button) -->
+  <div class="expanded-header" *ngIf="isExpanded">
+    <div class="header-left">
+      <h3 *ngIf="activeTab === 'media'">All Inspection Photos & Videos</h3>
+      <h3 *ngIf="activeTab === 'documents'">All Inspection Documents & PDFs</h3>
+      <h3 *ngIf="activeTab === 'inspection'">All Predefined Inspection Documents</h3>
+      <span class="total-items-badge">{{ galleryImages.length }} Files</span>
+    </div>
+    
+    <div class="header-actions-wrapper">
+      <button class="control-text-btn upload-header-btn" (click)="openUploadTypeModal($event)" title="Upload Files">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Upload Files</span>
+      </button>
+
+      <button class="control-text-btn select-all-header-btn" (click)="selectAll()" *ngIf="galleryImages.length > 0" title="Select All Items">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+          <polyline points="9 11 12 14 22 4"></polyline>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>Select All</span>
+      </button>
+      
+      <button class="control-btn close-expanded-btn" (click)="toggleExpand($event)" title="Close Full Page">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Normal Carousel Mode (when not expanded) -->
+  <ng-container *ngIf="!isExpanded">
+    <!-- Main Stage Area -->
+    <div class="viewer-stage" (click)="openLightbox()">
+      <!-- Image Display -->
+      <div class="image-wrapper" *ngIf="galleryImages.length > 0">
+        <ng-container *ngIf="galleryImages[currentIndex].isImage || (!galleryImages[currentIndex].isPdf && !galleryImages[currentIndex].isOtherDoc)">
+          <img 
+            [src]="galleryImages[currentIndex].url" 
+            [alt]="galleryImages[currentIndex].title || 'Inspection Photo'"
+            class="main-image"
+          />
+        </ng-container>
+        <ng-container *ngIf="galleryImages[currentIndex].isPdf">
+          <!-- If not expanded, show placeholder -->
+          <div class="pdf-container" (click)="$event.stopPropagation();">
+            <svg viewBox="0 0 24 24" class="pdf-icon">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span class="pdf-text">PDF Document</span>
+            <button class="pdf-view-btn">Expand to View PDF</button>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="galleryImages[currentIndex].isOtherDoc">
+          <!-- If not expanded, show placeholder for other document types -->
+          <div class="pdf-container" (click)="$event.stopPropagation();">
+            <svg viewBox="0 0 24 24" class="pdf-icon">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span class="pdf-text">{{ galleryImages[currentIndex].extension?.toUpperCase() || 'DOC' }} Document</span>
+            <button class="pdf-view-btn" (click)="$event.stopPropagation(); downloadMedia(galleryImages[currentIndex])">Download Document</button>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- No Images Fallback -->
+      <div class="no-images" *ngIf="galleryImages.length === 0">
+        <div class="fallback-message">
+          <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span *ngIf="activeTab === 'media'">No Inspection Photos/Videos Available</span>
+          <span *ngIf="activeTab === 'documents'">No Documents Available</span>
+          <span *ngIf="activeTab === 'inspection'">No Inspection Documents Available</span>
+          
+          <button class="control-text-btn upload-fallback-btn" (click)="openUploadTypeModal($event)" style="margin-top: 16px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Upload Files</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Overlay Buttons -->
+      <ng-container *ngIf="galleryImages.length > 1">
+        <button class="nav-btn prev-btn" (click)="prevPhoto($event)" aria-label="Previous image">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <button class="nav-btn next-btn" (click)="nextPhoto($event)" aria-label="Next image">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </ng-container>
+
+      <!-- Top Floating Actions & Badges -->
+      <div class="top-controls" *ngIf="galleryImages.length > 0">
+        <span class="badge counter-badge">
+          {{ currentIndex + 1 }} / {{ galleryImages.length }}
+        </span>
+        <div class="control-actions">
+          <button class="control-btn upload-action-btn" (click)="openUploadTypeModal($event)" title="Upload File">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </button>
+
+          <button class="control-btn" (click)="togglePlay($event)" [class.active]="isPlaying" title="Toggle Autoplay">
+            <svg *ngIf="!isPlaying" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <svg *ngIf="isPlaying" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+          </button>
+          <button class="control-btn size-toggle-btn" (click)="toggleExpand($event)" title="Expand to Full Page">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+          <button class="control-btn download-action-btn" (click)="$event.stopPropagation(); downloadMedia(galleryImages[currentIndex])" title="Download File">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+          <button class="control-btn expand-btn" (click)="openLightbox()" title="View Fullscreen">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+          <button class="control-btn delete-btn" (click)="deletePhoto(galleryImages[currentIndex], $event)" title="Delete File" style="color: #ef4444;">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Caption Glassmorphic Overlay -->
+      <div class="caption-overlay" *ngIf="showCaptions && galleryImages.length > 0 && (galleryImages[currentIndex].title || galleryImages[currentIndex].description)">
+        <div class="caption-content">
+          <h4 class="caption-title" *ngIf="galleryImages[currentIndex].title">
+            {{ galleryImages[currentIndex].title }}
+          </h4>
+          <p class="caption-desc" *ngIf="galleryImages[currentIndex].description">
+            {{ galleryImages[currentIndex].description }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thumbnails Strip -->
+    <div class="thumbnail-strip" *ngIf="showThumbnails && galleryImages.length > 1">
+      <div 
+        *ngFor="let photo of galleryImages; let i = index" 
+        class="thumbnail-wrapper"
+        [class.active]="i === currentIndex"
+        (click)="selectPhoto(i)"
+      >
+        <ng-container *ngIf="photo.isImage || (!photo.isPdf && !photo.isOtherDoc)">
+          <img [src]="photo.url" [alt]="photo.title || 'Thumbnail'" class="thumbnail-img" />
+        </ng-container>
+        <ng-container *ngIf="photo.isPdf">
+          <div class="thumbnail-pdf-placeholder">
+            <svg viewBox="0 0 24 24" class="thumbnail-pdf-icon">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span class="thumbnail-pdf-text">PDF</span>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="photo.isOtherDoc">
+          <div class="thumbnail-pdf-placeholder">
+            <svg viewBox="0 0 24 24" class="thumbnail-pdf-icon">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span class="thumbnail-pdf-text" style="font-size: 8px;">{{ photo.extension?.toUpperCase() || 'DOC' }}</span>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Expanded Grid Mode (when expanded) -->
+  <ng-container *ngIf="isExpanded">
+    <div class="expanded-grid-container">
+      <div class="grouped-section" *ngFor="let group of groupedPhotos">
+        <h4 class="grouped-section-title">{{ group.title }}</h4>
+        <div class="grid-layout">
+          <div class="grid-item-card" *ngFor="let item of group.items" [class.selected]="isItemSelected(item.index)">
+            <!-- Header/Title for the item -->
+            <div class="grid-item-header">
+              <div class="grid-item-title-wrapper">
+                <input type="checkbox" class="grid-item-checkbox" [checked]="isItemSelected(item.index)" (change)="toggleItemSelection(item.index, $event)" title="Select File" />
+                <span class="grid-item-index">#{{ item.index + 1 }}</span>
+                <span class="grid-item-title" [title]="item.photo.title || 'Inspection Media'">{{ item.photo.title || 'Inspection Media' }}</span>
+              </div>
+              <div class="grid-item-actions">
+                <!-- Individual Download Button -->
+                <button class="grid-action-btn download-btn" (click)="downloadMedia(item.photo); $event.stopPropagation()" title="Download File">
+                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                </button>
+                <!-- Open PDF in New Tab (only if PDF) -->
+                <button *ngIf="item.photo.isPdf" class="grid-action-btn pdf-external-btn" (click)="openPdf(item.photo.url); $event.stopPropagation()" title="Open PDF in New Tab">
+                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                </button>
+                <!-- Open Lightbox (for both PDF & Image) -->
+                 <button class="grid-action-btn lightbox-trigger-btn" (click)="openLightboxAt(item.index); $event.stopPropagation()" title="View Fullscreen">
+                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                  </svg>
+                </button>
+                <button class="grid-action-btn delete-btn" (click)="deletePhoto(item.photo, $event)" title="Delete File" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.2);">
+                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Content: Image or PDF -->
+            <div class="grid-item-content">
+              <ng-container *ngIf="item.photo.isImage || (!item.photo.isPdf && !item.photo.isOtherDoc)">
+                <img [src]="item.photo.url" [alt]="item.photo.title" class="grid-image" (click)="openLightboxAt(item.index)" />
+              </ng-container>
+              <ng-container *ngIf="item.photo.isPdf">
+                <object [data]="item.photo.safeUrl" type="application/pdf" class="grid-pdf-object">
+                  <iframe [src]="item.photo.safeUrl" class="grid-pdf-iframe">
+                    <p>Your browser does not support PDFs. <a [href]="item.photo.safeUrl" target="_blank">Download PDF</a></p>
+                  </iframe>
+                </object>
+              </ng-container>
+              <ng-container *ngIf="item.photo.isOtherDoc">
+                <div class="pdf-container" style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.03); border-radius: 8px;">
+                  <svg viewBox="0 0 24 24" class="pdf-icon" style="width: 48px; height: 48px; margin-bottom: 8px;">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                  </svg>
+                  <span class="pdf-text" style="font-size: 14px; margin-bottom: 8px;">{{ item.photo.extension?.toUpperCase() || 'DOC' }} Document</span>
+                  <button class="pdf-view-btn" style="padding: 6px 12px; font-size: 12px;" (click)="downloadMedia(item.photo)">Download</button>
+                </div>
+              </ng-container>
+            </div>
+            
+            <!-- Description / Caption -->
+            <div class="grid-item-footer" *ngIf="item.photo.description">
+              <p class="grid-item-desc">{{ item.photo.description }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Bulk Actions Toolbar (when items selected) -->
+    <div class="bulk-actions-toolbar" *ngIf="selectedIndices.size > 0">
+      <div class="selection-info">
+        <span class="selected-count">{{ selectedIndices.size }}</span>
+        <span class="selection-label">item(s) selected</span>
+      </div>
+      
+      <div class="toolbar-divider"></div>
+      
+      <div class="action-buttons">
+        <button class="toolbar-btn primary-action" (click)="downloadSelectedZip()" title="Download selected items in a ZIP file">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download ZIP</span>
+        </button>
+        
+        <button class="toolbar-btn secondary-action" (click)="downloadSelectedIndividually()" title="Download selected files individually one by one">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Download Multiple</span>
+        </button>
+        
+        <button class="toolbar-btn danger-action" (click)="deleteSelectedPhotos()" title="Delete all selected items" style="background: #ef4444; color: white;">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Delete Selected</span>
+        </button>
+        
+        <button class="toolbar-btn text-action" (click)="selectAll()" *ngIf="selectedIndices.size < galleryImages.length">
+          Select All
+        </button>
+        
+        <button class="toolbar-btn text-action" (click)="deselectAll()">
+          Clear
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="photoViewerFileInput" #fileInput multiple [accept]="uploadAcceptType" (change)="onFileSelected($event)" style="display: none;" />
+
+  <!-- Upload Progress Overlay -->
+  <div class="upload-overlay" *ngIf="isUploading">
+    <div class="upload-loader-card">
+      <div class="spinner"></div>
+      <span class="upload-text">Uploading files... {{ uploadProgress }}%</span>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" [style.width.%]="uploadProgress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Type Selector Modal -->
+  <div class="upload-type-modal-overlay" *ngIf="showUploadTypeModal" (click)="closeUploadModal()">
+    <div class="upload-type-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <span *ngIf="uploadStep === 'select-category'">Select Upload Category</span>
+          <span *ngIf="uploadStep === 'select-inspection-type'">Select Inspection Document Type</span>
+          <span *ngIf="uploadStep === 'review'">Review Selected Files</span>
+        </h3>
+        <button class="close-modal-btn" (click)="closeUploadModal()">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step 1: Select Category -->
+      <div class="modal-body" *ngIf="uploadStep === 'select-category'">
+        <p class="modal-instruction">Choose the type of media you would like to upload to this survey:</p>
+        <div class="category-cards">
+          <!-- Photo Option Card -->
+          <div class="category-card photo-card" (click)="selectUploadCategory('photo')">
+            <div class="card-icon-wrapper">
+              <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <div class="card-content">
+              <h4>Upload Media</h4>
+              <p>Upload photos & videos (JPG, PNG, MP4)</p>
+            </div>
+          </div>
+          
+          <!-- Document Option Card -->
+          <div class="category-card document-card" (click)="selectUploadCategory('document')">
+            <div class="card-icon-wrapper">
+              <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <div class="card-content">
+              <h4>Upload Documents</h4>
+              <p>Upload reports & PDFs (PDF, JPG, PNG)</p>
+            </div>
+          </div>
+
+          <!-- Inspection Document Option Card -->
+          <div class="category-card inspection-card" (click)="selectUploadCategory('inspection')">
+            <div class="card-icon-wrapper">
+              <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M8 12h8M8 16h6"></path>
+                <circle cx="12" cy="14" r="3" stroke="none" fill="currentColor" opacity="0.2"></circle>
+              </svg>
+            </div>
+            <div class="card-content">
+              <h4>Upload Inspection Documents</h4>
+              <p>Upload DL, Invoice, Estimate, Vouchers</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1.5: Select Inspection Document Type -->
+      <div class="modal-body inspection-types-body" *ngIf="uploadStep === 'select-inspection-type'">
+        <p class="modal-instruction">Choose the type of inspection document you are uploading:</p>
+        <div class="inspection-type-list">
+          <button class="inspection-type-btn" *ngFor="let typeObj of inspectionTypes" (click)="selectInspectionType(typeObj.type)">
+            <span>{{ typeObj.label }}</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-footer" style="margin-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+          <button class="control-text-btn cancel-btn" (click)="uploadStep = 'select-category'">
+            Back
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Review Selection -->
+      <div class="modal-body review-body" *ngIf="uploadStep === 'review'">
+        <p class="modal-instruction">Review selected files before uploading:</p>
+        
+        <div class="selected-files-list">
+          <div class="selected-file-item" *ngFor="let item of selectedUploadFiles; let idx = index">
+            <!-- Thumbnail preview for images -->
+            <div class="file-thumbnail" *ngIf="item.file.type.startsWith('image/')">
+              <img [src]="item.previewUrl" alt="Preview" />
+            </div>
+            
+            <!-- Icon for documents/PDFs -->
+            <div class="file-thumbnail document-icon" *ngIf="!item.file.type.startsWith('image/')">
+              <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </div>
+            
+            <div class="file-info">
+              <span class="file-name" [title]="item.file.name">{{ item.file.name }}</span>
+              <div class="file-meta">
+                <span class="file-size">{{ formatBytes(item.file.size) }}</span>
+                <span class="file-tag" 
+                  [class.photo-tag]="item.category === 'photo'" 
+                  [class.document-tag]="item.category === 'document'"
+                  [class.inspection-tag]="item.category === 'inspection'">
+                  {{ item.category === 'inspection' ? ('Inspection: ' + getInspectionLabel(item.inspectionType || '')) : (item.category | titlecase) }}
+                </span>
+              </div>
+              <!-- Custom document name for OTHER_DOCUMENT -->
+              <div class="other-doc-input-wrapper" *ngIf="item.category === 'inspection' && item.inspectionType === 'OTHER_DOCUMENT'">
+                <input type="text" placeholder="Enter custom document name" [(ngModel)]="item.otherDocName" class="other-doc-name-input" />
+              </div>
+            </div>
+            
+            <button class="remove-file-btn" (click)="removeSelectedFile(idx)" title="Remove file">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button class="control-text-btn add-more-btn" (click)="addMoreFiles()">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add More</span>
+          </button>
+          
+          <div class="footer-actions">
+            <button class="control-text-btn cancel-btn" (click)="closeUploadModal()">
+              Cancel
+            </button>
+            <button class="control-text-btn submit-btn" (click)="submitSelectedFiles()">
+              Submit Upload
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div class="delete-confirm-modal-overlay" *ngIf="showDeleteConfirmModal" (click)="onCancelDelete()">
+    <div class="delete-confirm-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-title-wrapper">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="warning-icon">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <h3>{{ deleteModalTitle }}</h3>
+        </div>
+        <button class="close-modal-btn" (click)="onCancelDelete()">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <p class="modal-message">{{ deleteModalMessage }}</p>
+        <p class="modal-warning">This action cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="control-text-btn cancel-btn" (click)="onCancelDelete()">
+          Cancel
+        </button>
+        <button class="control-text-btn confirm-delete-btn" (click)="onConfirmDelete()">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Fullscreen Lightbox Modal -->
+<div class="photo-lightbox" *ngIf="isLightboxOpen" (click)="closeLightbox()">
+  <div class="lightbox-content" (click)="$event.stopPropagation()">
+    <!-- Lightbox Top Actions -->
+    <div class="lightbox-top-actions">
+      <!-- Download Button -->
+      <button class="lightbox-action-btn download-btn" (click)="downloadMedia(galleryImages[currentIndex]); $event.stopPropagation()" title="Download File">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+
+      <button class="lightbox-action-btn delete-btn" (click)="deletePhoto(galleryImages[currentIndex], $event); closeLightbox(); $event.stopPropagation()" title="Delete File" style="color: #ef4444; margin-right: 12px;">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+    <!-- Lightbox Close Button -->
+      <button class="lightbox-close" (click)="closeLightbox($event)" aria-label="Close Lightbox">
+        <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+    <!-- Large Image container -->
+    <div class="lightbox-stage">
+      <ng-container *ngIf="galleryImages[currentIndex].isImage || (!galleryImages[currentIndex].isPdf && !galleryImages[currentIndex].isOtherDoc)">
+        <img [src]="galleryImages[currentIndex].url" [alt]="galleryImages[currentIndex].title" class="lightbox-image" />
+      </ng-container>
+      <ng-container *ngIf="galleryImages[currentIndex].isPdf">
+        <div class="lightbox-pdf-container" (click)="$event.stopPropagation()">
+          <object [data]="galleryImages[currentIndex].safeUrl" type="application/pdf" class="lightbox-pdf-object">
+            <iframe [src]="galleryImages[currentIndex].safeUrl" class="lightbox-pdf-iframe">
+              <p>Your browser does not support PDFs. <a [href]="galleryImages[currentIndex].safeUrl" target="_blank">Download PDF</a></p>
+            </iframe>
+          </object>
+        </div>
+      </ng-container>
+      <ng-container *ngIf="galleryImages[currentIndex].isOtherDoc">
+        <div class="lightbox-pdf-container" (click)="$event.stopPropagation()" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" class="pdf-icon" style="width: 80px; height: 80px; margin-bottom: 16px; stroke: #fff;">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span class="pdf-text" style="font-size: 18px; color: #fff; margin-bottom: 16px;">{{ galleryImages[currentIndex].extension?.toUpperCase() || 'DOC' }} Document</span>
+          <button class="pdf-view-btn" style="padding: 10px 20px; font-size: 14px;" (click)="downloadMedia(galleryImages[currentIndex])">Download Document</button>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Lightbox Nav Buttons -->
+    <button class="lightbox-nav lightbox-prev" (click)="prevPhoto($event)" aria-label="Previous photo">
+      <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+    <button class="lightbox-nav lightbox-next" (click)="nextPhoto($event)" aria-label="Next photo">
+      <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+
+    <!-- Lightbox Caption & Details -->
+    <div class="lightbox-info">
+      <div class="lightbox-counter">
+        {{ currentIndex + 1 }} / {{ galleryImages.length }}
+      </div>
+      <div class="lightbox-details" *ngIf="galleryImages[currentIndex].title || galleryImages[currentIndex].description">
+        <h3 class="info-title" *ngIf="galleryImages[currentIndex].title">
+          {{ galleryImages[currentIndex].title }}
+        </h3>
+        <p class="info-desc" *ngIf="galleryImages[currentIndex].description">
+          {{ galleryImages[currentIndex].description }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

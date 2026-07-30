@@ -6,6 +6,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
+import { Location } from '@angular/common';
 
 interface Chapter {
   num: string;
@@ -187,6 +188,7 @@ export class BookshellComponent implements OnInit, OnDestroy {
     private sanitizer: DomSanitizer,
     private route: ActivatedRoute,
     private router: Router,
+    private location: Location,
     private service: CommonService
   ) { }
 
@@ -318,10 +320,9 @@ export class BookshellComponent implements OnInit, OnDestroy {
     this.router.navigate([], { queryParams: {} });
   }
 
-  goBackToLogin(): void {
-    this.router.navigate(['/login']);
+  goBack(): void {
+    this.location.back();
   }
-
   goLibraryInternal(): void {
     this.currentPub = null;
     this.currentChapterNum = null;

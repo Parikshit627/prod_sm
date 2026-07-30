@@ -21,13 +21,12 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.insuretech.survey.config.FileSystemService;
 import com.insuretech.survey.model.ApacheModel;
-import com.insuretech.survey.model.FileSystemResponseModel;
 import com.insuretech.survey.model.ResponseModel;
 
 @Component
 public class FileSystem {
 
-	Logger log = LoggerFactory.getLogger(DmsServer.class);
+	Logger log = LoggerFactory.getLogger(FileSystem.class);
 
 	@Autowired
 	RestTemplate restTemplate;

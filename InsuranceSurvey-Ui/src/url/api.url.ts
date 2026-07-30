@@ -21,8 +21,6 @@ export const API_URL = {
 
   //  apiFileSystem: 'http://157.20.215.197:4004',
 
-  
-
   // dmsApi:'http://localhost:4001',
   // linkUrl:'https://localhost:4001',
 

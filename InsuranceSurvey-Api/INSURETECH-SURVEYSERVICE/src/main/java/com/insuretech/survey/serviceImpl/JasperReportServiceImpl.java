@@ -1,7 +1,6 @@
 package com.insuretech.survey.serviceImpl;
 
 import java.io.ByteArrayInputStream;
-
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.sql.Date;
@@ -27,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.insuretech.survey.constant.CommonConstants;
+import com.insuretech.survey.entity.CompanyRegistered;
 import com.insuretech.survey.entity.FinalDocumentSubmission;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.helper.DmsServer;
@@ -105,6 +105,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
 		InputStream logoInputStream = null;
+		String services="";
 		try {
 			log.info("Request : Finding  All Details By companyGenId , insurenceGenId  " + "companyGenId : "
 					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
@@ -113,6 +114,38 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				JasperReportDataModel jasperBeanData = mapData(mapList.get(0));
 				log.info("Request : Generating Report for companyGenId , insurenceGenId, userId  " + "companyGenId : "
 						+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
+				
+				CompanyRegistered companyRegistered = companyRegisteredRepo
+						.findByCompanyGenId(companyGenId);
+				
+				if(companyRegistered!=null) {
+					
+					jasperBeanData.setSub_heading(companyRegistered.getSubHeading());
+					
+					if (companyRegistered.getMoter() != null && companyRegistered.getMoter()) {
+						services =services.concat("Motor | ");
+					
+				}
+				if (companyRegistered.getMarine_cargo() != null && companyRegistered.getMarine_cargo()) {
+					services =services.concat("Marine Cargo | ");
+				}
+				if (companyRegistered.getEng() != null && companyRegistered.getEng()) {
+			
+					services =services.concat("Engg | ");
+				}
+				if (companyRegistered.getFire() != null && companyRegistered.getFire()) {
+					
+					services =services.concat("Fire | ");
+				}
+				
+				if (companyRegistered.getMisc() != null && companyRegistered.getMisc()) {
+					
+					services =services.concat("Misc ");
+				}
+				}
+			
+			jasperBeanData.setServices(services);
+			
 
 //				// find observation
 //				List<String> observationList = observationsRepo.findDesByConclusionId((Long) mapList.get(0).get("conclusion_id"));
@@ -311,10 +344,12 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 
 	public JasperReportDataModel mapData(Map<String, Object> map) {
 		String methodName = "mapData";
+		
 		log.info("Request :  Mapping data from result set to JasperReportDataModel " + " Method Name" + methodName
 				+ " Class : " + this.getClass());
 		JasperReportDataModel model = new JasperReportDataModel();
 		try {
+			
 			model.setTitle_license_number((String) map.get("title_license_number"));
 			model.setTitle_license_validity((java.sql.Date) map.get("title_license_validity"));
 			model.setTitle_email_id((String) map.get("title_email_id"));
@@ -1150,6 +1185,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
 		InputStream logoInputStream = null;
+		String services="";
 		try {
 			log.info("Request : Finding  All Details By companyGenId , insurenceGenId  " + "companyGenId : "
 					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
@@ -1160,6 +1196,31 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 						+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
 
 				Map<String, Object> reportData = new HashMap<>(mapList.get(0));
+				
+				CompanyRegistered companyRegistered = companyRegisteredRepo
+						.findByCompanyGenId(companyGenId);
+				if (companyRegistered.getMoter() != null && companyRegistered.getMoter()) {
+					services =services.concat("Motor | ");
+				
+			}
+			if (companyRegistered.getMarine_cargo() != null && companyRegistered.getMarine_cargo()) {
+				services =services.concat("Marine Cargo | ");
+			}
+			if (companyRegistered.getEng() != null && companyRegistered.getEng()) {
+		
+				services =services.concat("Engg | ");
+			}
+			if (companyRegistered.getFire() != null && companyRegistered.getFire()) {
+				
+				services =services.concat("Fire | ");
+			}
+			
+			if (companyRegistered.getMisc() != null && companyRegistered.getMisc()) {
+				
+				services =services.concat("Misc ");
+			}
+			
+			reportData.put("services", services);
 
 //				// find observation
 //				List<String> observationList = observationsRepo
@@ -1258,8 +1319,6 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 						reportData.put("note_desc", note_desc);
 					}
 
-					mapList = List.of(reportData);
-
 				} else if (mapList.get(0).get("survey_type").toString().equalsIgnoreCase("final")) {
 					inputStreamReport = getClass().getResourceAsStream(comReportPath);
 				} else {
@@ -1271,6 +1330,8 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 					responseModel.setMessage("Survey Type missing or invalid in db");
 					return responseModel;
 				}
+				
+				mapList = List.of(reportData);
 
 				// Compile to .jasper
 				JasperReport jasperTitle = JasperCompileManager.compileReport(inputStreamTitle);

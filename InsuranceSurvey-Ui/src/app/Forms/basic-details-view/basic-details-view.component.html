@@ -6,7 +6,7 @@
       <span class="userName">Overview of Insurance Details</span>
     </div>
     <div class="button-group">
-      <button class="survey-wizard-btn blink" (click)="goToSmStatement()">Statement</button>
+      <button *ngIf="services.includes(appConstant.featureCode.sm_statement)" class="survey-wizard-btn blink" (click)="goToSmStatement()">Statement</button>
       <button class="survey-wizard-btn blink" (click)="goToClaimSync()">Sync Insurance Claim</button>
       <!-- Button to Open Popup -->
       <button class="survey-wizard-btn blink" (click)="linkSurveyor()">Survey Link</button>
@@ -28,8 +28,11 @@
         {{ isEditMode ? 'Save' : 'Edit' }}
       </button>
       <!-- // Change -- Aman -- Start -->
-      <button class="survey-wizard-btn blink" (click)="moveWizard()" *ngIf="roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')">
+      <button  class="survey-wizard-btn blink" (click)="moveWizard()" *ngIf="services.includes(appConstant.featureCode.survey_wizard) && ((roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')))">
         Survey Wizard 👉
+      </button>
+      <button  class="survey-wizard-btn blink" (click)="movePhotoWizard()" *ngIf="services.includes(appConstant.featureCode.photo_wizard) && !services.includes(appConstant.featureCode.survey_wizard)">
+        Photo Wizard 👉
       </button>
       <!-- // Change -- Aman -- End -->
     </div>
@@ -471,7 +474,7 @@
     </div>
     <div class="button-container">
       <button mat-raised-button class="submit-btn" type="submit">Save</button>
-      <button mat-raised-button class="wizard-btn" (click)="moveWizard()" *ngIf="roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')">Move to Survey
+      <button mat-raised-button class="wizard-btn" (click)="moveWizard()" *ngIf="(roleId.includes('001') || roleId.includes('005') || roleId.includes('006') || roleId.includes('010')) && services.includes(appConstant.featureCode.survey_wizard)">Move to Survey
         Wizard</button>
     </div>
   </form>

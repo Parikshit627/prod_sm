@@ -54,8 +54,6 @@ public class CompanyRegistered implements Serializable {
 	private String signName;
 	private String 	signUUID;
 
-	
-	
 	private Timestamp updatedDate;
 
 	private Boolean moter = false;
@@ -66,5 +64,8 @@ public class CompanyRegistered implements Serializable {
 	private Boolean other = false;
 	private Boolean analytics = false;
 	private Boolean account = false;
+	
+	private String subHeading;
+	private String tagline;
 
 }

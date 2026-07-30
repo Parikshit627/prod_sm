@@ -80,6 +80,9 @@ public class ConclusionAssessmentProModel {
 	    
 		private String companyGenId;
 		private Long insurenceGenId;
+		
+		private Boolean isMatalPartsNeeded;
+		private Boolean isAssessmentNeeded;
 
 	
 }

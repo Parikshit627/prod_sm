@@ -31,12 +31,13 @@ public class AllModuleRequestResponseModel {
     private String deputingOfficeAddress;
     private String deputingOfficeCode;
     private String surveyType;
+    private Boolean docSubmitted;
 
     // Cattle Constructor
     public AllModuleRequestResponseModel(Long insuranceClaimId, String referenceNo, String department, String insurerName,
             String deputingOfficeName, String policyNo, String asset, Date dateOfloss, String insuredName,
             String surveyor, String branch, String assignTo, String createdBy, String companyGenId, Integer currentStatus, String status,
-            String type, Timestamp createdDate, String insurerAbbreviation, String surveyLocationName) {
+            String type, Timestamp createdDate, String insurerAbbreviation, String surveyLocationName,Boolean docSubmitted) {
         this.insuranceClaimId = insuranceClaimId;
         this.referenceNo = referenceNo;
         this.department = department;
@@ -57,6 +58,7 @@ public class AllModuleRequestResponseModel {
         this.createdDate = createdDate;
         this.insurerAbbreviation = insurerAbbreviation;
         this.surveyLocationName = surveyLocationName;
+        this.docSubmitted=docSubmitted;
     }
 
     // Motor Constructor
@@ -65,7 +67,7 @@ public class AllModuleRequestResponseModel {
             String insuredName, String surveyor, String branch, String assignTo, String createdBy, String companyGenId,
             Integer currentStatus, String status, String type, Timestamp createdDate, long estimateAmount,
             long provisionAmount, String deputingOfficeAddress, String deputingOfficeCode,
-            String insurerAbbreviation, String surveyLocationName,String surveyType) {
+            String insurerAbbreviation, String surveyLocationName,String surveyType,Boolean docSubmitted) {
         this.insuranceClaimId = insuranceClaimId;
         this.referenceNo = referenceNo;
         this.department = department;
@@ -91,5 +93,6 @@ public class AllModuleRequestResponseModel {
         this.insurerAbbreviation = insurerAbbreviation;
         this.surveyLocationName = surveyLocationName;
         this.surveyType = surveyType;
+        this.docSubmitted=docSubmitted;
     }
 }

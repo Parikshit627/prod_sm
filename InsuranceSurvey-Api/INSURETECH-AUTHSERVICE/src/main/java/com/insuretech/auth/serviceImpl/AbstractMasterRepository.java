@@ -9,11 +9,13 @@ import com.insuretech.auth.repo.EfficiencyRepo;
 import com.insuretech.auth.repo.GuestUserRepo;
 import com.insuretech.auth.repo.KnowledgeContentPagesRepo;
 import com.insuretech.auth.repo.KnowledgeContentRepo;
+import com.insuretech.auth.repo.PlanFeatureMappingRepo;
 import com.insuretech.auth.repo.ReferenceNoCounterRepo;
 import com.insuretech.auth.repo.RegistationCounterRepo;
 import com.insuretech.auth.repo.RegisteredRepo;
 import com.insuretech.auth.repo.ServicesProvidedRepo;
 import com.insuretech.auth.repo.UserBranchRepo;
+import com.insuretech.auth.repo.UserFeatureOverrideRepo;
 import com.insuretech.auth.repo.UserSurveyorBasicDetailsRepo;
 
 abstract class AbstractMasterRepository {
@@ -56,5 +58,11 @@ abstract class AbstractMasterRepository {
 	
 	@Autowired
 	KnowledgeContentPagesRepo knowledgeContentPagesRepo;
+	
+	@Autowired
+	PlanFeatureMappingRepo planFeatureMappingRepo;
+	
+	@Autowired
+	UserFeatureOverrideRepo userFeatureOverrideRepo;
 
 }

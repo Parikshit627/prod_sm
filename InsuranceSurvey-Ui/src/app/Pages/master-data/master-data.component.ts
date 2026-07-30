@@ -485,6 +485,7 @@ isDuplicate: boolean = false;
       (res: any) => {
         if (res.httpStatus === 'OK') {
           this.underWrittingDetails = res.data;
+          console.log("Update Response", res);
           this.paginatedUnderWrittingDetails = this.underWrittingDetails
             .map((item: UnderwritingOffice, index: number) => ({ ...item, index }))
             .slice(0, this.pageSize);
@@ -692,17 +693,34 @@ isDuplicate: boolean = false;
     this.service.postService(this.apiConstant.Update_Claim_Processing, json).subscribe(
       (res: any) => {
         if (res.httpStatus === 'OK') {
-          this.claimOfficeDetails = res.data;
-          this.paginatedClaimOfficeDetails = this.claimOfficeDetails
-            .map((item: ClaimOffice, index: number) => ({ ...item, index }))
-            .slice(this.pageIndex * this.pageSize, (this.pageIndex + 1) * this.pageSize);
-          //  this.openConfirmationPopup('success', 'Data saved successfully.');
-           this.openConfirmationPopup('success', 'Data saved successfully.');
-          this.editClaimIndex = -1;
-        } else {
-          // alert('Issues with API.');
-          this.openConfirmationPopup('error', 'Issues with API.');
-        }
+          // Update only the edited row in the UI
+          this.claimOfficeDetails[index] = {
+            ...this.claimOfficeDetails[index],
+            insurer_abbreviation: json.insurerAbbreviation,
+            insurer_name: json.insurerName,
+            office_code: json.officeCode,
+            office_name: json.officeName,
+            gstn: json.gstNumber,
+            state: json.state,
+            city: json.district,
+            pincode: json.pinCode,
+            address: json.location,
+            state_code: json.stateCode
+         };
+         // Refresh paginated data
+         this.paginatedClaimOfficeDetails = this.claimOfficeDetails
+         .map((item: ClaimOffice, index: number) => ({
+          ...item,
+          index
+        }))
+        .slice(
+          this.pageIndex * this.pageSize,
+          (this.pageIndex + 1) * this.pageSize);
+        this.openConfirmationPopup('success', 'Data updated successfully.');
+        this.editClaimIndex = -1;
+      } else {
+        this.openConfirmationPopup('error', 'Issues with API.');
+      }
       },
       (error: any) => {
         console.error('Error updating claim office data:', error);
@@ -731,17 +749,33 @@ isDuplicate: boolean = false;
     this.service.postService(this.apiConstant.Update_Underwritting_Office, json).subscribe(
       (res: any) => {
         if (res.httpStatus === 'OK') {
-          this.underWrittingDetails = res.data;
-          this.paginatedUnderWrittingDetails = this.underWrittingDetails
-            .map((item: UnderwritingOffice, index: number) => ({ ...item, index }))
-            .slice(this.pageIndex * this.pageSize, (this.pageIndex + 1) * this.pageSize);
-          this.openConfirmationPopup('success', 'Data saved successfully.');
-          this.editUnderwritingIndex = -1;
-        } else {
-          // alert('Issues with API.');
-                      this.openConfirmationPopup('error', 'Issues with API');
-
-          
+          // Update only the edited row
+          this.underWrittingDetails[index] = {
+            ...this.underWrittingDetails[index],
+            insurer_abbreviation: json.insurerAbbreviation,
+            insurer_name: json.insurerName,
+            office_code: json.officeCode,
+            office_name: json.officeName,
+            gstn: json.gstNumber,
+            state: json.state,
+            city: json.district,
+            pincode: json.pinCode,
+            address: json.location,
+            state_code: json.stateCode};
+            this.paginatedUnderWrittingDetails = this.underWrittingDetails
+            .map((item: UnderwritingOffice, index: number) => ({
+              ...item,
+              index
+            }))
+            .slice(
+              this.pageIndex * this.pageSize,
+              (this.pageIndex + 1) * this.pageSize
+            );
+            this.openConfirmationPopup('success', 'Data updated successfully.');
+            this.editUnderwritingIndex = -1;
+      } else {
+        // alert('Issues with API.');
+        this.openConfirmationPopup('error', 'Issues with API');  
         }
       },
       (error: any) => {

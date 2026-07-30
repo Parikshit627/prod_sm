@@ -356,6 +356,37 @@ public class SaveSurveyWizadController {
 	    
 	}
 	
+	
+	@DeleteMapping("/delete/PartAndLabour/LabourAssessmentPro")
+	public ResponseModel deleteLabourAssessmentPro(@RequestParam List<Long> idList, @RequestParam Long insurenceGenId) {
+		String methodName = "deleteLabourAssessmentPro";
+		ResponseModel model=new ResponseModel();
+		try {
+			
+			log.info("Delete request received for LabourAssessmentPro with id: {} and insurenceGenId: {} ,Method Name {} Class {}",
+					idList.toString(), insurenceGenId,methodName,this.getClass());
+			
+			if(insurenceGenId==0L || idList==null || idList.isEmpty()) {
+				log.info("Request : Inavlid parameter ,  " + "  Method Name" + methodName + " Class : " + this.getClass());
+				model.setHttpStatus("Invalid Parameter");
+				model.setHttpStatus(HttpStatus.SC_BAD_REQUEST);
+			}
+			
+	    return saveSurveyWizadService.deleteLabourAssessmentPro(idList, insurenceGenId);
+
+		} catch (Exception e) {
+			log.error("Error while deleting Labour parts with ids={} and insurenceGenId={}. Exception: {}  Method Name {} Class {}",
+					idList.toString(), insurenceGenId, e.getMessage(), e,methodName,this.getClass());
+			model.setMessage("Error while deleting Labour parts : " + e.getLocalizedMessage());
+			// response.setMessage("Error while deleting Part/Labour: " + e.getMessage());
+			model.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+
+		}
+		
+		return model;
+	    
+	}
+	
 	@PostMapping("/save/conclusionAssessmentPro")
 	public ResponseModel conclusionAssessmentPro(@RequestBody ConclusionAssessmentProModel models) {
 		String methodName = "conclusionAssessmentPro";

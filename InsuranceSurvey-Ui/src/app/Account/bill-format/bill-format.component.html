@@ -99,7 +99,7 @@
   </div>
 </div>
 
-<div class="invoice-box" #pdfTable *ngIf="showInvoiceBox">
+<div class="invoice-box" [class.print-mode]="isPrinting" #pdfTable *ngIf="showInvoiceBox">
   <div class="header-row">
     <div class="logo-col">
       <img  [src]="logoImage" alt="Company Logo" class="company-logo" />
@@ -226,10 +226,34 @@
 
     <!-- Right Side -->
     <div class="right-section">
-      <ul class="info-list">
-        <li><strong>IDV Amount:</strong> ₹ {{ idvAmount }}</li>
-<li><strong>Assessed Amount:</strong> ₹ {{ assessedAmount }}</li>
-<li><strong>Estimated Amount:</strong> ₹ {{ estimatedAmount }}</li>
+      <ul class="info-list editable-info-list">
+        <li>
+          <strong class="amount-label">IDV Amount</strong>
+          <span class="colon">:</span>
+          <span class="amount-value" *ngIf="isPrinting">₹ {{ idvAmount }}</span>
+          <div class="amount-input-wrapper" *ngIf="!isPrinting">
+            <span class="currency-symbol">₹</span>
+            <input type="text" [(ngModel)]="idvAmount" [ngModelOptions]="{standalone: true}" class="amount-input" />
+          </div>
+        </li>
+        <li>
+          <strong class="amount-label">Assessed Amount</strong>
+          <span class="colon">:</span>
+          <span class="amount-value" *ngIf="isPrinting">₹ {{ assessedAmount }}</span>
+          <div class="amount-input-wrapper" *ngIf="!isPrinting">
+            <span class="currency-symbol">₹</span>
+            <input type="text" [(ngModel)]="assessedAmount" [ngModelOptions]="{standalone: true}" class="amount-input" />
+          </div>
+        </li>
+        <li>
+          <strong class="amount-label">Estimated Amount</strong>
+          <span class="colon">:</span>
+          <span class="amount-value" *ngIf="isPrinting">₹ {{ estimatedAmount }}</span>
+          <div class="amount-input-wrapper" *ngIf="!isPrinting">
+            <span class="currency-symbol">₹</span>
+            <input type="text" [(ngModel)]="estimatedAmount" [ngModelOptions]="{standalone: true}" class="amount-input" />
+          </div>
+        </li>
       </ul>
     </div>
 
@@ -243,73 +267,82 @@
       <thead>
         <tr>
           <th>ID</th>
-          <th style="width: 70%;">Description</th>
-          <th style="width: 5%;">HSN</th>
-          <th style="width: 8%;">Qty</th>
-          <th style="width: 10%;">Price</th>
-          <th style="width: 5%;">Taxable</th>
-          <th style="width: 10%;">GST</th>
-          <th style="width: 5%;">Total</th>
-          <th>Action</th>
+          <th style="width: 45%; text-align: left; padding-left: 10px;">Description</th>
+          <th style="width: 10%;">HSN</th>
+          <th style="width: 6%;">Qty</th>
+          <th style="width: 12%; text-align: right; padding-right: 10px;">Price</th>
+          <th style="width: 12%; text-align: right; padding-right: 10px;">Taxable</th>
+          <th style="width: 8%;">GST</th>
+          <th style="width: 12%; text-align: right; padding-right: 10px;">Total</th>
+          <th *ngIf="!isPrinting">Action</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let item of items; let i = index">
           <td>{{ i + 1 }}</td>
-          <td>
-
-  <div *ngIf="item.description === 'Professional Fees'; else normalDescription"
-       style="display:flex; align-items:center; gap:8px;">
-
-    <input
-      type="text"
-      [(ngModel)]="item.description"
-      readonly
-      style="width:55%;"
-      [ngModelOptions]="{standalone: true}">
-
-    <select
-  [(ngModel)]="item.selectedAmountType"
-  (change)="onAmountTypeChange(item, i)"
-  [ngModelOptions]="{standalone: true}"
-  class="amount-select">
-
-  <option value="">Select</option>
-  <option value="IDV">IDV Amount (₹ {{ idvAmount | number:'1.2-2' }})</option>
-  <option value="ASSESSED">Assessed Amount (₹ {{ assessedAmount | number:'1.2-2' }})</option>
-  <option value="ESTIMATED">Estimated Amount (₹ {{ estimatedAmount | number:'1.2-2' }})</option>
-
-</select>
-
-  </div>
-
-  <ng-template #normalDescription>
-    <input
-      type="text"
-      [(ngModel)]="item.description"
-      [readonly]="item.isDefault || item.isLocked"
-      (ngModelChange)="calculateRow(i)"
-      placeholder="Enter description"
-      [ngModelOptions]="{standalone: true}">
-  </ng-template>
-
-</td>
-          <td><input type="text" [(ngModel)]="item.hsn" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" placeholder="HSN"
-              [ngModelOptions]="{standalone: true}"></td>
-          <td><input type="text" [(ngModel)]="item.qty" [readonly]="item.isLocked"  (ngModelChange)="calculateRow(i)"
-              [ngModelOptions]="{standalone: true}"></td>
-          <td>
-            <input type="text" [(ngModel)]="item.price" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" (blur)="formatPrice(item)"
-              placeholder="0.00" [ngModelOptions]="{standalone: true}" />
+          <td style="text-align: left; padding-left: 10px;">
+            <span *ngIf="isPrinting">
+              {{ item.description }}
+              <span *ngIf="item.description === 'Professional Fees' && item.selectedAmountType" style="color: #666; font-size: 0.9em;">
+                ({{ item.selectedAmountType === 'IDV' ? 'IDV Amount: ₹ ' + idvAmount : item.selectedAmountType === 'ASSESSED' ? 'Assessed Amount: ₹ ' + assessedAmount : 'Estimated Amount: ₹ ' + estimatedAmount }})
+              </span>
+            </span>
+            <div *ngIf="!isPrinting">
+              <div *ngIf="item.description === 'Professional Fees'; else normalDescription"
+                   style="display:flex; align-items:center; gap:8px;">
+                <input
+                  type="text"
+                  [(ngModel)]="item.description"
+                  readonly
+                  style="width:70%;"
+                  [ngModelOptions]="{standalone: true}">
+                <select
+                  [(ngModel)]="item.selectedAmountType"
+                  (change)="onAmountTypeChange(item, i)"
+                  [ngModelOptions]="{standalone: true}"
+                  class="amount-select">
+                  <option value="">Select</option>
+                  <option value="IDV">IDV Amount (₹ {{ idvAmount }})</option>
+                  <option value="ASSESSED">Assessed Amount (₹ {{ assessedAmount }})</option>
+                  <option value="ESTIMATED">Estimated Amount (₹ {{ estimatedAmount }})</option>
+                </select>
+              </div>
+              <ng-template #normalDescription>
+                <input
+                  type="text"
+                  [(ngModel)]="item.description"
+                  [readonly]="item.isDefault || item.isLocked"
+                  (ngModelChange)="calculateRow(i)"
+                  placeholder="Enter description"
+                  [ngModelOptions]="{standalone: true}"
+                  style="width: 100%;">
+              </ng-template>
+            </div>
           </td>
-          <td>{{ item.taxable | number:'1.2-2' }}</td>
           <td>
-            <select [(ngModel)]="item.gstRate" (ngModelChange)="calculateRow(i)" [ngModelOptions]="{standalone: true}">
+            <span *ngIf="isPrinting">{{ item.hsn || '-' }}</span>
+            <input *ngIf="!isPrinting" type="text" [(ngModel)]="item.hsn" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" placeholder="HSN"
+              [ngModelOptions]="{standalone: true}">
+          </td>
+          <td>
+            <span *ngIf="isPrinting">{{ item.qty }}</span>
+            <input *ngIf="!isPrinting" type="text" [(ngModel)]="item.qty" [readonly]="item.isLocked"  (ngModelChange)="calculateRow(i)"
+              [ngModelOptions]="{standalone: true}">
+          </td>
+          <td style="text-align: right; padding-right: 10px;">
+            <span *ngIf="isPrinting">{{ item.price ? (item.price | number:'1.2-2') : '0.00' }}</span>
+            <input *ngIf="!isPrinting" type="text" [(ngModel)]="item.price" [readonly]="item.isLocked" (ngModelChange)="calculateRow(i)" (blur)="formatPrice(item)"
+              placeholder="0.00" [ngModelOptions]="{standalone: true}" style="text-align: right;" />
+          </td>
+          <td style="text-align: right; padding-right: 10px;">{{ item.taxable | number:'1.2-2' }}</td>
+          <td>
+            <span *ngIf="isPrinting">{{ item.gstRate }}%</span>
+            <select *ngIf="!isPrinting" [(ngModel)]="item.gstRate" (ngModelChange)="calculateRow(i)" [ngModelOptions]="{standalone: true}">
               <option value="18">18%</option>
             </select>
           </td>
-          <td>{{ item.total | number:'1.2-2' }}</td>
-          <td>
+          <td style="text-align: right; padding-right: 10px;">{{ item.total | number:'1.2-2' }}</td>
+          <td *ngIf="!isPrinting">
             <button class="remove-btn" *ngIf="!item.isDefault && !item.isLocked"(click)="removeRow(i)" [disabled]="items.length <= 1">🗑️</button>
           </td>
         </tr>
@@ -318,26 +351,28 @@
         <tr>
           <td colspan="3" class="font-bold">Total</td>
           <td class="font-bold">{{ getTotalQty() }}</td>
-          <td class="font-bold">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
-          <td class="font-bold">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
-          <td class="font-bold">{{ getTotalGST() | number:'1.2-2' }}</td>
-          <td class="font-bold">{{ getTotalAmount() | number:'1.2-2' }}</td>
-          <td></td>
+          <td class="font-bold" style="text-align: right; padding-right: 10px;">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
+          <td class="font-bold" style="text-align: right; padding-right: 10px;">{{ getTotalTaxableAmount() | number:'1.2-2' }}</td>
+          <td class="font-bold" style="text-align: right; padding-right: 10px;">{{ getTotalGST() | number:'1.2-2' }}</td>
+          <td class="font-bold" style="text-align: right; padding-right: 10px;">{{ getTotalAmount() | number:'1.2-2' }}</td>
+          <td *ngIf="!isPrinting"></td>
         </tr>
       </tfoot>
     </table>
-    <button class="add-row-btn" (click)="addRow()">Add Row ➕</button>
+    <button *ngIf="!isPrinting" class="add-row-btn" (click)="addRow()">Add Row ➕</button>
   </div>
 
   <div class="remark-section">
-  <label><strong>Remark:</strong></label>
-  <textarea 
-    [(ngModel)]="remark" 
-    placeholder="Enter remark..."
-    rows="3"
-    [ngModelOptions]="{standalone: true}">
-  </textarea>
-</div>
+    <label><strong>Remark:</strong></label>
+    <div *ngIf="isPrinting" class="print-remark">{{ remark || 'N/A' }}</div>
+    <textarea 
+      *ngIf="!isPrinting"
+      [(ngModel)]="remark" 
+      placeholder="Enter remark..."
+      rows="3"
+      [ngModelOptions]="{standalone: true}">
+    </textarea>
+  </div>
 
   <div class="summary-row">
     <div class="payment-col">
@@ -351,14 +386,14 @@
       <p *ngIf="!Igst"><strong>CGST 9%:</strong> {{ invoiceData.cgst | currency:'INR' }}</p>
       <p *ngIf="Igst"><strong>IGST 18%:</strong> {{ invoiceData.igst | currency:'INR' }} </p>
       <h5 class="total-text">Total Invoice Value: {{ invoiceData.totalValue | currency:'INR' }}</h5>
-      <h5 class="total-text">Roundoff: {{ invoiceData.totalValue | currency:'INR' }}</h5>
+      <h5 class="total-text">Roundoff: {{ invoiceData.roundoff | currency:'INR' }}</h5>
       <h5 class="total-text">Total in Words: {{ invoiceData.totalValueWords }}</h5>
     </div>
   </div>
   <hr />
 
   <!-- Change -- Aman -- Start -->
-<div class="action-row" *ngIf="currentStatus === '8' || currentStatus === '26' || currentStatus ==='33' || currentStatus ==='7'">
+<div class="action-row" *ngIf="!isPrinting && (!services.includes(appConstant.featureCode.survey_wizard) || (currentStatus === '8' || currentStatus === '26' || currentStatus ==='33' || currentStatus ==='7'))">
   <!-- Save/Edit PDF Button -->
   <button
     mat-raised-button
@@ -373,14 +408,14 @@
     mat-raised-button
     color="accent"
     class="generate-btn"
-    [disabled]="!isPdfSaved"
+    [disabled]="!isPdfSaved || !(invoiceData?.invoiceNo && invoiceData.invoiceNo.trim() !== '')"
     (click)="downloadAsPDF()">
     Generate PDF
   </button>
 </div>
 <div>
  <!-- Message for other statuses -->
-    <div class="status-message error-text" *ngIf="currentStatus !== '8' && currentStatus !== '26' && currentStatus !== '33' && currentStatus !== '7'">
+    <div class="status-message error-text" *ngIf="!isPrinting && services.includes(appConstant.featureCode.survey_wizard) && (currentStatus !== '8' && currentStatus !== '26' && currentStatus !== '33' && currentStatus !== '7')">
       <p class="error-text">Please submit the Conclusion form to generate the bill.</p>
     </div>
 </div>

@@ -296,10 +296,11 @@
 }
 
 .search-input {
-  width: 100%;
+  width: calc(100% - 2px);
   padding: 0.75rem 1rem 0.75rem 2.75rem;
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
+  box-sizing: border-box;
   border-radius: 0.75rem;
   outline: none;
   transition: border-color 0.2s, background-color 0.2s;
@@ -796,4 +797,88 @@
   &:hover {
     text-decoration: underline;
   }
+}
+
+@media (max-width: 768px) {
+
+  .dc-header {
+    padding: 1rem 0;
+  }
+
+  .dc-header-flex {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .dc-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: .5rem;
+  }
+
+  .btn-list,
+  .btn-admin {
+    font-size: .75rem;
+    padding: .5rem .75rem;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .header-title {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-controls {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .form-group {
+    width: 100%;
+  }
+
+  .custom-select {
+    width: 100%;
+  }
+
+  .btn-reset {
+    width: 100%;
+    justify-content: center;
+  }
+
+
+  .table-head th,
+  .company-row td,
+  .doc-main-info,
+  .cat-cell,
+  .date-cell,
+  .actions-cell {
+    padding: 0.75rem;
+  }
+
+  .doc-details h4 {
+    font-size: 0.9rem;
+  }
+
+  .doc-desc {
+    font-size: 0.7rem;
+  }
+
+  .doc-meta {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
 }

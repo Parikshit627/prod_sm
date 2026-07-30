@@ -41,4 +41,5 @@ public class FinalDocumentSubmission {
     private Integer page;
     private Integer slot; 
     private Integer pageSize;
+    private Boolean isDeleted;
 }

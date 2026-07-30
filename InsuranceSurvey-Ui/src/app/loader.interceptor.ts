@@ -10,6 +10,13 @@ export class LoaderInterceptor implements HttpInterceptor {
   constructor(private loaderService: LoaderService) {}
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (request.headers.has('X-Skip-Loader')) {
+      const newRequest = request.clone({
+        headers: request.headers.delete('X-Skip-Loader')
+      });
+      return next.handle(newRequest);
+    }
+
     this.totalRequests++;
     this.loaderService.show();
 

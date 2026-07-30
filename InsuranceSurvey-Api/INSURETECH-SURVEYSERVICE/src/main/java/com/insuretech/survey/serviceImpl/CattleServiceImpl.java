@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,11 +42,14 @@ import com.insuretech.survey.entity.CattleParametersTab;
 import com.insuretech.survey.entity.CattleScheduleTab;
 import com.insuretech.survey.entity.CommuncationMaster;
 import com.insuretech.survey.entity.ConclusionMaster;
+import com.insuretech.survey.entity.Efficiency;
+import com.insuretech.survey.entity.FeatureMaster;
 import com.insuretech.survey.entity.FinalDocumentSubmission;
 import com.insuretech.survey.entity.MarineCommunication;
 import com.insuretech.survey.entity.ReferenceNoCounter;
 import com.insuretech.survey.entity.Registered;
 import com.insuretech.survey.entity.Status;
+import com.insuretech.survey.entity.UserFeatureOverride;
 import com.insuretech.survey.entity.cattleAboutLossMaster;
 import com.insuretech.survey.helper.FileSystem;
 import com.insuretech.survey.helper.Utils;
@@ -60,19 +65,20 @@ import com.insuretech.survey.model.CattleCommentsModel;
 import com.insuretech.survey.model.CattleConclusionRequestModel;
 import com.insuretech.survey.model.CattleCoordinatesModel;
 import com.insuretech.survey.model.CattleCoordinatesModel.Coordinates;
+import com.insuretech.survey.model.CattleDashboardModel;
 import com.insuretech.survey.model.CattleIncidentFullRequestModel;
 import com.insuretech.survey.model.CattleIntimationDetailsModel;
 import com.insuretech.survey.model.CattleLivestockDetailModel;
 import com.insuretech.survey.model.CattleParametersTabModel;
 import com.insuretech.survey.model.CattleScheduleTabModel;
 import com.insuretech.survey.model.CommunicationMasterModel;
-import com.insuretech.survey.model.ConclusionMasterModel;
 import com.insuretech.survey.model.MarineCommunicationModel;
 import com.insuretech.survey.model.MetaDataModel;
 import com.insuretech.survey.model.PolicyApiRequestModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.repo.AboutPolicyRepo;
 import com.insuretech.survey.service.CattelService;
+import com.insuretech.survey.model.ConclusionMasterModel;
 
 import jakarta.transaction.Transactional;
 
@@ -89,6 +95,7 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 	public ResponseModel saveCattelIntimationDetails(CattleIntimationDetailsModel cattelIntimationDetailsModel) {
 		String methodName = "saveCattelIntimationDetails";
 		ResponseModel response = new ResponseModel();
+		Efficiency efficiency = null;
 		try {
 			log.info("Request : Saving cattel intimation details by  CreatedBy: "
 					+ cattelIntimationDetailsModel.getMetaData().getCreatedBy() + "  Method Name" + methodName
@@ -120,6 +127,32 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 				cattleIntimationDetails.setReferenceNo(generateRefrenceNo(cattelIntimationDetailsModel));
 				cattleIntimationDetails.setCreatedBy(cattelIntimationDetailsModel.getMetaData().getCreatedBy());
 				cattleIntimationDetails.setCurrentStatus(CommonConstants.BASIC_INITIAL_DETAILS);
+				
+				List<Efficiency> efficiencyList = efficiencyRepo
+						.findByUserNameOrderByEfficiencyIdDesc(cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+
+				if (efficiencyList != null && !efficiencyList.isEmpty()) {
+					efficiency = efficiencyList.get(0);
+					if (efficiency.getAssignedCredit() <= efficiency.getUsedCredit()) {
+						log.info("NO credit left for CompanyGenId : " + cattelIntimationDetailsModel.getMetaData().getCompanyGenId(),
+								"  Method Name" + methodName + " Class : " + this.getClass());
+						response.setHttpStatus(HttpStatus.CONFLICT);
+						response.setMessage(
+								"NO credit left for CompanyGenId : " + cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+						return response;
+					}
+				} else {
+					log.error(
+							"NO credit details found by CompanyGenId : "
+									+ cattelIntimationDetailsModel.getMetaData().getCompanyGenId(),
+							"  Method Name" + methodName + " Class : " + this.getClass());
+					response.setHttpStatus(HttpStatus.CONFLICT);
+					response.setMessage("NO credit details found for CompanyGenId : "
+							+ cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+					return response;
+				}
+				
+				
 			}
 
 			BeanUtils.copyProperties(cattelIntimationDetailsModel, cattleIntimationDetails, "cattleIntimationGenId",
@@ -197,6 +230,38 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 						+ savedCattleIntimationDetails.getCattleIntimationGenId() + "total comments : "
 						+ cattelIntimationDetailsModel.getCattleCommentsModel().size() + "  Method Name" + methodName
 						+ " Class : " + this.getClass());
+			}
+			
+			if (efficiency != null) {
+				if(efficiency.getPlan()!=null) {
+					Set<String> features = planFeatureMappingRepo
+					        .getPlanFeatures(efficiency.getPlan().getPricingGenId())
+					        .stream()
+					        .map(FeatureMaster::getFeatureCode)
+					        .collect(Collectors.toSet());
+
+							List<UserFeatureOverride> overrides =
+									userFeatureOverrideRepo.findByCompanyGenId(cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+						
+							for (UserFeatureOverride override : overrides) {
+						
+							    String code = override.getFeature().getFeatureCode();
+						
+							    if (!override.getAccessGrant()) {
+							    	features.remove(code);      // Revoke
+							    }
+							    else {
+							    	features.add(code);
+							    }
+							}
+							
+							efficiency.setFeatures(features);
+			
+			}
+				Integer token =userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.CATTLE_FEATURE, cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+			
+				efficiency.setUsedCredit(efficiency.getUsedCredit() + (token!=null?token:1));
+				efficiencyRepo.save(efficiency);
 			}
 
 			response.setData(cattelIntimationDetailsModel);

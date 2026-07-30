@@ -10,7 +10,7 @@ public final class QueryConstants {
                 u.policyNo, u.asset, u.dateOfloss, u.insuredName, u.surveyor, u.branch,
                 u.assignTo, u.createdBy, u.companyGenId, u.currentStatus, s.description, v.vehicleType,
                 u.createdDate, u.estimateAmount, u.provisionAmount, u.deputingOfficeAddress,
-                u.deputingOfficeCode, u.insurerAbbreviation, u.surveyLocationName,u.surveyType
+                u.deputingOfficeCode, u.insurerAbbreviation, u.surveyLocationName,u.surveyType,u.docSubmitted
             )
             from UserSurveyorBasicDetails u
             left join Status s on s.statusId=u.currentStatus
@@ -22,7 +22,7 @@ public final class QueryConstants {
                 u.cattleIntimationGenId, u.referenceNo, 'CATTLE', u.insurerName, u.deputingOfficeName,
                 u.policyNo, u.assetDetail, cast(u.dateLoss as date), u.insuredName, u.surveyor, u.branch,
                 u.assignTo, u.createdBy, u.companyGenId, u.currentStatus, s.description, u.nonMotorType,
-                u.createdDtm, u.insurer, u.workshopName
+                u.createdDtm, u.insurer, u.workshopName,u.docSubmitted
             )
             from CattleIntimationDetails u
             left join Status s on s.statusId=u.currentStatus

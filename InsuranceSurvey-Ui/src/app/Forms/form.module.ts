@@ -24,7 +24,7 @@ import { RichTextEditorComponent } from './rich-text-editor/rich-text-editor.com
 import { TrimDirective } from '../directives/trim.directive';
 import { AssessmentSmComponent } from './assessment-sm/assessment-sm.component';
 import { SurveyPreviewComponent } from './survey-preview/survey-preview.component';
-
+import { PagesModule } from '../Pages/pages.module';
 
 @NgModule({
     declarations: [
@@ -58,8 +58,9 @@ import { SurveyPreviewComponent } from './survey-preview/survey-preview.componen
         DragDropModule,
         MatButtonModule,
         BrowserModule,
-    FormsModule,
-    ReactiveFormsModule
+        FormsModule,
+        ReactiveFormsModule,
+        PagesModule
     ],
     exports: [
         BasicDetailsComponent,

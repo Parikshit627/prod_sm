@@ -1,0 +1,80 @@
+<div class="dialog-container">
+
+  <div class="dialog-header">
+    <div>
+      <h2>Get in Touch</h2>
+      <p>We're here to assist you with any inquiries.</p>
+    </div>
+
+    <button mat-icon-button (click)="closeDialog()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <form [formGroup]="contactForm" (ngSubmit)="onSubmit()">
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="userEmail">
+
+      <mat-error *ngIf="contactForm.get('userEmail')?.hasError('required')">
+        Email is required
+      </mat-error>
+
+      <mat-error *ngIf="contactForm.get('userEmail')?.hasError('email')">
+        Enter valid email
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Phone Number</mat-label>
+      <input matInput formControlName="userPhone">
+
+      <mat-error *ngIf="contactForm.get('userPhone')?.hasError('required')">
+        Phone Number is required
+      </mat-error>
+
+      <mat-error *ngIf="contactForm.get('userPhone')?.hasError('pattern')">
+        Enter valid 10 digit phone number
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Subject</mat-label>
+      <input matInput formControlName="subject">
+
+      <mat-error *ngIf="contactForm.get('subject')?.hasError('required')">
+        Subject is required
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Description</mat-label>
+      <textarea
+        matInput
+        rows="5"
+        formControlName="description"
+        placeholder="Write your message here...">
+      </textarea>
+
+      <mat-error *ngIf="contactForm.get('description')?.hasError('required')">
+        Description is required
+      </mat-error>
+    </mat-form-field>
+
+    <div class="button-section">
+      <button
+        mat-raised-button
+        color="primary"
+        type="submit"
+        [disabled]="loading">
+
+        <mat-icon>send</mat-icon>
+
+        {{ loading ? 'Submitting...' : 'Submit' }}
+      </button>
+    </div>
+
+  </form>
+
+</div>

@@ -18,7 +18,7 @@ import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dia
 import * as XLSX from 'xlsx-js-style';
 import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import { ViewChild } from '@angular/core';
+import { ViewChild, TemplateRef } from '@angular/core';
 import { StatuspannelComponent } from '../statuspannel/statuspannel.component';
 @Component({
   selector: 'app-com-component',
@@ -37,8 +37,21 @@ export class ComComponentComponent implements OnInit {
 
   @ViewChild('statusPanelParts') statusPanelParts!: StatuspannelComponent;
   @ViewChild('statusPanelLabour') statusPanelLabour!: StatuspannelComponent;
+  @ViewChild('importValidationDialog') importValidationDialog!: TemplateRef<any>;
+
+  validationSummary = {
+    total: 0,
+    valid: 0,
+    invalid: 0,
+    duplicate: 0,
+    records: [] as any[]
+  };
+  importParentRow: any = null;
+  importTargetRowObject: any = null;
+  dialogRefImport: any = null;
 
   isBreakdownVisible: boolean = false;
+  isSyncPartToLabour: boolean = true;
   public liveTotals: any = {};
   showPartsPanel: boolean = true;
   showLabourPanel: boolean = false;
@@ -319,6 +332,7 @@ export class ComComponentComponent implements OnInit {
   columnDefsParts: ColDef[] = [];
   columnDefsLabour: ColDef[] = [];
   showStatusPanel: boolean = false;
+  activeValidationFilter: 'all' | 'valid' | 'invalid' | 'duplicate' = 'all';
 
   MetalDepreciation: any[] = [];
   depMap = new Map<string, number>();
@@ -357,6 +371,7 @@ export class ComComponentComponent implements OnInit {
     this.insurenceGenId = localStorage.getItem('insurenceGenId');
     this.initializeTables();
     this.showParts();
+
     this.fetchMetalDep();
     this.togglePolicyType(); // Ensure initial calculations respect Zero Dep Policy
     this.onTogglePartGST();
@@ -387,8 +402,10 @@ export class ComComponentComponent implements OnInit {
       this.updatePinnedBottomRow();
     }
   }
-  getRowId(params: GetRowIdParams): string {
-    return params.data.id ? params.data.id.toString() : `${params.data.sNo}-${params.data.partsName || 'empty'}-${params.data.createdDtm || 'no-date'}`;
+  getRowId(params: any): string {
+    const data = params && params.data ? params.data : params;
+    if (!data) return '';
+    return data.id ? data.id.toString() : `${data.sNo}-${data.partsName || 'empty'}-${data.createdDtm || 'no-date'}`;
   }
   // In your component class, add this array of header colors
   // headerColors = [
@@ -541,9 +558,9 @@ export class ComComponentComponent implements OnInit {
       {
         headerName: 'Actions',
         field: 'actions',
-        width: 100,
-        minWidth: 100,
-        maxWidth: 150,
+        width: 140,
+        minWidth: 140,
+        maxWidth: 200,
         editable: false,
         pinned: 'right',
         suppressMenu: true,
@@ -562,26 +579,24 @@ export class ComComponentComponent implements OnInit {
 
           // Sub Row
           if (params.data.isSubRow) {
-
-            return params.data.showDeleteIcon
-              ? `
-          <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
-          <i class="material-icons delete-icon" data-action="delete">delete</i>
-            <i class="material-icons add-icon" data-action="add">add</i>
-            
-          </div>
-        `
-              : '';
+            return `
+              <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
+                <i class="material-icons delete-icon" data-action="delete" title="Delete Sub-Part" style="cursor:pointer;">delete</i>
+                <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
+                <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+              </div>
+            `;
           }
 
           // Main Row
           return `
-      <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
-      <i class="material-icons delete-icon" data-action="delete">delete</i>
-        <i class="material-icons add-icon" data-action="add">add</i>
-        
-      </div>
-    `;
+            <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
+              <i class="material-icons delete-icon" data-action="delete" title="Delete Row" style="cursor:pointer;">delete</i>
+              <i class="material-icons add-icon" data-action="add" title="Add Main Row" style="cursor:pointer;">add</i>
+              <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
+              <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+            </div>
+          `;
         }
       }
     ];
@@ -654,6 +669,47 @@ export class ComComponentComponent implements OnInit {
       {
         headerName: 'Lab GST', field: 'labGst', width: 80, minWidth: 80, maxWidth: 150, filter: false, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: [18, 0] },
         aggFunc: 'sum', ...numberParserAndFormatter, cellStyle: { 'text-align': 'right' }, headerClass: 'right-aligned-header'
+      },
+      {
+        headerName: 'Actions',
+        field: 'actions',
+        width: 140,
+        minWidth: 140,
+        maxWidth: 200,
+        editable: false,
+        pinned: 'right',
+        suppressMenu: true,
+        filter: false,
+
+        // Select All checkbox in header
+        headerCheckboxSelection: true,
+        headerCheckboxSelectionFilteredOnly: true,
+
+        // Row checkbox
+        checkboxSelection: (params: any) => !params.node.rowPinned,
+
+        cellRenderer: (params: any) => {
+          if (params.node.rowPinned) return '';
+
+          // Sub Row
+          if (params.data.isSubRow) {
+            return `
+              <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
+                <i class="material-icons delete-icon" data-action="delete" title="Delete Sub-Part" style="cursor:pointer;">delete</i>
+                <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
+              </div>
+            `;
+          }
+
+          // Main Row
+          return `
+            <div class="action-icons" style="display:flex;align-items:center;gap:6px;">
+              <i class="material-icons delete-icon" data-action="delete" title="Delete Row" style="cursor:pointer;">delete</i>
+              <i class="material-icons add-icon" data-action="add" title="Add Main Row" style="cursor:pointer;">add</i>
+              <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
+            </div>
+          `;
+        }
       }
     ];
     this.currentColumnDefs = this.columnDefsParts;
@@ -747,6 +803,12 @@ export class ComComponentComponent implements OnInit {
       }, 50);
     }
   }
+
+  toggleSyncPartToLabour(): void {
+    this.isSyncPartToLabour = !this.isSyncPartToLabour;
+    this.showLabour(true);
+
+  }
   // Refined toggleSubRows to explicitly handle expand/collapse of exactly 5 sub-rows
   toggleSubRows(params: CellClickedEvent) {
     if (params.column.getColId() === 'majorAssemble' && !params.node.rowPinned && this.currentTable === 'parts' && !params.data.isSubRow) {
@@ -795,46 +857,29 @@ export class ComComponentComponent implements OnInit {
     }
   }
 
-  // Refined createSubRows to create exactly 5 sub-rows
-  //Change -- Aman -- Start -- 11-09-2025
   createSubRows(parentSNo: number, insertIndex: number, parentData: any) {
-    const subRowTemplates = [
-      { partsName: 'Sub Part 1', hsn: 'SUB001', type: parentData.type, dep: parentData.dep },
-      { partsName: 'Sub Part 2', hsn: 'SUB002', type: parentData.type, dep: parentData.dep },
-      { partsName: 'Sub Part 3', hsn: 'SUB003', type: parentData.type, dep: parentData.dep },
-      { partsName: 'Sub Part 4', hsn: 'SUB004', type: parentData.type, dep: parentData.dep },
-      { partsName: 'Sub Part 5', hsn: 'SUB005', type: parentData.type, dep: parentData.dep }
-    ];
-
-    const subRows = subRowTemplates.map((template, index) => {
-      const subRow = {
-        ...this.createEmptyRow(),
-        isSubRow: true,
-        parentSNo: parentSNo,
-        subRowIndex: index + 1,
-        sNo: parentSNo + (index + 1) / 10,
-        partsName: template.partsName,
-        hsn: template.hsn,
-        type: template.type,
-        dep: template.dep,
-        estimated: 0,
-        allowed: 0,
-        companyGenId: this.companyGenId,
-        insurenceGenId: this.insurenceGenId,
-        majorAssemble: false,
-        gstRate: parentData.gstRate || '28%',
-        remarks: 'Not Allowed',
-        billSr: `B${(index + 1).toString().padStart(3, '0')}`,
-        imt: 'No',
-        showDeleteIcon: index + 1 === 5 // Set true only for the last sub-row (subRowIndex === 5)
-      };
-      // Removed the fetchDepForRow call, as dep is inherited from parent
-      return subRow;
-    });
-
-    return subRows;
+    const subRow = {
+      ...this.createEmptyRow(),
+      isSubRow: true,
+      parentSNo: parentSNo,
+      subRowIndex: 1,
+      sNo: Number((parentSNo + 1 / 1000).toFixed(3)),
+      partsName: 'Sub Part 1',
+      hsn: 'SUB001',
+      type: parentData.type,
+      dep: parentData.dep,
+      estimated: 0,
+      allowed: 0,
+      companyGenId: this.companyGenId,
+      insurenceGenId: this.insurenceGenId,
+      majorAssemble: false,
+      gstRate: parentData.gstRate || '28%',
+      remarks: 'Not Allowed',
+      billSr: `B001`,
+      imt: 'No'
+    };
+    return [subRow];
   }
-  //Change -- Aman -- End -- 11-09-2025
 
   private fetchDep(selectedType: string) {
     const url = `${this.apiConstant.Part_List_Calculation}${selectedType}&companyGenId=${this.companyGenId}&insurenceGenId=${this.insurenceGenId}`;
@@ -977,10 +1022,6 @@ export class ComComponentComponent implements OnInit {
       } else {
         // If it's a subrow, it belongs to the most recent 'mainCount'
         row.parentSNo = mainCount;
-        // We need to find how many subrows are already in this group to calculate 1.1, 1.2
-        // But for simple linear processing:
-        // You might need a separate counter for subrows if they aren't strictly ordered in the array
-        // Assuming the array order is correct:
         let subIndex = 1;
         // Check previous rows to find siblings
         for (let j = i - 1; j >= 0; j--) {
@@ -988,7 +1029,35 @@ export class ComComponentComponent implements OnInit {
           if (this.partsData[j].parentSNo === mainCount) subIndex++;
         }
         row.subRowIndex = subIndex;
-        row.sNo = parseFloat(`${mainCount}.${subIndex}`);
+        row.sNo = `${mainCount}.${subIndex}`;
+      }
+    }
+  }
+
+  updateLabourRowNumbers() {
+    let mainCount = 0;
+
+    // 1. Sanitize list
+    this.labourData = this.labourData.filter(row => row != null && typeof row === 'object');
+
+    // 2. Loop through and re-index
+    for (let i = 0; i < this.labourData.length; i++) {
+      const row = this.labourData[i];
+
+      if (!row.isSubRow) {
+        mainCount++;
+        row.sNo = mainCount;
+        row.parentSNo = null;
+        row.subRowIndex = null;
+      } else {
+        row.parentSNo = mainCount;
+        let subIndex = 1;
+        for (let j = i - 1; j >= 0; j--) {
+          if (this.labourData[j].sNo === mainCount) break;
+          if (this.labourData[j].parentSNo === mainCount) subIndex++;
+        }
+        row.subRowIndex = subIndex;
+        row.sNo = `${mainCount}.${subIndex}`;
       }
     }
   }
@@ -1038,20 +1107,19 @@ export class ComComponentComponent implements OnInit {
           if (res.data.parts && Array.isArray(res.data.parts)) {
 
             const cleanParts = this.deduplicateApiData(res.data.parts);
-            const sortedData = cleanParts.sort((a: any, b: any) => {
-              const aSNo = parseFloat(a.sNo) || Number.MAX_SAFE_INTEGER;
-              const bSNo = parseFloat(b.sNo) || Number.MAX_SAFE_INTEGER;
-              return aSNo - bSNo;
-            });
 
-            this.partsData = sortedData.map((row: any, index: number) => {
-              const sno = parseFloat(row.sNo) || (index + 1);
-              const isSubRow = sno % 1 !== 0;
-              const parentSNo = isSubRow ? Math.floor(sno) : null;
-              const subRowIndex = isSubRow ? Math.round((sno % 1) * 10) : null;
-              return {
+            // Separate main and sub parts
+            const mainParts: any[] = [];
+            const subParts: any[] = [];
+
+            cleanParts.forEach((row: any) => {
+              const isSubRow = row.isSubRow === true || row.isSubRow === 'true' || (parseFloat(row.sNo) % 1 !== 0);
+              const parentSNo = isSubRow ? (row.parentSNo || Math.floor(parseFloat(row.sNo))) : null;
+              const subRowIndex = isSubRow ? (row.subRowIndex || Math.round((parseFloat(row.sNo) % 1) * 10)) : null;
+
+              const processedRow = {
                 ...row,
-                sNo: sno,
+                sNo: Number(row.sNo),
                 qeQa: row.qeQa || '01-01',
                 majorAssemble: row.majorAssemble || false,
                 isSubRow: isSubRow,
@@ -1060,7 +1128,57 @@ export class ComComponentComponent implements OnInit {
                 companyGenId: this.companyGenId,
                 insurenceGenId: this.insurenceGenId
               };
+
+              if (isSubRow) {
+                subParts.push(processedRow);
+              } else {
+                mainParts.push(processedRow);
+              }
             });
+
+            // Sort main parts by sNo
+            mainParts.sort((a, b) => (parseFloat(a.sNo) || 0) - (parseFloat(b.sNo) || 0));
+
+            // Group sub parts by parentSNo
+            const subPartsByParent = new Map<number, any[]>();
+            subParts.forEach(sub => {
+              const pSNo = sub.parentSNo;
+              if (pSNo != null) {
+                if (!subPartsByParent.has(pSNo)) {
+                  subPartsByParent.set(pSNo, []);
+                }
+                subPartsByParent.get(pSNo)!.push(sub);
+              }
+            });
+
+            // Sort each group of sub parts by subRowIndex or sNo
+            subPartsByParent.forEach((list) => {
+              list.sort((a, b) => {
+                const aIdx = a.subRowIndex != null ? parseFloat(a.subRowIndex) : parseFloat(a.sNo);
+                const bIdx = b.subRowIndex != null ? parseFloat(b.subRowIndex) : parseFloat(b.sNo);
+                return aIdx - bIdx;
+              });
+            });
+
+            // Reconstruct partsData with hierarchy
+            const orderedParts: any[] = [];
+            mainParts.forEach(main => {
+              orderedParts.push(main);
+              const children = subPartsByParent.get(main.sNo);
+              if (children && children.length > 0) {
+                orderedParts.push(...children);
+              }
+            });
+
+            // Add any orphaned sub-parts just in case
+            const matchedParentSNos = new Set(mainParts.map(m => m.sNo));
+            subParts.forEach(sub => {
+              if (sub.parentSNo != null && !matchedParentSNos.has(sub.parentSNo)) {
+                orderedParts.push(sub);
+              }
+            });
+
+            this.partsData = orderedParts;
 
             console.log('Processed partsData:', this.partsData);
 
@@ -1140,14 +1258,11 @@ export class ComComponentComponent implements OnInit {
     }
   }
 
-  showLabour() {
+  showLabour(syncFlag: boolean = false) {
     this.currentHeading = 'Labour table';
     this.currentTable = 'labour';
     this.currentData = this.labourData;
     this.currentColumnDefs = this.columnDefsLabour;
-
-    // First sync with parts to get the correct structure
-    this.syncLabourRow(-1);
 
     const url = `${this.apiConstant.Asesment_Pro_Labour_View}?companyGenId=${this.companyGenId}&insurenceGenId=${this.insurenceGenId}`;
 
@@ -1170,40 +1285,77 @@ export class ComComponentComponent implements OnInit {
         if (res.data?.totals?.labourGSTType) {
           this.labourGSTType = res.data.totals.labourGSTType;
         }
+        console.log("syncFlag", syncFlag, res.data?.totals?.isSyncPartToLabour);
+        if (!syncFlag && res.data?.totals) {
+          this.isSyncPartToLabour = res.data.totals.isSyncPartToLabour;
+          console.log("isSyncPartToLabour", this.isSyncPartToLabour);
+        }
+
+        // Sync with parts to get the correct structure if synchronization is enabled
+        if (this.isSyncPartToLabour) {
+          this.syncLabourRow(-1);
+        } else {
+          this.labourData = [];
+        }
         // Check if we have labour data in the response
         if (res.httpStatus === 'OK' && res.data && Array.isArray(res.data.labour)) {
-          // Create a map of labour data from API by sNo
-          const apiLabourMap = new Map<number, any>();
-          res.data.labour.forEach((apiRow: any) => {
-            if (apiRow.sNo) {
-              apiLabourMap.set(apiRow.sNo, apiRow);
-            }
-          });
-
-
-
-          // Update labourData with API data where available
-          this.labourData.forEach(labourRow => {
-            const apiRow = apiLabourMap.get(labourRow.sNo);
-            if (apiRow) {
-              // Update with API data, including estimatedF
-              Object.assign(labourRow, {
+          if (!this.isSyncPartToLabour && (this.labourData.length === 0 || this.labourData.every(r => !r.partsName))) {
+            this.labourData = res.data.labour.map((apiRow: any) => {
+              const row = {
+                ...this.createEmptyRow(),
+                ...apiRow,
                 id: apiRow.id || null,
-                estimated: parseFloat(apiRow.estimated) || 0, // Explicitly update estimated
+                estimated: parseFloat(apiRow.estimated) || 0,
                 replace: parseFloat(apiRow.replace) || 0,
                 repair: parseFloat(apiRow.repair) || 0,
                 paintEstimate: parseFloat(apiRow.paintEstimate) || 0,
                 less: parseFloat(apiRow.less) || 0,
                 comment: apiRow.comment || '',
                 labGst: parseFloat(apiRow.labGst) || 0,
-                _customLabGst: true,// Mark as custom since it came from API
+                _customLabGst: true,
                 allowed: parseFloat(apiRow.allowed) || 0,
+                companyGenId: this.companyGenId,
+                insurenceGenId: this.insurenceGenId
+              };
+              this.recalculateLabour(row);
+              return row;
+            });
+            this.updateLabourRowNumbers();
+          } else {
+            // Update labourData with API data where available
+            this.labourData.forEach(labourRow => {
+              console.log("labourRow", labourRow);
+              const apiRow = res.data.labour.find((apiR: any) => {
+                console.log("apiR", apiR);
+                if (labourRow.id && apiR.id && labourRow.id === apiR.id) return true;
+                if (labourRow.isSubRow) {
+                  return apiR.sNo == labourRow.sNo;
+                }
+                return !apiR.isSubRow && apiR.sNo == labourRow.sNo;
               });
 
-              // Recalculate after updating values
-              this.recalculateLabour(labourRow);
-            }
-          });
+              console.log("apiRow", apiRow);
+              console.log("labourRow", labourRow);
+              if (apiRow) {
+                // Update with API data, including estimatedF
+                Object.assign(labourRow, {
+                  id: apiRow.id || null,
+                  estimated: parseFloat(apiRow.estimated) || 0, // Explicitly update estimated
+                  replace: parseFloat(apiRow.replace) || 0,
+                  repair: parseFloat(apiRow.repair) || 0,
+                  paintEstimate: parseFloat(apiRow.paintEstimate) || 0,
+                  less: parseFloat(apiRow.less) || 0,
+                  comment: apiRow.comment || '',
+                  labGst: parseFloat(apiRow.labGst) || 0,
+                  _customLabGst: true,// Mark as custom since it came from API
+                  allowed: parseFloat(apiRow.allowed) || 0,
+                });
+
+                // Recalculate after updating values
+                this.recalculateLabour(labourRow);
+              }
+            });
+          }
 
           // Log labourData to verify estimated values
           console.log('Updated labourData:', this.labourData);
@@ -1255,12 +1407,105 @@ export class ComComponentComponent implements OnInit {
 
   //Change -- Aman -- Start -- 11-09-2025
   onCellClicked(params: CellClickedEvent) {
-    if (params.column.getColId() === 'actions' && !params.node.rowPinned && this.currentTable === 'parts') {
+    if (params.column.getColId() === 'actions' && !params.node.rowPinned && (this.currentTable === 'parts' || this.currentTable === 'labour')) {
       if (params.event && params.event.target instanceof HTMLElement) {
         params.event.stopPropagation(); // Prevent event bubbling
         const action = params.event.target.getAttribute('data-action');
         console.log('Action clicked:', action); // Debug log
+
+        const index = params.node.rowIndex;
+        const rowData = params.node.data;
+
+        if (index == null) {
+          console.error('Row index is null, cannot proceed.');
+          this.openConfirmationPopup('error', 'Cannot perform action: invalid index.');
+          return;
+        }
+
         if (action === 'delete') {
+          if (this.currentTable === 'labour' && !this.isSyncPartToLabour) {
+            if (rowData.isSubRow) {
+              const labIndex = this.labourData.findIndex(row => row.sNo === rowData.sNo);
+              if (labIndex !== -1) {
+                this.labourData.splice(labIndex, 1);
+              }
+              this.updateLabourRowNumbers();
+              this.updateParentLabourRowFromSubRows(rowData.parentSNo);
+
+              this.currentData = this.labourData;
+              this.gridApi.setRowData(this.currentData);
+              this.gridApi.redrawRows();
+              this.updatePinnedBottomRow();
+              return;
+            }
+
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+              data: {
+                action: 'delete',
+                message: 'Are you sure you want to delete this row?'
+              },
+              panelClass: 'custom-dialog-container'
+            });
+
+            dialogRef.afterClosed().subscribe(result => {
+              if (result) {
+                const labIndex = this.labourData.findIndex(p => p.sNo === rowData.sNo);
+                const deleteLabourLocal = () => {
+                  if (labIndex !== -1) {
+                    this.labourData.splice(labIndex, 1);
+                    this.labourData = this.labourData.filter(row => !row.isSubRow || row.parentSNo !== rowData.sNo);
+                  }
+                  this.updateLabourRowNumbers();
+
+                  this.currentData = this.labourData;
+                  this.gridApi.setRowData(this.currentData);
+                  this.gridApi.redrawRows();
+                  this.updatePinnedBottomRow();
+                };
+
+                if (rowData.id) {
+                  const deleteUrl = `${this.apiConstant.Assesment_Pro_Labour_Delete}?idList=${rowData.id}&insurenceGenId=${this.insurenceGenId}`;
+
+                  this.service.deleteService(deleteUrl).subscribe(
+                    (res: any) => {
+                      if (res.httpStatus === 'OK') {
+                        deleteLabourLocal();
+                        this.openConfirmationPopup('success', 'Labour row deleted successfully.');
+                      } else {
+                        this.openConfirmationPopup('error', 'Failed to delete row. Please try again.');
+                      }
+                    },
+                    (error: any) => {
+                      console.error('Error deleting labour row:', error);
+                      this.openConfirmationPopup('error', 'Something went wrong with the delete API call.');
+                    }
+                  );
+                } else {
+                  deleteLabourLocal();
+                  this.openConfirmationPopup('warning', 'Row deleted locally (no id found).');
+                }
+              }
+            });
+            return;
+          }
+
+          if (rowData.isSubRow) {
+            // Silent deletion for sub-row
+            const partIndex = this.partsData.findIndex(row => row.sNo === rowData.sNo);
+            if (partIndex !== -1) {
+              this.partsData.splice(partIndex, 1);
+            }
+            this.updateMainRowNumbers();
+            this.updateParentRowFromSubRows(rowData.parentSNo);
+
+            this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
+            this.gridApi.setRowData(this.currentData);
+            this.gridApi.redrawRows();
+            this.updatePinnedBottomRow();
+            return;
+          }
+
+          // Main row deletion requires confirmation
           const dialogRef = this.dialog.open(ConfirmDialogComponent, {
             data: {
               action: 'delete',
@@ -1271,71 +1516,28 @@ export class ComComponentComponent implements OnInit {
 
           dialogRef.afterClosed().subscribe(result => {
             if (result) {
-              const index = params.node.rowIndex;
-              const rowData = params.node.data;
+              const partRow = this.partsData.find(p => p.sNo === rowData.sNo);
+              const partIndex = this.partsData.findIndex(p => p.sNo === rowData.sNo);
 
-              if (index == null) {
-                console.error('Row index is null, cannot delete row.');
-                this.openConfirmationPopup('error', 'Cannot delete row: invalid index.');
-                return;
-              }
+              // DB IDs to delete from both tables
+              const idList: number[] = [];
+              if (rowData.id) idList.push(rowData.id);
+              if (partRow && partRow.id && partRow.id !== rowData.id) idList.push(partRow.id);
 
-              if (params.data.isSubRow) {
-                // Delete subrow - Enhanced to update parent and icon visibility
-                this.partsData.splice(index, 1);
-                this.updateMainRowNumbers();
-
-                // Update delete icon visibility for remaining sub-rows of the same parent
-                this.updateDeleteIconVisibility(rowData.parentSNo);
-
-                this.currentData = this.partsData;
-                this.gridApi.setRowData(this.currentData);
-
-                // Update parent row calculations after sub-row deletion
-                const parentRowIndex = this.partsData.findIndex(row => !row.isSubRow && row.sNo === rowData.parentSNo);
-                if (parentRowIndex !== -1) {
-                  const parentRow = this.partsData[parentRowIndex];
-                  const parentNode = this.gridApi.getRowNode(this.getRowId({ data: parentRow, level: 0, api: this.gridApi, columnApi: this.gridColumnApi, context: this.gridApi.context }));
-                  if (parentNode) {
-                    this.updateParentRowFromSubRows(parentNode);
-                  }
-                }
-
-                this.updatePinnedBottomRow();
-                this.syncLabourRow(-1);
-
-                // Force redraw to ensure sub-row is removed from UI and calculations updated
-                this.gridApi.redrawRows();
-                this.openConfirmationPopup('success', 'Sub-row deleted successfully.');
-                return;
-              }
-
-              // Handle main row deletion (existing logic remains unchanged)
-              if (rowData.id) {
-                const idList: number[] = [rowData.id];
+              if (idList.length > 0) {
                 const deleteUrl = `${this.apiConstant.Assesment_Pro_Parts_Delete}?idList=${idList}&insurenceGenId=${this.insurenceGenId}`;
 
                 this.service.deleteService(deleteUrl).subscribe(
                   (res: any) => {
                     if (res.httpStatus === 'OK') {
-                      this.gridApi.applyTransaction({ remove: [rowData] });
-                      this.partsData.splice(index, 1);
-                      this.partsData = this.partsData.filter(row => !row.isSubRow || row.parentSNo !== rowData.sNo);
-                      this.updateMainRowNumbers();
-                      this.currentData = this.partsData;
-                      if (this.labourData[index]) {
-                        this.labourData.splice(index, 1);
+                      if (partIndex !== -1) {
+                        this.partsData.splice(partIndex, 1);
+                        this.partsData = this.partsData.filter(row => !row.isSubRow || row.parentSNo !== rowData.sNo);
                       }
+                      this.updateMainRowNumbers();
+                      this.syncLabourRow(-1);
 
-                      this.currentData.forEach((row, i) => {
-                        row.companyGenId = this.companyGenId;
-                        row.insurenceGenId = this.insurenceGenId;
-                      });
-
-                      // while (this.partsData.length < 15) {
-                      //   this.addEmptyRow('parts');
-                      // }
-
+                      this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
                       this.gridApi.setRowData(this.currentData);
                       this.gridApi.redrawRows();
                       this.updatePinnedBottomRow();
@@ -1350,24 +1552,14 @@ export class ComComponentComponent implements OnInit {
                   }
                 );
               } else {
-                this.gridApi.applyTransaction({ remove: [rowData] });
-                this.partsData.splice(index, 1);
-                this.partsData = this.partsData.filter(row => !row.isSubRow || row.parentSNo !== rowData.sNo);
-                this.updateMainRowNumbers();
-                this.currentData = this.partsData;
-                if (this.labourData[index]) {
-                  this.labourData.splice(index, 1);
+                if (partIndex !== -1) {
+                  this.partsData.splice(partIndex, 1);
+                  this.partsData = this.partsData.filter(row => !row.isSubRow || row.parentSNo !== rowData.sNo);
                 }
+                this.updateMainRowNumbers();
+                this.syncLabourRow(-1);
 
-                this.currentData.forEach((row, i) => {
-                  row.companyGenId = this.companyGenId;
-                  row.insurenceGenId = this.insurenceGenId;
-                });
-
-                // while (this.partsData.length < 15) {
-                //   this.addEmptyRow('parts');
-                // }
-
+                this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
                 this.gridApi.setRowData(this.currentData);
                 this.gridApi.redrawRows();
                 this.updatePinnedBottomRow();
@@ -1386,36 +1578,131 @@ export class ComComponentComponent implements OnInit {
 
           dialogRef.afterClosed().subscribe(result => {
             if (result) {
-              const index = params.node.rowIndex;
-              if (index == null) {
-                console.error('Row index is null, cannot add row.');
-                this.openConfirmationPopup('error', 'Cannot add row: invalid index.');
-                return;
-              }
-
               const newRow = this.createEmptyRow();
               newRow.companyGenId = this.companyGenId;
               newRow.insurenceGenId = this.insurenceGenId;
 
-              // Insert at index + 1
-              this.partsData.splice(index + 1, 0, newRow);
+              if (this.currentTable === 'labour' && !this.isSyncPartToLabour) {
+                const labIndex = this.labourData.findIndex(r => r.sNo === rowData.sNo);
+                const insertIndex = labIndex !== -1 ? labIndex : index;
+                this.labourData.splice(insertIndex + 1, 0, newRow);
 
-              // Update numbering
-              this.updateMainRowNumbers();
+                this.updateLabourRowNumbers();
+                this.recalculateLabour(newRow);
 
-              // Update grid
-              this.currentData = this.partsData;
-              this.gridApi.setRowData(this.currentData);
+                this.currentData = this.labourData;
+                this.gridApi.setRowData(this.currentData);
+                this.updatePinnedBottomRow();
 
-              // Sync labour
-              this.syncLabourRow(-1);
+                this.openConfirmationPopup('success', 'New row added successfully.');
+              } else {
+                // Insert at index + 1
+                const partIndex = this.partsData.findIndex(r => r.sNo === rowData.sNo);
+                const insertIndex = partIndex !== -1 ? partIndex : index;
+                this.partsData.splice(insertIndex + 1, 0, newRow);
 
-              // Update pinned row
-              this.updatePinnedBottomRow();
+                // Update numbering
+                this.updateMainRowNumbers();
 
-              this.openConfirmationPopup('success', 'New row added successfully.');
+                // Sync labour
+                this.syncLabourRow(-1);
+
+                // Update grid
+                this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
+                this.gridApi.setRowData(this.currentData);
+
+                // Update pinned row
+                this.updatePinnedBottomRow();
+
+                this.openConfirmationPopup('success', 'New row added successfully.');
+              }
             }
           });
+        } else if (action === 'addSubPart') {
+          if (this.currentTable === 'labour' && !this.isSyncPartToLabour) {
+            const parentSNo = rowData.isSubRow ? rowData.parentSNo : rowData.sNo;
+            const parentRow = this.labourData.find(r => !r.isSubRow && r.sNo === parentSNo);
+            if (!parentRow) return;
+
+            parentRow.majorAssemble = true;
+
+            const labIndex = this.labourData.findIndex(r => r.sNo === rowData.sNo);
+            const insertIndex = labIndex !== -1 ? labIndex : index;
+
+            const newSubRow = {
+              ...this.createEmptyRow(),
+              isSubRow: true,
+              parentSNo: parentSNo,
+              type: parentRow.type || '',
+              dep: parentRow.dep || '',
+              companyGenId: this.companyGenId,
+              insurenceGenId: this.insurenceGenId,
+              majorAssemble: false,
+              gstRate: parentRow.gstRate || '28%',
+              remarks: 'Not Allowed',
+              imt: 'No',
+              partsName: '',
+              hsn: ''
+            };
+
+            this.labourData.splice(insertIndex + 1, 0, newSubRow);
+            this.updateLabourRowNumbers();
+            this.updateParentLabourRowFromSubRows(parentSNo);
+
+            this.currentData = this.labourData;
+            this.gridApi.setRowData(this.currentData);
+            this.gridApi.redrawRows();
+            this.updatePinnedBottomRow();
+          } else {
+            const parentSNo = rowData.isSubRow ? rowData.parentSNo : rowData.sNo;
+            const parentRow = this.partsData.find(r => !r.isSubRow && r.sNo === parentSNo);
+            if (!parentRow) return;
+
+            parentRow.majorAssemble = true;
+
+            // Insert immediately below the selected row (parent or sub-part)
+            const partIndex = this.partsData.findIndex(r => r.sNo === rowData.sNo);
+            const insertIndex = partIndex !== -1 ? partIndex : index;
+
+            const newSubRow = {
+              ...this.createEmptyRow(),
+              isSubRow: true,
+              parentSNo: parentSNo,
+              type: parentRow.type,
+              dep: parentRow.dep,
+              companyGenId: this.companyGenId,
+              insurenceGenId: this.insurenceGenId,
+              majorAssemble: false,
+              gstRate: parentRow.gstRate || '28%',
+              remarks: 'Not Allowed',
+              imt: 'No',
+              partsName: '',
+              hsn: ''
+            };
+
+            this.partsData.splice(insertIndex + 1, 0, newSubRow);
+            this.updateMainRowNumbers();
+            this.updateParentRowFromSubRows(parentSNo);
+
+            this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
+            this.gridApi.setRowData(this.currentData);
+            this.gridApi.redrawRows();
+            this.updatePinnedBottomRow();
+          }
+        } else if (action === 'importSubParts') {
+          if (this.currentTable !== 'parts') {
+            this.openConfirmationPopup('warning', 'Import functionality is only supported in Parts Assessment.');
+            return;
+          }
+          const parentSNo = rowData.isSubRow ? rowData.parentSNo : rowData.sNo;
+          const parentRow = this.partsData.find(r => !r.isSubRow && r.sNo === parentSNo);
+          if (!parentRow) {
+            this.openConfirmationPopup('error', 'Please select or click on a valid part row.');
+            return;
+          }
+          this.importParentRow = parentRow;
+          this.importTargetRowObject = rowData; // Set the target row object for insertion position
+          this.triggerSubPartsImport();
         } else {
           console.warn('Unknown action:', action);
         }
@@ -1452,7 +1739,11 @@ export class ComComponentComponent implements OnInit {
     if (['allowed', 'gstRate', 'dep', 'estimated', 'replace', 'repair', 'paintEstimate', 'less', 'imt', 'labGst'].includes(params.column.getColId())) {
       this.recalculateRow(params.node);
       if (params.data.isSubRow) {
-        this.updateParentRowFromSubRows(params.node);
+        if (this.currentTable === 'labour') {
+          this.updateParentLabourRowFromSubRows(params.data.parentSNo);
+        } else {
+          this.updateParentRowFromSubRows(params.node);
+        }
       }
     }
 
@@ -1471,39 +1762,622 @@ export class ComComponentComponent implements OnInit {
         insurenceGenId: this.insurenceGenId
       };
       this.recalculateLabour(this.labourData[params.node.rowIndex]);
+
+      if (this.isSyncPartToLabour) {
+        // Sync name/hsn changes back to partsData
+        const partRow = this.partsData.find(row => row.sNo === params.data.sNo);
+        if (partRow) {
+          partRow.partsName = params.data.partsName;
+          partRow.hsn = params.data.hsn;
+        }
+      }
     }
 
     this.gridApi.redrawRows();
     this.updatePinnedBottomRow();
   }
 
-  // Updated updateParentRowFromSubRows method - Called after sub-row deletion to recalculate parent totals
-  updateParentRowFromSubRows(subRowNode: IRowNode<any>) {
-    const parentSNo = subRowNode.data.parentSNo;
+  updateParentRowFromSubRows(input: any) {
+    let parentSNo: number;
+    if (typeof input === 'number') {
+      parentSNo = input;
+    } else if (input && input.data) {
+      parentSNo = input.data.parentSNo;
+    } else {
+      return;
+    }
+
     const parentRowIndex = this.partsData.findIndex(row => !row.isSubRow && row.sNo === parentSNo);
     if (parentRowIndex === -1) return;
 
     const subRows = this.partsData.filter(row => row.isSubRow && row.parentSNo === parentSNo);
-    const totalEstimated = subRows.reduce((sum, row) => sum + (parseFloat(row.estimated) || 0), 0);
-    const totalAllowed = subRows.reduce((sum, row) => sum + (parseFloat(row.allowed) || 0), 0);
-
     const parentRow = this.partsData[parentRowIndex];
-    parentRow.estimated = Number(totalEstimated.toFixed(2));
-    parentRow.allowed = Number(totalAllowed.toFixed(2));
 
-    const parentNode = this.gridApi.getRowNode(this.getRowId(parentRow));
-    this.recalculateRow(parentNode);
-    this.gridApi.refreshCells({ rowNodes: [parentNode], force: true });
+    if (subRows.length === 0) {
+      parentRow.majorAssemble = false;
+    } else {
+      parentRow.majorAssemble = true;
+      const totalEstimated = subRows.reduce((sum, row) => sum + (parseFloat(row.estimated) || 0), 0);
+      const totalAllowed = subRows.reduce((sum, row) => sum + (parseFloat(row.allowed) || 0), 0);
+
+      parentRow.estimated = Number(totalEstimated.toFixed(2));
+      parentRow.allowed = Number(totalAllowed.toFixed(2));
+    }
+
+    const parentNode = this.gridApi?.getRowNode(this.getRowId(parentRow));
+    if (parentNode) {
+      this.recalculateRow(parentNode);
+      this.gridApi?.refreshCells({ rowNodes: [parentNode], force: true });
+    }
     this.syncLabourRow(-1);
+    this.updateParentLabourRowFromSubRows(parentSNo);
     this.updatePinnedBottomRow();
   }
 
+  updateParentLabourRowFromSubRows(parentSNo: number) {
+    const parentRowIndex = this.labourData.findIndex(row => !row.isSubRow && row.sNo === parentSNo);
+    if (parentRowIndex === -1) return;
+
+    const subRows = this.labourData.filter(row => row.isSubRow && row.parentSNo === parentSNo);
+    const parentRow = this.labourData[parentRowIndex];
+
+    if (subRows.length === 0) {
+      parentRow.majorAssemble = false;
+    } else {
+      parentRow.majorAssemble = true;
+      const totalEstimated = subRows.reduce((sum, row) => sum + (parseFloat(row.estimated) || 0), 0);
+      const totalReplace = subRows.reduce((sum, row) => sum + (parseFloat(row.replace) || 0), 0);
+      const totalRepair = subRows.reduce((sum, row) => sum + (parseFloat(row.repair) || 0), 0);
+      const totalPaintEstimate = subRows.reduce((sum, row) => sum + (parseFloat(row.paintEstimate) || 0), 0);
+      const totalAllowed = subRows.reduce((sum, row) => sum + (parseFloat(row.allowed) || 0), 0);
+
+      parentRow.estimated = Number(totalEstimated.toFixed(2));
+      parentRow.replace = Number(totalReplace.toFixed(2));
+      parentRow.repair = Number(totalRepair.toFixed(2));
+      parentRow.paintEstimate = Number(totalPaintEstimate.toFixed(2));
+      parentRow.allowed = Number(totalAllowed.toFixed(2));
+
+      this.recalculateLabour(parentRow);
+    }
+  }
+
+  openSubPartImportDialog() {
+    const selectedRows = this.gridApi?.getSelectedRows();
+    if (selectedRows && selectedRows.length > 0) {
+      const rowData = selectedRows[0];
+      const parentSNo = rowData.isSubRow ? rowData.parentSNo : rowData.sNo;
+      const parentRow = this.partsData.find(r => !r.isSubRow && r.sNo === parentSNo);
+      if (parentRow) {
+        this.importParentRow = parentRow;
+        this.importTargetRowObject = rowData; // Set the selected row object for insertion position
+        this.triggerSubPartsImport();
+        return;
+      }
+    }
+    this.openConfirmationPopup('warning', 'Please select a parent part or sub-part from the table first.');
+  }
+
+  triggerSubPartsImport() {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.csv, .xlsx, .xls';
+    fileInput.style.display = 'none';
+
+    fileInput.onchange = (event: any) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+      if (fileExtension === 'csv') {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            this.validateAndProcessSubParts(results.data);
+          },
+          error: (error) => {
+            console.error('Error parsing CSV:', error);
+            this.openConfirmationPopup('error', 'Failed to parse CSV file.');
+          }
+        });
+      } else if (['xlsx', 'xls'].includes(fileExtension)) {
+        const reader = new FileReader();
+        reader.onload = (e: any) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+            this.validateAndProcessSubParts(jsonData);
+          } catch (error) {
+            console.error('Error parsing Excel:', error);
+            this.openConfirmationPopup('error', 'Failed to parse Excel file.');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    };
+
+    document.body.appendChild(fileInput);
+    fileInput.click();
+    document.body.removeChild(fileInput);
+  }
+
+  validateAndProcessSubParts(rawData: any[]) {
+    if (!rawData || rawData.length === 0) {
+      this.openConfirmationPopup('warning', 'The uploaded file is empty.');
+      return;
+    }
+
+    const records: any[] = [];
+    let validCount = 0;
+    let invalidCount = 0;
+    let duplicateCount = 0;
+
+    const seenNames = new Set<string>();
+    const parentSNo = this.importParentRow.sNo;
+    const existingSubParts = this.partsData.filter(row => row.isSubRow && row.parentSNo === parentSNo);
+    const existingNames = new Set<string>(existingSubParts.map(row => (row.partsName || '').toLowerCase().trim()));
+
+    rawData.forEach((row: any, idx: number) => {
+      const rowNum = idx + 1; // Start row numbering from 1 as requested
+
+      const rawPartsName = row['partsName'] || row['Parts Name'] || row['partname'] || row['name'] || '';
+      const partsName = typeof rawPartsName === 'string' ? rawPartsName.trim() : String(rawPartsName).trim();
+
+      const rawHsn = row['hsn'] || row['HSN'] || '';
+      const hsn = typeof rawHsn === 'string' ? rawHsn.trim() : String(rawHsn).trim();
+
+      const rawType = (row['type'] || row['Type'] || '').trim().toUpperCase();
+      const type = ['M', 'P', 'G', 'S', 'O'].includes(rawType) ? rawType : (this.importParentRow.type || 'M');
+
+      const rawEstimated = row['estimated'] || row['Estimated'] || row['Estimated Amount'] || 0;
+      const estimated = parseFloat(rawEstimated) || 0;
+
+      const rawAllowed = row['allowed'] || row['Allowed'] || 0;
+      const allowed = parseFloat(rawAllowed) || 0;
+
+      const rawGstRate = (row['gstRate'] || row['GST Rate'] || row['gst'] || row['GST'] || '').toString().trim();
+      let gstRate = this.importParentRow.gstRate || '28%';
+      if (['18%', '0%', '5%', '28%'].includes(rawGstRate)) {
+        gstRate = rawGstRate;
+      } else if (['18', '0', '5', '28'].includes(rawGstRate)) {
+        gstRate = rawGstRate + '%';
+      }
+
+      const remarks = row['remarks'] || row['Remarks'] || 'Not Allowed';
+      const billSr = row['billSr'] || row['Bill Sr'] || '';
+      const imt = row['imt'] || row['IMT'] || 'No';
+
+      let status = 'valid';
+      let message = 'Ready to import';
+
+      if (!partsName) {
+        status = 'invalid';
+        message = 'Parts Name is required';
+      } else if (isNaN(parseFloat(rawEstimated)) && rawEstimated !== '') {
+        status = 'invalid';
+        message = 'Estimated must be a numeric value';
+      } else if (parseFloat(rawEstimated) < 0) {
+        status = 'invalid';
+        message = 'Estimated must be a positive number';
+      } else if (isNaN(parseFloat(rawAllowed)) && rawAllowed !== '') {
+        status = 'invalid';
+        message = 'Allowed must be a numeric value';
+      } else if (parseFloat(rawAllowed) < 0) {
+        status = 'invalid';
+        message = 'Allowed must be a positive number';
+      }
+
+      if (status === 'valid') {
+        const nameLower = partsName.toLowerCase();
+        if (seenNames.has(nameLower)) {
+          status = 'duplicate';
+          message = 'Duplicate part name in import file';
+        } else if (existingNames.has(nameLower)) {
+          status = 'duplicate';
+          message = 'Part name already exists under this parent';
+        } else {
+          seenNames.add(nameLower);
+        }
+      }
+
+      if (status === 'valid') {
+        validCount++;
+      } else if (status === 'invalid') {
+        invalidCount++;
+      } else if (status === 'duplicate') {
+        duplicateCount++;
+        validCount++;
+      }
+
+      records.push({
+        rowNum,
+        partsName,
+        hsn,
+        type,
+        estimated,
+        allowed,
+        gstRate,
+        remarks,
+        billSr,
+        imt,
+        status,
+        message
+      });
+    });
+
+    this.activeValidationFilter = 'all';
+    this.validationSummary = {
+      total: rawData.length,
+      valid: validCount,
+      invalid: invalidCount,
+      duplicate: duplicateCount,
+      records
+    };
+
+    this.dialogRefImport = this.dialog.open(this.importValidationDialog, {
+      width: '750px',
+      panelClass: 'custom-dialog-container',
+      disableClose: true
+    });
+  }
+
+  getFilteredValidationRecords() {
+    if (!this.validationSummary || !this.validationSummary.records) {
+      return [];
+    }
+    if (this.activeValidationFilter === 'all') {
+      return this.validationSummary.records;
+    }
+    if (this.activeValidationFilter === 'valid') {
+      return this.validationSummary.records.filter((r: any) => r.status === 'valid' || r.status === 'duplicate');
+    }
+    return this.validationSummary.records.filter((r: any) => r.status === this.activeValidationFilter);
+  }
+
+  setValidationFilter(filter: 'all' | 'valid' | 'invalid' | 'duplicate') {
+    this.activeValidationFilter = filter;
+  }
+
+  confirmImport() {
+    if (this.importParentRow) {
+      this.confirmImportSubParts();
+    } else {
+      this.confirmImportParentRows();
+    }
+  }
+
+  validateAndProcessParentData(rawData: any[]) {
+    if (!rawData || rawData.length === 0) {
+      this.openConfirmationPopup('warning', 'The uploaded file is empty.');
+      return;
+    }
+
+    const records: any[] = [];
+    let validCount = 0;
+    let invalidCount = 0;
+    let duplicateCount = 0;
+
+    const seenNames = new Set<string>();
+    const existingValidData = this.currentData.filter(row =>
+      row && !row.isSubRow && row.partsName && row.partsName.trim() !== ''
+    );
+    const existingNames = new Set<string>(existingValidData.map(row => (row.partsName || '').toLowerCase().trim()));
+
+    rawData.forEach((row: any, idx: number) => {
+      const rowNum = idx + 1; // Start row numbering from 1
+
+      const rawPartsName = row['partsName'] || row['Parts Name'] || row['partname'] || row['name'] || '';
+      const partsName = typeof rawPartsName === 'string' ? rawPartsName.trim() : String(rawPartsName).trim();
+
+      const rawHsn = row['hsn'] || row['HSN'] || '';
+      const hsn = typeof rawHsn === 'string' ? rawHsn.trim() : String(rawHsn).trim();
+
+      const rawType = (row['type'] || row['Type'] || '').trim().toUpperCase();
+      const type = ['M', 'P', 'G', 'S', 'O'].includes(rawType) ? rawType : 'M';
+
+      const rawEstimated = row['estimated'] || row['Estimated'] || row['Estimated Amount'] || 0;
+      const estimated = parseFloat(rawEstimated) || 0;
+
+      const rawAllowed = row['allowed'] || row['Allowed'] || 0;
+      const allowed = parseFloat(rawAllowed) || 0;
+
+      const rawGstRate = (row['gstRate'] || row['GST Rate'] || row['gst'] || row['GST'] || '').toString().trim();
+      let gstRate = '18%';
+      if (['18%', '0%', '5%', '28%'].includes(rawGstRate)) {
+        gstRate = rawGstRate;
+      } else if (['18', '0', '5', '28'].includes(rawGstRate)) {
+        gstRate = rawGstRate + '%';
+      }
+
+      const remarks = row['remarks'] || row['Remarks'] || 'Not Allowed';
+      const billSr = row['billSr'] || row['Bill Sr'] || '';
+      const imt = row['imt'] || row['IMT'] || 'No';
+
+      let status = 'valid';
+      let message = 'Ready to import';
+
+      if (!partsName) {
+        status = 'invalid';
+        message = 'Parts Name is required';
+      } else if (isNaN(parseFloat(rawEstimated)) && rawEstimated !== '') {
+        status = 'invalid';
+        message = 'Estimated must be a numeric value';
+      } else if (parseFloat(rawEstimated) < 0) {
+        status = 'invalid';
+        message = 'Estimated must be a positive number';
+      } else if (isNaN(parseFloat(rawAllowed)) && rawAllowed !== '') {
+        status = 'invalid';
+        message = 'Allowed must be a numeric value';
+      } else if (parseFloat(rawAllowed) < 0) {
+        status = 'invalid';
+        message = 'Allowed must be a positive number';
+      }
+
+      if (status === 'valid') {
+        const nameLower = partsName.toLowerCase();
+        if (seenNames.has(nameLower)) {
+          status = 'duplicate';
+          message = 'Duplicate part name in import file';
+        } else if (existingNames.has(nameLower)) {
+          status = 'duplicate';
+          message = 'Part name already exists';
+        } else {
+          seenNames.add(nameLower);
+        }
+      }
+
+      if (status === 'valid') {
+        validCount++;
+      } else if (status === 'invalid') {
+        invalidCount++;
+      } else if (status === 'duplicate') {
+        duplicateCount++;
+        validCount++;
+      }
+
+      records.push({
+        ...row,
+        rowNum,
+        partsName,
+        hsn,
+        type,
+        estimated,
+        allowed,
+        gstRate,
+        remarks,
+        billSr,
+        imt,
+        status,
+        message
+      });
+    });
+
+    this.importParentRow = null; // Mark as parent-level import
+    this.activeValidationFilter = 'all';
+    this.validationSummary = {
+      total: rawData.length,
+      valid: validCount,
+      invalid: invalidCount,
+      duplicate: duplicateCount,
+      records
+    };
+
+    this.dialogRefImport = this.dialog.open(this.importValidationDialog, {
+      width: '750px',
+      panelClass: 'custom-dialog-container',
+      disableClose: true
+    });
+  }
+
+  private getUniquePartName(originalName: string, usedNames: Set<string>): string {
+    const trimmed = originalName.trim();
+    const nameLower = trimmed.toLowerCase();
+    if (!usedNames.has(nameLower)) {
+      usedNames.add(nameLower);
+      return trimmed;
+    }
+    let counter = 1;
+    while (true) {
+      const candidate = `${trimmed} (${counter})`;
+      const candidateLower = candidate.toLowerCase();
+      if (!usedNames.has(candidateLower)) {
+        usedNames.add(candidateLower);
+        return candidate;
+      }
+      counter++;
+    }
+  }
+
+  confirmImportParentRows() {
+    if (this.validationSummary.valid === 0) {
+      return;
+    }
+
+    const existingValidData = this.currentData.filter(row =>
+      row && row.partsName && row.partsName.trim() !== ''
+    );
+
+    const newImportedRows: any[] = [];
+    const startCount = existingValidData.length;
+    const validRecords = this.validationSummary.records.filter(r => r.status === 'valid' || r.status === 'duplicate');
+
+    const usedNames = new Set<string>();
+    existingValidData.forEach(row => {
+      if (row.partsName) {
+        usedNames.add(row.partsName.toLowerCase().trim());
+      }
+    });
+
+    validRecords.forEach((record, index) => {
+      const baseRow = this.createEmptyRow();
+      const uniqueName = this.getUniquePartName(record.partsName, usedNames);
+      const recordWithUniqueName = { ...record, partsName: uniqueName };
+
+      const numericFields = [
+        'estimated', 'allowed', 'gst', 'exDep', 'exAllowed', 'exTax', 'assessed',
+        'taxPaid', 'tax', 'metalParts', 'metalGst', 'metalDep',
+        'plasticParts', 'plasticGst', 'plasticDep', 'glassParts', 'glassGst',
+        'secondHand', 'secondHandGst', 'secondHandDep', 'otherParts', 'otherGst', 'otherDep',
+        'totalParts', 'gst18Percent', 'tax18Percent', 'dep18Percent',
+        'gst28Percent', 'tax28Percent', 'dep28Percent', 'gst0Percent', 'tax0Percent', 'dep0Percent',
+        'gst5Percent', 'tax5Percent', 'dep5Percent', 'replace', 'repair', 'paintEstimate', 'less',
+        'labGst', 'estimateGst', 'replaceGst', 'repairGst', 'paintEstimateGst', 'allowedPaintGst'
+      ];
+
+      numericFields.forEach(field => {
+        if (recordWithUniqueName[field] !== undefined && recordWithUniqueName[field] !== null) {
+          recordWithUniqueName[field] = parseFloat(recordWithUniqueName[field]) || 0;
+        }
+      });
+
+      recordWithUniqueName['dep'] = this.depMap?.get(String(recordWithUniqueName.type).toUpperCase().trim()) ?? '0%';
+
+      const importedGst = recordWithUniqueName['gstRate'];
+      recordWithUniqueName['gstRate'] =
+        importedGst === null ||
+          importedGst === undefined ||
+          importedGst === ''
+          ? '18%'
+          : importedGst.toString().includes('%')
+            ? importedGst.toString()
+            : importedGst.toString() + '%';
+
+      const finalRow = {
+        ...baseRow,
+        ...recordWithUniqueName,
+        sNo: startCount + index + 1,
+        companyGenId: this.companyGenId,
+        insurenceGenId: this.insurenceGenId,
+        isSubRow: false
+      };
+
+      // Clean up validation fields before saving
+      delete finalRow.rowNum;
+      delete finalRow.status;
+      delete finalRow.message;
+
+      if (this.currentTable === 'parts') {
+        this.recalculateParts(finalRow);
+      } else {
+        this.recalculateLabour(finalRow);
+      }
+
+      newImportedRows.push(finalRow);
+    });
+
+    this.currentData = [...existingValidData, ...newImportedRows];
+
+    if (this.currentTable === 'parts') {
+      this.partsData = [...this.currentData];
+      this.updateMainRowNumbers();
+      this.syncLabourRow(-1);
+    } else {
+      this.labourData = [...this.currentData];
+    }
+
+    if (this.gridApi) {
+      this.gridApi.setRowData(this.currentData);
+      setTimeout(() => {
+        this.gridApi.sizeColumnsToFit();
+        this.updatePinnedBottomRow();
+      }, 100);
+    }
+
+    this.closeImportDialog();
+
+    this.openConfirmationPopup('success', `Successfully imported ${newImportedRows.length} new rows.`);
+  }
+
+  confirmImportSubParts() {
+    if (this.validationSummary.valid === 0 || !this.importParentRow) {
+      return;
+    }
+
+    const parentSNo = this.importParentRow.sNo;
+    const parentRow = this.partsData.find(r => !r.isSubRow && r.sNo === parentSNo);
+    if (!parentRow) return;
+
+    parentRow.majorAssemble = true;
+
+    // Filter out any blank or default placeholder sub-rows for this parent
+    this.partsData = this.partsData.filter(row => {
+      if (row.isSubRow && row.parentSNo === parentSNo) {
+        const name = (row.partsName || '').trim();
+        return name !== '' && name !== 'Sub Part 1';
+      }
+      return true;
+    });
+
+    const existingSubParts = this.partsData.filter(row => row.isSubRow && row.parentSNo === parentSNo);
+    const usedNames = new Set<string>();
+    existingSubParts.forEach(row => {
+      if (row.partsName) {
+        usedNames.add(row.partsName.toLowerCase().trim());
+      }
+    });
+
+    // Find target insertion position immediately below the selected row object, falling back to parent index if not found
+    let insertIndex = this.partsData.findIndex(r => !r.isSubRow && r.sNo === parentSNo);
+    if (this.importTargetRowObject) {
+      const targetIndex = this.partsData.findIndex(r => r === this.importTargetRowObject);
+      if (targetIndex !== -1) {
+        insertIndex = targetIndex;
+      }
+    }
+
+    const validRecords = this.validationSummary.records.filter(r => r.status === 'valid' || r.status === 'duplicate');
+
+    const newSubRows = validRecords.map(record => {
+      const uniqueName = this.getUniquePartName(record.partsName, usedNames);
+      return {
+        ...this.createEmptyRow(),
+        isSubRow: true,
+        parentSNo: parentSNo,
+        partsName: uniqueName,
+        hsn: record.hsn,
+        type: record.type,
+        dep: parentRow.dep,
+        estimated: record.estimated,
+        allowed: record.allowed,
+        gstRate: record.gstRate,
+        remarks: record.remarks,
+        billSr: record.billSr,
+        imt: record.imt,
+        companyGenId: this.companyGenId,
+        insurenceGenId: this.insurenceGenId
+      };
+    });
+
+    this.partsData.splice(insertIndex + 1, 0, ...newSubRows);
+    this.updateMainRowNumbers();
+    this.updateParentRowFromSubRows(parentSNo);
+
+    this.currentData = this.partsData;
+    this.gridApi.setRowData(this.currentData);
+    this.gridApi.redrawRows();
+    this.updatePinnedBottomRow();
+
+    this.closeImportDialog();
+
+    this.openConfirmationPopup('success', `Successfully imported ${newSubRows.length} sub-parts.`);
+  }
+
+  closeImportDialog() {
+    if (this.dialogRefImport) {
+      this.dialogRefImport.close();
+      this.dialogRefImport = null;
+    }
+  }
+
   private deduplicateApiData(apiData: any[]): any[] {
-    const seen = new Map<string, any>();
+    const seen = new Map<any, any>();
     apiData
       .sort((a, b) => new Date(b.updatedDtm).getTime() - new Date(a.updatedDtm).getTime())
       .forEach(row => {
-        const key = row.partsName ? row.partsName.toLowerCase() : `empty-${row.sNo || row.sno}`;
+        const key = row.id ? row.id : `temp-${row.sNo || row.sno}-${row.partsName}`;
         if (!seen.has(key)) {
           seen.set(key, row);
         }
@@ -1511,21 +2385,126 @@ export class ComComponentComponent implements OnInit {
     return Array.from(seen.values());
   }
 
+  cleanAndDeduplicatePartsData(rawData: any[]): any[] {
+    if (!rawData) return [];
+
+    // 1. Filter out empty rows
+    const filtered = rawData.filter(row => row != null && typeof row === 'object' && row.partsName && row.partsName.trim() !== '');
+
+    // 2. Separate parent parts and sub-parts
+    const parentParts = filtered.filter(row => !row.isSubRow);
+    const subParts = filtered.filter(row => row.isSubRow);
+
+    // 3. Deduplicate parents by partsName
+    const uniqueParents: any[] = [];
+    const parentMap = new Map<string, any>();
+
+    parentParts.forEach(parent => {
+      const nameKey = parent.partsName.toLowerCase().trim();
+      if (!parentMap.has(nameKey)) {
+        parentMap.set(nameKey, parent);
+        uniqueParents.push(parent);
+      } else {
+        const existing = parentMap.get(nameKey);
+        if (!existing.id && parent.id) {
+          const idx = uniqueParents.indexOf(existing);
+          if (idx !== -1) {
+            uniqueParents[idx] = parent;
+          }
+          parentMap.set(nameKey, parent);
+        }
+      }
+    });
+
+    // 4. For each parent, find and deduplicate its sub-parts
+    const cleanList: any[] = [];
+    let newSNo = 1;
+
+    uniqueParents.forEach(parent => {
+      const oldParentSNo = parent.sNo;
+      parent.sNo = newSNo;
+      parent.parentSNo = null;
+      parent.subRowIndex = null;
+      parent.isSubRow = false;
+      cleanList.push(parent);
+
+      const children = subParts.filter(child => child.parentSNo == oldParentSNo);
+
+      const uniqueChildren: any[] = [];
+      const childNamesSeen = new Set<string>();
+
+      children.forEach(child => {
+        const nameKey = child.partsName.toLowerCase().trim();
+        if (!childNamesSeen.has(nameKey)) {
+          childNamesSeen.add(nameKey);
+          uniqueChildren.push(child);
+        } else {
+          const existingIdx = uniqueChildren.findIndex(c => c.partsName.toLowerCase().trim() === nameKey);
+          if (existingIdx !== -1 && !uniqueChildren[existingIdx].id && child.id) {
+            uniqueChildren[existingIdx] = child;
+          }
+        }
+      });
+
+      uniqueChildren.forEach((child, idx) => {
+        const subIndex = idx + 1;
+        const cleanChild = {
+          ...child,
+          isSubRow: true,
+          parentSNo: newSNo,
+          subRowIndex: subIndex,
+          sNo: `${newSNo}.${subIndex}`
+        };
+        cleanList.push(cleanChild);
+      });
+
+      newSNo++;
+    });
+
+    return cleanList;
+  }
+
+  private getParentNameForLabour(row: any, list: any[]): string | null {
+    if (!row.isSubRow || row.parentSNo == null) return null;
+    const parent = list.find(r => !r.isSubRow && r.sNo == row.parentSNo);
+    return parent ? (parent.partsName || '').toLowerCase().trim() : null;
+  }
+
   syncLabourRow(rowIndex: number) {
-    // Filter partsData to only include rows with partsName (both main and sub-rows)
-    const partsWithName = this.partsData.filter(part =>
-      part.partsName && part.partsName.trim() !== ''
-    );
+    // Include all parts (do not filter out empty name rows for manual management support)
+    if (!this.isSyncPartToLabour) {
+      return;
+    }
+    const partsWithName = this.partsData;
 
-    // Preserve existing labourData rows by sNo to maintain their ids and other fields
-    const existingLabourMap = new Map<number, any>(
-      this.labourData.map(row => [row.sNo, row])
-    );
-
+    const oldLabourData = [...this.labourData];
     const newLabourData: any[] = [];
-    // Process only parts that have a name
+
+    // Process all parts
     partsWithName.forEach(part => {
-      let labourRow = existingLabourMap.get(part.sNo) || this.createEmptyRow();
+      const partParentName = part.isSubRow && part.parentSNo != null
+        ? (this.partsData.find(r => !r.isSubRow && r.sNo == part.parentSNo)?.partsName || '').toLowerCase().trim()
+        : null;
+
+      let labourRow = oldLabourData.find(row => {
+        // Match by sNo first
+        if (row.sNo === part.sNo) return true;
+
+        // Fallback to name/hierarchy if sNo doesn't match but names are non-empty
+        if (part.partsName && row.partsName) {
+          const nameMatch = (row.partsName || '').toLowerCase().trim() === (part.partsName || '').toLowerCase().trim();
+          if (!nameMatch) return false;
+
+          if (part.isSubRow) {
+            if (!row.isSubRow) return false;
+            const rowParentName = this.getParentNameForLabour(row, oldLabourData);
+            return partParentName === rowParentName;
+          } else {
+            return !row.isSubRow;
+          }
+        }
+        return false;
+      }) || this.createEmptyRow();
 
       // Store the original part remark for reference
       const originalPartRemark = part.remarks || 'Not Allowed';
@@ -1553,8 +2532,27 @@ export class ComComponentComponent implements OnInit {
       newLabourData.push(labourRow);
     });
 
-    // Sort by sNo to maintain order
-    newLabourData.sort((a, b) => a.sNo - b.sNo);
+    // Sort by sNo to maintain order (custom hierarchical sort)
+    newLabourData.sort((a, b) => {
+      const aParent = a.isSubRow ? Number(a.parentSNo) : Number(a.sNo);
+      const bParent = b.isSubRow ? Number(b.parentSNo) : Number(b.sNo);
+
+      if (aParent !== bParent) {
+        return aParent - bParent;
+      }
+
+      // If same parent group, parent row comes first
+      if (a.isSubRow !== b.isSubRow) {
+        return a.isSubRow ? 1 : -1;
+      }
+
+      // If both are sub-rows under the same parent, sort by subRowIndex
+      if (a.isSubRow && b.isSubRow) {
+        return (a.subRowIndex || 0) - (b.subRowIndex || 0);
+      }
+
+      return 0;
+    });
     this.labourData = newLabourData;
     console.log('Synced labourData with only named parts:', this.labourData);
 
@@ -1733,7 +2731,7 @@ export class ComComponentComponent implements OnInit {
     let replace = parseFloat(data.replace) || 0;
     let repair = parseFloat(data.repair) || 0;
     const paintEstimate = parseFloat(data.paintEstimate) || 0;
-    const less =data.less || 0;
+    const less = data.less || 0;
     console.log(" Lab Data in Recalculate Labour:", data);
     const defaultGstRate = data.labGst !== null && data.labGst !== undefined ? parseFloat(data.labGst) / 100 : 0.18;
     console.log(" defaultGstRate", defaultGstRate);
@@ -1744,7 +2742,7 @@ export class ComComponentComponent implements OnInit {
       data.labGst = 18; // Default value of 18, no automatic calculation
     }
 
-    if(!this.labourGSTEnabled){
+    if (!this.labourGSTEnabled) {
       data.labGst = 0;
     }
 
@@ -1787,14 +2785,14 @@ export class ComComponentComponent implements OnInit {
     console.log(" 1 data._allowedManuallyEdited", data._allowedManuallyEdited);
     if (deduction != 0 && data._allowedManuallyEdited !== true) {
       allowed = Number(
-    (
-        paintEstimate * (1 - less / 100)
-    ).toFixed(2)
-    );
+        (
+          paintEstimate * (1 - less / 100)
+        ).toFixed(2)
+      );
 
-    if (Math.abs(allowed - Math.round(allowed)) < 0.25) {
+      if (Math.abs(allowed - Math.round(allowed)) < 0.25) {
         allowed = Math.round(allowed);
-    }
+      }
       // data.allowed = Number(allowed.toFixed(2));
       data.allowed = allowed;
 
@@ -2083,8 +3081,7 @@ export class ComComponentComponent implements OnInit {
         gstOnEstimate: this.gstOnEstimate,
         isIMT23: this.isIMT23,
         gstEnabled: this.gstEnabled,
-        gstType: this.gstEnabled ? this.gstType : null,
-
+        gstType: this.gstEnabled ? this.gstType : null
       };
     } else {
       // Labour totals calculation
@@ -2139,6 +3136,7 @@ export class ComComponentComponent implements OnInit {
         paintLabour: this.paintLabour,
         labourGSTEnabled: this.labourGSTEnabled,
         labourGSTType: this.labourGSTEnabled ? this.labourGSTType : null,
+        isSyncPartToLabour: this.isSyncPartToLabour
       };
     }
   }
@@ -2187,6 +3185,14 @@ export class ComComponentComponent implements OnInit {
   //Change -- Aman -- Start -- Fixed Duplication Logic
   saveParts(): void {
     if (this.partsData && this.partsData.length > 0) {
+      // Clean and deduplicate the partsData first
+      this.partsData = this.cleanAndDeduplicatePartsData(this.partsData);
+
+      // Update numbering
+      this.updateMainRowNumbers();
+
+      // Sync the Labour table rows with the cleaned parts
+      this.syncLabourRow(-1);
 
       // 1. Prepare Payload
       const filteredPartsData = this.partsData
@@ -2401,17 +3407,28 @@ export class ComComponentComponent implements OnInit {
     console.warn('enter btn ')
     const newRow = this.createEmptyRow();
 
-    newRow.sNo = this.partsData.filter(row => !row.isSubRow).length + 1; // Set correct sNo
     newRow.companyGenId = this.companyGenId;
     newRow.insurenceGenId = this.insurenceGenId;
 
-    this.partsData.push(newRow);
-    console.log(newRow, 'newRow')
+    if (this.currentTable === 'labour' && !this.isSyncPartToLabour) {
+      this.labourData.push(newRow);
+      this.updateLabourRowNumbers();
+      this.recalculateLabour(newRow);
 
-    this.updateMainRowNumbers();
-    this.gridApi.setRowData(this.partsData);
-    this.updatePinnedBottomRow();
+      this.currentData = this.labourData;
+      this.gridApi.setRowData(this.currentData);
+      this.updatePinnedBottomRow();
+    } else {
+      this.partsData.push(newRow);
+      console.log(newRow, 'newRow')
 
+      this.updateMainRowNumbers();
+      this.syncLabourRow(-1);
+
+      this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
+      this.gridApi.setRowData(this.currentData);
+      this.updatePinnedBottomRow();
+    }
   }
 
   getRowHeight(params: any) {
@@ -2463,7 +3480,7 @@ export class ComComponentComponent implements OnInit {
           header: true,
           skipEmptyLines: true,
           complete: (result: { data: any[] }) => {
-            this.processImportedData(result.data);
+            this.validateAndProcessParentData(result.data);
           }
         });
       }
@@ -2477,8 +3494,8 @@ export class ComComponentComponent implements OnInit {
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
           // Converts excel sheet to JSON array
-          const jsonData = XLSX.utils.sheet_to_json(worksheet);
-          this.processImportedData(jsonData);
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+          this.validateAndProcessParentData(jsonData);
         };
         reader.readAsArrayBuffer(file);
       }
@@ -2629,77 +3646,77 @@ export class ComComponentComponent implements OnInit {
   }
 
   async downloadTemplate() {
-  const workbook = new ExcelJS.Workbook();
-  const sheetName = this.currentTable === 'parts' ? 'Parts Assessment' : 'Labour Assessment';
-  const worksheet = workbook.addWorksheet(sheetName, {
-    views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }] // Freezes the top row
-  });
+    const workbook = new ExcelJS.Workbook();
+    const sheetName = this.currentTable === 'parts' ? 'Parts Assessment' : 'Labour Assessment';
+    const worksheet = workbook.addWorksheet(sheetName, {
+      views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }] // Freezes the top row
+    });
 
-  const headers = [
-    'hsn', 'partsName', 'type', 'estimated', 'qeQa', 
-    'remarks', 'allowed', 'gstRate', 'billSr', 'imt'
-  ];
+    const headers = [
+      'hsn', 'partsName', 'type', 'estimated', 'qeQa',
+      'remarks', 'allowed', 'gstRate', 'billSr', 'imt'
+    ];
 
-  // 1. Add Header Row
-  const headerRow = worksheet.addRow(headers);
+    // 1. Add Header Row
+    const headerRow = worksheet.addRow(headers);
 
-  // 2. Style the Header Row
-  headerRow.eachCell((cell) => {
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FFE6A06C' } // Your orange color
-    };
-    cell.font = {
-      bold: true,
-      color: { argb: 'FFFFFFFF' },
-      size: 12
-    };
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
-    cell.border = {
-      top: { style: 'thin' },
-      left: { style: 'thin' },
-      bottom: { style: 'thin' },
-      right: { style: 'thin' }
-    };
-    // LOCK THE HEADER
-    cell.protection = { locked: true };
-  });
+    // 2. Style the Header Row
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE6A06C' } // Your orange color
+      };
+      cell.font = {
+        bold: true,
+        color: { argb: 'FFFFFFFF' },
+        size: 12
+      };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      // LOCK THE HEADER
+      cell.protection = { locked: true };
+    });
 
-  // 3. Set Column Widths
-  worksheet.columns = [
-    { width: 15 }, { width: 25 }, { width: 10 }, { width: 15 }, { width: 12 },
-    { width: 20 }, { width: 15 }, { width: 12 }, { width: 10 }, { width: 10 }
-  ];
+    // 3. Set Column Widths
+    worksheet.columns = [
+      { width: 15 }, { width: 25 }, { width: 10 }, { width: 15 }, { width: 12 },
+      { width: 20 }, { width: 15 }, { width: 12 }, { width: 10 }, { width: 10 }
+    ];
 
-  // 4. IMPORTANT: Unlock the data rows (e.g., first 1000 rows)
-  // Even if they are empty, they must be set to 'locked: false'
-  for (let i = 2; i <= 1000; i++) {
-    const row = worksheet.getRow(i);
-    for (let j = 1; j <= headers.length; j++) {
-      row.getCell(j).protection = { locked: false };
+    // 4. IMPORTANT: Unlock the data rows (e.g., first 1000 rows)
+    // Even if they are empty, they must be set to 'locked: false'
+    for (let i = 2; i <= 1000; i++) {
+      const row = worksheet.getRow(i);
+      for (let j = 1; j <= headers.length; j++) {
+        row.getCell(j).protection = { locked: false };
+      }
     }
+
+    // 5. PROTECT THE SHEET
+    // This activates the 'locked: true' on headers and 'locked: false' on data cells
+    await worksheet.protect('password-optional', {
+      selectLockedCells: true,
+      selectUnlockedCells: true,
+      formatCells: true,
+      insertRows: true,
+      deleteRows: true
+    });
+
+    // 6. Generate and Download
+    const fileName = this.currentTable === 'parts'
+      ? 'Parts_Assessment_Template.xlsx'
+      : 'Labour_Assessment_Template.xlsx';
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, fileName);
   }
-
-  // 5. PROTECT THE SHEET
-  // This activates the 'locked: true' on headers and 'locked: false' on data cells
-  await worksheet.protect('password-optional', {
-    selectLockedCells: true,
-    selectUnlockedCells: true,
-    formatCells: true,
-    insertRows: true,
-    deleteRows: true
-  });
-
-  // 6. Generate and Download
-  const fileName = this.currentTable === 'parts' 
-    ? 'Parts_Assessment_Template.xlsx' 
-    : 'Labour_Assessment_Template.xlsx';
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  saveAs(blob, fileName);
-}
   onPartTypeChange(selectedType: string, rowNode: IRowNode<any>): void {
     const rowIndex = rowNode.rowIndex;
     if (rowIndex == null) {
@@ -3077,52 +4094,100 @@ export class ComComponentComponent implements OnInit {
       return;
     }
 
-    const idList: number[] = selectedRows.map((row: any) => row.id);
-    const deleteUrl = `${this.apiConstant.Assesment_Pro_Parts_Delete}?idList=${idList}&insurenceGenId=${this.insurenceGenId}`;
+    if (this.currentTable === 'labour' && !this.isSyncPartToLabour) {
+      const idList: number[] = [];
+      selectedRows.forEach((row: any) => {
+        if (row.id) idList.push(row.id);
+      });
 
-    this.service.deleteService(deleteUrl).subscribe({
-      next: (response) => {
-        console.log(`Part deleted successfully:`, response);
-
+      const performLabourDelete = () => {
         selectedRows.forEach((row: any) => {
-
-          // Remove sub rows also if parent selected
-          this.partsData = this.partsData.filter((r: any) => {
-
-            // Delete selected row
-            if (r === row) {
-              return false;
-            }
-
-            // Delete child sub rows
-            if (row.sNo && r.parentSNo === row.sNo) {
-              return false;
-            }
-
+          this.labourData = this.labourData.filter((r: any) => {
+            if (r.sNo === row.sNo) return false;
+            if (row.sNo && r.parentSNo === row.sNo) return false;
             return true;
           });
-
         });
 
-        this.updateMainRowNumbers();
-
-        this.currentData = [...this.partsData];
-
+        this.updateLabourRowNumbers();
+        this.currentData = this.labourData;
         this.gridApi.setRowData(this.currentData);
-
-        this.syncLabourRow(-1);
-
         this.updatePinnedBottomRow();
+        this.openConfirmationPopup('success', 'Selected labour rows deleted successfully');
+      };
 
-        this.openConfirmationPopup('success', 'Selected rows deleted successfully');
-      },
-      error: (error) => {
-        console.error(`Error deleting part:`, error);
-        this.openConfirmationPopup('error', 'Failed to delete a part. Please try again.' + error.message);
+      if (idList.length > 0) {
+        const deleteUrl = `${this.apiConstant.Assesment_Pro_Labour_Delete}?idList=${idList}&insurenceGenId=${this.insurenceGenId}`;
+        this.service.deleteService(deleteUrl).subscribe({
+          next: (response) => {
+            console.log(`Labour deleted successfully:`, response);
+            performLabourDelete();
+          },
+          error: (error) => {
+            console.error(`Error deleting labour:`, error);
+            this.openConfirmationPopup('error', 'Failed to delete row. Please try again.' + error.message);
+          }
+        });
+      } else {
+        performLabourDelete();
+      }
+      return;
+    }
+
+    // Collect database IDs to delete from both tables
+    const idList: number[] = [];
+    selectedRows.forEach((row: any) => {
+      if (row.id) idList.push(row.id);
+      const correspondingPart = this.partsData.find((p: any) => p.sNo === row.sNo);
+      if (correspondingPart && correspondingPart.id && correspondingPart.id !== row.id) {
+        idList.push(correspondingPart.id);
       }
     });
 
+    const performDelete = () => {
+      selectedRows.forEach((row: any) => {
+        // Remove sub rows also if parent selected
+        this.partsData = this.partsData.filter((r: any) => {
+          // Delete selected row (match by sNo)
+          if (r.sNo === row.sNo) {
+            return false;
+          }
+          // Delete child sub rows
+          if (row.sNo && r.parentSNo === row.sNo) {
+            return false;
+          }
+          return true;
+        });
+      });
 
+      this.updateMainRowNumbers();
+      this.syncLabourRow(-1);
+
+      this.currentData = this.currentTable === 'parts' ? this.partsData : this.labourData;
+      this.gridApi.setRowData(this.currentData);
+      this.updatePinnedBottomRow();
+      this.openConfirmationPopup('success', 'Selected rows deleted successfully');
+    };
+
+    if (idList.length > 0) {
+      let url = this.apiConstant.Assesment_Pro_Parts_Delete;
+      if (this.currentTable === 'labour') {
+        url = this.apiConstant.Assesment_Pro_Labour_Delete;
+      }
+      const deleteUrl = `${url}?idList=${idList}&insurenceGenId=${this.insurenceGenId}`;
+      this.service.deleteService(deleteUrl).subscribe({
+        next: (response) => {
+          console.log(`Part/Labour deleted successfully:`, response);
+          performDelete();
+        },
+        error: (error) => {
+          console.error(`Error deleting part/labour:`, error);
+          this.openConfirmationPopup('error', 'Failed to delete row. Please try again.' + error.message);
+        }
+      });
+    } else {
+      performDelete();
+    }
   }
 
 
@@ -3252,7 +4317,7 @@ export class ComComponentComponent implements OnInit {
   onTogglePartGST(): void {
 
     console.log('GST toggle (Parts):', this.gstEnabled ? 'ON (Calculate GST)' : 'OFF (GST 0%)');
-    
+
     if (this.currentTable === 'parts' && this.gstEnabled === false) {
 
       this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
@@ -3269,8 +4334,8 @@ export class ComComponentComponent implements OnInit {
         force: true
       });
       this.updatePinnedBottomRow();
-      this.gstType='';
-    }else{
+      this.gstType = '';
+    } else {
       this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
 
         if (!rowNode.data) {
@@ -3284,41 +4349,41 @@ export class ComComponentComponent implements OnInit {
         force: true
       });
       this.updatePinnedBottomRow();
-      this.gstType='CGST & SGST';
+      this.gstType = 'CGST & SGST';
     }
   }
 
-onToggleLabourGST(): void {
+  onToggleLabourGST(): void {
 
-  console.log('GST toggle (Labour):', this.labourGSTEnabled ? 'ON (Calculate GST)' : 'OFF (GST 0%)');
-  if (this.currentTable !== 'labour') {
-    return;
-  }
-
-   const gstValue = this.labourGSTEnabled ? 18 : 0;
-
-  this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
-
-    if (!rowNode.data) {
+    console.log('GST toggle (Labour):', this.labourGSTEnabled ? 'ON (Calculate GST)' : 'OFF (GST 0%)');
+    if (this.currentTable !== 'labour') {
       return;
     }
 
-    rowNode.setDataValue('labGst', gstValue);
+    const gstValue = this.labourGSTEnabled ? 18 : 0;
 
-    this.recalculateRow(rowNode);
-  });
+    this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
 
-  this.gridApi.refreshCells({
-    columns: ['labGst'],
-    force: true
-  });
+      if (!rowNode.data) {
+        return;
+      }
 
-  this.updatePinnedBottomRow();
+      rowNode.setDataValue('labGst', gstValue);
 
-  this.gstType = this.labourGSTEnabled
-    ? 'CGST & SGST'
-    : '';
-}
+      this.recalculateRow(rowNode);
+    });
+
+    this.gridApi.refreshCells({
+      columns: ['labGst'],
+      force: true
+    });
+
+    this.updatePinnedBottomRow();
+
+    this.gstType = this.labourGSTEnabled
+      ? 'CGST & SGST'
+      : '';
+  }
 
 
 }

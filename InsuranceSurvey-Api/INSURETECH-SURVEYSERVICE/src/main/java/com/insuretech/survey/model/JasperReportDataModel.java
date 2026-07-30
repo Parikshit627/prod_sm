@@ -190,4 +190,9 @@ private String survey_link;
 private String photo_wizard_link;
 private String title_other_phone_no;
 
+private String services;
+private String tagline;
+private String sub_heading;
+
+
 }

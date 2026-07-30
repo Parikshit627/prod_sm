@@ -56,6 +56,7 @@ import com.insuretech.survey.repo.LinkGeneratedHistoryRepo;
 import com.insuretech.survey.repo.LossDetailsRepo;
 import com.insuretech.survey.repo.MarineAboutPolicyRepo;
 import com.insuretech.survey.repo.MarineAssessmentDetailsRepository;
+import com.insuretech.survey.repo.MarineAboutPolicyRepo;
 import com.insuretech.survey.repo.MarineAssessmentSheetRepo;
 import com.insuretech.survey.repo.MarineCommunicationRepository;
 import com.insuretech.survey.repo.MarineDashboardRepo;
@@ -65,6 +66,10 @@ import com.insuretech.survey.repo.MarineIncidentDetailsRepo;
 import com.insuretech.survey.repo.MarineInvoiceItemRepo;
 import com.insuretech.survey.repo.MarineJirDetailsRepo;
 import com.insuretech.survey.repo.MarineJirInvoiceItemRepo;
+import com.insuretech.survey.repo.MarineEWayBillItemRepo;
+import com.insuretech.survey.repo.MarineGrLrItemRepo;
+import com.insuretech.survey.repo.MarineIncidentDetailsRepo;
+import com.insuretech.survey.repo.MarineInvoiceItemRepo;
 import com.insuretech.survey.repo.MasterDocumentRequiredRepo;
 import com.insuretech.survey.repo.MetalCalculationRepository;
 import com.insuretech.survey.repo.MetalTypeRepo;
@@ -75,6 +80,7 @@ import com.insuretech.survey.repo.OrientalCoverDetailsRepo;
 import com.insuretech.survey.repo.OrientalPolicyDetailsRepo;
 import com.insuretech.survey.repo.PartAssessmentProRepo;
 import com.insuretech.survey.repo.PhotoPendingAiRepo;
+import com.insuretech.survey.repo.PlanFeatureMappingRepo;
 import com.insuretech.survey.repo.PolicyDetailsRepo;
 import com.insuretech.survey.repo.PolicyTypeMasterRepository;
 import com.insuretech.survey.repo.PricingMasterRepository;
@@ -87,6 +93,8 @@ import com.insuretech.survey.repo.StatusRepo;
 import com.insuretech.survey.repo.SurveyLinksRepository;
 import com.insuretech.survey.repo.TicketRepo;
 import com.insuretech.survey.repo.UnderWritingOfficeRepo;
+import com.insuretech.survey.repo.UserFeatureOverrideRepo;
+import com.insuretech.survey.repo.UserPricingMasterRepo;
 import com.insuretech.survey.repo.UserSurveyorBasicDetailsRepo;
 import com.insuretech.survey.repo.UserViewStatusRepo;
 import com.insuretech.survey.repo.VehicleCompanyDetailsRepo;
@@ -352,14 +360,14 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	CommunicationMasterRepo communicationMasterRepo;
 
-//	@Autowired
-//	UserPricingMasterRepo userPricingMasterRepo;
-//
-//	@Autowired
-//	PlanFeatureMappingRepo planFeatureMappingRepo;
-//
-//	@Autowired
-//	UserFeatureOverrideRepo userFeatureOverrideRepo;
+	@Autowired
+	UserPricingMasterRepo userPricingMasterRepo;
+
+	@Autowired
+	PlanFeatureMappingRepo planFeatureMappingRepo;
+
+	@Autowired
+	UserFeatureOverrideRepo userFeatureOverrideRepo;
 	
 	@Autowired
 	MarineAssessmentDetailsRepository marineAssessmentDetailsRepo;

@@ -1,0 +1,58 @@
+.dialog-container {
+  width: 100%;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.dialog-header p {
+  margin-top: 6px;
+  color: #6b7280;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.button-section {
+  margin-top: 8px;
+}
+
+.button-section button {
+  min-width: 160px;
+  height: 46px;
+  font-weight: 600;
+}
+
+.button-section mat-icon {
+  margin-right: 6px;
+}
+
+@media (max-width: 768px) {
+  .dialog-container {
+    padding: 16px;
+  }
+
+  .dialog-header h2 {
+    font-size: 22px;
+  }
+}

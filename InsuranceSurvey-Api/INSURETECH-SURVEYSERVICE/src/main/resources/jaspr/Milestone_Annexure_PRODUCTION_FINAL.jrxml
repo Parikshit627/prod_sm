@@ -287,7 +287,7 @@
 		<field name="allowed" class="java.math.BigDecimal"/>
 		<field name="loabor_estimated" class="java.math.BigDecimal"/>
 		<field name="allowed_labourt" class="java.math.BigDecimal"/>
-		<field name="s_no" class="java.math.BigDecimal"/>
+		<field name="s_no" class="java.lang.String"/>
 	</subDataset>
 	<subDataset name="Dataset2" uuid="bc7fa2e9-5ee0-459c-a7f5-93f5d228e993">
 		<queryString>
@@ -299,7 +299,7 @@
 		<field name="paint25part" class="java.math.BigDecimal"/>
 		<field name="paint75labour" class="java.math.BigDecimal"/>
 		<field name="lab_gst" class="java.math.BigDecimal"/>
-		<field name="s_no" class="java.math.BigDecimal"/>
+		<field name="s_no" class="java.lang.String"/>
 	</subDataset>
 	<subDataset name="IMTDataset" uuid="67eaf24f-796f-4f8c-8ad8-bc127b5638c5">
 		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="One Empty Record"/>
@@ -445,6 +445,8 @@
 	<field name="cashless" class="java.lang.String"/>
 	<field name="gst_type" class="java.lang.String"/>
 	<field name="gst_enabled" class="java.lang.Boolean"/>
+	<field name="is_assessment_needed" class="java.lang.Boolean"/>
+	<field name="is_matal_parts_needed" class="java.lang.Boolean"/>
 	<pageHeader>
 		<band height="16">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -505,7 +507,7 @@
 		</band>
 	</pageHeader>
 	<detail>
-		<band height="740" splitType="Immediate">
+		<band height="706" splitType="Immediate">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement positionType="Float" mode="Transparent" x="182" y="10" width="199" height="17" isRemoveLineWhenBlank="true" forecolor="#700706" backcolor="#1A3560" uuid="6ec50f56-852e-4189-964f-d8b6407bc937">
@@ -626,7 +628,7 @@
 								</textElement>
 								<textFieldExpression><![CDATA[$F{s_no} == null 
 ? ""
-: $F{s_no}.setScale(1, java.math.RoundingMode.HALF_UP)]]></textFieldExpression>
+: $F{s_no}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
 					</jr:column>
@@ -1175,7 +1177,7 @@
 								<textElement textAlignment="Center" verticalAlignment="Middle"/>
 								<textFieldExpression><![CDATA[$F{s_no} == null 
 ? ""
-: $F{s_no}.setScale(1, java.math.RoundingMode.HALF_UP)]]></textFieldExpression>
+: $F{s_no}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
 					</jr:column>
@@ -2623,6 +2625,7 @@
 				<reportElement positionType="Float" x="292" y="485" width="80" height="14" isRemoveLineWhenBlank="true" forecolor="#050000" uuid="58e39ce1-5865-438d-88b8-8315a5d5aa2b">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+					<printWhenExpression><![CDATA[$F{is_matal_parts_needed} == true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
@@ -2639,6 +2642,7 @@
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="270" y="485" width="22" height="14" isRemoveLineWhenBlank="true" forecolor="#525050" uuid="d04df67a-66ee-4795-80a6-2d4bfc66f88e">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<printWhenExpression><![CDATA[$F{is_matal_parts_needed} == true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
@@ -2655,8 +2659,7 @@
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="270" y="511" width="22" height="14" isRemoveLineWhenBlank="true" forecolor="#525050" uuid="c16ca876-0115-4030-8c4f-19605f52dd7c">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					<printWhenExpression><![CDATA[$F{average_clause} != null 
-&& $F{average_clause}.compareTo(java.math.BigDecimal.ZERO) != 0]]></printWhenExpression>
+					<printWhenExpression><![CDATA[$F{is_assessment_needed}==true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
@@ -2674,8 +2677,7 @@
 				<reportElement positionType="Float" x="292" y="511" width="80" height="14" isRemoveLineWhenBlank="true" forecolor="#050000" uuid="b5cc513a-a39b-481e-8d34-4ce4ed83a32c">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
-					<printWhenExpression><![CDATA[$F{average_clause} != null 
-&& $F{average_clause}.compareTo(java.math.BigDecimal.ZERO) != 0]]></printWhenExpression>
+					<printWhenExpression><![CDATA[$F{is_assessment_needed}==true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
@@ -3438,6 +3440,7 @@
 				<reportElement positionType="Float" x="251" y="485" width="19" height="14" forecolor="#C44614" uuid="28cea5eb-7757-4c61-9f79-898a1e031a6c">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="pixel"/>
+					<printWhenExpression><![CDATA[$F{is_matal_parts_needed} == true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
@@ -3454,8 +3457,7 @@
 			<staticText>
 				<reportElement positionType="Float" x="251" y="511" width="19" height="14" isRemoveLineWhenBlank="true" forecolor="#C44614" uuid="57463e11-24fc-4c73-add7-a3195892187a">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					<printWhenExpression><![CDATA[$F{average_clause} != null 
-&& $F{average_clause}.compareTo(java.math.BigDecimal.ZERO) != 0]]></printWhenExpression>
+					<printWhenExpression><![CDATA[$F{is_assessment_needed}==true]]></printWhenExpression>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>

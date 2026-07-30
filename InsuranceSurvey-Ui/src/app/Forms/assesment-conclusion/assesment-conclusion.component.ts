@@ -1,15 +1,17 @@
-import { Component, OnInit, ChangeDetectorRef, OnChanges, SimpleChanges,Input } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, OnChanges, SimpleChanges, Input } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
+import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
+import { MatDialog } from '@angular/material/dialog';
 
 @Component({
   selector: 'app-assesment-conclusion',
   templateUrl: './assesment-conclusion.component.html',
   styleUrls: ['./assesment-conclusion.component.scss']
 })
-export class AssesmentConclusionComponent implements OnInit ,OnChanges{
-  
+export class AssesmentConclusionComponent implements OnInit, OnChanges {
+
   @Input() dateofintimation!: any;
   @Input() insurerName!: string;
   @Input() insurerAbbreviation!: string;
@@ -18,17 +20,17 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
   @Input() dateOfloss!: any;
 
   ngOnChanges(changes: SimpleChanges): void {
-  if (
-    changes['dateofintimation'] ||
-    changes['insurerName'] ||
-    changes['insurerAbbreviation'] ||
-    changes['deputingOfficeFull'] ||
-    changes['surveyLocationNames'] ||
-    changes['dateOfloss']
-  ) {
-    this.buildSurveyDetailsContent();
+    if (
+      changes['dateofintimation'] ||
+      changes['insurerName'] ||
+      changes['insurerAbbreviation'] ||
+      changes['deputingOfficeFull'] ||
+      changes['surveyLocationNames'] ||
+      changes['dateOfloss']
+    ) {
+      this.buildSurveyDetailsContent();
+    }
   }
-}
 
 
   surveyDetailsContent: string = '';
@@ -44,7 +46,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
       <li><strong>Claim Sr. No. [1]:</strong> As provided records, only fresh damage permissible and allowed.</li>
     </ul>`;
 
-      private buildSurveyDetailsContent(): void {
+  private buildSurveyDetailsContent(): void {
     //     this.surveyDetailsContent = `
     //       <p>
     //         As per the instructions received by us on dated <b>${this.dateofintimation || '________________'}</b> from <b>${this.insurerName ? this.insurerName : '________________'}</b>, <b>${this.deputingOfficeFull ? this.deputingOfficeFull : '________________'}</b>, the undersigned visited the said repairer facility known as <b>${this.surveyLocationNames ? this.surveyLocationNames : '________________'}</b> and carefully inspected/examined the captioned vehicle, reported for the loss which occurred on <b>${this.dateOfloss ? this.dateOfloss : '________________'}</b>.
@@ -52,7 +54,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
     //         A part-by-part discussion was held with the repairer against the produced estimation, keeping in view the proximity of the cause and the nature of the loss.
     //         Preliminary observations are outlined as follows:
     //       </p>
-    
+
     // `;
     this.surveyDetailsContent = `
           <p>
@@ -63,9 +65,9 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
           </p>
     
     `;
-        
-      }
-    
+
+  }
+
   notesContent: string = `
     <ul>
               <li><b>Vehicle Re-inspected by undersigned & photographs of same attached with report.</b></li>
@@ -112,7 +114,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
   };
 
   assessmentconclusionViewData: any = {};
-  
+
   // Financial fields
   metalRate: number = 0.0;
   assessmentRate: number = 0.0;
@@ -129,8 +131,9 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
   constructor(
     private http: HttpClient,
     private service: CommonService,
-    private cdr: ChangeDetectorRef
-  ) {}
+    private cdr: ChangeDetectorRef,
+    private dialog: MatDialog
+  ) { }
 
   ngOnInit(): void {
     Promise.all([
@@ -158,7 +161,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
       this.service.getService2(this.apiConstant.CalculationLabourTotalAssessmentPro, request).subscribe({
         next: (response: any) => {
           if (response.data) {
-             this.labourAssessmentData = { ...this.labourAssessmentData, ...response.data };
+            this.labourAssessmentData = { ...this.labourAssessmentData, ...response.data };
           }
           resolve();
         },
@@ -210,7 +213,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
   // --- MAP API DATA TO VARIABLES ---
   private setAssessmentConclusionData(): void {
     const data = this.assessmentconclusionViewData;
-    
+
     // 1. Map Text/HTML Content
     // Only overwrite default if data exists in API
     if (data.observation) this.observation = data.observation;
@@ -225,13 +228,13 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
     this.averageClause = Number(data.averageClause) || 0;
     this.Compulsory = Number(data.compulsoryExcess) || 0;
     this.Voluntary = Number(data.voluntaryImposedExcess) || 0;
-    
+
     this.metalRate = data.metalPartPercent != null ? Number(data.metalPartPercent) : 0;
     this.assessmentRate = data.assessmentpercent != null ? Number(data.assessmentpercent) : 0;
 
     // Update nested objects if necessary (Usually handled by the other API calls, but good for safety)
-    if(this.totalAssessmentData) {
-        this.totalAssessmentData.totalEstimated = this.totalAssessmentData.totalEstimated || 0;
+    if (this.totalAssessmentData) {
+      this.totalAssessmentData.totalEstimated = this.totalAssessmentData.totalEstimated || 0;
     }
 
     this.cdr.detectChanges();
@@ -249,7 +252,7 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
   }
 
   // --- GETTERS FOR TOTALS ---
-  
+
   get grandTotal(): number {
     return (
       (this.totalAssessmentData?.totalEstimated || 0) +
@@ -272,13 +275,13 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
       (this.labourAssessmentData?.totalGstPaint75Labour || 0) +
       (this.finaltowingCharges || 0)
     ) - (
-      (this.salvageCharges || 0) +
-      ((this.totalAssessmentData?.totalTaxPaid || 0) +
-       (this.labourAssessmentData?.totalPaint25Part || 0) +
-       (this.labourAssessmentData?.totalGstPaint25Part || 0) +
-       (this.labourAssessmentData?.totalPaint75Labour || 0) +
-       (this.labourAssessmentData?.totalGstPaint75Labour || 0)) / 2
-    );
+        (this.salvageCharges || 0) +
+        ((this.totalAssessmentData?.totalTaxPaid || 0) +
+          (this.labourAssessmentData?.totalPaint25Part || 0) +
+          (this.labourAssessmentData?.totalGstPaint25Part || 0) +
+          (this.labourAssessmentData?.totalPaint75Labour || 0) +
+          (this.labourAssessmentData?.totalGstPaint75Labour || 0)) / 2
+      );
     return calculatedSubTotal;
   }
 
@@ -318,19 +321,19 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
       (this.labourAssessmentData?.totalPaint25Part || 0) +
       (this.labourAssessmentData?.totalAllowedLabourT || 0) +
       (this.labourAssessmentData?.totalPaint75Labour || 0);
-    
+
     const grossLossAssesedDepreciation = (this.totalAssessmentData?.totalExDep || 0) + paintMaterial25Depreciation;
-    
+
     const grossLossAssesedActualAllowed = (this.totalAssessmentData?.totalExAllowed || 0) +
       paintMaterial25ActualAllowed +
       (this.labourAssessmentData?.totalAllowedLabourT || 0) +
       (this.labourAssessmentData?.totalPaint75Labour || 0);
-    
+
     const grossLossAssesedAppliedGST = (this.totalAssessmentData?.totalExTax || 0) +
       paintMaterial25GST +
       (this.labourAssessmentData?.totalLabourGstT || 0) +
       (this.labourAssessmentData?.totalGstPaint75Labour || 0);
-    
+
     const grossLossAssesedAssessed = (this.totalAssessmentData?.totalAssessed || 0) +
       paintMaterial25Assessed +
       accidentalLabourAssessed +
@@ -400,20 +403,32 @@ export class AssesmentConclusionComponent implements OnInit ,OnChanges{
 
       companyGenId: localStorage.getItem('companyGenId'),
       insurenceGenId: localStorage.getItem('insurenceGenId'),
-      formFlag:'commercialConclusion'
+      formFlag: 'commercialConclusion'
 
     };
+  }
+
+  openConfirmationPopup(action: string, message: string): void {
+    this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        action: action,
+        message: message,
+      },
+      panelClass: 'custom-dialog-container'
+    });
   }
 
   private saveAssessmentData(data: any): void {
     this.service.postService(this.apiConstant.Assesment_Conclusion_Save, data).subscribe({
       next: (response: any) => {
         console.log('Save Assessment API Response:', response);
-        alert('Assessment data saved successfully!');
+        // alert('Assessment data saved successfully!');
+        this.openConfirmationPopup('success', 'Conclusion saved successfully.');
       },
       error: (err: any) => {
         console.error('Error saving assessment data:', err);
-        alert('Failed to save assessment data.');
+        // alert('Failed to save assessment data.');
+        this.openConfirmationPopup('error', 'Failed to save Conclusion data.');
       }
     });
   }

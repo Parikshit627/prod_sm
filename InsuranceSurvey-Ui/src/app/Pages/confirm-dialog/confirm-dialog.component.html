@@ -24,7 +24,8 @@
       </ng-template>
 
       <ng-template #normalMsg>
-        Are you sure you want to {{ data.action }}?
+        <span *ngIf="data.message; else defaultMessage">{{ data.message }}</span>
+        <ng-template #defaultMessage>Are you sure you want to {{ data.action }}?</ng-template>
       </ng-template>
     </mat-dialog-content>
 

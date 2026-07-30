@@ -6,36 +6,64 @@
   </div>
 
   <div class="dashboard-content">
-    <div class="overview">
-      <!-- Profile Info on the Left -->
-      <div class="additional left">
-        <mat-icon routerLink="/dashboard" matTooltip="Back" matTooltipPosition="above">arrow_back</mat-icon>
-        <h4 routerLink="/dashboard">Back</h4>
-        <img src="assets/Act_logo/Account.jpg" alt="Profile Picture" class="rounded-circle" width="50" height="50" />
-        <h2>Accounts</h2>
-      </div>
+    <div class="toolbar">
 
-      <!-- Action Buttons on the Right -->
-      <div class="additional right">
-        <!-- <mat-icon routerLink="/Letter_Head" matTooltip="Create Bill" matTooltipPosition="above">note_add</mat-icon> -->
-         <button
-          mat-raised-button
-          routerLink="/Letter_Head"
-          class="create-bill-btn"
-          matTooltip="Create Bill"
-          matTooltipPosition="above"
-        >
-          <mat-icon class="bill-icon">note_add</mat-icon>
+  <!-- Left: nav + identity -->
+  <div class="toolbar-left">
+    <button class="back-btn" routerLink="/dashboard"
+            matTooltip="Back to Dashboard" matTooltipPosition="below">
+      <mat-icon>arrow_back</mat-icon>
+      <span>Back</span>
+    </button>
 
-          <span>Create Bill</span>
-        </button>
-        <mat-icon (click)="onRefresh()" matTooltip="Refresh" matTooltipPosition="above">refresh</mat-icon>
-        <button class="export-btn" (click)="exportToExcel()">
-          <mat-icon>file_download</mat-icon>
-          Export to Excel
-        </button>
-      </div>
+    <div class="toolbar-sep"></div>
+
+    <img src="assets/Act_logo/Account.jpg"
+         alt="" class="toolbar-avatar" />
+    <span class="toolbar-title">Accounts</span>
+  </div>
+
+  <!-- Right: actions -->
+  <div class="toolbar-right">
+
+    <!-- Search — plain input, no mat-form-field -->
+    <div class="search-wrap">
+      <mat-icon class="search-ico">search</mat-icon>
+      <input
+        class="search-input"
+        type="text"
+       placeholder="Invoice / Reference / Policy / Claim No."
+        [(ngModel)]="searchText"
+        (input)="searchInvoices()"
+        autocomplete="off"
+      />
     </div>
+
+    <!-- Primary CTA -->
+    <button class="btn-create"
+            routerLink="/Letter_Head"
+            matTooltip="Create Bill"
+            matTooltipPosition="below">
+      <mat-icon>note_add</mat-icon>
+      <span>Create Bill</span>
+    </button>
+
+    <!-- Refresh — icon only -->
+    <button class="btn-ghost"
+            (click)="onRefresh()"
+            matTooltip="Refresh" matTooltipPosition="below"
+            aria-label="Refresh">
+      <mat-icon>refresh</mat-icon>
+    </button>
+
+    <!-- Export — secondary outlined -->
+    <button class="btn-export" (click)="exportToExcel()">
+      <mat-icon>file_download</mat-icon>
+      <span>Export to Excel</span>
+    </button>
+
+  </div>
+</div>
 
     <div class="table-container">
       <div class="table-wrapper">
@@ -56,6 +84,12 @@
             <td mat-cell *matCellDef="let element">{{ element.invoiceDate }}</td>
           </ng-container>
 
+          <ng-container matColumnDef="tat">
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>TAT</th>
+  <td mat-cell *matCellDef="let element">
+    {{ formatTATDisplay(element.tat) }}
+  </td>
+</ng-container>
           <ng-container matColumnDef="type">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
             <td mat-cell *matCellDef="let element">{{ element.type }}</td>
@@ -67,12 +101,10 @@
               <a (click)="goToLetterHead(element.reportRef,element.subjectMatter)" class="link">{{ element.reportRef }}</a>
             </td>
           </ng-container>
-           <!-- <ng-container matColumnDef="subjectMatter">
+           <ng-container matColumnDef="subjectMatter">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Vechile No</th>
-            <td mat-cell *matCellDef="let element">
-              <a (click)="goToLetterHead(element.subjectMatter)" class="link">{{ element.subjectMatter }}</a>
-            </td>
-          </ng-container> -->
+            <td mat-cell *matCellDef="let element">{{ element.subjectMatter }}</td>
+          </ng-container>
 
           <ng-container matColumnDef="companyName">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Company/Customer Name</th>
@@ -82,6 +114,10 @@
           <ng-container matColumnDef="companyCode">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Company Code</th>
             <td mat-cell *matCellDef="let element">{{ element.companyCode }}</td>
+          </ng-container>
+          <ng-container matColumnDef="branchName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Branch Name</th>
+            <td mat-cell *matCellDef="let element">{{ element.branchName }}</td>
           </ng-container>
 
           <ng-container matColumnDef="officeName">
@@ -93,6 +129,15 @@
             <th mat-header-cell *matHeaderCellDef mat-sort-header>GSTN No</th>
             <td mat-cell *matCellDef="let element">{{ element.gstnNo }}</td>
           </ng-container>
+          <ng-container matColumnDef="claimNumber">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Claim Number</th>
+            <td mat-cell *matCellDef="let element">{{ element.claimNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="policyNumber">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Policy Number</th>
+            <td mat-cell *matCellDef="let element">{{ element.policyNumber }}</td>
+          </ng-container>
+          
 
           <ng-container matColumnDef="code">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Code</th>
@@ -140,33 +185,93 @@
           </ng-container>
 
           <ng-container matColumnDef="received">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Received</th>
-            <td mat-cell *matCellDef="let element">{{ element.received }}</td>
-          </ng-container>
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>Received</th>
+  <td mat-cell *matCellDef="let element">
+    <ng-container *ngIf="editingRowId === element.invoiceNo; else receivedView">
+      <input class="inline-edit-input" type="number" min="0"
+             [(ngModel)]="editBuffer.received" placeholder="0.00" />
+    </ng-container>
+    <ng-template #receivedView>
+      {{ element.received | number: '1.2-2' }}
+    </ng-template>
+  </td>
+</ng-container>
 
           <ng-container matColumnDef="dated">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Dated</th>
-            <td mat-cell *matCellDef="let element">{{ element.dated | date: 'dd/MM/yyyy' }}</td>
-          </ng-container>
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>Dated</th>
+  <td mat-cell *matCellDef="let element">
+    <ng-container *ngIf="editingRowId === element.invoiceNo; else datedView">
+      <input class="inline-edit-input inline-edit-date" type="date"
+             [(ngModel)]="editBuffer.dated" />
+    </ng-container>
+    <ng-template #datedView>
+      {{ element.dated ? (element.dated | date: 'dd/MM/yyyy') : '—' }}
+    </ng-template>
+  </td>
+</ng-container>
 
           <ng-container matColumnDef="loss">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Loss</th>
-            <td mat-cell *matCellDef="let element">{{ element.loss }}</td>
-          </ng-container>
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>Loss</th>
+  <td mat-cell *matCellDef="let element">
+    <span [ngClass]="{ 'loss-positive': +element.loss > 0, 'loss-negative': +element.loss < 0 }">
+      {{ element.loss | number: '1.2-2' }}
+    </span>
+  </td>
+</ng-container>
 
           <ng-container matColumnDef="expenses">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Expenses</th>
-            <td mat-cell *matCellDef="let element">{{ element.expenses | number: '1.2-2' }}</td>
-          </ng-container>
-
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>Expenses</th>
+  <td mat-cell *matCellDef="let element">
+    <ng-container *ngIf="editingRowId === element.invoiceNo; else expensesView">
+      <input class="inline-edit-input" type="number" min="0"
+             [(ngModel)]="editBuffer.expenses" placeholder="0.00" />
+    </ng-container>
+    <ng-template #expensesView>
+      {{ element.expenses | number: '1.2-2' }}
+    </ng-template>
+  </td>
+</ng-container>
           <ng-container matColumnDef="surveyor">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Surveyor</th>
             <td mat-cell *matCellDef="let element">{{ element.surveyor }}</td>
           </ng-container>
+          <ng-container matColumnDef="action">
+  <th mat-header-cell *matHeaderCellDef class="action-col-header">Action</th>
+  <td mat-cell *matCellDef="let element" class="action-col">
+
+    <ng-container *ngIf="editingRowId !== element.invoiceNo; else editActions">
+      <button class="action-btn action-btn--edit"
+              (click)="startEdit(element)"
+              matTooltip="Edit row" matTooltipPosition="left">
+        <mat-icon>edit</mat-icon>
+      </button>
+    </ng-container>
+
+    <ng-template #editActions>
+      <button class="action-btn action-btn--save"
+              (click)="saveEdit(element)"
+              matTooltip="Save" matTooltipPosition="left">
+        <mat-icon>check_circle</mat-icon>
+      </button>
+      <button class="action-btn action-btn--cancel"
+              (click)="cancelEdit()"
+              matTooltip="Cancel" matTooltipPosition="left">
+        <mat-icon>cancel</mat-icon>
+      </button>
+    </ng-template>
+
+  </td>
+</ng-container>
 
           <!-- Header and Row definitions -->
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index" [ngClass]="{ 'gray-background': i % 2 === 1 }"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index"
+    [ngClass]="{
+      'gray-background': i % 2 === 1,
+      'row-editing': editingRowId === row.invoiceNo,
+      'row-received': row.received > 0
+    }">
+</tr>
         </table>
       </div>
     </div>

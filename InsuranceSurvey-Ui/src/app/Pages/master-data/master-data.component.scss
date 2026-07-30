@@ -317,7 +317,12 @@ mat-error {
 }
 
 .cancel-btn {
-  background: #333333;
+  background: #6c757d !important;
+  color: white !important;
+}
+
+.cancel-btn:hover {
+  background: #5a6268 !important;
 }
 
 .edit-btn:hover, .save-btn:hover, .cancel-btn:hover {
