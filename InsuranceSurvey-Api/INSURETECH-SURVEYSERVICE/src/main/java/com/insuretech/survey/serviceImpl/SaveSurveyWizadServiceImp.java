@@ -170,8 +170,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("policyForm", savePolicyDetails);
 //				
 //				// Change -- Aman -- Start
-				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS
-						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS
+//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
+//				}
+				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -209,8 +212,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("vehicleForm", savedVehicleDetails);
 
 				// Change -- Aman -- Start
-				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED
-						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED
+//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.VEHICLE_DETAILS_FILLED);
+//				}
+				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.VEHICLE_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -261,8 +267,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("driverParticularsForm", savedDriverParticularsDetails);
 
 				// Change -- Aman -- Start
-				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED
-						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED
+//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
+//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DRIVER_DETAILS_FILLED);
+//				}
+				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DRIVER_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End

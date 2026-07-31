@@ -9,9 +9,9 @@ eureka:
     register-with-eureka: true
     service-url:
                  # defaultZone: http://45.195.159.228:8761/eureka
-#      defaultZone: http://localhost:8761/eureka
+      defaultZone: http://localhost:8761/eureka
       #       defaultZone: http://10.131.0.5:8761/eureka
-      defaultZone: http://45.195.159.227:8761/eureka
+#      defaultZone: http://45.195.159.227:8761/eureka
 
 spring:
   application:
