@@ -23,5 +23,5 @@ public interface InvoiceService {
 	
 	ResponseModel updatePaymentFields(String invoiceNo, String companyGenId,
             Double received, String dated,
-            Double expenses);
+            Double expenses, Double tds,String paymentReference);
 }

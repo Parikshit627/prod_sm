@@ -40,6 +40,9 @@ export class BillFormatComponent implements OnInit {
   underWrittingData: any = null;
   insuredName: string = '';
   Igst: boolean = false;
+  sgstRate: number = 9;
+cgstRate: number = 9;
+igstRate: number = 18;
   companyGenId: string | null = localStorage.getItem('companyGenId') || 'default-company';
   filteredRefrence: any[] = [];
   filteredSubject: any[] = [];
@@ -96,7 +99,7 @@ export class BillFormatComponent implements OnInit {
   estimatedAmount: any = '';
   branch:string = '';
   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef;
-
+isExistingInvoice=false; 
   invoiceData = {
     logoUrl: 'assets/logo.png',
     qrCodeUrl: 'assets/qr.png',
@@ -178,6 +181,8 @@ export class BillFormatComponent implements OnInit {
         this.registeredData = res.data.registered;
         console.log(this.registeredData, 'wehgui')
         this.companyData = res.data.companyRegistered;
+        this.applyZeroGstIfNoConsignerGst();
+        this.loadInvoiceData(); 
       }
     });
 
@@ -193,7 +198,7 @@ export class BillFormatComponent implements OnInit {
       this.referenceNumber = this.reportRef;
       this.invoiceForm.patchValue({ referenceNumber: this.reportRef });
 
-      this.loadInvoiceData();
+      //this.loadInvoiceData();
     });
 
     if (this.reportRef != '') {
@@ -321,19 +326,27 @@ export class BillFormatComponent implements OnInit {
   getTotalAmount(): number {
     return this.items.reduce((sum, item) => sum + (item.total || 0), 0);
   }
-
-  updateSummary() {
-    this.invoiceData.subtotal = this.getTotalTaxableAmount();
-    this.invoiceData.sgst = this.Igst ? 0 : this.invoiceData.subtotal * 0.09;
-    this.invoiceData.cgst = this.Igst ? 0 : this.invoiceData.subtotal * 0.09;
-    this.invoiceData.igst = this.Igst ? this.invoiceData.subtotal * 0.18 : 0;
-    this.invoiceData.totalValue = this.invoiceData.subtotal + (this.Igst ? this.invoiceData.igst : this.invoiceData.sgst + this.invoiceData.cgst);
-    this.invoiceData.roundoff = Math.round(this.invoiceData.totalValue) - this.invoiceData.totalValue;
-    this.invoiceData.totalValue = Math.round(this.invoiceData.totalValue);
-    this.invoiceData.totalValueWords = this.numberToWords(this.invoiceData.totalValue);
-    console.log(`Tax Summary - Subtotal: ${this.invoiceData.subtotal}, SGST: ${this.invoiceData.sgst}, CGST: ${this.invoiceData.cgst}, IGST: ${this.invoiceData.igst}, Total: ${this.invoiceData.totalValue}, Igst Flag: ${this.Igst}`);
+  get receiverGstn(): string {
+  if (this.billToOption === 'Deputing-office') {
+    return this.claimProcessdata?.gstn || '';
+  } else if (this.billToOption === 'Underwriting-office') {
+    return this.underWrittingData?.gstn || '';
+  } else {
+    // Insured case - agar receiver ka gstin field ho to yahan use karo
+    return (this.invoiceData.receiver as any)?.gstin || '';
   }
-
+}
+updateSummary() {
+  this.invoiceData.subtotal = this.getTotalTaxableAmount();
+  this.invoiceData.sgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.sgstRate / 100);
+  this.invoiceData.cgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.cgstRate / 100);
+  this.invoiceData.igst = this.Igst ? this.invoiceData.subtotal * (this.igstRate / 100) : 0;
+  this.invoiceData.totalValue = this.invoiceData.subtotal + (this.Igst ? this.invoiceData.igst : this.invoiceData.sgst + this.invoiceData.cgst);
+  this.invoiceData.roundoff = Math.round(this.invoiceData.totalValue) - this.invoiceData.totalValue;
+  this.invoiceData.totalValue = Math.round(this.invoiceData.totalValue);
+  this.invoiceData.totalValueWords = this.numberToWords(this.invoiceData.totalValue);
+  console.log(`Tax Summary - Subtotal: ${this.invoiceData.subtotal}, SGST: ${this.invoiceData.sgst}, CGST: ${this.invoiceData.cgst}, IGST: ${this.invoiceData.igst}, Total: ${this.invoiceData.totalValue}, Igst Flag: ${this.Igst}`);
+}
   numberToWords(num: number): string {
     if (num === 0) return 'Zero Rupees';
     const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -466,7 +479,7 @@ export class BillFormatComponent implements OnInit {
     this.findIgst();
   }
 
-  async fetchRefrenceNoSubjectMatterData(referenceNumber: string, subjectMatter: string): Promise<void> {
+  async fetchRefrenceNoSubjectMatterData(referenceNumber: string, subjectMatter: string): Promise<boolean> {
     const queryParams = `referenceNumber=${referenceNumber}&subjectMatter=${subjectMatter}&companyRegGenId=${this.companyGenId}`;
     try {
       // this.ViewDetailsAccountDashboardData();
@@ -551,14 +564,17 @@ export class BillFormatComponent implements OnInit {
           billToOption: this.billToOption,
           shippedToOption: this.shippedToOption
         });
+        return true;
       } else {
         this.isPdfSaved = false;
         console.error('Error fetching invoice data:', res);
         this.initializeDefaults();
+        return false;  
       }
     } catch (error) {
       console.error('Error during fetchRefrenceNoSubjectMatterData:', error);
       this.initializeDefaults();
+      return false;  
     }
 
   }
@@ -602,6 +618,7 @@ export class BillFormatComponent implements OnInit {
         this.shippedToOption = invoiceData.shippedToOption || 'Deputing-office';
         this.selectedLetterType = invoiceData.letterType || 'Bill Invoice';
         this.invoiceData.invoiceNo = invoiceData.invoiceNo || this.invoiceData.invoiceNo;
+        this.isExistingInvoice=!!invoiceData.invoiceNo ;
         this.invoiceData.date = invoiceData.date || this.invoiceData.date;
         this.invoiceData.estimate = invoiceData.estimate || 150000;
         this.invoiceData.assessment = invoiceData.assessment || 75000;
@@ -613,6 +630,15 @@ export class BillFormatComponent implements OnInit {
         this.invoiceData.roundoff = invoiceData.roundoff || 0;
         this.invoiceData.totalValueWords = invoiceData.totalValueWords || 'Zero';
 
+        // Load GST rates from saved values
+if (this.invoiceData.subtotal > 0) {
+  this.sgstRate = +(this.invoiceData.sgst * 100 / this.invoiceData.subtotal).toFixed(2);
+  this.cgstRate = +(this.invoiceData.cgst * 100 / this.invoiceData.subtotal).toFixed(2);
+
+  if (this.invoiceData.igst > 0) {
+    this.igstRate = +(this.invoiceData.igst * 100 / this.invoiceData.subtotal).toFixed(2);
+  }
+}
         this.remark = invoiceData.remark || '';
 
         this.invoiceData.receiver = {
@@ -703,6 +729,10 @@ export class BillFormatComponent implements OnInit {
           shippedToOption: this.shippedToOption
         });
         this.showInvoiceBox = this.selectedLetterType === 'Bill Invoice';
+        this.updateSummary();
+this.findIgst();
+this.applyZeroGstIfNoConsignerGst();
+this.cdr.detectChanges();
       } else {
         console.warn('No data found in Account_Dashboard_Details');
         this.initializeDefaults();
@@ -765,43 +795,51 @@ export class BillFormatComponent implements OnInit {
   }
 
   inputSubjectMatter: any;
-  onSubjectSelected($event: MatAutocompleteSelectedEvent): void {
+  async onSubjectSelected($event: MatAutocompleteSelectedEvent): Promise<void> {
     const selectedSubject = $event.option.viewValue;
     this.invoiceForm.patchValue({ subjectMatter: selectedSubject });
     console.log('Selected Subject Matter:', selectedSubject);
     this.inputSubjectMatter = selectedSubject;
-    this.fetchRefrenceNoSubjectMatterData('', selectedSubject);
-    this.loadInvoiceData();
+    const found = await this.fetchRefrenceNoSubjectMatterData('', selectedSubject);
+    if (!found) {
+      await this.loadInvoiceData();
+    }
 
   }
 
-  onSubjectInput($event: Event): void {
+  async onSubjectInput($event: Event): Promise<void> {
     let subjectMatter = ($event.target as HTMLInputElement).value.toUpperCase();
     ($event.target as HTMLInputElement).value = subjectMatter;
     if (subjectMatter.length > 9) {
       this.inputSubjectMatter = subjectMatter;
-      this.fetchRefrenceNoSubjectMatterData('', subjectMatter);
-      this.loadInvoiceData();
+      const found = await this.fetchRefrenceNoSubjectMatterData('', subjectMatter);
+      if (!found) {
+        await this.loadInvoiceData();
+      }
     }
   }
 
-  onRefrenceSelected($event: MatAutocompleteSelectedEvent): void {
+  async onRefrenceSelected($event: MatAutocompleteSelectedEvent): Promise<void> {
     const selectedReference = $event.option.viewValue;
     this.referenceNumber = selectedReference;
     this.invoiceForm.patchValue({ referenceNumber: selectedReference });
     console.log('Selected Reference Number:', selectedReference);
-    this.fetchRefrenceNoSubjectMatterData(selectedReference, '');
-    this.loadInvoiceData();
-  }
-
-  onRefrenceInput($event: Event): void {
-    const referenceNumber = ($event.target as HTMLInputElement).value;
-    this.referenceNumber = referenceNumber;
-    if (referenceNumber.length > 14) {
-      this.fetchRefrenceNoSubjectMatterData(referenceNumber, '');
-      this.loadInvoiceData();
+    const found = await this.fetchRefrenceNoSubjectMatterData(selectedReference, '');
+    if (!found) {
+      await this.loadInvoiceData();
     }
   }
+
+ async onRefrenceInput($event: Event): Promise<void> {
+  const referenceNumber = ($event.target as HTMLInputElement).value;
+  this.referenceNumber = referenceNumber;
+  if (referenceNumber.length > 14) {
+    const found = await this.fetchRefrenceNoSubjectMatterData(referenceNumber, '');
+    if (!found) {
+      await this.loadInvoiceData();
+    }
+  }
+}
 
   onletterChange(value: string): void {
     console.log('Selected Letter Type:', value);
@@ -896,6 +934,20 @@ export class BillFormatComponent implements OnInit {
     });
   }
 
+  applyZeroGstIfNoConsignerGst() {
+
+  if (!this.companyData?.gstNumber || this.companyData.gstNumber.trim() === '') {
+
+    this.sgstRate = 0;
+    this.cgstRate = 0;
+    this.igstRate = 0;
+
+    this.items.forEach((item, index) => {
+      item.gstRate = '0';
+      this.calculateRow(index);
+    });
+  }
+}
   onSubmit(): void {
     console.log('Form Values:', this.invoiceForm.value);
     console.log('Form Valid:', this.invoiceForm.valid);
@@ -1055,23 +1107,33 @@ export class BillFormatComponent implements OnInit {
     console.log('Invoice Payload:', JSON.stringify(invoicePayload, null, 2));
 
     this.service.postService(this.apiConstant.Bill_Format_Save, invoicePayload).subscribe({
-      next: (res: any) => {
-        if (res.httpStatus === 'OK') {
-          this.isPdfSaved = true;
-          this.invoiceData.invoiceNo = res.data.invoiceNo;       // ✅ show Generate PDF button
-          this.openConfirmationPopup('success', 'Invoice saved successfully!');
+  next: (res: any) => {
+    if (res.httpStatus === 'OK') {
+      this.isPdfSaved = true;
+      this.invoiceData.invoiceNo = res.data.invoiceNo;
+      this.isExistingInvoice = true;
 
-          // this.downloadAsPDF();
-          // this.saveInvoice();
-        } else {
-          this.openConfirmationPopup('error', 'Failed to save data. Please try again.');
-        }
-      },
-      error: (error: any) => {
-        console.error('Error saving invoice:', error);
-        this.openConfirmationPopup('error', 'Something went wrong with the API call.');
-      }
-    });
+      setTimeout(() => {
+        this.cdr.detectChanges();
+        this.openConfirmationPopup('success', 'Invoice saved successfully!');
+      }, 0);
+
+    } else {
+      if (res.message === 'Invoice Number already exists.') {
+      this.openConfirmationPopup('warning', 'Sorry,invoice with the same number already exists.');
+    } else {
+      this.openConfirmationPopup(
+        'error',
+        res.message || 'Failed to save data. Please try again.'
+      );
+    }
+    }
+  },
+  error: (error: any) => {
+    console.error('Error saving invoice:', error);
+    this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+  }
+});
   }
 
   openConfirmationPopup(action: string, message: string): void {

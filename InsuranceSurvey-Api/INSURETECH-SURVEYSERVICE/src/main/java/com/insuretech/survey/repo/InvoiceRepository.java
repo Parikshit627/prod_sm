@@ -66,7 +66,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
         SET i.received = :received,
             i.dated    = :dated,
             i.expenses = :expenses,
-            i.loss     = :loss
+            i.loss     = :loss,
+            i.tds      = :tds,
+            i.paymentReference = :paymentReference
         WHERE i.invoiceNo = :invoiceNo
         AND   i.companyGenId = :companyGenId
     """)
@@ -76,7 +78,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
         @Param("received")     Double received,
         @Param("dated")        String dated,
         @Param("expenses")     Double expenses,
-        @Param("loss")         Double loss
+        @Param("loss")         Double loss,
+        @Param("tds")          Double tds,
+        @Param("paymentReference") String paymentReference
     );
     
 	Invoice findByInvoiceNoAndCompanyGenId(String invoiceNo, String companyGenId);

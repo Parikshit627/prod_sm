@@ -14,7 +14,8 @@ export const APP_CONSTANTS = {
         "accounts": "10012",
         "photo_media_old": "10013",
         "photo_media_new": "10014",
-        "commen_interface": "10015"
+        "commen_interface": "10015",
+        "invoice_number_edit": "10016"
 
     }
 }

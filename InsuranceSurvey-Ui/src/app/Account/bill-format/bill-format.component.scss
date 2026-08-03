@@ -1077,3 +1077,46 @@ hr {
     print-color-adjust: exact !important;
   }
 }
+.invoice-info-col{
+    display:flex;
+    justify-content:flex-end;
+}
+
+.invoice-header-row{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    width:100%;
+    gap:4px;
+}
+
+.invoice-no,
+.invoice-date{
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    width:100%;
+    gap:8px;
+}
+
+.invoice-no strong,
+.invoice-date strong{
+    text-align:right;
+    white-space:nowrap;
+    font-weight:700;
+}
+
+.invoice-no span,
+.invoice-date span,
+.invoice-date{
+    text-align:left;
+}
+
+.invoice-no input{
+    width:220px;
+    border:none;
+    outline:none;
+    background:transparent;
+    font:inherit;
+    padding:0;
+}

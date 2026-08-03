@@ -19,7 +19,7 @@ export class AccountDashboardComponent implements AfterViewInit {
     'sNo', 'invoiceNo', 'invoiceDate', 'tat', 'type', 'reportRef', 'subjectMatter', 'companyName', 'companyCode','branchName',
     'officeName', 'gstnNo', 'claimNumber',
     'policyNumber', 'code', 'state', 'taxableAmount', 'cgst', 'sgst', 'igst',
-    'finalAmount', 'tds', 'toReceive', 'received', 'dated', 'loss', 'expenses', 'surveyor', 'action'
+    'finalAmount', 'tds', 'toReceive', 'received', 'dated', 'loss', 'expenses','paymentReference', 'surveyor', 'action'
   ];
 
   dataSource = new MatTableDataSource<any>();
@@ -40,8 +40,8 @@ export class AccountDashboardComponent implements AfterViewInit {
   searchText: string = '';
   editingRowId: string | null = null;
 
-  editBuffer: { received: number | null; dated: string; expenses: number | null } =
-    { received: null, dated: '', expenses: null };
+  editBuffer: { received: number | null; dated: string; expenses: number | null; tds: number | null ;paymentReference: string} =
+    { received: null, dated: '', expenses: null ,tds: null,paymentReference:''};
 
   constructor(private router: Router, private service: CommonService, private dialog: MatDialog, private snackBar: MatSnackBar) { }
 
@@ -84,7 +84,9 @@ export class AccountDashboardComponent implements AfterViewInit {
               sNo: (page * size) + index + 1,
               invoiceNo: item.invoiceNo || 'N/A',
               invoiceDate: item.date || '',
-              tat: this.calculateTATDays(item.date || ''),
+              tat: item.received > 0
+  ? -1
+  : this.calculateTATDays(item.date || ''),
               type: item.letterType || 'B2B',
               reportRef: item.referenceNumber || '',
               subjectMatter: item.subjectMatter || '',
@@ -109,6 +111,7 @@ export class AccountDashboardComponent implements AfterViewInit {
               loss: Math.max(item.loss ?? toReceive, 0),
               expenses: item.expenses || 0,
               surveyor: item.consigner?.contact || 'N/A',
+              paymentReference: item.paymentReference || '',
             };
           });
         } else {
@@ -260,7 +263,9 @@ export class AccountDashboardComponent implements AfterViewInit {
               sNo: index + 1,
               invoiceNo: item.invoiceNo || 'N/A',
               invoiceDate: item.date || '',
-               tat: this.calculateTATDays(item.date || ''),
+              tat: item.received > 0
+  ? -1
+  : this.calculateTATDays(item.date || ''),
               type: item.invoiceType || 'B2B',
               reportRef: item.referenceNumber || '',
               subjectMatter: item.subjectMatter || '',
@@ -285,7 +290,8 @@ export class AccountDashboardComponent implements AfterViewInit {
               loss: item.loss != null
                 ? item.loss : ((item.totalValue || item.roundoff || 0) * 0.9),
               expenses: item.expenses || 0,
-              surveyor: item.consigner?.contact || 'N/A'
+              surveyor: item.consigner?.contact || 'N/A',
+              paymentReference: item.paymentReference || '',
             })
           );
 
@@ -304,6 +310,8 @@ export class AccountDashboardComponent implements AfterViewInit {
       received: element.received || 0,
       dated: element.dated || '',
       expenses: element.expenses || 0,
+      tds: element.tds || 0,
+      paymentReference: element.paymentReference || ''
     };
   }
 
@@ -312,6 +320,8 @@ export class AccountDashboardComponent implements AfterViewInit {
   saveEdit(element: any): void {
     const received = Number(this.editBuffer.received) || 0;
     const expenses = Number(this.editBuffer.expenses) || 0;
+    const tds = Number(this.editBuffer.tds) || 0;
+    
 
     const url =
       `${this.apiConstant.Update_Invoice_Payment}` +
@@ -319,7 +329,7 @@ export class AccountDashboardComponent implements AfterViewInit {
       `&companyGenId=${encodeURIComponent(this.companyGenId)}` +
       `&received=${received}` +
       `&dated=${this.editBuffer.dated}` +
-      `&expenses=${expenses}`;
+      `&expenses=${expenses}`+`&tds=${tds}`+ `&paymentReference=${this.editBuffer.paymentReference}`;
 
     console.log("URL => ", url);
 
@@ -333,6 +343,13 @@ export class AccountDashboardComponent implements AfterViewInit {
           element.expenses = res.data.expenses;
           element.loss = Math.max(res.data.loss, 0);;
           element.toReceive = res.data.toReceive;
+          element.tds = res.data.tds;
+          element.paymentReference = res.data.paymentReference;
+          if (res.data.received > 0) {
+  element.tat = -1;
+} else {
+  element.tat = this.calculateTATDays(element.invoiceDate);
+}
 
           // table refresh
           this.dataSource.data = [...this.dataSource.data];
@@ -342,7 +359,9 @@ export class AccountDashboardComponent implements AfterViewInit {
           this.editBuffer = {
             received: null,
             dated: '',
-            expenses: null
+            expenses: null,
+            tds: null,
+              paymentReference: ''
           };
           this.snackBar.open(
             'Payment details updated successfully',
@@ -364,7 +383,7 @@ export class AccountDashboardComponent implements AfterViewInit {
 
   cancelEdit(): void {
     this.editingRowId = null;
-    this.editBuffer = { received: null, dated: '', expenses: null };
+    this.editBuffer = { received: null, dated: '', expenses: null, tds: null , paymentReference: ''};
   }
 
   calculateTAT(invoiceDate: string): string {

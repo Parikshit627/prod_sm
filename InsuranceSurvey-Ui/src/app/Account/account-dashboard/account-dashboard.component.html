@@ -176,8 +176,24 @@
 
           <ng-container matColumnDef="tds">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>TDS</th>
-            <td mat-cell *matCellDef="let element">{{ element.tds | number: '1.2-2' }}</td>
-          </ng-container>
+<td mat-cell *matCellDef="let element">
+
+  <ng-container *ngIf="editingRowId === element.invoiceNo; else tdsView">
+
+    <input
+      class="inline-edit-input"
+      type="number"
+      min="0"
+      [(ngModel)]="editBuffer.tds"
+      placeholder="0.00">
+
+  </ng-container>
+
+  <ng-template #tdsView>
+    {{ element.tds | number:'1.2-2' }}
+  </ng-template>
+
+</td>          </ng-container>
 
           <ng-container matColumnDef="toReceive">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>To Receive</th>
@@ -229,6 +245,29 @@
     <ng-template #expensesView>
       {{ element.expenses | number: '1.2-2' }}
     </ng-template>
+  </td>
+</ng-container>
+<ng-container matColumnDef="paymentReference">
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+    Payment Reference
+  </th>
+
+  <td mat-cell *matCellDef="let element">
+
+    <ng-container *ngIf="editingRowId === element.invoiceNo; else paymentReferenceView">
+
+      <input
+        class="inline-edit-input"
+        type="text"
+        [(ngModel)]="editBuffer.paymentReference"
+        placeholder="Payment Reference">
+
+    </ng-container>
+
+    <ng-template #paymentReferenceView>
+      {{ element.paymentReference || '-' }}
+    </ng-template>
+
   </td>
 </ng-container>
           <ng-container matColumnDef="surveyor">

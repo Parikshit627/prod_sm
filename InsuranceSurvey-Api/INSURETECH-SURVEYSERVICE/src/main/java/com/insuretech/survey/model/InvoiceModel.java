@@ -1,4 +1,5 @@
 package com.insuretech.survey.model;
+import java.sql.Timestamp;
 import java.util.List;
 
 import lombok.Data;
@@ -48,5 +49,11 @@ public class InvoiceModel {
 	    private String estimatedAmount;
 	    private String professionalFeeType;
 	    private String branch;
+	    private Double tds;
+	    private String paymentReference;
+	    private String createdBy;
+	    private Timestamp createdDtm;
+	    private String updatedBy;
+	    private Timestamp updatedDtm;
 	
 }

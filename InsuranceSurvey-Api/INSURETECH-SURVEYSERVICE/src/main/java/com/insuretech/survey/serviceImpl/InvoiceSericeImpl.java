@@ -66,20 +66,48 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        }
 
 		        if (!isUpdate) {
-		            invoiceModel = generateInvoiceNo(invoiceModel); // if you want new number
-		            invoice = new Invoice();
-		            if(invoiceModel.getDate()!=null && !invoiceModel.getDate().trim().equals("")) {
-		            	invoice.setDate(invoiceModel.getDate());
-		            }
-			        invoice.setInvoiceNo(invoiceModel.getInvoiceNo());
-		        }
 
+    invoice = new Invoice();
+
+    // Invoice number blank hai to generate karo
+    if (invoiceModel.getInvoiceNo() == null
+            || invoiceModel.getInvoiceNo().trim().isEmpty()) {
+
+        invoiceModel = generateInvoiceNo(invoiceModel);
+    } else {
+
+        // Manual invoice number duplicate check
+        Invoice existingInvoice =
+                invoiceRepository.findByInvoiceNo(invoiceModel.getInvoiceNo());
+
+        if (existingInvoice != null) {
+            response.setHttpStatus("error");
+            response.setMessage("Invoice Number already exists.");
+            return response;
+        }
+    }
+
+    if (invoiceModel.getDate() != null
+            && !invoiceModel.getDate().trim().isEmpty()) {
+
+        invoice.setDate(invoiceModel.getDate());
+    }
+
+    invoice.setInvoiceNo(invoiceModel.getInvoiceNo());
+    invoice.setCreatedBy(invoiceModel.getUserId());
+    invoice.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+}
+		        
 		        // 1️⃣ Basic Fields
 		        invoice.setUserId(invoiceModel.getUserId());
 		        invoice.setCompanyGenId(invoiceModel.getCompanyGenId());
+		        invoice.setInvoiceNo(invoiceModel.getInvoiceNo());
+		        invoice.setDate(invoiceModel.getDate());
 		       
+		        invoice.setUpdatedBy(invoiceModel.getUserId());
+		        invoice.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
 //		        invoice.setDate(invoiceModel.getDate());
-
+		        
 		        invoice.setReferenceNumber(invoiceModel.getReferenceNumber());
 		        invoice.setSubjectMatter(invoiceModel.getSubjectMatter());
 		        invoice.setBranch(invoiceModel.getBranch());  
@@ -249,6 +277,34 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        savedModel.setBillToOption(saved.getBillToOption());
 		        savedModel.setShippedToOption(saved.getShippedToOption());
 		        savedModel.setRemark(saved.getRemark());
+		        savedModel.setSubjectMatter(saved.getSubjectMatter());
+
+		        savedModel.setEstimate(saved.getEstimate());
+		        savedModel.setAssessment(saved.getAssessment());
+
+		        savedModel.setSubtotal(saved.getSubtotal());
+		        savedModel.setSgst(saved.getSgst());
+		        savedModel.setCgst(saved.getCgst());
+		        savedModel.setIgst(saved.getIgst());
+
+		        savedModel.setTotalValue(saved.getTotalValue());
+		        savedModel.setRoundoff(saved.getRoundoff());
+		        savedModel.setTotalValueWords(saved.getTotalValueWords());
+
+		        savedModel.setPaymentInfo(saved.getPaymentInfo());
+
+		        savedModel.setIdvAmount(saved.getIdvAmount());
+		        savedModel.setVehicleType(saved.getVehicleType());
+		        savedModel.setAssessedAmount(saved.getAssessedAmount());
+		        savedModel.setEstimatedAmount(saved.getEstimatedAmount());
+		        savedModel.setProfessionalFeeType(saved.getProfessionalFeeType());
+
+		        savedModel.setCreatedBy(saved.getCreatedBy());
+		        savedModel.setCreatedDtm(saved.getCreatedDtm());
+		        savedModel.setUpdatedBy(saved.getUpdatedBy());
+		        savedModel.setUpdatedDtm(saved.getUpdatedDtm());
+		        
+		        savedModel.setItems(invoiceModel.getItems());
 		        
 		        if(invoiceModel.getInvoiceType()!=null && invoiceModel.getInvoiceType().equalsIgnoreCase(CommonConstants.INVOICE_TYPE_CATTLE)) {
 		        	
@@ -680,7 +736,7 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 	@Transactional(rollbackFor = Exception.class)
 	public ResponseModel updatePaymentFields(String invoiceNo, String companyGenId,
 	                                          Double received, String dated,
-	                                          Double expenses) {
+	                                          Double expenses, Double tds,String paymentReference) {
 	    ResponseModel response = new ResponseModel();
 	    String methodName = "updatePaymentFields";
 
@@ -707,14 +763,16 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 
 	        // Re-derive loss server-side  →  toReceive = totalValue - (totalValue * 10%)
 	        Double finalAmount = invoice.getTotalValue() != null ? invoice.getTotalValue() : 0.0;
-	        Double tds         = finalAmount * 0.10;
+	        Double tdsValue = (tds != null)
+	                ? tds
+	                : finalAmount * 0.10;
 	        Double toReceive   = finalAmount - tds;
 	        Double rec         = received  != null ? received  : 0.0;
 	        Double exp         = expenses  != null ? expenses  : 0.0;
 	        Double loss        = toReceive - rec;
 
 	        int updated = invoiceRepository.updatePaymentFields(
-	                invoiceNo, companyGenId, rec, dated, exp, loss);
+	                invoiceNo, companyGenId, rec, dated, exp, loss,tdsValue,paymentReference);
 
 	        if (updated == 0) {
 	            response.setHttpStatus(HttpStatus.NOT_FOUND);
@@ -730,6 +788,8 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 	        data.put("expenses",   exp);
 	        data.put("toReceive",  toReceive);
 	        data.put("loss",       loss);
+	        data.put("tds", tdsValue);
+	        data.put("paymentReference", paymentReference);
 
 	        response.setData(data);
 	        response.setHttpStatus(HttpStatus.OK);

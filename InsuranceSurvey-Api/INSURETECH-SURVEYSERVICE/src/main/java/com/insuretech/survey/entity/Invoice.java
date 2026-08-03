@@ -1,4 +1,5 @@
 package com.insuretech.survey.entity;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -86,4 +87,18 @@ public class Invoice {
     private Double expenses;      // Expenses for this invoice
     private Double loss;    
     private String branch;
+    private Double tds;
+    private String paymentReference;
+    
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "created_dtm")
+    private Timestamp createdDtm;
+
+    @Column(name = "updated_by")
+    private String updatedBy;
+
+    @Column(name = "updated_dtm")
+    private Timestamp updatedDtm;
 }

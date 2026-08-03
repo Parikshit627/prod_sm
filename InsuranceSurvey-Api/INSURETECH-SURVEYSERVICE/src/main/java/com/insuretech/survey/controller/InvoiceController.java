@@ -102,14 +102,17 @@ public class InvoiceController {
 	        @RequestParam String companyGenId,
 	        @RequestParam(required = false) Double received,
 	        @RequestParam(required = false) String dated,
-	        @RequestParam(required = false) Double expenses) {
+	        @RequestParam(required = false) Double expenses,
+	        @RequestParam(required = false) Double tds,
+	        @RequestParam(required = false) String paymentReference
+	        ) {
 
 	    ResponseModel response = new ResponseModel();
 	    String methodName = "updatePaymentFields";
 
 	    try {
 	        log.info("Request: updatePaymentFields invoiceNo: {} Method: {}", invoiceNo, methodName);
-	        response = invoiceService.updatePaymentFields(invoiceNo, companyGenId, received, dated, expenses);
+	        response = invoiceService.updatePaymentFields(invoiceNo, companyGenId, received, dated, expenses,tds,paymentReference);
 	    } catch (Exception e) {
 	        log.error("Error in updatePaymentFields: {} Method: {}", e.getMessage(), methodName);
 	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);

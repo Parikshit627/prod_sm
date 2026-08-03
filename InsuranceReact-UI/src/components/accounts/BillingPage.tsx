@@ -449,7 +449,10 @@ console.log('Invoice Date =>', invoiceData.date);
   // TODO: Generate from database sequence
   const [invoiceSequence] = useState(1); // This will come from database
   const [invNo] = useState(generateInvoiceNumber(billingConfig.defaultInvoicePrefix, invoiceSequence));
-  const [invDate] = useState('');
+  const [invDate] = useState(() => {
+  const date = new Date();
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+});
 
   const totals = calculateInvoiceTotals(items, taxEnabled, shipToAddress.stateCode, billToAddress.stateCode);
   const normalizeStateCode = (code: any) => {
@@ -871,8 +874,8 @@ console.log('Invoice Date =>', invoiceData.date);
       const invoiceRequest = {
         userId,
         companyGenId,
-        invoiceNo: invNo,
-        date: invDate,
+        invoiceNo: invoiceNo || null,
+        date: invoiceDate || invDate,
         referenceNumber: refNo,
         subjectMatter: intimationDetails.assetDetail || '',
         billToOption: mapTypeToApiFormat(billToType),
