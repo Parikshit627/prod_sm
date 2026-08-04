@@ -34,6 +34,7 @@ interface AboutClaimPageProps {
   onFieldChange: (fieldId: string, value: string) => void;
   onFormatUpdate: () => void;
   surveyId?: string;
+  readOnly?: boolean;
 }
 
 export interface AboutClaimPageRef {
@@ -46,7 +47,8 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
     onFocus,
     onFieldChange,
     onFormatUpdate,
-    surveyId
+    surveyId,
+    readOnly = false,
   },
   ref
 ) => {
@@ -130,7 +132,10 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
       }
     }
   }));
-
+  const editableProps = {
+  contentEditable: !readOnly,
+  suppressContentEditableWarning: true,
+};
   // Get current date in DD/MM/YYYY format
   const getCurrentDate = (): string => {
     const now = new Date();
@@ -556,6 +561,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
 
   return (
     <div className="w-full h-full" data-tab="about-claim">
+      <fieldset disabled={readOnly}>
       <div className="w-full h-full flex flex-col bg-white relative overflow-hidden">
 
         {/* CRITICAL: Inline Print Styles to Force Single Page */}
@@ -667,7 +673,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
 
           <div
             className="text-[16pt] font-semibold text-center mb-1 py-0 px-1 bg-gray-0 rounded focus:outline-blue-500 focus:outline-1 font-roboto"
-            contentEditable
+            contentEditable={!readOnly}
             suppressContentEditableWarning
             onFocus={(e) => onFocus(e.target as HTMLElement)}
             onBlur={(e) => onFieldChange('report-title', e.target.textContent || '')}
@@ -691,7 +697,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] font-['Times_New_Roman']">POLICY NO</td>
               <td
                 className="w-[30%] border-r border-gray-400 px-1.5 text-[11pt] bg-gray-0 focus:outline-blue-500 font-roboto font-semibold"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('policy-no', e.target.textContent || '')}
@@ -703,7 +709,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] text-right font-['Times_New_Roman']">CLAIM NO</td>
               <td
                 className="w-[30%] px-1.5 text-[11pt] text-right bg-gray-0 focus:outline-blue-500 font-roboto font-semibold"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('claim-no', e.target.textContent || '')}
@@ -717,7 +723,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] font-['Times_New_Roman']">Period</td>
               <td
                 className="w-[30%] border-r border-gray-400 px-1.5 text-[11pt] bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('period', e.target.textContent || '')}
@@ -728,7 +734,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] text-right font-['Times_New_Roman']">Sum Insured</td>
               <td
                 className="w-[30%] px-1.5 text-[11pt] text-right bg-gray-0 focus:outline-blue-500 font-mono font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('sum-insured', e.target.textContent || '')}
@@ -741,7 +747,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] font-['Times_New_Roman']">Endorsement</td>
               <td
                 className="w-[30%] border-r border-gray-400 px-1.5 text-[11pt] bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('endorsement', e.target.textContent || '')}
@@ -752,7 +758,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="font-semibold whitespace-nowrap w-1/5 border-r border-gray-400 px-1.5 text-[12pt] text-right font-['Times_New_Roman']">Relevent (SI)</td>
               <td
                 className="w-[30%] px-1.5 text-[11pt] text-right bg-gray-0 focus:outline-blue-500 font-mono font-roboto font-semibold"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('relevant-si', e.target.textContent || '')}
@@ -774,7 +780,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="w-[2%] border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="w-[68%] px-2 bg-gray-0 focus:outline-blue-500 font-semibold text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('deputing-office', e.target.textContent || '')}
@@ -789,7 +795,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400"></td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto-condensed"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('deputing-office-address', e.target.textContent || '')}
@@ -804,7 +810,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto-condensed"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('underwriting-office', e.target.textContent || '')}
@@ -819,7 +825,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-semibold text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('policy-holder', e.target.textContent || '')}
@@ -834,7 +840,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400"></td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto-condensed"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('policy-holder-address', e.target.textContent || '')}
@@ -849,7 +855,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('policy-type', e.target.textContent || '')}
@@ -864,7 +870,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('finance', e.target.textContent || '')}
@@ -879,7 +885,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-semibold text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('subject-matter', e.target.textContent || '')}
@@ -895,7 +901,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 text-[11pt] font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('claimant', e.target.textContent || '')}
@@ -910,7 +916,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
         {/* Additional Box */}
         <div
           className="w-full border border-gray-400 my-2 px-2 py-[2mm] text-[13pt] bg-gray-0 min-h-[50px] text-justify focus:outline-blue-500 font-['Times_New_Roman']"
-          contentEditable
+          contentEditable={!readOnly}
           suppressContentEditableWarning
           onFocus={(e) => onFocus(e.target as HTMLElement)}
           onBlur={(e) => onFieldChange('additional-box-1', e.target.textContent || '')}
@@ -932,7 +938,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="w-[2%] border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="w-[58%] px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('loss-revealed-date', e.target.textContent || '')}
@@ -947,7 +953,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-semibold font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('actual-time-loss', e.target.textContent || '')}
@@ -963,7 +969,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('place-loss', e.target.textContent || '')}
@@ -978,7 +984,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('person-loss', e.target.textContent || '')}
@@ -993,7 +999,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-semibold font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('intimation-received', e.target.textContent || '')}
@@ -1009,7 +1015,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('survey-conducted', e.target.textContent || '')}
@@ -1024,7 +1030,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('representative-survey', e.target.textContent || '')}
@@ -1039,7 +1045,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('location-loss', e.target.textContent || '')}
@@ -1054,7 +1060,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
               <td className="border-r border-gray-400 text-center font-semibold font-roboto-condensed" style={{ color: '#404040' }}>:</td>
               <td
                 className="px-2 bg-gray-0 focus:outline-blue-500 font-semibold font-roboto"
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) => onFieldChange('nature-loss', e.target.textContent || '')}
@@ -1069,7 +1075,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
 
         <div
           className="w-full border border-gray-400 mt-1 px-1.5 py-[2mm] text-[11pt] bg-gray-0 min-h-[50px] focus:outline-blue-500 font-['Times_New_Roman']"
-          contentEditable
+          contentEditable={!readOnly}
           suppressContentEditableWarning
           onFocus={(e) => onFocus(e.target as HTMLElement)}
           onBlur={(e) => onFieldChange('notes-box-1', e.target.textContent || '')}
@@ -1091,7 +1097,9 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
 
         {/* Page Number - Bottom Right */}
         {/* <div className="absolute bottom-1 right-1 text-[10pt] font-semibold font-roboto-condensed">Page-1</div> */}
+      
       </div>
+      </fieldset>
     </div>
   );
 }));

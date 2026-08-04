@@ -28,6 +28,7 @@ import InspectionView from '../Pages/InspectionView';
 import MasterInspectionReport from './MasterInspectionReport';
 import { InspectionValuation } from '../Pages/InspectionValuation';
 
+import { EngineeringIntimation } from './EngineeringIntimation';
 export function MiscSurveyWizard() {
   console.log('[MiscSurveyWizard] Component rendered');
   const dispatch = useAppDispatch();
@@ -43,6 +44,10 @@ export function MiscSurveyWizard() {
 
   // Get cattleIntimationGenId from query parameters
   const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
+  //kishore change
+  const tempRefGenId = searchParams.get("tempRefGenId");
+  const readOnly = searchParams.get("readOnly") === "true";
+  //kishore change
   
   console.log('[MiscSurveyWizard] Encoded Survey ID from URL:', refNo);
   console.log('[MiscSurveyWizard] Decoded Survey ID:', surveyId);
@@ -366,6 +371,16 @@ export function MiscSurveyWizard() {
 
   return (
     <div className="min-h-screen bg-slate-100 transition-colors duration-200 print:bg-white print:min-h-0">
+      {readOnly && (
+        <div className="bg-amber-100 text-amber-700
+        border-b
+        px-4
+        py-2
+        font-semibold">
+          Viewing Temporary Reference
+          Editing Disabled
+          </div>
+      )}
       <MiscTabBar
         tabs={tabs}
         activeTab={activeTab}
@@ -381,14 +396,17 @@ export function MiscSurveyWizard() {
     <InspectionView />
   ) : activeTab === "Intimation" ? (
     nonMotorType === "marine" ? (
-      <MarineIntimation />
-    ) : (
+      <MarineIntimation readOnly={readOnly} />
+    ) : nonMotorType === "liability" ? (
+    <EngineeringIntimation />
+  ): (
       <IntimationMisc />
     )
   ) :  activeTab === 'Incident detail' ? (
             nonMotorType === 'marine' ? (
               <IncidentDetailMarine
                 cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined}
+                readOnly={readOnly}
               />
             ) : (
               <IncidentDetailNew
@@ -419,14 +437,15 @@ export function MiscSurveyWizard() {
                     cattleIntimationGenId
                       ? parseInt(cattleIntimationGenId, 10) : 0}
                   referenceNo={surveyId}
+                  readOnly={readOnly}
                 />
               </div>
             </div>
           ) : activeTab === 'Preliminary Stage' ? (
-            <PreliminaryStage surveyId={surveyId} />
+            <PreliminaryStage surveyId={surveyId} readOnly={readOnly}/>
           ) : activeTab === 'Assessment' ? (
             nonMotorType === 'marine' ? (
-              <MarineAssessment cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined} />
+              <MarineAssessment cattleIntimationGenId={cattleIntimationGenId ? parseInt(cattleIntimationGenId, 10) : undefined} readOnly={readOnly}/>
             ) : (
               <AssessmentNew />
             )
@@ -439,7 +458,7 @@ export function MiscSurveyWizard() {
             // ) 
             : activeTab === 'Conclusion' ? (
               nonMotorType === 'marine'
-                ? <MarineConclusion />
+                ? <MarineConclusion readOnly={readOnly} />
                 : <Conclusion />
 
             )
@@ -452,10 +471,10 @@ export function MiscSurveyWizard() {
                 //  : activeTab === 'Schedule' ? (
                 //   <ScheduleNew />
                 : activeTab === 'Annexure' ? (
-                  <Annexure />
+                  <Annexure readOnly={readOnly}/>
                 )
                   : activeTab === 'Report Generation' ? (
-                    <ReportGeneration />
+                    <ReportGeneration readOnly={readOnly}/>
                   ) : (
                     /* Placeholder for other tabs */
                     <div className="w-full h-full bg-gradient-to-br from-slate-50/50 to-white rounded-lg flex items-center justify-center print:hidden">

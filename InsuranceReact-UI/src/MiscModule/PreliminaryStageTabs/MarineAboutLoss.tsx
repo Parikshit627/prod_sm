@@ -34,6 +34,7 @@ interface MarineAboutLossProps {
 
     cattleintimationgenid: number;
     tagNo: string;
+    readOnly?: boolean;
 }
 interface LorRequirement {
     left: string;
@@ -63,7 +64,8 @@ const MarineAboutLoss = forwardRef<MarineAboutLossRef, MarineAboutLossProps>(({
     onFormatUpdate,
     referenceNo,
     cattleintimationgenid,
-    tagNo
+    tagNo,
+    readOnly = false,
 }, ref) => {
 
     const initialInfoRef = useRef<HTMLDivElement>(null);
@@ -887,7 +889,7 @@ const guardOverflow = (
                         4. INITIAL INFORMATION OF LOSS OCCURRENCE
                     </h2>
                     <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onFocus={(e) => onFocus(e.target as HTMLElement)}
                         onBlur={(e) => onFieldChange('initial-info', e.target.innerHTML || '')}
@@ -927,7 +929,7 @@ const guardOverflow = (
                             overflow-guard behaviour as the box above */}
                         <div style={{ width: '50%', flexShrink: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                             <div
-                                contentEditable
+                                contentEditable={!readOnly}
                                 suppressContentEditableWarning
                                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                                 onBlur={(e) => onFieldChange('asset-description', e.target.innerHTML || '')}
@@ -960,12 +962,12 @@ const guardOverflow = (
 
                             {/* Photo 1 — fixed height */}
                             <div style={{ height: '58mm', flexShrink: 0 }}>
-                                <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
+                                <input type="file" ref={fileInputRef} disabled={readOnly} onChange={handleImageChange} accept="image/*" className="hidden" />
                                 <div
-                                    onClick={handleImageClick}
-                                    onDragOver={handleDragOver}
-                                    onDragLeave={handleDragLeave}
-                                    onDrop={handleDrop}
+                                    onClick={!readOnly ? handleImageClick : undefined}
+                                    onDragOver={!readOnly ? handleDragOver : undefined}
+                                    onDragLeave={!readOnly ? handleDragLeave : undefined}
+                                    onDrop={!readOnly ? handleDrop : undefined}
                                     style={{ width: '100%', height: '100%' }}
                                     className={`border border-dashed flex flex-col items-center justify-center cursor-pointer overflow-hidden
           ${isDragging ? 'bg-[#e6f2ff] border-[#0066cc]' : 'bg-[#f5f5f5] border-[#999]'}`}
@@ -987,12 +989,12 @@ const guardOverflow = (
 
                             {/* Photo 2 — fixed height */}
                             <div style={{ height: '58mm', flexShrink: 0 }}>
-                                <input type="file" ref={fileInputRef2} onChange={async (e) => {
+                                <input type="file" ref={fileInputRef2} disabled={readOnly} onChange={async (e) => {
                                     const file = e.target.files?.[0];
                                     if (file) await uploadImageToServer2(file);
                                 }} accept="image/*" className="hidden" />
                                 <div
-                                    onClick={() => fileInputRef2.current?.click()}
+                                    onClick={!readOnly? () => fileInputRef2.current?.click(): undefined}
                                     onDragOver={(e) => { e.preventDefault(); setIsDragging2(true); }}
                                     onDragLeave={() => setIsDragging2(false)}
                                     onDrop={async (e) => {

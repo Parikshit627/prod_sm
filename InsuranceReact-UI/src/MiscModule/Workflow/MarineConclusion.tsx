@@ -58,6 +58,7 @@ export const MarineConclusion = React.forwardRef<
 >((props, ref) => {
   // ===== URL PARAMS =====
   const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get("readOnly") === "true";
   const cattleIntimationGenIdParam = searchParams.get('cattleIntimationGenId');
 
   // Parse and validate the cattleIntimationGenId from URL
@@ -1055,6 +1056,7 @@ ${htmlContent}
           accept=".csv"
           className="hidden"
           onChange={uploadCSV}
+          disabled={readOnly}
         />
 
         {/* Rich Text Editor Toolbar */}
@@ -1063,7 +1065,8 @@ ${htmlContent}
           activeFormats={activeFormats}
           onCommand={execCommand}
           onPrint={printDocument}
-          onImageUpload={() => imageInputRef.current?.click()}
+          onImageUpload={() => {if (!readOnly) {imageInputRef.current?.click();}}}
+          readOnly={readOnly}
         />
 
         {/* Hidden file input for image upload */}
@@ -1107,6 +1110,7 @@ ${htmlContent}
                 onFormatUpdate={updateFormatStates}
                 signatureBase64={signatureBase64}
                 ref={conclusionPageRef}
+                readOnly={readOnly}
               />
             )}
 
@@ -1149,7 +1153,7 @@ ${htmlContent}
             <Button
               onClick={handleSave}
               className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-              disabled={saveStatus === 'saving'}
+              disabled={saveStatus === 'saving' || readOnly}
             >
               <Save className="w-4 h-4" />
               {saveStatus === 'saving' ? 'Saving...' : 'Save Now'}

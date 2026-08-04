@@ -16,6 +16,7 @@ interface MarineConclusionPageProps {
   onFormatUpdate: (element: HTMLElement) => void;
   signatureBase64?: string;
   cattleIntimationGenId?: number; // pass this from parent to drive the API call
+  readOnly?: boolean;
 }
 
 export interface MarineConclusionPageRef {
@@ -407,6 +408,7 @@ const MarineConclusionPage = forwardRef<MarineConclusionPageRef, MarineConclusio
     onFieldChange,
     onFormatUpdate,
     signatureBase64,
+    readOnly = false,
   },
   ref
 ) => {
@@ -588,6 +590,7 @@ const observationsParagraphBlocks = useFlowingField({
   currentFocusedElement,
   paragraphStyle: sharedFlowStyle,
   className: 'focus:bg-[#f9fbff]',
+  readOnly,
 });
 
 const concludingRemarksParagraphBlocks = useFlowingField({
@@ -599,6 +602,7 @@ const concludingRemarksParagraphBlocks = useFlowingField({
   currentFocusedElement,
   paragraphStyle: sharedFlowStyle,
   className: 'focus:bg-[#f9fbff]',
+  readOnly,
 });
 
 
@@ -658,14 +662,16 @@ const concludingRemarksParagraphBlocks = useFlowingField({
             }}
           >
             <div
-              contentEditable
+              contentEditable={!readOnly}
               suppressContentEditableWarning
-              onFocus={(e) => onFocus(e.currentTarget)}
+              onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
               onBlur={(e) => {
-                onFocus(null);
-                onFieldChange('proximate-cause-content', e.currentTarget.textContent || '');
+                if (!readOnly) {
+                  onFocus(null);
+                  onFieldChange('proximate-cause-content', e.currentTarget.textContent || '');
+                }
               }}
-              onInput={() => onFormatUpdate(currentFocusedElement!)}
+              onInput={() => {if (!readOnly && currentFocusedElement) {onFormatUpdate(currentFocusedElement);}}}
               dangerouslySetInnerHTML={{ __html: fieldData['proximate-cause-content'] || '' }}
               style={{ fontSize: '12pt', lineHeight: '1.2', padding: '3px 10px', outline: 'none' }}
             />
@@ -690,11 +696,11 @@ const concludingRemarksParagraphBlocks = useFlowingField({
         <>
           {/* ── Bold Disclaimer ───────────────────────────────────────── */}
           <div
-            contentEditable
+            contentEditable={!readOnly}
             suppressContentEditableWarning
-            onFocus={(e) => onFocus(e.currentTarget)}
-            onBlur={(e) => { onFocus(null); onFieldChange('bold-disclaimer', e.currentTarget.textContent || ''); }}
-            onInput={() => onFormatUpdate(currentFocusedElement!)}
+            onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+            onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('bold-disclaimer', e.currentTarget.textContent || ''); } }}
+            onInput={() => {if (!readOnly && currentFocusedElement) {onFormatUpdate(currentFocusedElement);}}}
             style={{ fontSize: '10pt', lineHeight: '1.2', marginTop: '5px', fontFamily: 'Roboto Condensed, sans-serif', fontWeight: 'bold', outline: 'none' }}
           >
             {fieldData['bold-disclaimer'] || ''}
@@ -702,11 +708,11 @@ const concludingRemarksParagraphBlocks = useFlowingField({
 
           {/* ── Disclosure Text ───────────────────────────────────────── */}
           <div
-            contentEditable
+            contentEditable={!readOnly}
             suppressContentEditableWarning
-            onFocus={(e) => onFocus(e.currentTarget)}
-            onBlur={(e) => { onFocus(null); onFieldChange('disclosure-text', e.currentTarget.textContent || ''); }}
-            onInput={() => onFormatUpdate(currentFocusedElement!)}
+            onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+            onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('disclosure-text', e.currentTarget.textContent || ''); } }}
+            onInput={() => {if (!readOnly && currentFocusedElement) {onFormatUpdate(currentFocusedElement);}}}
             style={{ fontSize: '10pt', lineHeight: '1.2', marginTop: '5px', fontFamily: 'Roboto Condensed, sans-serif', outline: 'none' }}
           >
             {fieldData['disclosure-text'] || ''}
@@ -714,11 +720,11 @@ const concludingRemarksParagraphBlocks = useFlowingField({
 
           {/* ── Thank You Text ────────────────────────────────────────── */}
           <div
-            contentEditable
+            contentEditable={!readOnly}
             suppressContentEditableWarning
-            onFocus={(e) => onFocus(e.currentTarget)}
-            onBlur={(e) => { onFocus(null); onFieldChange('thank-you-text', e.currentTarget.textContent || ''); }}
-            onInput={() => onFormatUpdate(currentFocusedElement!)}
+            onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+            onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('thank-you-text', e.currentTarget.textContent || ''); } }}
+            onInput={() => {if (!readOnly && currentFocusedElement) {onFormatUpdate(currentFocusedElement);}}}
             style={{ fontSize: '10pt', lineHeight: '1.2', marginTop: '5px', fontFamily: 'Roboto Condensed, sans-serif', color: '#000080', fontWeight: 'bold', outline: 'none' }}
           >
             {fieldData['thank-you-text'] || ''}
@@ -730,33 +736,37 @@ const concludingRemarksParagraphBlocks = useFlowingField({
             <div style={{ width: '60%' }}>
               <div>With regards</div>
               <div
-                contentEditable suppressContentEditableWarning
-                onFocus={(e) => onFocus(e.currentTarget)}
-                onBlur={(e) => { onFocus(null); onFieldChange('signature-name', e.currentTarget.textContent || ''); }}
+                contentEditable={!readOnly}
+                suppressContentEditableWarning
+                onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('signature-name', e.currentTarget.textContent || ''); } }}
                 style={{ marginTop: '30px', fontWeight: 'bold', outline: 'none' }}
               >
                 {fieldData['signature-name'] || ''}
               </div>
               <div
-                contentEditable suppressContentEditableWarning
-                onFocus={(e) => onFocus(e.currentTarget)}
-                onBlur={(e) => { onFocus(null); onFieldChange('signature-sla', e.currentTarget.textContent || ''); }}
+                contentEditable={!readOnly}
+                suppressContentEditableWarning
+                onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('signature-sla', e.currentTarget.textContent || ''); } }}
                 style={{ outline: 'none' }}
               >
                 {fieldData['signature-sla'] || ''}
               </div>
               <div
-                contentEditable suppressContentEditableWarning
-                onFocus={(e) => onFocus(e.currentTarget)}
-                onBlur={(e) => { onFocus(null); onFieldChange('signature-company', e.currentTarget.textContent || ''); }}
+                contentEditable={!readOnly}
+                suppressContentEditableWarning
+                onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('signature-company', e.currentTarget.textContent || ''); } }}
                 style={{ fontWeight: 'bold', outline: 'none' }}
               >
                 {fieldData['signature-company'] || ''}
               </div>
               <div
-                contentEditable suppressContentEditableWarning
-                onFocus={(e) => onFocus(e.currentTarget)}
-                onBlur={(e) => { onFocus(null); onFieldChange('enclosures', e.currentTarget.textContent || ''); }}
+                contentEditable={!readOnly}
+                suppressContentEditableWarning
+                onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('enclosures', e.currentTarget.textContent || ''); } }}
                 style={{ fontSize: '11pt', marginTop: 0, marginBottom: 0, outline: 'none' }}
               >
                 {fieldData['enclosures'] || ''}
@@ -797,43 +807,43 @@ const concludingRemarksParagraphBlocks = useFlowingField({
               <tbody>
                 <tr>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', width: '18%', whiteSpace: 'nowrap' }}>Legal Name:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('legal-name', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('legal-name', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', width: '32%', outline: 'none' }}
                   >{fieldData['legal-name'] || ''}</td>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', width: '18%', whiteSpace: 'nowrap' }}>Bank:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('bank-name', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('bank-name', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', width: '32%', outline: 'none' }}
                   >{fieldData['bank-name'] || ''}</td>
                 </tr>
                 <tr>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', whiteSpace: 'nowrap' }}>AADHAAR:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('aadhaar', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('aadhaar', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', outline: 'none', fontFamily: 'Courier New, monospace', letterSpacing: '1.5px', fontWeight: 'bold' }}
                   >{fieldData['aadhaar'] || ''}</td>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', whiteSpace: 'nowrap' }}>Account:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('account-number', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('account-number', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', outline: 'none', fontFamily: 'Courier New, monospace', letterSpacing: '1.5px', fontWeight: 'bold' }}
                   >{fieldData['account-number'] || ''}</td>
                 </tr>
                 <tr>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', whiteSpace: 'nowrap' }}>PAN:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('pan', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('pan', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', outline: 'none', fontFamily: 'Courier New, monospace', letterSpacing: '1.5px', fontWeight: 'bold' }}
                   >{fieldData['pan'] || ''}</td>
                   <th style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', backgroundColor: '#f0f0f0', fontWeight: 'bold', whiteSpace: 'nowrap' }}>IFSC:</th>
-                  <td contentEditable suppressContentEditableWarning
-                    onFocus={(e) => onFocus(e.currentTarget)}
-                    onBlur={(e) => { onFocus(null); onFieldChange('ifsc', e.currentTarget.textContent || ''); }}
+                  <td contentEditable={!readOnly} suppressContentEditableWarning
+                    onFocus={(e) => {if (!readOnly) {onFocus(e.currentTarget);}}}
+                    onBlur={(e) => { if (!readOnly) { onFocus(null); onFieldChange('ifsc', e.currentTarget.textContent || ''); } }}
                     style={{ border: '1px solid #888888', padding: '0 5px', textAlign: 'left', outline: 'none', fontFamily: 'Courier New, monospace', letterSpacing: '1.5px', fontWeight: 'bold' }}
                   >{fieldData['ifsc'] || ''}</td>
                 </tr>

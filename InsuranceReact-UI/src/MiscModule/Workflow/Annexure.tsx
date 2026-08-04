@@ -53,6 +53,7 @@ const LoadingFallback = () => (
 export default function Annexure() {
   // ===== URL PARAMS & LOCALSTORAGE =====
   const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get("readOnly") === "true";
   const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
   const companyGenId = localStorage.getItem('companyGenId');
 
@@ -701,10 +702,11 @@ export default function Annexure() {
             currentFocusedElement={currentFocusedElement}
             activeFormats={activeFormats}
             onCommand={execCommand}
-            onPrint={printDocument}
-            onImageUpload={() => imageInputRef.current?.click()}
-            onGeneratePdf={handleGeneratePdf}
-            onSave={activeTab === 'check-list' ? handleSaveCheckList : undefined}
+            onPrint={!readOnly ? printDocument : undefined}
+            onImageUpload={!readOnly ? () => imageInputRef.current?.click() : undefined}
+            onGeneratePdf={!readOnly ? handleGeneratePdf : undefined}
+            onSave={!readOnly && activeTab === "check-list"? handleSaveCheckList: undefined}
+            
           />
 
           {/* Hidden file input for image upload */}
@@ -749,6 +751,7 @@ export default function Annexure() {
                     printFriendlyMode={printFriendlyMode}
                     selectedPattern={selectedPattern}
                     editMode={editMode}
+                    readOnly={readOnly}
                   />
                 </div>
               )}
@@ -763,6 +766,7 @@ export default function Annexure() {
                     onFocus={setCurrentFocusedElement}
                     onFieldChange={handleFieldChange}
                     onFormatUpdate={updateFormatStates}
+                    readOnly={readOnly}
                   />
                 </div>
               )}
@@ -773,14 +777,14 @@ export default function Annexure() {
           {activeTab === 'cover-page' && (
             <ControlBar
               currentTheme={currentTheme}
-              onThemeChange={(theme) => {
+              onThemeChange={!readOnly ? (theme) => {
                 setCurrentTheme(theme);
                 toast.success(`Theme changed to ${theme.charAt(0).toUpperCase() + theme.slice(1)}`, {
                   duration: 2000
                 });
-              }}
+              } :undefined}
               printFriendlyMode={printFriendlyMode}
-              onTogglePrintFriendly={() => {
+              onTogglePrintFriendly={!readOnly ? () => {
                 const newMode = !printFriendlyMode;
                 setPrintFriendlyMode(newMode);
                 if (newMode) {
@@ -793,16 +797,16 @@ export default function Annexure() {
                     duration: 2000
                   });
                 }
-              }}
+              } :undefined}
               selectedPattern={selectedPattern}
-              onPatternChange={(pattern) => {
+              onPatternChange={!readOnly ? (pattern) => {
                 setSelectedPattern(pattern);
                 toast.success(`Pattern changed to ${pattern.charAt(0).toUpperCase() + pattern.slice(1).replace('-', ' ')}`, {
                   duration: 2000
                 });
-              }}
+              } :undefined}
               editMode={editMode}
-              onToggleEditMode={() => {
+              onToggleEditMode={!readOnly ? () => {
                 const newMode = !editMode;
                 setEditMode(newMode);
                 if (newMode) {
@@ -814,13 +818,13 @@ export default function Annexure() {
                     duration: 2000
                   });
                 }
-              }}
-              onUpdate={() => {
+              } :undefined}
+              onUpdate={!readOnly ? () => {
                 toast.success('Data refreshed from API', {
                   description: 'All details have been updated',
                   duration: 2000
                 });
-              }}
+              } :undefined}
             />
           )}
 

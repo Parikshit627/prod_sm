@@ -10,6 +10,9 @@ import { toast } from 'sonner@2.0.3';
 import { useAppSelector } from '../../store/hooks';
 import { isProduction } from '../../api-constants/environment';
 import { shareWizardService, EmailHistoryItem } from '../../services';
+import { miscSurveyWizardService, } from "../../MiscModule/services/misc-survey-wizard-service";
+import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle,AlertDialogTrigger,} from "@/components/ui/alert-dialog";
+import TempReferenceDialog from "./TempReferenceDialog";
 
 interface MailEntry {
   sent: boolean;
@@ -69,6 +72,7 @@ export function ShareWizard({ isOpen, onClose, caseData }: ShareWizardProps) {
   const [mailPageOpen, setMailPageOpen] = useState(false);
   const [mailHistoryOpen, setMailHistoryOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [tempReferenceDialogOpen, setTempReferenceDialogOpen] =useState(false);
   const [currentMailKey, setCurrentMailKey] = useState('');
   const [currentMailLabel, setCurrentMailLabel] = useState('');
   const [emailHistory, setEmailHistory] = useState<EmailHistoryItem[]>([]);
@@ -200,6 +204,7 @@ export function ShareWizard({ isOpen, onClose, caseData }: ShareWizardProps) {
       toast.error('Failed to copy link');
     }
   };
+
 
   // TODO: Integrate with actual email client/service
   const emailLink = () => {
@@ -479,6 +484,15 @@ export function ShareWizard({ isOpen, onClose, caseData }: ShareWizardProps) {
                 >
                   <Eye size={15} className="text-indigo-600" strokeWidth={2.5} />
                 </Button>
+                <Button
+                size="sm"
+                variant="outline"
+                className="h-7 w-7 p-0"
+                title="Temporary References"
+                disabled={mappedCaseData?.currentStatus !== 26}
+                onClick={() => setTempReferenceDialogOpen(true)}>
+                  📋
+                </Button>
               </div>
               <div className="flex gap-1">
                 <Button
@@ -648,6 +662,19 @@ export function ShareWizard({ isOpen, onClose, caseData }: ShareWizardProps) {
         isOpen={cameraOpen}
         onClose={() => setCameraOpen(false)}
       />
+      {/* Kishore start */}
+      <TempReferenceDialog
+        isOpen={tempReferenceDialogOpen}
+        onClose={() => setTempReferenceDialogOpen(false)}
+        cattleIntimationGenId={mappedCaseData?.insuranceClaimId}
+        referenceNo={mappedCaseData?.referenceNo || ""}
+        currentUser={localStorage.getItem("userName") || ""}
+        miscSurveyWizardService={miscSurveyWizardService}
+        toast={{
+            success: (msg) => toast.success(msg),
+        error: (msg) => toast.error(msg),
+    }}/>
+    {/* kishore  end */}
     </>
   );
 }

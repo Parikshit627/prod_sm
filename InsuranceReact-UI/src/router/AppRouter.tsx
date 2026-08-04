@@ -52,7 +52,7 @@ export function AppRouter({ showToast }: AppRouterProps) {
         TO UNDO: Delete everything between the START and END markers,
         then uncomment the original routes below.
       */}
-      
+
       {/* Login route - Still accessible */}
       <Route path="/login" element={<LoginPage />} />
 
@@ -87,10 +87,10 @@ export function AppRouter({ showToast }: AppRouterProps) {
       <Route path="/another_registration" element={<Navigate to="/misc" replace />} />
       <Route path="/master-data" element={<Navigate to="/misc" replace />} />
       <Route path="/letter-head/:reportRef" element={<Navigate to="/misc" replace />} />
-      
+      <Route path="/pi-dashboard" element={<Navigate to="/misc/pi-dashboard" replace />} />
       {/* Catch all - redirect to misc */}
       <Route path="*" element={<Navigate to="/misc" replace />} />
-      
+
       {/* ==================== TEMPORARY: MISC-ONLY MODE - END ==================== */}
 
       {/* ==================== ORIGINAL ROUTES (COMMENTED OUT) ==================== */}
@@ -125,7 +125,7 @@ export function AppRouter({ showToast }: AppRouterProps) {
       {/* ==================== END ORIGINAL ROUTES ==================== */}
 
       {/* aayush */}
-      <Route path="/pi-dashboard" element={<PiDashboard />} />
+      {/* <Route path="/pi-dashboard" element={<PiDashboard />} /> */}
     </Routes>
   );
 }

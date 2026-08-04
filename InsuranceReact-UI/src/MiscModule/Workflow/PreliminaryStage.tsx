@@ -51,6 +51,7 @@ const CURRENT_REPORT_ID = 'preliminary-stage-001';
 
 export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get("readOnly") === "true";
   const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
   const companyGenId = localStorage.getItem('companyGenId');
   const dispatch = useDispatch();
@@ -1167,6 +1168,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           className="hidden"
           onChange={uploadCSV}
           aria-label="Upload CSV file"
+          disabled={readOnly}
         />
         <RichTextToolbar
           currentFocusedElement={currentFocusedElement}
@@ -1174,6 +1176,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           onCommand={execCommand}
           onPrint={printDocument}
           onImageUpload={() => imageInputRef.current?.click()}
+          readOnly={readOnly}
         />
         <input
           ref={imageInputRef}
@@ -1182,6 +1185,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           className="hidden"
           aria-label="handleImageUpload"
           onChange={handleImageUpload}
+          disabled={readOnly}
         />
         <div className="w-[210mm] h-[297mm] mx-auto bg-white shadow-lg relative overflow-hidden print:shadow-none print:mx-0">
           <div className="absolute inset-0 border-2 border-red-500 pointer-events-none z-20 print:hidden" />
@@ -1196,6 +1200,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                 onFormatUpdate={updateFormatStates}
                 surveyId={surveyId}
                 ref={aboutClaimPageRef}
+                readOnly={readOnly}
               />
             )}
             {activeTab === 'about-policy' && (
@@ -1208,6 +1213,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   onFieldChange={handleFieldChange}
                   referenceNo={surveyId}
                   ref={aboutPolicyMarinePageRef}
+                  readOnly={readOnly}
                 />
               ) : (
                 <AboutPolicyPageNew
@@ -1246,6 +1252,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   referenceNo={surveyId}
                   cattleintimationgenid={cattleIntimationGenId}
                   ref={marineAboutLossRef}
+                  readOnly={readOnly}
                 />
               ) : (
                 <AboutLossPageNew
@@ -1270,12 +1277,14 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                 ref={communicationPageRef}
                 surveyorName={surveyorName}
                 signatureBase64={signatureBase64}
+                readOnly={readOnly}
               />
             )}
           </div>
         </div>
         <div className="w-[210mm] mx-auto mt-4 flex justify-end items-center gap-2 print:hidden">
           <Button
+            disabled={readOnly}
             onClick={handleSave}
             className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
           >

@@ -74,6 +74,7 @@ interface UseFlowingFieldOptions {
   /** Style applied to every paragraph chunk (font, line-height, etc.). */
   paragraphStyle: React.CSSProperties;
   className?: string;
+  readOnly?: boolean;
 }
 
 /** Character offset of the caret, measured from the start of `container`'s
@@ -135,6 +136,7 @@ export function useFlowingField({
   currentFocusedElement,
   paragraphStyle,
   className,
+  readOnly = false,
 }: UseFlowingFieldOptions): PageBlock[] {
   // Keyed by a stable per-paragraph id (generation + index), NOT by raw
   // array index. Raw index is unsafe: if `paragraphs` re-splits (because
@@ -250,9 +252,10 @@ export function useFlowingField({
               refs.current.delete(refKey);
             }
           }}
-          contentEditable
+          contentEditable={!readOnly}
           suppressContentEditableWarning
           onFocus={(e) => {
+            if (readOnly) return;
             focusedIndexRef.current = i;
             onFocus(e.currentTarget);
           }}
@@ -260,6 +263,7 @@ export function useFlowingField({
             // A blur caused by our own reflow-driven remount isn't the user
             // leaving the field — the ref callback above already handles
             // restoring focus, so don't clear tracking or double-commit.
+            if (readOnly) return;
             if (isReflowingRef.current) return;
             focusedIndexRef.current = null;
             onFocus(null);
@@ -267,6 +271,7 @@ export function useFlowingField({
             commit();
           }}
           onInput={(e) => {
+            if (readOnly) return;
             lastCaretOffsetRef.current = getCaretCharacterOffset(e.currentTarget);
             if (currentFocusedElement) onFormatUpdate(currentFocusedElement);
             scheduleDebouncedCommit();

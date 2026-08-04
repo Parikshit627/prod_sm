@@ -166,6 +166,7 @@ export interface GrLrItem {
 
 export interface IncidentDetailMarineProps {
   cattleIntimationGenId?: number;
+  readOnly?: boolean;
 }
 // ==================== UNBIASED EMPTY INITIAL STRUCTURE ====================
 
@@ -248,6 +249,7 @@ const emptyMarineFormData: MarineFormData = {
 
 export function IncidentDetailMarine({
   cattleIntimationGenId,
+  readOnly = false,
 }: IncidentDetailMarineProps) {
   const dispatch = useAppDispatch();
   const currentIntimationData = useAppSelector(
@@ -770,6 +772,7 @@ export function IncidentDetailMarine({
 
   return (
     <div className="h-full overflow-auto bg-[#f5f7fa] px-4 py-1 relative">
+      <fieldset disabled={readOnly}>
       {isSubmitting && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl max-w-md">
@@ -2545,6 +2548,8 @@ export function IncidentDetailMarine({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    
+    </fieldset>
     </div>
   );
 }

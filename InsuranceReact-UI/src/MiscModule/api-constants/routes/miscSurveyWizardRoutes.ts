@@ -173,6 +173,14 @@ export const miscSurveyWizardRoutes = {
   Get_Marine_Assessment_Details: '/marine/getMarineAssessmentDetails',
   Save_Marine_Assessment_Sheet: 'marine/saveMarineAssessmentSheet',
   Get_Marine_Assessment_Sheet: 'marine/getMarineAssessmentSheet',
+
+  Replicate_Marine_Request: "/marine/replicateRequest",
+
+  // Create Temporary Reference
+  Create_Temp_Marine_Replica: "/marine/createTempReplica",
+
+  // Get All Temporary References
+  Get_Temp_Marine_Replicas: "/marine/getTempReplicas", 
   //kishore end
 
 

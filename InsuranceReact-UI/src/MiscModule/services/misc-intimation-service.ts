@@ -250,7 +250,8 @@ export interface CattleIntimationDetails {
   surveyType: string;
   dateIntimation: string;
   dateLoss: string;
-  lossTime: string;      // ← ADD
+  lossTime: string;     
+  lossDuration: string;
   dateSurvey: string;    // ← ADD
   placeLoss: string;
   assetDetail: string;
@@ -334,8 +335,9 @@ export interface SaveCattleIntimationDetailsRequest {
   surveyType: string;
   dateIntimation: string;
   dateLoss: string;
-  lossTime: string;      // ← ADD
-  dateSurvey: string;    // ← ADD
+  lossTime: string;      
+  lossDuration: string;
+  dateSurvey: string;    
   placeLoss: string;
   assetDetail: string;
   policyStart: string;
@@ -439,6 +441,7 @@ class MiscIntimationService {
 
     const route = miscIntimationRoutes.Get_Intimation_Data;
     const baseUrl = buildMainApiUrl(route);
+    
     const fullUrl = `${baseUrl}?${queryParams.toString()}`;
 
     console.log('[MiscIntimationService] Full URL:', fullUrl);

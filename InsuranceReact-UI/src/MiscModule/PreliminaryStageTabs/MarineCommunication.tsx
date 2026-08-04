@@ -26,6 +26,7 @@ interface MarineCommunicationPageProps {
     onFormatUpdate: () => void;
     surveyorName: string;
     signatureBase64?: string;
+    readOnly?: boolean;
 }
 
 interface LorRequirement {
@@ -67,6 +68,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
     onFormatUpdate,
     surveyorName,
     signatureBase64,
+    readOnly = false,
 }, ref) => {
 
     const [lorRequirements, setLorRequirements] = useState<LorRequirement[]>(defaultLorRequirements);
@@ -335,7 +337,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     {/* Body */}
                     <div className="px-1 py-1" style={{ textAlign: 'justify', lineHeight: '1.25' }}>
                         <p
-                            contentEditable
+                            contentEditable={!readOnly}
                             suppressContentEditableWarning
                             ref={preservationContentRef}
                             onFocus={(e) => onFocus(e.target as HTMLElement)}
@@ -350,7 +352,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     {/* Remark row */}
                     <div className="px-2 py-0.5" style={{ borderTop: '1px solid black', backgroundColor: '#f5f5f5' }}>
                         <p
-                            contentEditable
+                            contentEditable={!readOnly}
                             suppressContentEditableWarning
                             ref={preservationRemarkRef}
                             onFocus={(e) => onFocus(e.target as HTMLElement)}
@@ -375,7 +377,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     {/* Body */}
                     <div className="px-1 py-1" style={{ textAlign: 'justify', lineHeight: '1.2' }}>
                         <p
-                            contentEditable
+                            contentEditable={!readOnly}
                             suppressContentEditableWarning
                             ref={segregationContentRef}
                             onFocus={(e) => onFocus(e.target as HTMLElement)}
@@ -397,7 +399,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                                     </td>
                                     <td className="align-top" style={{ padding: '0px 0px' }}>
                                         <div
-                                            contentEditable
+                                            contentEditable={!readOnly}
                                             suppressContentEditableWarning
                                             ref={segregationStepsRef}
                                             onFocus={(e) => onFocus(e.target as HTMLElement)}
@@ -423,7 +425,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     </div>
                     <div className="px-1 py-1" style={{ textAlign: 'justify', lineHeight: '1.2' }}>
                         <p
-                            contentEditable
+                            contentEditable={!readOnly}
                             suppressContentEditableWarning
                             ref={proximateCauseRef}
                             onFocus={(e) => onFocus(e.target as HTMLElement)}
@@ -443,6 +445,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     </h2>
                     <div className="flex gap-1 print:hidden">
                         <button
+                            disabled={readOnly}
                             onClick={addLorRow}
                             className="bg-[#f0f0f0] border border-[#ccc] rounded-[3px] cursor-pointer w-[22px] h-[22px] flex items-center justify-center hover:bg-[#e0e0e0]"
                             title="Add row"
@@ -450,6 +453,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                             <Plus className="w-3 h-3" />
                         </button>
                         <button
+                            disabled={readOnly}
                             onClick={removeLorRow}
                             className="bg-[#f0f0f0] border border-[#ccc] rounded-[3px] cursor-pointer w-[22px] h-[22px] flex items-center justify-center hover:bg-[#e0e0e0]"
                             title="Remove row"
@@ -496,7 +500,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     }}
                 >
                     <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onFocus={(e) => onFocus(e.target as HTMLElement)}
                         onBlur={(e) =>
@@ -540,7 +544,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     }}
                 >
                     <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onFocus={(e) => onFocus(e.target as HTMLElement)}
                         onBlur={(e) =>
@@ -569,7 +573,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
 
                 {/* LOR Remark */}
                 <p
-                    contentEditable
+                    contentEditable={!readOnly}
                     suppressContentEditableWarning
                     onFocus={(e) => onFocus(e.target as HTMLElement)}
                     onBlur={(e) => onFieldChange('lor-remark', e.currentTarget.innerHTML || '')}
@@ -590,7 +594,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                     </div>
 
                     <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onFocus={(e) => onFocus(e.target as HTMLElement)}
                         onBlur={(e) => onFieldChange('circumstances-of-loss', e.currentTarget.innerHTML || '')}

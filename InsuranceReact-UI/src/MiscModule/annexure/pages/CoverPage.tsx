@@ -20,6 +20,7 @@ interface CoverPageProps {
   printFriendlyMode?: boolean;
   selectedPattern?: string;
   editMode?: boolean;
+  readOnly?: boolean;
 }
 
 export interface CoverPageRef {
@@ -80,7 +81,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(React.forwardRef<CoverPag
     currentTheme: propTheme = 'blue',
     printFriendlyMode: propPrintFriendly = false,
     selectedPattern: propPattern = 'stripes',
-    editMode: propEditMode = false
+    editMode: propEditMode = false,
+    readOnly = false
   },
   ref
 ) => {
@@ -1303,6 +1305,7 @@ useEffect(() => {
         accept="image/*"
         className="hidden-input"
         onChange={handleImageChange}
+        disabled={readOnly}
       />
       <input
         ref={insuranceLogoInputRef}
@@ -1415,7 +1418,7 @@ useEffect(() => {
           </div>
 
           {/* Photo Section */}
-          <div className="photo-container" onClick={() => photoInputRef.current?.click()}>
+          <div className="photo-container" onClick={!readOnly ? () => photoInputRef.current?.click() : undefined}>
             {surveyPhoto ? (
               <img src={surveyPhoto} alt="Survey" className="photo-image" />
             ) : (

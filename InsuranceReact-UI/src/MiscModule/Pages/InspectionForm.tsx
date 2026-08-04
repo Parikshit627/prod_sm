@@ -17,11 +17,14 @@ type Status = "valid" | "invalid" | null;
 interface ComboOpt {
   code?: string;
   name: string;
+  address?: string;
 }
 
 interface ComboState {
   text: string;
   code: string;
+  address?: string;
+  ifsc?: string;
 }
 
 interface VahanRecord {
@@ -433,7 +436,8 @@ function ComboBox({
   const filtered = useMemo(() => {
     const q = combo.text.toLowerCase().trim();
     return items
-      .filter((it) => (it.code ? `${it.code} ${it.name}` : it.name).toLowerCase().includes(q))
+      .filter((it) => (it.code ? `${it.code} ${it.name}` : it.name
+      ).toLowerCase().includes(q))
       .slice(0, 40);
   }, [items, combo.text]);
 
@@ -584,7 +588,8 @@ async function fetchInsurerOptions(): Promise<ComboOpt[]> {
   const rows: any[] = Array.isArray(json?.data) ? json.data : [];
   return rows
     .filter((row) => row.abbreviation && row.insurer)
-    .map((row) => ({ code: row.abbreviation, name: row.insurer }));
+
+    .map((row) => ({ code: row.abbreviation, name: row.insurer, address: row.address || "" }));
 }
 const companyGenId = localStorage.getItem('companyGenId') || '';
 const GET_BRANCH_DETAILS_URL =
@@ -1008,6 +1013,24 @@ const navigate = useNavigate();
     const surveyor = surveyorOptions.find((s) => s.fullName === surveyorName) || null;
     const backOfficer = backOfficerOptions.find((o) => o.fullName === backOfficerName) || null;
 
+    let assigningBankCode = "";
+let assigningBankNameVal = "";
+let assigningBankAddressVal = "";
+let assigningBankIfscVal = "";
+
+if (assignmentSource === "Insurer") {
+  assigningBankCode = insuranceCompany.code;
+  assigningBankNameVal = comboDisplayName(insuranceCompany);
+  assigningBankAddressVal = insuranceCompany.address || "";
+  assigningBankIfscVal = " "; // insurer ke liye IFSC applicable nahi
+} else if (assignmentSource === "Bank") {
+  assigningBankCode = assigningBank.text;
+  assigningBankNameVal = assigningBank.text;
+  assigningBankAddressVal = assigningBank.address || "";
+  assigningBankIfscVal = assigningBank.ifsc || "";
+}
+// Owner ke case me sab blank hi rahenge — sirf hypothecation applicable hai
+
     const payload: Record<string, unknown> = {
       assignmentDate: toISODateTime(assignmentDateDisplay, assignmentTime),
       assignmentTime: formatTime12h(assignmentTime),
@@ -1015,8 +1038,10 @@ const navigate = useNavigate();
       caseType: CASE_TYPE_API_MAP[caseType] || caseType,
       assignmentSource: ASSIGNMENT_SOURCE_API_MAP[assignmentSource] || assignmentSource,
       vehicleCategory,
-      assigningBank: assigningCombo.code,
-      assigningBankName: comboDisplayName(assigningCombo),
+      assigningBank: assigningBankCode,
+      assigningBankName: assigningBankNameVal,
+      assigningBankAddress: assigningBankAddressVal,
+       assigningBankIfsc: assigningBankIfscVal,
       previousInsured: previouslyInsured,
       previousAssigningBankName: comboDisplayName(previousInsurer),
       hypothecation,
@@ -1377,7 +1402,7 @@ const navigate = useNavigate();
     if (regDateDisplay && !isValidDisplayDate(regDateDisplay)) { errs.regDate = true; setRegDateStatus("invalid"); }
 
     if (assignmentSource === "Insurer" && !insuranceCompany.code) errs.insuranceCompany = true;
-    if (assignmentSource === "Bank" && !assigningBank.code) errs.assigningBank = true;
+    if (assignmentSource === "Bank" && !assigningBank.text.trim()) errs.assigningBank = true;
     if (hypothecation && !hpaBank.code) errs.hpaBank = true;
 
     if (!branchName.trim()) { errs.branch = true; setBranchTouched(true); }
@@ -1436,9 +1461,9 @@ const navigate = useNavigate();
     setOwnerName(""); setOwnerNameStatus(null);
     setOwnerPhone(""); setOwnerPhoneStatus(null);
     setOwnerAddress("");
-    setInsuranceCompany({ text: "", code: "" });
-    setPreviousInsurer({ text: "", code: "" });
-    setAssigningBank({ text: "", code: "" });
+    setInsuranceCompany({ text: "", code: "" , address:""});
+    setPreviousInsurer({ text: "", code: "", address:"" });
+    setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
     setHpaBank({ text: "", code: "" });
     setSameAsAssigningBank(true);
     setRegNo(""); setRegNoStatus(null);
@@ -1558,6 +1583,7 @@ const navigate = useNavigate();
           <div className={"cond" + (assignmentSource === "Insurer" ? " open" : "")}>
             <div className="cond-inner">
               <div className="row-insurer-toggle">
+                {assignmentSource === "Insurer" && (
                 <ComboBox
                   label="Insurance Company"
                   required
@@ -1567,9 +1593,10 @@ const navigate = useNavigate();
                   invalid={!!requiredErrors.insuranceCompany}
                   errorMsg="Please select an insurer."
                   placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
-                  onTextChange={(t) => setInsuranceCompany({ text: t, code: "" })}
-                  onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); flashDraftSaved(); }}
+                  onTextChange={(t) => setInsuranceCompany({ text: t, code: "" , address:""})}
+                  onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name,address: it.address || "", }); flashDraftSaved(); }}
                 />
+                )}
                 <div className="field yn-row" style={{ paddingBottom: 8 }}>
                   <label style={{ fontSize: 10.5 }}>Prev. insured?</label>
                   <button
@@ -1585,47 +1612,82 @@ const navigate = useNavigate();
               </div>
 
               <div className={"cond" + (previouslyInsured ? " open" : "")}>
+                
                 <div className="cond-inner">
+                  {assignmentSource === "Insurer" && previouslyInsured && (
                   <ComboBox
                     label="Previous Insurer"
                     items={insurers}
                     combo={previousInsurer}
                     disabled={insurersLoading}
                     placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
-                    onTextChange={(t) => setPreviousInsurer({ text: t, code: "" })}
-                    onSelect={(it) => { setPreviousInsurer({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); flashDraftSaved(); }}
-                  />
+                    onTextChange={(t) => setPreviousInsurer({ text: t, code: "" ,address:""})}
+                    onSelect={(it) => { setPreviousInsurer({ text: `${it.code} — ${it.name}`, code: it.code || it.name, address: it.address || "", }); flashDraftSaved(); }}
+                  />)}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Bank path */}
-          <div className={"cond" + ((assignmentSource === "Bank" || assignmentSource === "Insurer") ? " open" : "")}>
-            {/* <div className="cond-inner">
-              <ComboBox
-                label="Assigning Bank / NBFC"
-                required
-                items={banks}
-                combo={assigningBank}
-                disabled={banksLoading}
-                invalid={!!requiredErrors.assigningBank}
-                errorMsg="Please select a bank / NBFC."
-                placeholder={banksLoading ? "Loading banks…" : "e.g. SBI, HDFC…"}
-                onTextChange={(t) => setAssigningBank({ text: t, code: "" })}
-                onSelect={(it) => { setAssigningBank({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); flashDraftSaved(); }}
-              />
-            </div> */}
-          </div>
+<div className={"cond" + (assignmentSource === "Bank" ? " open" : "")}>
+  <div className="cond-inner">
+    {assignmentSource === "Bank" && (
+      <div className="row-3">
+        <div className={"field" + (requiredErrors.assigningBank && !assigningBank.text.trim() ? " invalid" : "")}>
+          <label>Bank / NBFC Name<span className="req">*</span></label>
+          <input
+            type="text"
+            placeholder="e.g. HDFC Bank Ltd."
+            value={assigningBank.text}
+            onChange={(e) => {
+              const v = e.target.value;
+              setAssigningBank((prev) => ({ ...prev, text: v, code: v }));
+              flashDraftSaved();
+            }}
+          />
+          <div className="error-msg">Please enter the bank / NBFC name.</div>
         </div>
 
+        <div className="field">
+          <label>Bank Address</label>
+          <input
+            type="text"
+            placeholder="Branch address"
+            value={assigningBank.address || ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              setAssigningBank((prev) => ({ ...prev, address: v }));
+              flashDraftSaved();
+            }}
+          />
+        </div>
+
+        <div className="field">
+          <label>IFSC Code</label>
+          <input
+            type="text"
+            className="mono-input"
+            placeholder="e.g. HDFC0001234"
+            value={assigningBank.ifsc || ""}
+            onChange={(e) => {
+              const v = e.target.value.toUpperCase();
+              setAssigningBank((prev) => ({ ...prev, ifsc: v }));
+              flashDraftSaved();
+            }}
+          />
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+        </div>
         <YesNoSwitch
           label="Hypothecation"
           checked={hypothecation}
           onChange={(v) => { setHypothecation(v); flashDraftSaved(); }}
           style={{ marginTop: 14 }}
         />
-
         <div className={"cond" + (hypothecation ? " open" : "")}>
           <div className="cond-inner">
             {showSameBankRow && (
@@ -2197,7 +2259,7 @@ const navigate = useNavigate();
       {/* FOOTER */}
       <div className="footer-bar">
         <div className="footer-inner">
-          <button type="button" className="btn btn-footer-outline" onClick={() => { navigate("/pi-dashboard"); }}>
+          <button type="button" className="btn btn-footer-outline" onClick={() => { navigate("/misc/pi-dashboard"); }}>
             <IconEdit />Exit
           </button>
           <div className="footer-actions">
@@ -2244,7 +2306,7 @@ const navigate = useNavigate();
     className="btn btn-primary"
     onClick={() => {
       setSuccessModalOpen(false);
-     navigate("/pi-dashboard");
+     navigate("/misc/pi-dashboard");
     }}
   >
     OK
@@ -2275,7 +2337,7 @@ const navigate = useNavigate();
     className="btn btn-primary"
     onClick={() => {
       setSuccessModalOpen(false);
-      navigate("/pi-dashboard");
+      navigate("/misc/pi-dashboard");
     }}
   >
     OK

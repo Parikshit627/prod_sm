@@ -320,11 +320,13 @@ export interface MarineJirRef {
 interface MarineJirProps {
   cattleIntimationGenId: number;
   referenceNo: string;
+  readOnly?: boolean;
 }
 
 const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
   cattleIntimationGenId,
   referenceNo,
+  readOnly = false,
 }, ref) => {
   const rootRef = React.useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({
@@ -1064,6 +1066,7 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
 
   return (
     <>
+    <fieldset disabled={readOnly} style={{ border: "none", padding: 0, margin: 0 }}>
       <div ref={rootRef} className="jir-root">
         {/* ═══════════════════════════════════════════
           ROW 1 — JIR # + Title + Right panel header
@@ -2101,7 +2104,7 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
           <div
             className="jir-col b-r"
             style={{ flex: 1, padding: 6, gap: 4, cursor: "pointer" }}
-            onClick={() => openSignatureModal("surveyor")}
+            onClick={() => {if (!readOnly) {openSignatureModal("surveyor");}}}
           >
             <div
               className="jir-sign-box"
@@ -2372,6 +2375,7 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
               <input
                 type="file"
                 accept="image/*"
+                disabled={readOnly}
                 style={{ display: "none" }}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -2394,7 +2398,7 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
           <div
             className="jir-col"
             style={{ flex: 1, padding: 6, gap: 4, cursor: "pointer" }}
-            onClick={() => openSignatureModal("representative")}
+            onClick={() => {if (!readOnly) {openSignatureModal("representative");}}}
           >
             <div
               className="jir-sign-box"
@@ -2541,6 +2545,8 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
           policy.
         </div>
       </div>{" "}
+      </fieldset>
+      
       {/* ── CLOSING DIV OF .jir-root CONTAINER (FORMS CORE SHEET BOUNDS) ── */}
       {/* ── ACTION TRIGGERS RENDERED SAFELY OUTSIDE THE MAIN FORM SHEET BOX ── */}
       <div
@@ -2580,19 +2586,20 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
         <button
           type="button"
           onClick={handleSaveForm}
-          disabled={saving}
+          disabled={saving || readOnly}
           style={{
             display: "flex",
             alignItems: "center",
             gap: 6,
             padding: "8px 18px",
-            background: "#ea580c",
+            background: saving || readOnly ? "#94a3b8" : "#ea580c",
             color: "#ffffff",
             border: "none",
             borderRadius: 6,
             fontSize: 12,
             fontWeight: "bold",
-            cursor: "pointer",
+            cursor: saving || readOnly ? "not-allowed" : "pointer",
+            opacity: saving || readOnly ? 0.6 : 1,
             boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
           }}
         >
@@ -2733,6 +2740,7 @@ const MarineJir = React.forwardRef<MarineJirRef, MarineJirProps>(({
                   <input
                     type="file"
                     accept="image/*"
+                    disabled={readOnly}
                     style={{ display: "none" }}
                     onChange={handleModalImageUpload}
                   />

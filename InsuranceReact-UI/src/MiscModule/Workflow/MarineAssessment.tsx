@@ -30,6 +30,7 @@ interface SpreadsheetPageProps {
   onInit: (id: number, instance: any) => void;
   onDestroy: (id: number) => void;
   onActionComplete: () => void;
+  readOnly?: boolean;
 }
 
 const normalizeWorkbookData = (wb: any): any => {
@@ -101,7 +102,7 @@ const styleCargoPage = (instance: any) => {
   } catch (err) { }
 };
 
-const SpreadsheetPage = React.memo(({ id, name, workbookData, capacity, styleKey, onInit, onDestroy, onActionComplete }: SpreadsheetPageProps) => {
+const SpreadsheetPage = React.memo(({ id, name, workbookData, capacity, styleKey, onInit, onDestroy, onActionComplete, readOnly = false }: SpreadsheetPageProps) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<any>(null);
 
@@ -128,7 +129,7 @@ const SpreadsheetPage = React.memo(({ id, name, workbookData, capacity, styleKey
       openUrl: "https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/open",
       allowSave: true,
       saveUrl: "https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/save",
-      allowEditing: true,
+      allowEditing: !readOnly,
       allowResizing: true,
       allowMerge: true,
       allowCellFormatting: true,
@@ -136,15 +137,15 @@ const SpreadsheetPage = React.memo(({ id, name, workbookData, capacity, styleKey
       allowDataValidation: true,
       allowFiltering: true,
       allowSorting: true,
-      allowAutoFill: true,
+      allowAutoFill: !readOnly,
       allowHyperlink: true,
       allowImage: true,
       allowChart: true,
       allowFindAndReplace: true,
-      enableClipboard: true,
+      enableClipboard: !readOnly,
       enableKeyboardShortcut: true,
       enableKeyboardNavigation: true,
-      enableUndoRedo: true,
+      enableUndoRedo: !readOnly,
       sheets: [sheetModel],
       created: () => {
         const boot = mountRef.current?.parentNode?.querySelector('.boot-label');
@@ -194,9 +195,10 @@ SpreadsheetPage.displayName = 'SpreadsheetPage';
 export interface MarineAssessmentProps {
   cattleIntimationGenId?: number;
   isOffscreen?: boolean;
+  readOnly?: boolean;
 }
 
-export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessmentProps>(({ cattleIntimationGenId: propsCattleIntimationGenId, isOffscreen = false }, ref) => {
+export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessmentProps>(({ cattleIntimationGenId: propsCattleIntimationGenId, isOffscreen = false, readOnly = false }, ref) => {
   const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
   const { refNo } = useParams<{ refNo: string }>();
@@ -2226,23 +2228,23 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
 
             <div className="sep" />
 
-            <button className="btn" onClick={handleNewWorkbook} title="Blank workbook">New</button>
-            <button className="btn" onClick={handleLoadTemplate} title="Load the marine cargo template into the current page">Load Template</button>
-            <button className="btn" onClick={() => { handleListDrafts(); setIsOpenOverlayOpen(true); }} title="Open a saved assessment">Open&#8230;</button>
+            <button className="btn" onClick={handleNewWorkbook} disabled={readOnly} title="Blank workbook">New</button>
+            <button className="btn" onClick={handleLoadTemplate} disabled={readOnly} title="Load the marine cargo template into the current page">Load Template</button>
+            <button className="btn" onClick={() => { handleListDrafts(); setIsOpenOverlayOpen(true); }} disabled={readOnly} title="Open a saved assessment">Open&#8230;</button>
 
             <div className="sep" />
 
-            <button className="btn" onClick={() => fileInputRef.current?.click()} title="Import an Excel workbook — every worksheet becomes its own page">Import Excel</button>
-            <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv" className="hidden" />
-            <button className="btn" onClick={handleExportExcel} title="Download the whole workbook as a .xlsx file">Export Excel</button>
-            <button className="btn" onClick={handlePrint} title="Print — exactly mirrors what's on screen, page by page">Print / Export PDF</button>
+            <button className="btn" onClick={() => fileInputRef.current?.click()} disabled={readOnly} title="Import an Excel workbook — every worksheet becomes its own page">Import Excel</button>
+            <input type="file" disabled={readOnly} ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv" className="hidden" />
+            <button className="btn" onClick={handleExportExcel} disabled={readOnly} title="Download the whole workbook as a .xlsx file">Export Excel</button>
+            <button className="btn" onClick={handlePrint} disabled={readOnly} title="Print — exactly mirrors what's on screen, page by page">Print / Export PDF</button>
 
             <div className="toolbar-right">
               <div className={statusKind} role="status" aria-live="polite">
                 <span className="dot" />
                 <span>{statusText}</span>
               </div>
-              <button className="btn primary" onClick={handleSave} title="Save this assessment to database">Save</button>
+              <button className="btn primary" onClick={handleSave} disabled={readOnly} title="Save this assessment to database">Save</button>
             </div>
           </div>
 
@@ -2257,10 +2259,10 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
 
             <div className="sep" />
 
-            <button className="btn ghost icon-only" onClick={handleMerge} title="Merge selected cells (current page)" aria-label="Merge cells">
+            <button className="btn ghost icon-only" disabled={readOnly} onClick={handleMerge} title="Merge selected cells (current page)" aria-label="Merge cells">
               <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" /><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.5" /><rect x="5" y="5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" strokeDasharray="2 2" /></svg>
             </button>
-            <button className="btn ghost icon-only" onClick={handleUnmerge} title="Unmerge selected cell (current page)" aria-label="Unmerge cells">
+            <button className="btn ghost icon-only" disabled={readOnly} onClick={handleUnmerge} title="Unmerge selected cell (current page)" aria-label="Unmerge cells">
               <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" /><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.5" /><path d="M8 8L16 16M8 16L16 8" stroke="currentColor" stroke-width="1.5" strokeLinecap="round" /></svg>
             </button>
 
@@ -2273,17 +2275,17 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
             <span className="field"><label>Cell Size</label></span>
 
             <div className="seg">
-              <button className={density === 'compact' ? 'active' : ''} onClick={() => applyDensity('compact')} title="Compact cell size — fits more rows per page">Compact</button>
-              <button className={density === 'standard' ? 'active' : ''} onClick={() => applyDensity('standard')} title="Standard cell size">Standard</button>
-              <button className={density === 'comfortable' ? 'active' : ''} onClick={() => applyDensity('comfortable')} title="Comfortable cell size — fits fewer rows per page">Comfortable</button>
+              <button className={density === 'compact' ? 'active' : ''} disabled={readOnly} onClick={() => applyDensity('compact')} title="Compact cell size — fits more rows per page">Compact</button>
+              <button className={density === 'standard' ? 'active' : ''} disabled={readOnly} onClick={() => applyDensity('standard')} title="Standard cell size">Standard</button>
+              <button className={density === 'comfortable' ? 'active' : ''} disabled={readOnly} onClick={() => applyDensity('comfortable')} title="Comfortable cell size — fits fewer rows per page">Comfortable</button>
             </div>
 
             <span className="smallItalic" style={{ color: '#aebdc7', fontSize: '11px' }} data-tooltip="Smaller cells fit more rows/columns on one A4 page; bigger cells fit fewer — whatever overflows automatically continues on the next A4 page.">fit ↕ overflow</span>
 
             <div className="zoom-control">
-              <button className="zoom-btn" onClick={() => setZoom(Math.max(50, zoom - 10))} title="Zoom out">&#8722;</button>
+              <button className="zoom-btn" disabled={readOnly} onClick={() => setZoom(Math.max(50, zoom - 10))} title="Zoom out">&#8722;</button>
               <span className="zoom-value">{zoom}%</span>
-              <button className="zoom-btn" onClick={() => setZoom(Math.min(200, zoom + 10))} title="Zoom in">+</button>
+              <button className="zoom-btn" disabled={readOnly} onClick={() => setZoom(Math.min(200, zoom + 10))} title="Zoom in">+</button>
             </div>
 
             <div className="print-options">
@@ -2291,6 +2293,7 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
                 <input
                   type="checkbox"
                   checked={printIncludeAssessment}
+                  disabled={readOnly}
                   onChange={(e) => setPrintIncludeAssessment(e.target.checked)}
                 />
                 {' '}Assessment page
@@ -2374,6 +2377,7 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
                   setDirty(true);
                   setStatus('Unsaved changes', 'warn');
                 }}
+                readOnly={readOnly}
               />
             </div>
           ))}
@@ -2414,9 +2418,11 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
         >
           <div className="panel-handle" onClick={() => setIsCalculationsOpen(!isCalculationsOpen)} />
           <div className="scroll-container">
+            <fieldset disabled={readOnly} style={{border: "none",margin: 0,padding: 0}}>
             <div className="wrap">
               {renderAssessmentTable(false)}
             </div>
+            </fieldset>
           </div>
         </div>
       )}
@@ -2494,7 +2500,7 @@ export const MarineAssessment = forwardRef<MarineAssessmentRef, MarineAssessment
             <span className="page-total">of {toRoman(pages.length)}</span>
             <button disabled={activePageIndex >= pages.length - 1} onClick={() => scrollToPage(activePageIndex + 1)} title="Next page">&#8250;</button>
           </div>
-          <button className="footer-btn-save" onClick={handleSave} title="Save assessment">&#128190; Save</button>
+          <button className="footer-btn-save" onClick={handleSave} disabled={readOnly} title="Save assessment">&#128190; Save</button>
         </div>
       </div>
       )}

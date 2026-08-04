@@ -36,12 +36,17 @@ type Status = "valid" | "invalid" | null;
 interface ComboOpt {
   code?: string;
   name: string;
+   address?: string;
 }
+
 
 interface ComboState {
   text: string;
   code: string;
+  address?: string;
+  ifsc?: string;
 }
+
 
 interface VahanRecord {
   ownerName: string;
@@ -699,10 +704,10 @@ export default function InspectionView() {
   const [banks, setBanks] = useState<ComboOpt[]>([]);
   const [banksLoading, setBanksLoading] = useState(true);
 
-  const [insuranceCompany, setInsuranceCompany] = useState<ComboState>({ text: "", code: "" });
-  const [previousInsurer, setPreviousInsurer] = useState<ComboState>({ text: "", code: "" });
-  const [assigningBank, setAssigningBank] = useState<ComboState>({ text: "", code: "" });
-  const [hpaBank, setHpaBank] = useState<ComboState>({ text: "", code: "" });
+  const [insuranceCompany, setInsuranceCompany] = useState<ComboState>({ text: "", code: "", address: "" });
+const [previousInsurer, setPreviousInsurer] = useState<ComboState>({ text: "", code: "" });
+const [assigningBank, setAssigningBank] = useState<ComboState>({ text: "", code: "", address: "", ifsc: "" });
+const [hpaBank, setHpaBank] = useState<ComboState>({ text: "", code: "" });
   const [sameAsAssigningBank, setSameAsAssigningBank] = useState(true);
 
   /* ---- VAHAN / reg no ---- */
@@ -793,7 +798,7 @@ async function fetchInsurerOptions(): Promise<ComboOpt[]> {
   const rows: any[] = Array.isArray(json?.data) ? json.data : [];
   return rows
     .filter((row) => row.abbreviation && row.insurer)
-    .map((row) => ({ code: row.abbreviation, name: row.insurer }));
+    .map((row) => ({ code: row.abbreviation, name: row.insurer, address: row.address || "" }));
 }
 
 const GET_BRANCH_DETAILS_URL =
@@ -964,7 +969,24 @@ async function fetchStaffByBranch(
 
     const assigningCombo = insuranceCompany.code ? insuranceCompany : assigningBank;
     const surveyor = surveyorOptions.find((s) => s.fullName === surveyorName) || null;
-    const backOfficer = backOfficerOptions.find((o) => o.fullName === backOfficerName) || null;
+const backOfficer = backOfficerOptions.find((o) => o.fullName === backOfficerName) || null;
+
+let assigningBankCode = "";
+let assigningBankNameVal = "";
+let assigningBankAddressVal = "";
+let assigningBankIfscVal = "";
+
+if (assignmentSource === "Insurer") {
+  assigningBankCode = insuranceCompany.code;
+  assigningBankNameVal = comboDisplayName(insuranceCompany);
+  assigningBankAddressVal = insuranceCompany.address || "";
+  assigningBankIfscVal = " ";
+} else if (assignmentSource === "Bank") {
+  assigningBankCode = assigningBank.text;
+  assigningBankNameVal = assigningBank.text;
+  assigningBankAddressVal = assigningBank.address || "";
+  assigningBankIfscVal = assigningBank.ifsc || "";
+}
 
     const payload: Record<string, unknown> = {
       assignmentDate: toISODateTime(assignmentDateDisplay, assignmentTime),
@@ -973,9 +995,11 @@ async function fetchStaffByBranch(
       caseType: CASE_TYPE_API_MAP[caseType] || caseType,
       assignmentSource: ASSIGNMENT_SOURCE_API_MAP[assignmentSource] || assignmentSource,
       vehicleCategory,
-      assigningBank: assigningCombo.code,
-      assigningBankName: comboDisplayName(assigningCombo),
-      previousInsured: previouslyInsured,
+      assigningBank: assigningBankCode,
+  assigningBankName: assigningBankNameVal,
+  assigningBankAddress: assigningBankAddressVal,
+  assigningBankIfsc: assigningBankIfscVal,
+  previousInsured: previouslyInsured,
       previousAssigningBankName: comboDisplayName(previousInsurer),
       hypothecation,
       hypothecatingBank: comboDisplayName(hpaBank),
@@ -1052,8 +1076,9 @@ console.log("GET inspectionGenId =", genId);
 
     const assignDt = fromISODateTime(record.assignmentDate);
     setCaseType(CASE_TYPE_UI_MAP[record.caseType] || "Pre-Inspection");
-    setAssignmentSource(ASSIGNMENT_SOURCE_UI_MAP[record.assignmentSource] || "Insurer");
-    setVehicleCategory(record.vehicleCategory || "");
+const assignSrc = ASSIGNMENT_SOURCE_UI_MAP[record.assignmentSource] || "Insurer";
+setAssignmentSource(assignSrc);
+setVehicleCategory(record.vehicleCategory || "");
     setPreviouslyInsured(!!record.previousInsured);
     setHypothecation(!!record.hypothecation);
     setAssignmentDateDisplay(assignDt.display);
@@ -1069,12 +1094,31 @@ console.log("GET inspectionGenId =", genId);
     // The visible "Assigning Bank / NBFC" combo is `insuranceCompany`
     // for both the Insurer and Bank assignment sources (see the note
     // in buildApiPayload), so hydrate that one from the saved values.
-    setInsuranceCompany(comboFromCodeName(record.assigningBank, record.assigningBankName));
-    setAssigningBank(comboFromCodeName(record.assigningBank, record.assigningBankName));
-    setPreviousInsurer(comboFromCodeName(null, record.previousAssigningBankName));
-    setHpaBank(comboFromCodeName(null, record.hypothecatingBank));
-    setSameAsAssigningBank(true);
+    if (assignSrc === "Insurer") {
+  setInsuranceCompany({
+    text: record.assigningBankName
+      ? `${record.assigningBank || ""} — ${record.assigningBankName}`
+      : (record.assigningBank || ""),
+    code: record.assigningBank || "",
+    address: record.assigningBankAddress || "",
+  });
+  setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
+} else if (assignSrc === "Bank") {
+  setAssigningBank({
+    text: record.assigningBankName || record.assigningBank || "",
+    code: record.assigningBank || "",
+    address: record.assigningBankAddress || "",
+    ifsc: record.assigningBankIfsc || "",
+  });
+  setInsuranceCompany({ text: "", code: "", address: "" });
+} else {
+  // Owner
+  setInsuranceCompany({ text: "", code: "", address: "" });
+  setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
+}
 
+setPreviousInsurer(comboFromCodeName(null, record.previousAssigningBankName));
+setHpaBank(comboFromCodeName(null, record.hypothecatingBank));
     setRegNo(record.registrationNumber || "");
     setRegNoStatus(!record.registrationNumber ? null : record.registrationNumber.length >= 8 ? "valid" : "invalid");
     setTempRegNo(record.tempRegNumber || "");
@@ -1296,7 +1340,7 @@ if (record.branchId) {
     if (regDateDisplay && !isValidDisplayDate(regDateDisplay)) { errs.regDate = true; setRegDateStatus("invalid"); }
 
     if (assignmentSource === "Insurer" && !insuranceCompany.code) errs.insuranceCompany = true;
-    if (assignmentSource === "Bank" && !assigningBank.code) errs.assigningBank = true;
+    if (assignmentSource === "Bank" && !assigningBank.text.trim()) errs.assigningBank = true;
     if (hypothecation && !hpaBank.code) errs.hpaBank = true;
 
     if (!branchName.trim()) { errs.branch = true; setBranchTouched(true); }
@@ -1491,18 +1535,20 @@ console.log("Payload inspectionGenId =",inspectionGenId);
           <div className={"cond" + (assignmentSource === "Insurer" ? " open" : "")}>
             <div className="cond-inner">
               <div className="row-insurer-toggle">
-                <ComboBox
-                  label="Assigning Bank / NBFC"
-                  required
-                  items={insurers}
-                  combo={insuranceCompany}
-                  disabled={insurersLoading}
-                  invalid={!!requiredErrors.insuranceCompany}
-                  errorMsg="Please select an insurer."
-                  placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
-                  onTextChange={(t) => setInsuranceCompany({ text: t, code: "" })}
-                  onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); markDirty(); }}
-                />
+                {assignmentSource === "Insurer" && (
+<ComboBox
+  label="Insurance Company"
+  required
+  items={insurers}
+  combo={insuranceCompany}
+  disabled={insurersLoading}
+  invalid={!!requiredErrors.insuranceCompany}
+  errorMsg="Please select an insurer."
+  placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
+  onTextChange={(t) => setInsuranceCompany({ text: t, code: "", address: "" })}
+  onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name, address: it.address || "" }); markDirty(); }}
+/>
+)}
                 <div className="field yn-row" style={{ paddingBottom: 8 }}>
                   <label style={{ fontSize: 10.5 }}>Prev. insured?</label>
                   <button
@@ -1534,10 +1580,57 @@ console.log("Payload inspectionGenId =",inspectionGenId);
           </div>
 
           {/* Bank path */}
-          <div className={"cond" + ((assignmentSource === "Bank" || assignmentSource === "Insurer") ? " open" : "")}>
-            {/* Assigning Bank / NBFC input intentionally not rendered here —
-               it shares state with the "Assigning Bank / NBFC" combo above. */}
-          </div>
+<div className={"cond" + (assignmentSource === "Bank" ? " open" : "")}>
+  <div className="cond-inner">
+    {assignmentSource === "Bank" && (
+      <div className="row-3">
+        <div className={"field" + (requiredErrors.assigningBank && !assigningBank.text.trim() ? " invalid" : "")}>
+          <label>Bank / NBFC Name<span className="req">*</span></label>
+          <input
+            type="text"
+            placeholder="e.g. HDFC Bank Ltd."
+            value={assigningBank.text}
+            onChange={(e) => {
+              const v = e.target.value;
+              setAssigningBank((prev) => ({ ...prev, text: v, code: v }));
+              markDirty();
+            }}
+          />
+          <div className="error-msg">Please enter the bank / NBFC name.</div>
+        </div>
+
+        <div className="field">
+          <label>Bank Address</label>
+          <input
+            type="text"
+            placeholder="Branch address"
+            value={assigningBank.address || ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              setAssigningBank((prev) => ({ ...prev, address: v }));
+              markDirty();
+            }}
+          />
+        </div>
+
+        <div className="field">
+          <label>IFSC Code</label>
+          <input
+            type="text"
+            className="mono-input"
+            placeholder="e.g. HDFC0001234"
+            value={assigningBank.ifsc || ""}
+            onChange={(e) => {
+              const v = e.target.value.toUpperCase();
+              setAssigningBank((prev) => ({ ...prev, ifsc: v }));
+              markDirty();
+            }}
+          />
+        </div>
+      </div>
+    )}
+  </div>
+</div>
         </div>
 
         <YesNoSwitch

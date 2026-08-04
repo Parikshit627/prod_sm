@@ -35,4 +35,4 @@ Pass ->Act@1234$
 4. docker push vishalchauhan473/act_repo:insuretechV1.0
 
 
-docker save -o D:\DevIT\ACT\prod_tar\insuretechV1.0.tar vishalchauhan473/act_repo:insuretechV1.0
+

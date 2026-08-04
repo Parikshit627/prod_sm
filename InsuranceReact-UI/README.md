@@ -20,7 +20,9 @@ docker save -o D:\DevIT\ACT\prod_tar\cattle-uiV1.0.tar vishalchauhan473/act_repo
 you have to login only once
 
 
+docker save -o D:\DevIT\ACT\prod_tar\cattle-ui.tar cattle-ui:latest
 
+docker save -o D:\DevIT\ACT\tar\cattle-ui.tar cattle-ui:latest
 
 
 

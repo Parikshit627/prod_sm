@@ -29,6 +29,7 @@ interface AboutPolicyMarinePageProps {
   refreshTrigger: number;
   cattleintimationgenid: number; // FIXED
   tagNo: string;
+  readOnly?: boolean;
 }
 
 export interface AboutPolicyMarinePageRef {
@@ -108,6 +109,7 @@ const AboutPolicyMarinePage = forwardRef<
       cattleintimationgenid,
       refreshTrigger,
       tagNo,
+      readOnly = false,
     },
     ref,
   ) => {
@@ -965,6 +967,7 @@ const AboutPolicyMarinePage = forwardRef<
     };
     return (
       <div ref={rootRef} className="w-full h-full flex justify-center bg-gray-50/30" data-tab="about-policy">
+         <fieldset disabled={readOnly}>
         <div
           className="w-full max-w-[176mm] h-full flex flex-col bg-white relative overflow-hidden"
           style={{
@@ -2649,7 +2652,9 @@ const AboutPolicyMarinePage = forwardRef<
             </div>
           </main>
           <div className="absolute bottom-1 left-0"></div>
+         
         </div>
+        </fieldset>
       </div>
     );
   },

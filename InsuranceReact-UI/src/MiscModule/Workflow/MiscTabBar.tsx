@@ -49,8 +49,14 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
   console.log('[MiscTabBar] Status Refresh Trigger:', statusRefreshTrigger);
 
   // Extract ref no and asset detail from selected case
-  const refNo = selectedCase?.refNo || 'REF-001';
-  const assetDetail = selectedCase?.assetDetail || 'N/A';
+ //const refNo = selectedCase?.refNo || 'REF-001';
+  //const assetDetail = selectedCase?.assetDetail || 'N/A';
+  //kishore start
+  console.log("selectedCase:", selectedCase);
+  console.log("cattleIntimationDetails:", cattleIntimationDetails);
+  const refNo =cattleIntimationDetails?.metaData?.referenceNo ?? selectedCase?.refNo ?? "REF-001";
+  const assetDetail = cattleIntimationDetails?.assetDetail ?? selectedCase?.assetDetail ?? "N/A";
+  //kishore end
   // Get current status from cattleIntimationDetails (fresher data) or fallback to selectedCase
   const currentStatus = cattleIntimationDetails?.currentStatus || selectedCase?.currentStatus || 1;
 

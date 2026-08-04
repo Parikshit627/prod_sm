@@ -8,9 +8,12 @@ import { IntimationMisc } from '../MiscModule/Workflow/IntimationMisc';
 import { DynamicPhotoWizard } from '../MiscModule/MIscPhotoWizard/DynamicPhotoWizard';
 import { PhotoWizardView } from '../MiscModule/Workflow/PhotoWizardView';
 import { setSelectedCase } from '../store/slices/selectedCaseSlice';
-import {MarineIntimation} from '../MiscModule/Workflow/MarineIntimation';
+import { MarineIntimation } from '../MiscModule/Workflow/MarineIntimation';
 import InspectionForm from '../MiscModule/Pages/InspectionForm';
 import InspectionView from '../MiscModule/Pages/InspectionView';
+
+import { EngineeringIntimation } from '../MiscModule/Workflow/EngineeringIntimation';
+import PiDashboard from '../components/dashboards/PiDashboard';
 console.log('[MiscRouter] Component imports loaded');
 
 interface MiscRouterProps {
@@ -48,36 +51,39 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
     console.log('[MiscRouter] Ref number clicked:', caseData.refNo);
     console.log('[MiscRouter] Case data:', caseData);
     console.log('[MiscRouter] Cattle Intimation Gen ID:', caseData.cattleIntimationGenId);
-    
+
     // Save case data to Redux before navigating
     console.log('[MiscRouter] Dispatching setSelectedCase action to Redux');
     dispatch(setSelectedCase(caseData));
-    
+
     // URL-encode the reference number to handle special characters (/, ?, #, etc.)
     const encodedRefNo = encodeURIComponent(caseData.refNo);
     console.log('[MiscRouter] Encoded ref number:', encodedRefNo);
     console.log('[MiscRouter] Navigating to survey wizard for:', caseData.refNo);
-    
+
     // Navigate with cattleIntimationGenId as query parameter
     navigate(`/misc/${encodedRefNo}?cattleIntimationGenId=${caseData.cattleIntimationGenId}`);
   };
 
   // Handle "Add New Case" button click - navigate to create new case page
- const handleAddNewCase = (type: string) => {
+  const handleAddNewCase = (type: string) => {
 
-  if (type === "marine") {
-    navigate('/misc/create-new-marine-case');
-  }
+    if (type === "marine") {
+      navigate('/misc/create-new-marine-case');
+    }
+    if (type === "engineering") {
+      navigate('/misc/create-new-engineering-case');
+    }
 
-  else {
-    navigate('/misc/create-new-case');
-  }
-};
+    else {
+      navigate('/misc/create-new-case');
+    }
+  };
 
-const handleInspectionAndValuation = (type: string) => {
-  console.log('[MiscRouter] Inspection and Valuation clicked, type:', type);
-  navigate(`/misc/inspection-form?type=${type}`);
-};
+  const handleInspectionAndValuation = (type: string) => {
+    console.log('[MiscRouter] Inspection and Valuation clicked, type:', type);
+    navigate(`/misc/inspection-form?type=${type}`);
+  };
 
   return (
     <Routes>
@@ -93,7 +99,12 @@ const handleInspectionAndValuation = (type: string) => {
         element={<InspectionForm />}
       />
 
-<Route path="/inspection/view" element={<MiscSurveyWizard  />} />
+      <Route
+        path="/pi-dashboard"
+        element={<PiDashboard />}
+      />
+
+      <Route path="/inspection/view" element={<MiscSurveyWizard />} />
       {/* Photo Wizard View - Public page accessible without authentication */}
       <Route
         path="/photowizardView"
@@ -110,7 +121,7 @@ const handleInspectionAndValuation = (type: string) => {
       <Route
         path="/dashboard"
         element={
-          <MiscDashboard 
+          <MiscDashboard
             isDark={isDark}
             setIsDark={setIsDark}
             onRefNoClick={handleRefNoClick}
@@ -124,7 +135,7 @@ const handleInspectionAndValuation = (type: string) => {
       <Route
         path="/"
         element={
-          <MiscDashboard 
+          <MiscDashboard
             isDark={isDark}
             setIsDark={setIsDark}
             onRefNoClick={handleRefNoClick}
@@ -140,14 +151,20 @@ const handleInspectionAndValuation = (type: string) => {
         element={<MiscSurveyWizard />}
       />
       <Route
-  path="/create-new-marine-case"
-  element={<MarineIntimation useEmptyForm={true} />}
-/>
+        path="/create-new-marine-case"
+        element={<MarineIntimation useEmptyForm={true} />}
+      />
+      <Route
+        path="/create-new-engineering-case"
+        element={<EngineeringIntimation useEmptyForm={true} />}
+      />
 
-<Route
-  path="/inspection-form"
-  element={<InspectionForm />}
-/>
+      <Route
+        path="/inspection-form"
+        element={<InspectionForm />}
+      />
+
+
     </Routes>
   );
 }

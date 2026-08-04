@@ -10,6 +10,7 @@ import { ChevronDown, ChevronUp, AlertTriangle, Clock, Download, Save, Edit, Rot
 import { Separator } from '../../components/ui/separator';
 import { Textarea } from '../../components/ui/textarea';
 import { setNonMotorType } from '../../store/slices/miscIntimationSlice';
+import { miscSurveyWizardService } from '../services/misc-survey-wizard-service';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog';
 import { toast } from 'sonner@2.0.3';
 import {
@@ -46,6 +47,10 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
   const navigate = useNavigate();
   const params = useParams<{ refNo?: string }>();
   const [searchParams] = useSearchParams();
+  const tempRefGenId = searchParams.get("tempRefGenId");
+  const readOnly = searchParams.get("readOnly") === "true";
+  // This identifies your temporary replica page
+  const isTempReference = tempRefGenId !== null && readOnly;
   const currentRoute = location.pathname;
   const isCreateNewCase = currentRoute.includes('/create-new');
   const isEditMode = !isCreateNewCase && params.refNo;
@@ -103,7 +108,7 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
     return true;
   };
 
-  const { register, handleSubmit, control, watch, reset, setValue, formState: { errors } } = useForm<IntimationFormData>({
+  const { register, handleSubmit, control, watch, reset, setValue, getValues, formState: { errors } } = useForm<IntimationFormData>({
     defaultValues: formInitialData,
     mode: 'onBlur', // Requirement 4: Triggers validation when user clicks off
   });
@@ -504,6 +509,12 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
           placeLoss: formData.placeLoss,
           assetDetail: formData.assetDetail
         });
+        // Blank these fields only for Temporary Reference
+        if (isTempReference) {
+          formData.dateIntimation = "";
+          formData.dateLoss = "";
+          formData.claimNo = "";
+        }
         setOriginalFormData(formData); // Store original data for reset button
         console.log('[fetchCattleIntimationDetailsAPI] ✅ originalFormData state updated');
         reset(formData);
@@ -938,7 +949,7 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
         if (isCreateNewCase) {
           const routeType = TYPE_ROUTE_MAP[activeType || "misc"];
 
-          navigate(`/misc?type=${routeType}`, {
+          navigate(`/misc/dashboard?type=${routeType}`, {
             replace: true,
           });
         }
@@ -1042,7 +1053,51 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
 
     console.log('[IntimationMisc] === FORM SUBMISSION END ===');
   };
+  
 
+  const handleCreateNewReference = async () => {
+  try {
+    setIsSubmitting(true);
+
+    // Get the latest values from the form
+    const data = getValues();
+    const intimation = {
+      ...data,
+      dateIntimation: convertDateToISO(data.dateIntimation),
+      dateLoss: convertDateToISO(data.dateLoss),
+      dateSurvey: convertDateToISO(data.dateSurvey),
+      policyStart: convertDateToISO(data.policyStart),
+      policyEnd: convertDateToISO(data.policyEnd),
+      estimateDate: convertDateToISO(data.estimateDate),
+    };
+
+    console.log("========== CREATE CLAIM REFERENCE ==========");
+    console.log("Current Form Data:", intimation);
+
+    const response = await miscSurveyWizardService.replicateMarineRequest({
+      cattleIntimationGenId: cattleIntimationGenId!,
+      createdBy: storedUserName,
+      intimation,
+    });
+
+    console.log("Replicate Response:", response);
+
+    if (
+      response.httpStatus === "OK" ||
+      response.httpStatus === "200"
+    ) {
+      setSavedReferenceNo(response.data.referenceNo);
+      setShowSuccessDialog(true);
+    } else {
+      toast.error(response.message || "Failed to create reference");
+    }
+  } catch (error) {
+    console.error("Replicate Error:", error);
+    toast.error("Failed to create reference");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
   // Handle comments
   const handleAddComment = () => {
     console.log('[IntimationMisc] Adding new comment');
@@ -2521,6 +2576,20 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
           {/* Action Buttons - always appears at the bottom */}
           <div className="w-full order-3 lg:col-span-full">
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700 p-4 sm:p-6">
+              {isTempReference ? (
+
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          onClick={handleCreateNewReference}
+          disabled={isSubmitting}
+          className="bg-orange-700 hover:bg-orange-800 text-white px-8"
+        >
+          {isSubmitting ? "Creating..." : "Create Claim Reference"}
+        </Button>
+      </div>
+
+    ) : (
               <div className="flex flex-col sm:flex-row justify-between gap-3 lg:gap-4">
                 <Button type="button" variant="outline" className="px-6 sm:px-8 order-2 sm:order-1 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors">
                   Exit
@@ -2576,7 +2645,7 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
                     }
                   </Button>
                 </div>
-              </div>
+              </div>)}
             </div>
           </div>
         </form>

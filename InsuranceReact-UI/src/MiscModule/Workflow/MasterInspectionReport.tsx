@@ -2,14 +2,25 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useReactToPrint } from "react-to-print";
 import { toast } from "sonner";
 import QRCode from "qrcode";
-import { Loader2 } from "lucide-react";
+import {
+  Loader2,
+  Car,
+  CarFront,
+  Wrench,
+  CircleDot,
+  Armchair,
+  Package,
+  PanelsTopLeft,
+} from "lucide-react";
+
 import {
   miscInspectionService,
   InspectionCard,
   InspectionField,
 } from "../services/misc-inspection-service";
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
+import html2pdf from "html2pdf.js";
 
 // ============================================================================
 // TYPE DEFINITIONS & INTERFACES
@@ -84,8 +95,22 @@ const TYPE_COLORS: Record<string, string> = {
   PRIVATE: "#2F75B5",
   COMMERCIAL: "#FF9800",
   TAXI: "#f59e0b",
-  "TWO-WHEELER": "#D81B60",
+  TWO_WHEELER: "#D81B60",
   MISC: "#E53935",
+  THREE_WHEELER: "#10b981",
+};
+
+const CARD_COLORS: Record<string, string> = {
+  "Left Side Parts": "#3B82F6",
+  "Right Side Parts": "#8B5CF6",
+  "Glass Parts": "#06B6D4",
+  "Front Parts": "#10B981",
+  "Rear Parts": "#F59E0B",
+  "Interior Parts": "#EC4899",
+  "Interior / Accessories": "#EC4899",
+  "Engine Chamber": "#EF4444",
+  Wheels: "#6366F1",
+  "Misc Parts": "#64748B",
 };
 
 const MOCK_STATUS_OPTIONS = [
@@ -254,7 +279,7 @@ export default function MasterInspectionReport({
   const [activeStage, setActiveStage] = useState<"analysis" | "inspection">(
     "analysis",
   );
-  const [vehicleType, setVehicleType] = useState<string>("COMMERCIAL");
+  const [vehicleType, setVehicleType] = useState<string | null>(null);
   const [cards, setCards] = useState<InspectionCard[]>([]);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [qrCodeImage, setQrCodeImage] = useState("");
@@ -344,7 +369,9 @@ export default function MasterInspectionReport({
           } else if (category.includes("taxi") || category.includes("cab")) {
             setVehicleType("TAXI");
           } else if (category.includes("two")) {
-            setVehicleType("TWO-WHEELER");
+            setVehicleType("TWO_WHEELER");
+          } else if (category.includes("three")) {
+            setVehicleType("THREE_WHEELER");
           } else {
             setVehicleType("MISC");
           }
@@ -370,21 +397,31 @@ export default function MasterInspectionReport({
   // STEP 2: DYNAMIC ENDPOINT SYNCHRONIZATION DATA FETCH (GET INSPECTION SHEET)
   useEffect(() => {
     const fetchDynamicSheetData = async () => {
-      if (!inspectionGenId) return;
+      console.log("fetchDynamicSheetData called", vehicleType);
+
+      if (!inspectionGenId || !vehicleType) {
+        console.log("RETURNING EARLY");
+        return;
+      }
+
+      console.log("ACTUALLY CALLING API");
+
       try {
         setIsDataReady(false);
+
         const res = await miscInspectionService.getInspectionSheet(
           inspectionGenId,
           vehicleType,
         );
-        if (res.httpStatus === "OK" && res.data && res.data.cards) {
+
+        if (res.httpStatus === "OK" && res.data?.cards) {
           setCards(res.data.cards);
-          setMeta((prev) => ({ ...prev, vehicleType: res.data.cardType }));
+          setMeta((prev) => ({
+            ...prev,
+            vehicleType: res.data.cardType,
+          }));
           setIsDirty(false);
         }
-      } catch (err: any) {
-        console.error("API Fetch Error: ", err);
-        toast.error("Failed loading structural sheet dataset from API.");
       } finally {
         setIsDataReady(true);
       }
@@ -574,7 +611,7 @@ export default function MasterInspectionReport({
               background: "linear-gradient(90deg,#3b82f6,#6366f1,#8b5cf6)",
               display: "flex",
               alignItems: "center",
-              justifycontent: "center",
+              justifyContent: "center",
               boxShadow:
                 "0 4px 12px rgba(99,102,241,.35), 0 0 0 2px #fff inset",
             }}
@@ -940,6 +977,30 @@ export default function MasterInspectionReport({
       height: 100% !important;
     }
 
+    .remarks-content {
+    line-height: 1.05 !important;
+    padding: 2px 6px !important;
+}
+
+.report-footer {
+    margin-top: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+}
+
+  .summary-grid {
+    gap: 2px !important;
+  }
+
+  .summary-heading {
+    margin: 2px 4px 3px !important;
+  }
+
+  .note-box {
+    padding: 3px 5px !important;
+  }
+
+
     /* Hide non-printable UI elements */
     nav,
     .workspace-nav,
@@ -953,19 +1014,24 @@ export default function MasterInspectionReport({
 
     /* Lock Page Container to exact A4 Bounds */
     .page-container {
-      width: 210mm !important;
-      height: 297mm !important;
-      max-height: 297mm !important;
-      margin: 0 !important;
-      padding:0 !important;
-      box-shadow: none !important;
-      overflow: hidden !important;
-      box-sizing: border-box !important;
-      background: white !important;
-      page-break-after: avoid !important;
-      page-break-inside: avoid !important;
-      
-    }
+  width: 210mm !important;
+
+  min-height: 297mm !important;
+  height: auto !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+
+  overflow: visible !important;
+
+  box-sizing: border-box !important;
+  background: white !important;
+
+  page-break-after: avoid !important;
+  page-break-inside: avoid !important;
+}
 
     /* Force Header & Title Bars to render Background Colors in Print */
     .report-header{
@@ -977,11 +1043,14 @@ export default function MasterInspectionReport({
 
     /* Ensure matrix cards do not stretch past single page */
     .new-a4-design {
-      height: 100% !important;
-      display: flex !important;
-      flex-direction: column !important;
-      
-    }
+    min-height: 297mm !important;
+    height: auto !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    overflow: visible !important;
+}
   }
 `}</style>
     </div>
@@ -1008,6 +1077,40 @@ interface AnalysisProps {
   inspectionGenId?: number;
   qrCodeImage: string;
 }
+
+const getCardIcon = (name: string) => {
+  switch (name) {
+    case "Left Side Parts":
+      return <Car size={16} />;
+
+    case "Right Side Parts":
+      return <Car size={16} style={{ transform: "scaleX(-1)" }} />;
+
+    case "Front Parts":
+      return <CarFront size={16} />;
+
+    case "Rear Parts":
+      return <Car size={16} style={{ transform: "rotate(180deg)" }} />;
+
+    case "Glass Parts":
+      return <PanelsTopLeft size={16} />;
+
+    case "Engine Chamber":
+      return <Wrench size={16} />;
+
+    case "Wheels":
+      return <CircleDot size={16} />;
+
+    case "Interior Parts":
+      return <Armchair size={16} />;
+
+    case "Misc Parts":
+      return <Package size={16} />;
+
+    default:
+      return null;
+  }
+};
 
 function AnalysisWorkspace({
   vehicleType,
@@ -1274,6 +1377,16 @@ function AnalysisWorkspace({
           <button
             onClick={onSave}
             disabled={isSaving}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-3px)";
+              e.currentTarget.style.boxShadow =
+                "0 12px 24px rgba(59,130,246,.35)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0)";
+              e.currentTarget.style.boxShadow =
+                "0 4px 12px rgba(59,130,246,.30)";
+            }}
             style={{
               display: "flex",
               alignItems: "center",
@@ -1286,6 +1399,8 @@ function AnalysisWorkspace({
               fontSize: "13px",
               fontWeight: 600,
               cursor: "pointer",
+              transform: "translateY(0)",
+              transition: "all .25s ease",
               boxShadow: "0 4px 12px rgba(59,130,246,.3)",
             }}
           >
@@ -1317,6 +1432,19 @@ function AnalysisWorkspace({
             )}
           </button>
           <label
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-3px) scale(1.02)";
+              e.currentTarget.style.boxShadow =
+                "0 12px 24px rgba(59,130,246,.20)";
+              e.currentTarget.style.borderColor = "#3b82f6";
+              e.currentTarget.style.background = "#f8fbff";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0) scale(1)";
+              e.currentTarget.style.boxShadow = "none";
+              e.currentTarget.style.borderColor = "#94a3b8";
+              e.currentTarget.style.background = "#fff";
+            }}
             style={{
               display: "flex",
               alignItems: "center",
@@ -1329,6 +1457,8 @@ function AnalysisWorkspace({
               fontSize: "13px",
               fontWeight: 500,
               cursor: "pointer",
+              transform: "translateY(0)",
+              transition: "all .25s ease",
             }}
           >
             <svg
@@ -1872,6 +2002,14 @@ function AnalysisWorkspace({
               fontSize: "14px",
               outline: "none",
             }}
+            onFocus={(e) => {
+              e.currentTarget.style.borderColor = "#2563eb";
+              e.currentTarget.style.boxShadow = "0 0 0 2px rgba(37,99,235,.15)";
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.borderColor = "#e2e8f0";
+              e.currentTarget.style.boxShadow = "none";
+            }}
           />
         </div>
 
@@ -1980,6 +2118,17 @@ function AnalysisWorkspace({
               <button
                 onClick={onRunAI}
                 disabled={isAIFetching}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform =
+                    "translateY(-3px) scale(1.02)";
+                  e.currentTarget.style.boxShadow =
+                    "0 12px 24px rgba(139,92,246,.45)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0) scale(1)";
+                  e.currentTarget.style.boxShadow =
+                    "0 4px 12px rgba(139,92,246,.35)";
+                }}
                 style={{
                   flex: 1,
                   display: "flex",
@@ -1994,6 +2143,8 @@ function AnalysisWorkspace({
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
+                  transform: "translateY(0)",
+                  transition: "all .25s ease",
                   boxShadow: "0 4px 12px rgba(139,92,246,.35)",
                 }}
               >
@@ -2022,6 +2173,15 @@ function AnalysisWorkspace({
               </button>
               <button
                 onClick={downloadAnnotated}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-3px)";
+                  e.currentTarget.style.boxShadow =
+                    "0 10px 20px rgba(0,0,0,.12)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "none";
+                }}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -2033,6 +2193,8 @@ function AnalysisWorkspace({
                   color: "#0f172a",
                   fontSize: "12px",
                   cursor: "pointer",
+                  transform: "translateY(0)",
+                  transition: "all .25s ease",
                 }}
               >
                 <svg
@@ -2069,7 +2231,7 @@ function AnalysisWorkspace({
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
-                    justifycontent: "center",
+                    justifyContent: "center",
                     height: "100%",
                     color: "#94a3b8",
                   }}
@@ -2166,6 +2328,18 @@ function AnalysisWorkspace({
                         filteredPhotos.length,
                     )
                   }
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform =
+                      "translateY(-3px) scale(1.08)";
+                    e.currentTarget.style.boxShadow =
+                      "0 10px 20px rgba(59,130,246,.20)";
+                    e.currentTarget.style.borderColor = "#3b82f6";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0) scale(1)";
+                    e.currentTarget.style.boxShadow = "none";
+                    e.currentTarget.style.borderColor = "#e2e8f0";
+                  }}
                   style={{
                     padding: "9px",
                     borderRadius: "8px",
@@ -2173,6 +2347,8 @@ function AnalysisWorkspace({
                     background: "#fff",
                     color: "#64748b",
                     cursor: "pointer",
+                    transform: "translateY(0)",
+                    transition: "all .25s ease",
                   }}
                 >
                   <svg
@@ -2195,6 +2371,18 @@ function AnalysisWorkspace({
                       (prev) => (prev + 1) % filteredPhotos.length,
                     )
                   }
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform =
+                      "translateY(-3px) scale(1.08)";
+                    e.currentTarget.style.boxShadow =
+                      "0 10px 20px rgba(59,130,246,.20)";
+                    e.currentTarget.style.borderColor = "#3b82f6";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0) scale(1)";
+                    e.currentTarget.style.boxShadow = "none";
+                    e.currentTarget.style.borderColor = "#e2e8f0";
+                  }}
                   style={{
                     padding: "9px",
                     borderRadius: "8px",
@@ -2202,6 +2390,8 @@ function AnalysisWorkspace({
                     background: "#fff",
                     color: "#64748b",
                     cursor: "pointer",
+                    transform: "translateY(0)",
+                    transition: "all .25s ease",
                   }}
                 >
                   <svg
@@ -2221,6 +2411,16 @@ function AnalysisWorkspace({
               <div style={{ display: "flex", gap: "8px" }}>
                 <button
                   onClick={() => setScale((s) => s * 1.2)}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform =
+                      "translateY(-3px) scale(1.08)";
+                    e.currentTarget.style.boxShadow =
+                      "0 10px 20px rgba(16,185,129,.35)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0) scale(1)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
                   style={{
                     padding: "6px 12px",
                     background: "#10b981",
@@ -2228,12 +2428,25 @@ function AnalysisWorkspace({
                     border: "none",
                     borderRadius: "6px",
                     cursor: "pointer",
+
+                    transform: "translateY(0)",
+                    transition: "all .25s ease",
                   }}
                 >
                   +
                 </button>
                 <button
                   onClick={() => setScale((s) => Math.max(1, s * 0.8))}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform =
+                      "translateY(-3px) scale(1.08)";
+                    e.currentTarget.style.boxShadow =
+                      "0 10px 20px rgba(245,158,11,.35)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0) scale(1)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
                   style={{
                     padding: "6px 12px",
                     background: "#f59e0b",
@@ -2241,6 +2454,9 @@ function AnalysisWorkspace({
                     border: "none",
                     borderRadius: "6px",
                     cursor: "pointer",
+
+                    transform: "translateY(0)",
+                    transition: "all .25s ease",
                   }}
                 >
                   -
@@ -2250,6 +2466,16 @@ function AnalysisWorkspace({
                     setScale(1);
                     setOffset({ x: 0, y: 0 });
                   }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform =
+                      "translateY(-3px) scale(1.08)";
+                    e.currentTarget.style.boxShadow =
+                      "0 10px 20px rgba(99,102,241,.35)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0) scale(1)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
                   style={{
                     padding: "6px 10px",
                     background: "#6366f1",
@@ -2257,6 +2483,9 @@ function AnalysisWorkspace({
                     border: "none",
                     borderRadius: "6px",
                     cursor: "pointer",
+
+                    transform: "translateY(0)",
+                    transition: "all .25s ease",
                   }}
                 >
                   Reset
@@ -2401,7 +2630,7 @@ function AnalysisWorkspace({
                         background: "linear-gradient(135deg,#6366f1,#8b5cf6)",
                         display: "flex",
                         alignItems: "center",
-                        justifycontent: "center",
+                        justifyContent: "center",
                         boxShadow: "0 2px 4px rgba(0,0,0,.3)",
                       }}
                     >
@@ -2426,21 +2655,33 @@ function AnalysisWorkspace({
               <button
                 onClick={onSave}
                 disabled={isSaving}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-3px)";
+                  e.currentTarget.style.boxShadow =
+                    "0 12px 24px rgba(37,99,235,.40)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow =
+                    "0 8px 20px rgba(37,99,235,.30)";
+                }}
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "8px",
                   width: "100%",
-                  padding: "10px 18px",
+                  padding: "12px 18px",
                   borderRadius: "12px",
                   border: "none",
-                  background: "linear-gradient(135deg,#3b82f6,#6366f1)",
+                  background: "linear-gradient(135deg,#2563eb,#4f46e5)",
                   color: "#fff",
-                  fontSize: "13px",
-                  fontWeight: 600,
+                  fontSize: "14px",
+                  fontWeight: 700,
                   cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(59,130,246,.3)",
+                  transition: "all .25s ease",
+                  transform: "translateY(0)",
+                  boxShadow: "0 8px 20px rgba(37,99,235,.30)",
                 }}
               >
                 {isSaving && (
@@ -2494,6 +2735,16 @@ function AnalysisWorkspace({
                 return (
                   <div
                     key={cardIdx}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = "translateY(-5px)";
+                      e.currentTarget.style.boxShadow =
+                        "0 16px 32px rgba(0,0,0,.15)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow =
+                        "0 4px 12px rgba(0,0,0,.04)";
+                    }}
                     style={{
                       borderRadius: "10px",
                       border: "1px solid #e2e8f0",
@@ -2501,6 +2752,10 @@ function AnalysisWorkspace({
                       display: "flex",
                       flexDirection: "column",
                       overflow: "hidden",
+
+                      transform: "translateY(0)",
+                      transition: "all .25s ease",
+
                       boxShadow: "0 4px 12px rgba(0,0,0,.04)",
                     }}
                   >
@@ -2513,12 +2768,22 @@ function AnalysisWorkspace({
                         fontSize: "12.5px",
                         color: "#fff",
                         fontWeight: 500,
-                        background: TYPE_COLORS[vehicleType] || "#64748b",
+                        background: CARD_COLORS[card.cardName] ?? "#64748b",
                         WebkitPrintColorAdjust: "exact",
                         printColorAdjust: "exact",
                       }}
                     >
-                      <span>{card.cardName}</span>
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {getCardIcon(card.cardName)}
+                        {card.cardName}
+                      </span>
                       <span
                         style={{
                           fontSize: "10px",
@@ -2678,6 +2943,8 @@ function SeniorInspectionReport({
   const [isLocked, setIsLocked] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
   const handleMetaChange = (field: keyof MetaInfo, val: string) => {
@@ -2722,6 +2989,13 @@ function SeniorInspectionReport({
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
+    onBeforePrint: async () => {
+      document.body.classList.add("printing");
+    },
+
+    onAfterPrint: () => {
+      document.body.classList.remove("printing");
+    },
     documentTitle: "Marine Inspection Report",
     pageStyle: `
 @page{
@@ -2737,12 +3011,14 @@ body{
 
 .page-container{
   width:210mm !important;
-  min-height:297mm !important;
   height:auto !important;
+
+  min-height:auto !important;
+  max-height:none !important;
+
   overflow:visible !important;
   box-shadow:none !important;
 }
-
 .report-footer{
     background: ${currentColor} !important;
     color: #fff !important;
@@ -2750,6 +3026,23 @@ body{
     print-color-adjust: exact !important;
 }
 
+body.printing .page-container{
+    height:297mm !important;
+    overflow:hidden !important;
+}
+
+body.printing .new-a4-design{
+    height:297mm !important;
+    overflow:hidden !important;
+}
+
+body.printing .remarks-content{
+    line-height:1.1 !important;
+}
+
+body.printing .report-footer{
+    margin-top:0 !important;
+}
 .recommended-badge{
     display:inline-block !important;
     background:#5b8a2a !important;
@@ -2793,6 +3086,7 @@ footer{
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact;
 }
+  
 
 `,
   });
@@ -2802,38 +3096,108 @@ footer{
       throw new Error("Report not found");
     }
 
-    const canvas = await html2canvas(printRef.current, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-    });
+    // 👇 YEH ADD KARO
+    setIsGeneratingPdf(true);
 
-    const image = canvas.toDataURL("image/png");
+    // 👇 React ko render update karne ka time do
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const pdf = new jsPDF("p", "mm", "a4");
+    try {
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#ffffff",
 
-    const width = 210;
-    const height = (canvas.height * width) / canvas.width;
+        scrollX: 0,
+        scrollY: 0,
 
-    pdf.addImage(image, "PNG", 0, 0, width, height);
+        width: printRef.current.scrollWidth,
+        height: printRef.current.scrollHeight,
 
-    const blob = pdf.output("blob");
+        windowWidth: printRef.current.scrollWidth,
+        windowHeight: printRef.current.scrollHeight,
+      });
 
-    return new File([blob], "InspectionReport.pdf", {
-      type: "application/pdf",
-    });
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageWidth = 210;
+      const pageHeight = 297;
+
+      const margin = 0;
+
+      const maxWidth = pageWidth - margin * 2;
+      const maxHeight = pageHeight - margin * 2;
+
+      let imgWidth = maxWidth;
+      let imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      if (imgHeight > maxHeight) {
+        imgHeight = maxHeight;
+        imgWidth = (canvas.width * imgHeight) / canvas.height;
+        // Fit in single page
+        pdf.addImage(imgData, "PNG", margin, margin, imgWidth, imgHeight);
+      } else {
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+
+        heightLeft -= pageHeight;
+        const tolerance = 1;
+
+        while (heightLeft > tolerance) {
+          position = -(imgHeight - heightLeft);
+
+          pdf.addPage();
+
+          pdf.addImage(
+            imgData,
+            "PNG",
+            margin,
+            position + margin,
+            imgWidth,
+            imgHeight,
+          );
+
+          heightLeft -= pageHeight;
+        }
+      }
+      pdf.save("InspectionReport.pdf");
+
+      const blob = pdf.output("blob");
+
+      return new File([blob], "InspectionReport.pdf", {
+        type: "application/pdf",
+      });
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
-
   const handleSave = async () => {
     setIsSaving(true);
 
     try {
+      console.log("Step 1 : Generating PDF");
+
       const pdfFile = await generatePdfFile();
+
+      console.log("PDF Size:", pdfFile.size);
+      console.log("PDF Size MB:", (pdfFile.size / 1024 / 1024).toFixed(2));
+
+      console.log("PDF Generated :", pdfFile);
+
+      console.log("Step 2 : Uploading PDF");
 
       const uploadResponse = await miscInspectionService.uploadDocument(
         pdfFile,
         vehicleInfo.referenceNo,
       );
+
+      console.log("Upload Response :", uploadResponse);
+
+      console.log("Step 3 : Final Submission");
 
       await miscInspectionService.finalInspectionReportSubmission(
         inspectionGenId,
@@ -2843,9 +3207,18 @@ footer{
       );
 
       toast.success("Report Saved Successfully");
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to save report");
+    } catch (err: any) {
+      console.error("ERROR =>", err);
+
+      if (err.response) {
+        console.log("Response:", err.response.data);
+      }
+
+      if (err.message) {
+        console.log("Message:", err.message);
+      }
+
+      toast.error(err.message || "Failed to save report");
     } finally {
       setIsSaving(false);
     }
@@ -3023,8 +3396,9 @@ footer{
             <option value="COMMERCIAL">Commercial</option>
             <option value="PRIVATE">Private Car</option>
             <option value="TAXI">Taxi (Cab)</option>
-            <option value="TWO-WHEELER">Two-Wheeler</option>
+            <option value="TWO_WHEELER">Two_Wheeler</option>
             <option value="MISC">Misc</option>
+            <option value="THREE_WHEELER">Three_Wheeler</option>
           </select>
         </div>
 
@@ -3186,6 +3560,16 @@ footer{
             <button
               onClick={handleSave}
               disabled={isSaving}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-3px)";
+                e.currentTarget.style.boxShadow =
+                  "0 12px 24px rgba(59,130,246,.35)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow =
+                  "0 4px 12px rgba(59,130,246,.30)";
+              }}
               style={{
                 padding: "4px 12px",
                 background: "#2563eb",
@@ -3194,6 +3578,9 @@ footer{
                 borderRadius: "4px",
                 cursor: "pointer",
                 fontWeight: 600,
+                transition: "all .25s ease",
+                transform: "translateY(0)",
+                boxShadow: "0 4px 12px rgba(59,130,246,.30)",
               }}
             >
               {isSaving ? "Saving..." : "Save"}
@@ -3201,12 +3588,29 @@ footer{
 
             <button
               onClick={handlePrint}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-3px)";
+                e.currentTarget.style.boxShadow =
+                  "0 12px 24px rgba(107,114,128,.25)";
+                e.currentTarget.style.borderColor = "#2563eb";
+                e.currentTarget.style.background = "#f8fbff";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow =
+                  "0 4px 12px rgba(107,114,128,.20)";
+                e.currentTarget.style.borderColor = "#ccc";
+                e.currentTarget.style.background = "#fff";
+              }}
               style={{
                 padding: "4px 10px",
                 background: "#fff",
                 border: "1px solid #ccc",
                 borderRadius: "4px",
                 cursor: "pointer",
+                transition: "all .25s ease",
+                transform: "translateY(0)",
+                boxShadow: "0 4px 12px rgba(107,114,128,.20)",
               }}
             >
               🖨️
@@ -3220,23 +3624,24 @@ footer{
         className="page-container"
         style={{
           width: "210mm",
+          // minHeight: "297mm",
           height: "auto",
-          minHeight: "297mm",
           background: "#fff",
-          position: "relative",
-          boxShadow: "0 0 10px rgba(0,0,0,0.1)",
           overflow: "visible",
+          margin: "0 auto",
+          boxSizing: "border-box",
+          pageBreakAfter: "avoid",
+          breakAfter: "avoid",
         }}
       >
         <div
           className={`new-a4-design ${vehicleType.toLowerCase().replace(" ", "-")}`}
           style={{
             width: "100%",
-            minHeight: "297mm",
+            // minHeight: "297mm",
             height: "auto",
-            padding: "12px",
-            display: "block",
             boxSizing: "border-box",
+            overflow: "visible",
           }}
         >
           <div
@@ -3584,48 +3989,72 @@ footer{
                     <td style={{ fontWeight: "bold", padding: "3px 0" }}>
                       HPA Finance
                     </td>
-                    <td colSpan={5} style={{ padding: "3px 0" }}>
-                      <select
-                        id="hpaSelect"
-                        value={vehicleInfo.hpa || ""}
-                        disabled={isLocked}
-                        onChange={(e) =>
-                          handleInfoChange("hpa", e.target.value)
-                        }
-                        style={{
-                          padding: "1px 4px",
-                          fontSize: "10px",
-                          fontFamily: "inherit",
-                        }}
-                      >
-                        <option value="">None (No Hypothecation Mapped)</option>
-                        <option value="M/s ICICI Bank Ltd.">
-                          M/s ICICI Bank Ltd.
-                        </option>
-                        <option value="M/s HDFC Bank">M/s HDFC Bank</option>
-                        <option value="State Bank of India">
-                          State Bank of India
-                        </option>
-                        <option value="__other__">
-                          Other Specifier (Declare parameters below)
-                        </option>
-                      </select>
-                      {vehicleInfo.hpa === "__other__" && (
-                        <input
-                          type="text"
-                          value={vehicleInfo["hpa-other"] || ""}
-                          disabled={isLocked}
-                          onChange={(e) =>
-                            handleInfoChange("hpa-other", e.target.value)
-                          }
-                          placeholder="Provide lender validation details..."
+
+                    <td
+                      colSpan={5}
+                      style={{ padding: "3px 0", width: "260px" }}
+                    >
+                      {isGeneratingPdf ? (
+                        <span
                           style={{
-                            marginLeft: "8px",
                             fontSize: "10px",
-                            padding: "1px 4px",
-                            width: "200px",
+                            fontFamily: "inherit",
                           }}
-                        />
+                        >
+                          {vehicleInfo.hpa === "__other__"
+                            ? vehicleInfo["hpa-other"]
+                            : vehicleInfo.hpa ||
+                              "None (No Hypothecation Mapped)"}
+                        </span>
+                      ) : (
+                        <>
+                          <select
+                            id="hpaSelect"
+                            value={vehicleInfo.hpa || ""}
+                            disabled={isLocked}
+                            onChange={(e) =>
+                              handleInfoChange("hpa", e.target.value)
+                            }
+                            style={{
+                              padding: "1px 4px",
+                              fontSize: "10px",
+                              fontFamily: "inherit",
+                              width: "260px",
+                            }}
+                          >
+                            <option value="">
+                              None (No Hypothecation Mapped)
+                            </option>
+                            <option value="M/s ICICI Bank Ltd.">
+                              M/s ICICI Bank Ltd.
+                            </option>
+                            <option value="M/s HDFC Bank">M/s HDFC Bank</option>
+                            <option value="State Bank of India">
+                              State Bank of India
+                            </option>
+                            <option value="__other__">
+                              Other Specifier (Declare parameters below)
+                            </option>
+                          </select>
+
+                          {vehicleInfo.hpa === "__other__" && (
+                            <input
+                              type="text"
+                              value={vehicleInfo["hpa-other"] || ""}
+                              disabled={isLocked}
+                              onChange={(e) =>
+                                handleInfoChange("hpa-other", e.target.value)
+                              }
+                              placeholder="Provide lender validation details..."
+                              style={{
+                                marginLeft: "8px",
+                                fontSize: "10px",
+                                padding: "1px 4px",
+                                width: "200px",
+                              }}
+                            />
+                          )}
+                        </>
                       )}
                     </td>
                   </tr>
@@ -3676,7 +4105,7 @@ footer{
               gridTemplateColumns: "repeat(3, 1fr)",
               gap: "4px",
               padding: "0 4px",
-              marginBottom: "6px",
+              marginBottom: "0px",
             }}
           >
             {cards.map((card, cardIdx) => {
@@ -3691,7 +4120,7 @@ footer{
                     border: "1px solid #dfdfdf",
                     background: "#fafafa",
                     borderRadius: "3px",
-                    padding: "4px",
+                    padding: "2px",
                     boxSizing: "border-box",
                   }}
                 >
@@ -3701,15 +4130,27 @@ footer{
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      backgroundColor: TYPE_COLORS[vehicleType],
+                      background: CARD_COLORS[card.cardName] ?? "#3B82F6",
+                      boxShadow: `inset 0 0 0 1000px ${CARD_COLORS[card.cardName] ?? "#3B82F6"}`,
+                      WebkitBoxShadow: `inset 0 0 0 1000px ${CARD_COLORS[card.cardName] ?? "#3B82F6"}`,
                       color: "#fff",
-                      fontSize: "9.5px",
-                      padding: "2px 5px",
-                      margin: "0 0 4px 0",
+                      fontSize: "9px",
+                      padding: "1px 3px",
+                      margin: "0 0 2px 0",
                       borderRadius: "3px 3px 0 0",
                     }}
                   >
-                    <span style={{ fontWeight: "bold" }}>{card.cardName}</span>
+                    <span
+                      style={{
+                        fontWeight: "bold",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      {getCardIcon(card.cardName)}
+                      {card.cardName}
+                    </span>
                     <span style={{ fontSize: "8.5px" }}>
                       ({activeFields.length})
                     </span>
@@ -3718,24 +4159,51 @@ footer{
                     style={{
                       display: "flex",
                       flexDirection: "column",
-                      gap: "1px",
-                      height: "160px", // adjust as needed
-                      overflow: "hidden",
+                      gap: "0px",
+                      height: "auto",
+                      overflow: "visible",
                     }}
                   >
                     {activeFields.map((field, fieldIdx) => {
+                      const statusColors: Record<
+                        string,
+                        { bg: string; color: string }
+                      > = {
+                        Intact: {
+                          bg: "#E8F5E8",
+                          color: "#10B981",
+                        },
+                        Dent: {
+                          bg: "#FEF3C7",
+                          color: "#F59E0B",
+                        },
+                        Pressed: {
+                          bg: "#FFF3E0",
+                          color: "#FB923C",
+                        },
+                        Missing: {
+                          bg: "#F3E8FF",
+                          color: "#A855F7",
+                        },
+                        Broken: {
+                          bg: "#FEE2E2",
+                          color: "#EF4444",
+                        },
+                        "Not Available": {
+                          bg: "#F3F4F6",
+                          color: "#6B7280",
+                        },
+                        NA: {
+                          bg: "#F3F4F6",
+                          color: "#6B7280",
+                        },
+                      };
+
                       const badgeBg =
-                        field.fieldValue === "Intact"
-                          ? "#E8F5E8"
-                          : field.fieldValue === "NA"
-                            ? "#F5F5F5"
-                            : "#FFECEE";
+                        statusColors[field.fieldValue]?.bg || "#F3F4F6";
+
                       const badgeColor =
-                        field.fieldValue === "Intact"
-                          ? "#2E7D32"
-                          : field.fieldValue === "NA"
-                            ? "#757575"
-                            : "#D32F2F";
+                        statusColors[field.fieldValue]?.color || "#6B7280";
 
                       return (
                         <div
@@ -3744,17 +4212,17 @@ footer{
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
-                            fontSize: "8px",
+                            fontSize: "7px",
                             borderBottom: "1px dashed #eaeaea",
                             padding: "0",
                           }}
                         >
                           <span
                             style={{
-                              whiteSpace: "nowrap",
-                              textOverflow: "ellipsis",
-                              overflow: "hidden",
-                              maxWidth: "120px",
+                              whiteSpace: "normal",
+                              wordBreak: "break-word",
+                              overflow: "visible",
+                              maxWidth: "110px",
                             }}
                             title={field.fieldName}
                           >
@@ -3763,12 +4231,13 @@ footer{
                           <span
                             onClick={() => toggleBadgeStatus(cardIdx, fieldIdx)}
                             style={{
-                              padding: "0 4px",
+                              padding: "1px 4px",
                               borderRadius: "2px",
-                              fontSize: "8.5px",
+                              fontSize: "8px",
                               fontWeight: "bold",
                               background: badgeBg,
                               color: badgeColor,
+
                               cursor: isLocked ? "default" : "pointer",
                             }}
                           >
@@ -3789,12 +4258,13 @@ footer{
           </div>
 
           {/* Legal statement note footer block system */}
-          <div style={{ padding: "0 4px", marginBottom: "8px" }}>
+          <div style={{ padding: "0 4px", marginBottom: "4px" }}>
             <div
               style={{
                 display: "flex",
                 border: "1px solid #b2b2b2",
                 borderRadius: "3px",
+                marginTop: "5px",
                 overflow: "hidden",
               }}
             >
@@ -3807,21 +4277,24 @@ footer{
                   dangerouslySetInnerHTML={{ __html: note }}
                   onBlur={(e) => setNote(e.target.innerHTML)}
                   style={{
-                    fontSize: "9.5px",
+                    fontSize: "9px",
                     textAlign: "justify",
                     outline: "none",
                     fontFamily: "inherit",
+                    lineHeight: "1.45",
+                    padding: "2px",
                   }}
                 />
               </div>
               <div
                 style={{
-                  width: "160px",
+                  width: "200px",
                   background: "rgba(91,138,42,0.06)",
                   borderLeft: "1px solid #b2b2b2",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  padding: "6px",
                   gap: "4px",
                 }}
               >
@@ -3837,7 +4310,7 @@ footer{
                       color: "#fff",
                       border: "none",
                       borderRadius: "12px",
-                      fontSize: "9.5px",
+                      fontSize: "10px",
                       fontWeight: "bold",
                       cursor: isLocked ? "default" : "pointer",
                     }}
@@ -3856,7 +4329,7 @@ footer{
                       color: "#fff",
                       border: "none",
                       borderRadius: "12px",
-                      fontSize: "9.5px",
+                      fontSize: "10px",
                       fontWeight: "bold",
                       cursor: isLocked ? "default" : "pointer",
                     }}
@@ -3868,7 +4341,7 @@ footer{
             </div>
           </div>
 
-          <div style={{ padding: "0 4px", marginTop: "5px", flexShrink: 0 }}>
+          <div style={{ padding: "0 4px", marginTop: "2px", flexShrink: 0 }}>
             <table
               style={{
                 width: "100%",
@@ -3882,6 +4355,8 @@ footer{
                     style={{
                       border: "1px solid #ccc",
                       padding: "4px",
+                      fontSize: "8.5px",
+                      lineHeight: "1.4",
                       fontStyle: "italic",
                       textAlign: "justify",
                     }}
@@ -3906,7 +4381,7 @@ footer{
                       style={{
                         background: "#e9e9e9",
                         padding: "2px 6px",
-                        marginTop: "5px",
+                        marginTop: "2px",
                         fontSize: "7px",
                         fontStyle: "italic",
                         fontWeight: "bold",
@@ -3916,11 +4391,14 @@ footer{
                       Remarks:
                     </div>
                     <div
+                      className="remarks-content"
                       style={{
-                        padding: "4px 6px",
+                        padding: "3px 6px",
                         fontSize: "8px",
-                        lineHeight: "1.6",
+                        lineHeight: "1.2",
                         background: "#fff",
+                        marginBottom: "2px",
+                        paddingBottom: "0px",
                       }}
                     >
                       <div>
@@ -3953,19 +4431,31 @@ footer{
               style={{
                 backgroundColor: TYPE_COLORS[vehicleType],
                 color: "#fff",
-                padding: "3px 8px",
-                display: "flex",
-                justifyContent: "space-between",
+                padding: "3px 12px", // 5px se 4px
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr 1fr",
+                alignItems: "center",
                 fontSize: "8px",
-                marginTop: "4px",
+                marginTop: "2px", // 4px se 2px
+
+                pageBreakInside: "avoid",
+                breakInside: "avoid",
+
                 WebkitPrintColorAdjust: "exact",
                 printColorAdjust: "exact",
-                boxSizing: "border-box",
               }}
             >
-              <span>Copyright Registry © SurveyMaster 2026</span>
-              <span>www.surveymaster.in</span>
-              <span>A-279, Asian Games Complex, New Delhi</span>
+              <span style={{ textAlign: "left" }}>
+                Copyright Registry © SurveyMaster 2026
+              </span>
+
+              <span style={{ textAlign: "center", fontWeight: 600 }}>
+                www.surveymaster.in
+              </span>
+
+              <span style={{ textAlign: "right" }}>
+                A-279, Asian Games Complex, New Delhi
+              </span>
             </footer>
           </div>
         </div>
@@ -3975,10 +4465,12 @@ footer{
         className="action-buttons-container"
         style={{
           width: "210mm",
-          margin: "10px auto 0",
+          margin: "20px auto",
           display: "flex",
           justifyContent: "space-between",
           paddingBottom: "20px",
+          position: "relative",
+          zIndex: 1,
         }}
       >
         <button

@@ -12,9 +12,9 @@ API Payload Object: {
         "policyNo": "340100-2124-10000032",
         "claimNo": "5555555555",
         "period": "25/05/2024 to 24/05/2025",
-        "sumInsured": "₹ 14,00,00,000.00",
+        "sumInsured": "₹ 00.00",
         "endorsement": "As per policy",
-        "relevantSumInsured": "₹ 1,00,00,000.00"
+        "relevantSumInsured": "₹ 00.00"
     },
     "insuranceDetails": {
         "deputingOffice": "UNITED INDIA INSURANCE COMPANY LIMITED",

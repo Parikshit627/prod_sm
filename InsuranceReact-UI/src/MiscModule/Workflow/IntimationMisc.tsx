@@ -935,7 +935,7 @@ export function IntimationMisc({ initialData, useEmptyForm = false }: Intimation
         if (isCreateNewCase) {
           const routeType = TYPE_ROUTE_MAP[activeType || "misc"];
 
-          navigate(`/misc?type=${routeType}`, {
+          navigate(`/misc/dashboard?type=${routeType}`, {
             replace: true,
           });
         }
