@@ -290,7 +290,11 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
                   console.log('[MiscTabBar] Tab clicked:', tab.name);
                   onTabChange(tab.name);
                 }}
-                title={isDisabled ? (tab.name === "Incident detail" ? "Please upload at least one image and document using the app or Photo Wizard to proceed to this form" : `${tab.name} (Locked - Complete previous steps)`) : tab.name}
+                title={isDisabled? (
+                  tab.name === "Incident detail"
+                  ? "Please upload at least one image and document using the app or Photo Wizard to proceed to this form"
+                  : `${tab.name} (Locked - Complete previous steps)`)
+                  : (nonMotorType?.toLowerCase() === "marine" &&tab.name === "Incident detail"  ? "Field Survey"  : tab.name  )}
                 className={`relative min-w-36 px-4 h-full flex items-center justify-center font-semibold text-sm border-b-3 transition-colors ${isDisabled
                   ? 'opacity-40 cursor-not-allowed bg-yellow-200'
                   : tab.active
@@ -301,7 +305,7 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
                 {/* Icon and Text */}
                 <div className={`flex items-center gap-2 ${isDisabled ? 'pointer-events-none' : ''}`}>
                   <Icon className="h-5 w-5" />
-                  <span>{tab.name}</span>
+                  <span>{nonMotorType?.toLowerCase() === "marine" &&tab.name === "Incident detail"? "Field Survey": tab.name}</span>
                   {/* Lock icon for disabled tabs */}
                   {isDisabled && (
                     <svg className="w-3 h-3 text-gray-600 ml-1" fill="currentColor" viewBox="0 0 20 20">

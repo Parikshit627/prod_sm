@@ -147,6 +147,9 @@ export class HeaderBarComponent implements OnInit, OnDestroy {
   // }
 
   getReactLink(type: string): string {
+    if (type === 'pi-dashboard') {
+      return `${this.reactApplicationLink}pi-dashboard`;
+    }
     return `${this.reactApplicationLink}?type=${type}`;
   }
 

@@ -555,7 +555,7 @@ const AboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(React.forwardRe
     shopkeeper: "Misc.(ShopKeeper) SURVEY REPORT",
     burglary: "Misc.(Burglary) SURVEY REPORT",
     property: "Misc.(Property) SURVEY REPORT",
-    liability: "Misc.(Liability) SURVEY REPORT",
+    liability: "Misc.(Engineering) SURVEY REPORT",
     marine: "Misc.(Marine) SURVEY REPORT"
   };
 

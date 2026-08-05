@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { buildMainApiUrl } from '../../api-constants';
 import { miscSurveyWizardRoutes } from '../api-constants/routes/miscSurveyWizardRoutes';
+import { CattleIntimationDetails } from './misc-intimation-service';
+import { CreateTempMarineReplicaApiResponse } from '../../components/ShareWizardComponent/TempReferenceDialog';
 
 // ============================================================================
 // TypeScript Interfaces
@@ -829,8 +831,10 @@ export interface GetMarineCommunicationResponse {
 
 //KISHORE START
 export interface ReplicateMarineRequest {
-  cattleIntimationGenId: number;
-  createdBy: string;
+    cattleIntimationGenId: number;
+    tempRefGenId: number;
+    createdBy: string;
+    intimation: CattleIntimationDetails;
 }
 
 export interface ReplicateMarineResponse {
@@ -1316,7 +1320,7 @@ class MiscSurveyWizardService {
     return response.data;
   }
 
-  async createTempMarineReplica(request: CreateTempMarineReplicaRequest): Promise<CreateTempMarineReplicaResponse> {
+  async createTempMarineReplica(request: CreateTempMarineReplicaRequest): Promise<CreateTempMarineReplicaApiResponse> {
     console.log("[MiscSurveyWizardService] Creating Temporary Marine Replica",request);
     const route =miscSurveyWizardRoutes.Create_Temp_Marine_Replica;
     const url = buildMainApiUrl(route);

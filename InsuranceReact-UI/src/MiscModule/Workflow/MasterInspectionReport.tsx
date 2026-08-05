@@ -342,6 +342,10 @@ export default function MasterInspectionReport({
         if (res?.data) {
           const d = res.data;
 
+          if ((d.caseType || "").toUpperCase() === "VALUATION") {
+  setRecommendation("valuation");
+}
+
           setVehicleInfo({
             reg: d.registrationNumber || "",
             make: `${d.make || ""} ${d.model || ""} ${d.variant || ""}`.trim(),
@@ -2723,7 +2727,7 @@ function AnalysisWorkspace({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
                 gap: "14px",
               }}
             >
@@ -4302,7 +4306,7 @@ footer{
                   <div
                     className="recommended-badge success"
                     onClick={() =>
-                      !isLocked && setRecommendation("not-recommended")
+                      !isLocked && setRecommendation("valuation")
                     }
                     style={{
                       padding: "3px 8px",
@@ -4317,7 +4321,26 @@ footer{
                   >
                     ✓ Recommended
                   </div>
-                ) : (
+                ) : recommendation === "valuation" ? (
+  <div
+    className="recommended-badge valuation"
+    onClick={() =>
+      !isLocked && setRecommendation("not-recommended")
+    }
+    style={{
+      padding: "3px 8px",
+      background: "#1565c0",
+      color: "#fff",
+      border: "none",
+      borderRadius: "12px",
+      fontSize: "10px",
+      fontWeight: "bold",
+      cursor: isLocked ? "default" : "pointer",
+    }}
+  >
+    📋 Valuation
+  </div>
+) : (
                   <div
                     className="recommended-badge danger"
                     onClick={() =>

@@ -20,6 +20,8 @@ public class InspectionDetailModel {
 	private String vehicleCategory;
 	private String assigningBank;
 	private String assigningBankName;
+	private String assigningBankAddress;
+	private String assigningBankIfsc;
 	private Boolean previousInsured;
 	private String previousAssigningBankName;
 	private Boolean hypothecation;

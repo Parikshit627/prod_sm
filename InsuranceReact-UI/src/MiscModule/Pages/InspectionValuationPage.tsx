@@ -7,7 +7,7 @@ import { RootState } from '../../store/store';
 import { generatePdfFromElement } from '../helperFunction/pdfGenerator';
 import { formatLicenseValidity } from '../helperFunction/dateFormatters';
 import { buildOfficeAddress } from '../helperFunction/companyHelpers';
-
+import { toWords } from "number-to-words";
 
 /**
  * Interface for letterhead dynamic data
@@ -35,9 +35,10 @@ export interface ValuationFieldData {
   'dated': string;
 
   'report-title': string;
-
+"assignmentSource": string;
   // To / Bank block
   'to-bank-name': string;
+  'assigningBankAddress': string;
   'to-branch': string;
   'subject-line': string;
   'inspected-at': string;
@@ -113,8 +114,9 @@ const defaultValuationFieldData: ValuationFieldData = {
   'dated': '29/05/2025',
 
   'report-title': 'VALUATION REPORT',
-
+  'assignmentSource': '',
   'to-bank-name': 'M/s Indian Overseas Bank',
+  'assigningBankAddress': '',
   'to-branch': 'Branch -- DN College Meerut-250001',
   'subject-line': 'Valuation of the subject vehicle which was inspected by TILSA.',
   'inspected-at': '',
@@ -250,7 +252,7 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
   const decodedRefNo = refNo ? decodeURIComponent(refNo) : '';
 
   const [letterheadHtml, setLetterheadHtml] = React.useState('');
-
+const [showValuation, setShowValuation] = React.useState(true);
   const cattleIntimationDetails = useSelector((state: RootState) => state.miscIntimation.cattleIntimationDetails);
   const companyRegistration = useSelector((state: RootState) => state.companyRegistration);
 
@@ -427,6 +429,7 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
   });
 
   const f = mergedFieldData;
+  
 
   // Small helper to wire a field id up to the stable KVCell component below.
   const kv = (id: keyof ValuationFieldData) => ({
@@ -461,7 +464,18 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
     const updated = extraNotes.filter((_, i) => i !== index);
     onFieldChange('notes-extra', JSON.stringify(updated));
   };
+const handleValuationAmount = (value: string) => {
+  const amount = parseInt(value.replace(/[^\d]/g, ""), 10);
 
+  if (!isNaN(amount)) {
+    onFieldChange(
+      "valuation-amount-words",
+      `${toWords(amount)} Only`
+    );
+  } else {
+    onFieldChange("valuation-amount-words", "");
+  }
+};
   return (
     <div className="w-full h-full" data-tab="about-claim">
       <style dangerouslySetInnerHTML={{
@@ -567,6 +581,11 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
             width: 30mm; height: 20mm; border: 1px dashed #999; display: flex;
             align-items: center; justify-content: center; font-size: 7.5pt; color: #999; text-align: center;
           }
+            .valuation-blur {
+  filter: blur(6px);
+  user-select: none;
+  pointer-events: none;
+}
 
           @media print {
             @page { size: A4; margin: 0; }
@@ -605,7 +624,9 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
 
   <div>
     Dated:
-    <span> {f["dated"]}</span>
+     <span {...editableProps("dated")}>
+    {f["dated"]}
+  </span>
   </div>
 </div>
           {/* Report title — locked, not editable */}
@@ -613,8 +634,31 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
 
           <div className="vr-small" style={{ marginBottom: '2mm' }}>
             <div>To,</div>
-            <div className="vr-bold" {...editableProps('to-bank-name')}>{f['to-bank-name']}</div>
-            <div className="vr-bold" style={{ color: '#1a56db' }} {...editableProps('to-branch')}>{f['to-branch']}</div>
+            <div
+  className="vr-bold"
+  {...editableProps(
+    f['assignmentSource'] === 'Own'
+      ? 'owner-name'
+      : 'to-bank-name'
+  )}
+>
+  {f['assignmentSource'] === 'Own'
+    ? f['owner-name']
+    : f['to-bank-name']}
+</div>
+            <div
+  className="vr-bold"
+  style={{ color: '#1a56db' }}
+  {...editableProps(
+    f['assignmentSource'] === 'Own'
+      ? 'owner-address'
+      : 'assigningBankAddress'
+  )}
+>
+  {f['assignmentSource'] === 'Own'
+    ? f['owner-address']
+    : f['assigningBankAddress']}
+</div>
           </div>
 
           <div className="vr-small" style={{ marginBottom: '1mm' }}>
@@ -820,13 +864,50 @@ const InspectionValuationPage: React.FC<InspectionValuationPageProps> = React.me
             <span className="vr-bold">Recommendation: </span>
             <span {...editableProps('recommendation')}>{f['recommendation']}</span>
           </div>
-
+<div
+  style={{
+    display: "flex",
+    justifyContent: "flex-end",
+    marginBottom: "4px"
+  }}
+>
+  <button
+  type="button"
+  onClick={() => setShowValuation(!showValuation)}
+  style={{
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    fontSize: "18px"
+  }}
+  title={showValuation ? "Hide Valuation" : "Show Valuation"}
+>
+  {showValuation ? "✕" : "✓"}
+</button>
+</div>
           <table className="vr-valuation-table">
             <tbody>
               <tr>
                 <td className="vr-valuation-label">VALUATION</td>
-                <td className="vr-valuation-figure" {...editableProps('valuation-amount-figure')}>{f['valuation-amount-figure']}</td>
-                <td className="vr-valuation-words" {...editableProps('valuation-amount-words')}>{f['valuation-amount-words']}</td>
+                <td
+   className={`vr-valuation-figure ${!showValuation ? "valuation-blur" : ""}`}
+   contentEditable={showValuation}
+  suppressContentEditableWarning
+  onFocus={(e) => onFocus(e.target as HTMLElement)}
+  onBlur={(e) => handleValuationAmount(e.target.textContent || "")}
+  onInput={(e) => {
+  onFormatUpdate();
+
+  const value = e.currentTarget.textContent || "";
+
+  handleValuationAmount(value);
+}}
+>
+  {f['valuation-amount-figure']}
+</td>
+                <td  className={`vr-valuation-words ${!showValuation ? "valuation-blur" : ""}`}>
+  {f['valuation-amount-words']}
+</td>
               </tr>
             </tbody>
           </table>

@@ -40,5 +40,8 @@ public class Item {
     // Getters and Setters
     
     private String professionalFeeType;
+    
+    @Column(columnDefinition = "TEXT",name="remark")
+    private String remark;
 	
 }

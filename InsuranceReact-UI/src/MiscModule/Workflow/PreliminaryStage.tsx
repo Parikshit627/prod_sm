@@ -84,13 +84,18 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
     (state: RootState) => state.miscIntimation.cattleIntimationDetails
   );
   const isMarine = nonMotorType?.toLowerCase() === 'marine';
+  const type = nonMotorType?.toLowerCase();
+
+const showCommunication =
+  type === 'marine' || type === 'liability';
   const [surveyorName, setSurveyorName] = useState('');
+
   const computedTabs = useMemo(() => {
-    if (isMarine) {
-      return [...tabsConfig, { id: 'communication', label: 'Communication' }];
-    }
-    return tabsConfig;
-  }, [isMarine]);
+  if (showCommunication) {
+    return [...tabsConfig, { id: 'communication', label: 'Communication' }];
+  }
+  return tabsConfig;
+}, [showCommunication]);
 
   const handleMapImageUpdate = (image: string, uuid?: string, lat?: number, lng?: number) => {
     setRefreshAboutPolicy((prev: number) => prev + 1);
@@ -810,7 +815,12 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           setAboutPolicyData(transformedData);
           setFieldData(prev => ({
             ...prev,
-            ...transformedData
+            ...transformedData,
+            // Preserve the latest map image fetched from Photo Wizard.
+            // The Marine GET API currently returns a stale mapImageBase64,
+            // so do not overwrite the latest image with the older API value.
+            //mapImageBase64: prev.mapImageBase64,
+            mapImageBase64: prev.mapImageBase64 || transformedData.mapImageBase64,
           }));
         } else {
           setAboutPolicyData(null);
@@ -952,10 +962,10 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   }, [activeTab, cattleIntimationGenId]);
 
   useEffect(() => {
-    if (!isMarine && activeTab === 'communication') {
+    if (!showCommunication && activeTab === 'communication') {
       setActiveTab('about-claim');
     }
-  }, [isMarine, activeTab]);
+  }, [showCommunication, activeTab]);
 
   useEffect(() => {
     const fetchSignature = async () => {
@@ -1292,15 +1302,15 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
             Save Now
           </Button>
           {/* <Button
-            onClick={isMarine ? handleGeneratePdfTest : printDocument}
+            onClick={showCommunication ? handleGeneratePdfTest : printDocument}
             className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
           >
             <Printer className="w-4 h-4" />
             Print
           </Button> */}
-          {!isMarine && (
+          {!showCommunication && (
             <Button
-              onClick={isMarine ? handleGeneratePdfTest : printDocument}
+              onClick={showCommunication ? handleGeneratePdfTest : printDocument}
               className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />

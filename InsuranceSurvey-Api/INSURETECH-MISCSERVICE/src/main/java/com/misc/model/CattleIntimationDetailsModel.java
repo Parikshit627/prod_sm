@@ -18,6 +18,8 @@ public class CattleIntimationDetailsModel {
 
 	private Timestamp dateLoss;
 
+	private String lossDuration;
+	
 	private String placeLoss;
 
 	private String assetDetail;

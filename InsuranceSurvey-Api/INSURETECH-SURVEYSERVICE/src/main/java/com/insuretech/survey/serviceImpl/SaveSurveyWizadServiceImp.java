@@ -170,11 +170,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("policyForm", savePolicyDetails);
 //				
 //				// Change -- Aman -- Start
-//				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS
-//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
-//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
-//				}
-				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS) {
+				if (currentStatus == CommonConstants.BASIC_INITIAL_DETAILS
+						&& !userSurveyorBasicDetails.getDocSubmitted()) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -212,11 +209,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("vehicleForm", savedVehicleDetails);
 
 				// Change -- Aman -- Start
-//				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED
-//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
-//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.VEHICLE_DETAILS_FILLED);
-//				}
-				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED) {
+				if (currentStatus == CommonConstants.POLICY_DETAILS_FILLED
+						&& !userSurveyorBasicDetails.getDocSubmitted()) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.VEHICLE_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -267,11 +261,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				map.put("driverParticularsForm", savedDriverParticularsDetails);
 
 				// Change -- Aman -- Start
-//				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED
-//						&& !userSurveyorBasicDetails.getDocSubmitted()) {
-//					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DRIVER_DETAILS_FILLED);
-//				}
-				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED) {
+				if (currentStatus == CommonConstants.VEHICLE_DETAILS_FILLED
+						&& !userSurveyorBasicDetails.getDocSubmitted()) {
 					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DRIVER_DETAILS_FILLED);
 				}
 //				Change -- Aman -- End
@@ -1080,27 +1071,28 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 //				cattleIntimationDetails.setCurrentStatus(CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED);
 //				cattleIntimationDetailsRepo.save(cattleIntimationDetails);
 
-				if (cattleIntimationDetails == null) {
-					log.warn("[{}] - No cattleIntimationDetails details found for CattleIntimationGenId: {}",
-							methodName, finalSubmissionRequest.getInsurenceGenId());
-
-					model.setHttpStatus(HttpStatus.NO_CONTENT);
-					model.setMessage("No cattleIntimationDetails details found for CattleIntimationGenId : "
-							+ finalSubmissionRequest.getInsurenceGenId());
-					return model;
-
-				}
+//				if (cattleIntimationDetails == null) {
+//					log.warn("[{}] - No cattleIntimationDetails details found for CattleIntimationGenId: {}",
+//							methodName, finalSubmissionRequest.getInsurenceGenId());
+//
+//					model.setHttpStatus(HttpStatus.NO_CONTENT);
+//					model.setMessage("No cattleIntimationDetails details found for CattleIntimationGenId : "
+//							+ finalSubmissionRequest.getInsurenceGenId());
+//					return model;
+//
+//				}
 
 				List<ImageData> images = finalSubmissionRequest.getImages();
 				List<VideoData> videos = finalSubmissionRequest.getVideo();
 				List<DocumentData> documents = finalSubmissionRequest.getDocuments();
 
-				finalSubmissionRequest.setCompanyGenId(cattleIntimationDetails.getCompanyGenId());
-				finalSubmissionRequest.setReferenceNo(cattleIntimationDetails.getReferenceNo());
-				if (cattleIntimationDetails.getAssetDetail() != null
-						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
-					finalSubmissionRequest.setVehicleNumber(cattleIntimationDetails.getAssetDetail());
-				}
+				finalSubmissionRequest.setCompanyGenId(finalSubmissionRequest.getCompanyGenId());
+				finalSubmissionRequest.setReferenceNo(finalSubmissionRequest.getReferenceNo());
+//				if (cattleIntimationDetails.getAssetDetail() != null
+//						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
+//					finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
+//				}
+				finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
 
 				// Images
 				if (images != null && !images.isEmpty()) {
@@ -1148,8 +1140,8 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 //							        || cattleIntimationDetails.getCurrentStatus() == 4)
 					) {
 
-						if (cattleIntimationDetails.getDocSubmitted() == null
-								|| cattleIntimationDetails.getDocSubmitted() != true) {
+						if ((cattleIntimationDetails.getDocSubmitted() == null
+								|| cattleIntimationDetails.getDocSubmitted() != true) &&  cattleIntimationDetails.getCurrentStatus()!=CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED) {
 							cattleIntimationDetails.setCurrentStatus(CommonConstants.DOC_IMG_UPLOAD_APK);
 							cattleIntimationDetails.setDocSubmitted(true);
 							cattleIntimationDetailsRepo.save(cattleIntimationDetails);

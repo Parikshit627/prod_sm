@@ -129,6 +129,9 @@ public class CommonConstants {
 	// ── Marine / JIR Kishore ──
 	public static final int STATUS_MARINE_JIR_UPLOADED = 36;
 	
+	//kishore temp refrence status
+	public static final Integer TEMP_REFERENCE_ACTIVE = 1;
+	public static final Integer TEMP_REFERENCE_USED = 2;
 	
 	public static final String COMMERCIAL_CONCLUSION_FLAG = "commercialConclusion";
 	public static final String COMMERCIAL = "commercial";
@@ -166,4 +169,7 @@ public class CommonConstants {
 	public static final String ACCOUNTS_FEATURE = "10012";
 	public static final String PHOTO_MEDIA_OLD_FEATURE = "10013";
 	public static final String PHOTO_MEDIA_NEW_FEATURE = "10014";
+	
+	//insception 
+	public static final String CASE_TYPE_VALUATION = "Valuation";
 }

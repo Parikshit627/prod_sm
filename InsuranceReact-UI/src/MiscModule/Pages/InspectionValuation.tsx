@@ -820,11 +820,13 @@ saveInspectionEvaluation(dataToSave, {
           ...prev,
           "ref-no": referenceNo,
           "dated": new Date().toLocaleDateString("en-GB"),
+          "assignmentSource": data.assignmentSource ?? "",
           "report-title": "VALUATION REPORT",
           "date-of-inspection": data.assignmentDate
             ? `${new Date(data.assignmentDate).toLocaleDateString("en-GB")} at ${data.assignmentTime || ""}`
             : "",
           "to-bank-name": data.assigningBankName ?? "",
+          "assigningBankAddress": data.assigningBankAddress ?? "",
           "to-branch": data.branch ?? "",
           "vehicle-reg-no": data.registrationNumber ?? "",
           "dor": data.registrationDate
@@ -900,10 +902,9 @@ const fetchSurveyorSignUUID = async () => {
 
   (async () => {
     const loaded = await loadExistingEvaluation();
-    if (!loaded) {
-      // Fresh inspection, never saved before -> prefill from vehicle master details
+    
       await fetchInspectionDetails();
-    } else {
+      if (loaded) {
     await fetchSurveyorSignUUID();   // ← ye line add karo
   }
   })();

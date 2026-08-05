@@ -7,6 +7,7 @@ import com.misc.model.MarineAssessmentSheetModel;
 import com.misc.model.MarineIncidentFullRequestModel;
 import com.misc.model.MarineJirFullRequestModel;
 import com.misc.model.MarinePolicyApiRequestModel;
+import com.misc.model.ReplicateMarineRequestModel;
 import com.misc.model.ResponseModel;
 
 public interface MarineService {
@@ -23,6 +24,12 @@ public interface MarineService {
     ResponseModel saveMarineJirDetails(MarineJirFullRequestModel request);
     ResponseModel getMarineJirDetails(Long cattleIntimationGenId);
     
+    //Replica
+    ResponseModel replicateMarineRequest(ReplicateMarineRequestModel request);
+    
+    //Replica temp
+    ResponseModel createTempReplica(ReplicateMarineRequestModel request);
+    ResponseModel getTempReplicasByParentId(Long parentCattleIntimationGenId);
     //kishore end
     
 

@@ -62,6 +62,8 @@ igstRate: number = 18;
       gst: 0,
       total: 0,
       selectedAmountType: '',
+      remark: '',
+      showRemark: false,
       isDefault: true,
       isLocked: false
     },
@@ -74,6 +76,8 @@ igstRate: number = 18;
       gstRate: '18',
       gst: 0,
       total: 0,
+      remark: '',
+      showRemark: false,
       isDefault: true,
       isLocked: false
     },
@@ -86,6 +90,8 @@ igstRate: number = 18;
       gstRate: '18',
       gst: 0,
       total: 0,
+      remark: '',
+      showRemark: false,
       isDefault: true,
       isLocked: false
     }
@@ -273,6 +279,8 @@ isExistingInvoice=false;
       gstRate: '18',
       gst: '',
       total: '',
+      remark: '',
+      showRemark: false,
       isDefault: false,
       isLocked: false
     });
@@ -292,6 +300,25 @@ isExistingInvoice=false;
     }
   }
 
+  toggleRemark(item: any) {
+  item.showRemark = !item.showRemark;
+  if (item.showRemark) {
+    setTimeout(() => this.autoGrowAll(), 0);
+  }
+}
+
+autoGrow(event: Event) {
+  const el = event.target as HTMLTextAreaElement;
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+autoGrowAll() {
+  document.querySelectorAll<HTMLTextAreaElement>('.description-remark').forEach(el => {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  });
+}
   calculateRow(index: number) {
     const item = this.items[index];
     item.taxable = (item.qty || 0) * (item.price || 0);
@@ -696,6 +723,8 @@ if (this.invoiceData.subtotal > 0) {
               gst: match.taxable * (parseFloat(match.gst || '18') / 100),
               total: match.total || 0,
               selectedAmountType: match.professionalFeeType || '',
+              remark: match.remark || '',
+              showRemark: !!(match.remark && match.remark.trim() !== ''),
               isLocked: false,
             };
           }
@@ -714,14 +743,36 @@ if (this.invoiceData.subtotal > 0) {
           gstRate: item.gst,
           gst: item.taxable * (parseFloat(item.gst || '18') / 100),
           total: item.total,
+          remark: item.remark || '',
+          showRemark: !!(item.remark && item.remark.trim() !== ''),
           isDefault: false,
           isLocked: false
         })) || [];
 
-        this.items = [
-          ...mergedDefaults,
-          ...otherItems
-        ];
+       if (invoiceData.items && invoiceData.items.length > 0) {
+
+  this.items = invoiceData.items.map((item: any) => ({
+    id: item.id,
+    description: item.description,
+    hsn: item.hsn,
+    qty: item.qty || 1,
+    price: item.price ?? '',
+    taxable: item.taxable || 0,
+    gstRate: item.gst || '18',
+    gst: item.taxable * (parseFloat(item.gst || '18') / 100),
+    total: item.total || 0,
+    selectedAmountType: item.professionalFeeType || '',
+    remark: item.remark || '',
+    showRemark: !!(item.remark && item.remark.trim() !== ''),
+    isDefault: false,
+    isLocked: false
+  }));
+
+} else {
+
+  this.items = [...this.defaultItems];
+
+}
         this.invoiceForm.patchValue({
           referenceNumber: this.refrenceNo,
           subjectMatter: this.insuredName,
@@ -976,6 +1027,7 @@ this.cdr.detectChanges();
         taxable: item.taxable || 0,
         gst: item.gst || 0,
         total: item.total || 0,
+        remark: item.remark || '',
         isLocked: false
       }));
       this.updateSummary();
@@ -1083,7 +1135,8 @@ this.cdr.detectChanges();
         taxable: item.taxable,
         gst: item.gstRate,
         total: item.total,
-        professionalFeeType: item.selectedAmountType || ''
+        professionalFeeType: item.selectedAmountType || '',
+        remark: item.remark || '',
       })),
       subtotal: this.invoiceData.subtotal,
       sgst: this.invoiceData.sgst,
@@ -1335,17 +1388,17 @@ this.cdr.detectChanges();
 
   onAmountTypeChange(item: any, index: number) {
 
-    if (item.selectedAmountType === 'IDV') {
-      item.price = Number(this.idvAmount || 0);
-    }
+    // if (item.selectedAmountType === 'IDV') {
+    //   item.price = Number(this.idvAmount || 0);
+    // }
 
-    if (item.selectedAmountType === 'ASSESSED') {
-      item.price = Number(this.assessedAmount || 0);
-    }
+    // if (item.selectedAmountType === 'ASSESSED') {
+    //   item.price = Number(this.assessedAmount || 0);
+    // }
 
-    if (item.selectedAmountType === 'ESTIMATED') {
-      item.price = Number(this.estimatedAmount || 0);
-    }
+    // if (item.selectedAmountType === 'ESTIMATED') {
+    //   item.price = Number(this.estimatedAmount || 0);
+    // }
 
     this.calculateRow(index);
   }

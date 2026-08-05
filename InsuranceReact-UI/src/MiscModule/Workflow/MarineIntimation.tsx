@@ -10,6 +10,7 @@ import { ChevronDown, ChevronUp, AlertTriangle, Clock, Download, Save, Edit, Rot
 import { Separator } from '../../components/ui/separator';
 import { Textarea } from '../../components/ui/textarea';
 import { setNonMotorType } from '../../store/slices/miscIntimationSlice';
+import { setActiveType } from "../../store/slices/miscIntimationSlice";
 import { miscSurveyWizardService } from '../services/misc-survey-wizard-service';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog';
 import { toast } from 'sonner@2.0.3';
@@ -349,6 +350,17 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
       if (response.data) {
         const data = response.data;
         dispatch(setCattleIntimationDetails(data));
+        dispatch(setNonMotorType(data.nonMotorType));
+        const type = data.nonMotorType?.toLowerCase();
+        if (type === "marine") {
+          dispatch(setActiveType("marine"));
+        } else if (type === "fire") {
+          dispatch(setActiveType("fire"));
+        } else if (type === "engineering") {
+          dispatch(setActiveType("engineering"));
+        } else {
+          dispatch(setActiveType("misc"));
+        }
         console.log('[fetchCattleIntimationDetailsAPI] Step 3: Starting sequential data loading process');
 
         // STEP 2: Fetch branch master details
@@ -1076,6 +1088,7 @@ export function MarineIntimation({ initialData, useEmptyForm = false }: Intimati
 
     const response = await miscSurveyWizardService.replicateMarineRequest({
       cattleIntimationGenId: cattleIntimationGenId!,
+      tempRefGenId: Number(tempRefGenId), 
       createdBy: storedUserName,
       intimation,
     });

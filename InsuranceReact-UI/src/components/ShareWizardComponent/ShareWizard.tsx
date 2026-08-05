@@ -484,15 +484,23 @@ export function ShareWizard({ isOpen, onClose, caseData }: ShareWizardProps) {
                 >
                   <Eye size={15} className="text-indigo-600" strokeWidth={2.5} />
                 </Button>
+               <div className="flex flex-col items-start">
                 <Button
                 size="sm"
-                variant="outline"
-                className="h-7 w-7 p-0"
+                variant="default"
+                className="h-8 px-3 text-xs bg-blue-600 hover:bg-blue-700 text-white disabled:bg-blue-300 disabled:text-white"
                 title="Temporary References"
                 disabled={mappedCaseData?.currentStatus !== 26}
-                onClick={() => setTempReferenceDialogOpen(true)}>
-                  📋
+                onClick={() => setTempReferenceDialogOpen(true)}
+                >
+                Create Temp Reference
                 </Button>
+              {mappedCaseData?.currentStatus !== 26 && (
+                <span className="mt-1 text-[10px] text-red-500">
+                *Close survey first
+                </span>
+              )}
+              </div>
               </div>
               <div className="flex gap-1">
                 <Button

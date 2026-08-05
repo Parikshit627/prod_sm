@@ -267,6 +267,7 @@ export function SurveyWizardModal({ isOpen, onClose }: SurveyWizardModalProps) {
         insurenceGenId,
         referenceNo,
         companyGenId,
+        applicationType: "cattle",
         images: uploadedImages,
         video: uploadedVideos,
         documents: uploadedDocuments,

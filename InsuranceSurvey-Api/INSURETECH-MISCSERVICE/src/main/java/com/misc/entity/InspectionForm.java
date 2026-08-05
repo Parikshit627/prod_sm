@@ -32,6 +32,10 @@ public class InspectionForm {
 	private String assigningBank;
 	@Column(name = "insurer_name", length = 150)
 	private String assigningBankName;
+	@Column(name = "insurer_address", length = 150)
+	private String assigningBankAddress;
+	@Column(name = "bank_ifsc")
+	private String assigningBankIfsc;
 	@Column(name = "previous_insured")
 	private Boolean previousInsured;
 	@Column(name = "previous_insurer_name", length = 150)

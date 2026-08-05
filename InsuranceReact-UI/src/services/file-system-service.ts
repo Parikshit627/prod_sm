@@ -57,6 +57,7 @@ export interface UploadMediaFileRequest {
   insurenceGenId: string;
   referenceNo: string;
   companyGenId: string;
+  applicationType?: string;
   images: ImageFile[];
   video: VideoFile[];
   documents: DocumentFile[];

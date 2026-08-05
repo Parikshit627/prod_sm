@@ -44,6 +44,12 @@
       class="nav-link"
       >Cattle</a
     >
+     <a
+      *ngIf="services.includes(appConstant.featureCode.pi_valuation)"
+      [href]="getReactLink('pi-dashboard')"
+      class="nav-link"
+      >PI & Valuation</a
+    >
     <a *ngIf="services.includes('other')" routerLink="/others" class="nav-link"
       >Others</a
     >

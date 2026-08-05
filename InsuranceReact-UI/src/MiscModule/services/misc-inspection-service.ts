@@ -134,6 +134,7 @@ class MiscInspectionService {
       vehicleNumber: vehicleNumber,
       insurenceGenId: inspectionGenId,
       referenceNo: referenceNo,
+      applicationType: "cattle",
       companyGenId: localStorage.getItem("companyGenId"),
 
       images: [
@@ -170,6 +171,7 @@ class MiscInspectionService {
       vehicleNumber,
       insurenceGenId: inspectionGenId,
       referenceNo,
+      applicationType: "cattle",
       companyGenId: localStorage.getItem("companyGenId"),
 
       images: [],

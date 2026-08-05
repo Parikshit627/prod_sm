@@ -544,6 +544,7 @@ export function PhotoWizardPage() {
           insurenceGenId: insurenceGenId,
           referenceNo: actualReferenceNo,
           companyGenId: companyGenId,
+          applicationType: "cattle",
           action: 'submit',
           images: [],
           video: [],

@@ -15,7 +15,7 @@ public interface MarineControlCardRepository extends JpaRepository<InspectionMas
     
     
     // For fetching specific claim snapshot workspace data
-    List<InspectionMasterCard> findByInspectionGenId(Long inspectionGenId);
+    List<InspectionMasterCard> findByInspectionGenIdAndCardTypeIgnoreCase(Long inspectionGenId, String cardType);
     
     // For clearing previous snapshots before executing updates
     void deleteByInspectionGenId(Long inspectionGenId);

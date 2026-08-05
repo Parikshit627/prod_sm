@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,11 +42,14 @@ import com.misc.entity.CattleParametersTab;
 import com.misc.entity.CattleScheduleTab;
 import com.misc.entity.CommuncationMaster;
 import com.misc.entity.ConclusionMaster;
+import com.misc.entity.Efficiency;
+import com.misc.entity.FeatureMaster;
 import com.misc.entity.FinalDocumentSubmission;
 import com.misc.entity.MarineCommunication;
 import com.misc.entity.ReferenceNoCounter;
 import com.misc.entity.Registered;
 import com.misc.entity.Status;
+import com.misc.entity.UserFeatureOverride;
 import com.misc.entity.cattleAboutLossMaster;
 import com.misc.helper.FileSystem;
 import com.misc.helper.Utils;
@@ -89,6 +94,7 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 	public ResponseModel saveCattelIntimationDetails(CattleIntimationDetailsModel cattelIntimationDetailsModel) {
 		String methodName = "saveCattelIntimationDetails";
 		ResponseModel response = new ResponseModel();
+		Efficiency efficiency = null;
 		try {
 			log.info("Request : Saving cattel intimation details by  CreatedBy: "
 					+ cattelIntimationDetailsModel.getMetaData().getCreatedBy() + "  Method Name" + methodName
@@ -120,6 +126,32 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 				cattleIntimationDetails.setReferenceNo(generateRefrenceNo(cattelIntimationDetailsModel));
 				cattleIntimationDetails.setCreatedBy(cattelIntimationDetailsModel.getMetaData().getCreatedBy());
 				cattleIntimationDetails.setCurrentStatus(CommonConstants.BASIC_INITIAL_DETAILS);
+				
+				List<Efficiency> efficiencyList = efficiencyRepo
+						.findByUserNameOrderByEfficiencyIdDesc(cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+
+				if (efficiencyList != null && !efficiencyList.isEmpty()) {
+					efficiency = efficiencyList.get(0);
+					if (efficiency.getAssignedCredit() <= efficiency.getUsedCredit()) {
+						log.info("NO credit left for CompanyGenId : " + cattelIntimationDetailsModel.getMetaData().getCompanyGenId(),
+								"  Method Name" + methodName + " Class : " + this.getClass());
+						response.setHttpStatus(HttpStatus.CONFLICT);
+						response.setMessage(
+								"NO credit left for CompanyGenId : " + cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+						return response;
+					}
+				} else {
+					log.error(
+							"NO credit details found by CompanyGenId : "
+									+ cattelIntimationDetailsModel.getMetaData().getCompanyGenId(),
+							"  Method Name" + methodName + " Class : " + this.getClass());
+					response.setHttpStatus(HttpStatus.CONFLICT);
+					response.setMessage("NO credit details found for CompanyGenId : "
+							+ cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+					return response;
+				}
+				
+				
 			}
 
 			BeanUtils.copyProperties(cattelIntimationDetailsModel, cattleIntimationDetails, "cattleIntimationGenId",
@@ -197,6 +229,38 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 						+ savedCattleIntimationDetails.getCattleIntimationGenId() + "total comments : "
 						+ cattelIntimationDetailsModel.getCattleCommentsModel().size() + "  Method Name" + methodName
 						+ " Class : " + this.getClass());
+			}
+			
+			if (efficiency != null) {
+				if(efficiency.getPlan()!=null) {
+					Set<String> features = planFeatureMappingRepo
+					        .getPlanFeatures(efficiency.getPlan().getPricingGenId())
+					        .stream()
+					        .map(FeatureMaster::getFeatureCode)
+					        .collect(Collectors.toSet());
+
+							List<UserFeatureOverride> overrides =
+									userFeatureOverrideRepo.findByCompanyGenId(cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+						
+							for (UserFeatureOverride override : overrides) {
+						
+							    String code = override.getFeature().getFeatureCode();
+						
+							    if (!override.getAccessGrant()) {
+							    	features.remove(code);      // Revoke
+							    }
+							    else {
+							    	features.add(code);
+							    }
+							}
+							
+							efficiency.setFeatures(features);
+			
+			}
+				Integer token =userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.CATTLE_FEATURE, cattelIntimationDetailsModel.getMetaData().getCompanyGenId());
+			
+				efficiency.setUsedCredit(efficiency.getUsedCredit() + (token!=null?token:1));
+				efficiencyRepo.save(efficiency);
 			}
 
 			response.setData(cattelIntimationDetailsModel);

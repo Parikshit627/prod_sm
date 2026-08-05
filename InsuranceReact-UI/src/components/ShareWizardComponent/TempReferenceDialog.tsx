@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Eye, Loader2, X, FileText } from "lucide-react";
+import { CreateTempMarineReplicaResponse } from "../../MiscModule/services/misc-survey-wizard-service";
 //kishore start
 // Types & Interfaces
 export interface TempReference {
@@ -19,6 +20,18 @@ export interface CreateTempReplicaResponse {
   tempRefGenId: number;
   parentCattleIntimationGenId: number;
   tempReferenceNo: string;
+}
+
+export interface CreateTempMarineReplicaApiResponse {
+  message: string;
+  httpStatus: string;
+  data: CreateTempMarineReplicaResponse | null;
+}
+
+export interface CreateTempMarineReplicaApiResponse {
+  message: string;
+  httpStatus: string;
+  data: CreateTempMarineReplicaResponse | null;
 }
 
 export interface TempReferenceDialogProps {
@@ -164,21 +177,33 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
   const handleCreateTempReference = async () => {
     setIsCreating(true);
     try {
-      await miscSurveyWizardService.createTempMarineReplica({
-        cattleIntimationGenId,
-        createdBy: currentUser,
+      const response = await miscSurveyWizardService.createTempMarineReplica({
+      cattleIntimationGenId,
+      createdBy: currentUser,
       });
 
-      if (toast) {
-        toast.success("Temporary Reference Created Successfully");
-      }
+      console.log("Create Temp API Response:", response);
 
-      await fetchTempReferences();
-    } catch (error) {
-      const errorMsg =
-        error instanceof Error ? error.message : "Failed to create temporary reference.";
-      toast ? toast.error(errorMsg) : console.error(errorMsg);
-    } finally {
+    if (response.httpStatus !== "OK") {
+      toast?.error(response.message);
+      return;
+    }
+
+    toast?.success(response.message || "Temporary Reference Created Successfully");
+  await fetchTempReferences();}
+  catch (error: any) {
+  console.log("FULL ERROR :", error);
+  console.log("ERROR RESPONSE :", error?.response);
+  console.log("ERROR DATA :", error?.response?.data);
+
+  const errorMsg =
+    error?.response?.data?.message ||
+    error?.data?.message ||
+    error?.message ||
+    "Failed to create temporary reference.";
+
+  toast?.error(errorMsg);
+}finally {
       setIsCreating(false);
     }
   };
@@ -207,14 +232,23 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
       >
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-              Marine Temporary References
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5">
-              Create or open temporary references for this Marine Request.
+         <div>
+          <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+            Marine Temporary References
+          </h2>
+          <p className="text-sm text-gray-500 mt-0.5">
+            Create or open temporary references for this Marine Request.
+          </p>
+          <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+            <span className="text-amber-600">ℹ️</span>
+            <p className="text-sm text-gray-700">
+              <span className="font-semibold">This Marine Request is Read-Only.</span>{" "}
+              To make changes, first click <span className="font-semibold">Create Temporary Reference</span>.
+              After the Temporary Reference is created, click{" "}
+              <span className="font-semibold">Open</span> to continue editing.
             </p>
           </div>
+         </div>
           <button
             onClick={onClose}
             disabled={isBusy}

@@ -313,17 +313,19 @@
           <td style="text-align: left; padding-left: 10px;">
             <span *ngIf="isPrinting">
               {{ item.description }}
-              <span *ngIf="item.description === 'Professional Fees' && item.selectedAmountType" style="color: #666; font-size: 0.9em;">
+              <span *ngIf=" item.selectedAmountType" style="color: #666; font-size: 0.9em;">
                 ({{ item.selectedAmountType === 'IDV' ? 'IDV Amount: ₹ ' + idvAmount : item.selectedAmountType === 'ASSESSED' ? 'Assessed Amount: ₹ ' + assessedAmount : 'Estimated Amount: ₹ ' + estimatedAmount }})
               </span>
+              <div *ngIf="item.remark" class="description-remark-print">
+  <em>Remark: {{ item.remark }}</em>
+</div>
             </span>
             <div *ngIf="!isPrinting">
-              <div *ngIf="item.description === 'Professional Fees'; else normalDescription"
-                   style="display:flex; align-items:center; gap:8px;">
+              <div *ngIf="i === 0; else normalDescription"
+     style="display:flex; align-items:center; gap:8px;">
                 <input
                   type="text"
                   [(ngModel)]="item.description"
-                  readonly
                   style="width:70%;"
                   [ngModelOptions]="{standalone: true}">
                 <select
@@ -337,16 +339,26 @@
                   <option value="ESTIMATED">Estimated Amount (₹ {{ estimatedAmount }})</option>
                 </select>
               </div>
+              
               <ng-template #normalDescription>
                 <input
                   type="text"
                   [(ngModel)]="item.description"
-                  [readonly]="item.isDefault || item.isLocked"
+                  [readonly]="item.isLocked"
                   (ngModelChange)="calculateRow(i)"
                   placeholder="Enter description"
                   [ngModelOptions]="{standalone: true}"
                   style="width: 100%;">
               </ng-template>
+              <textarea
+              *ngIf="item.showRemark"
+  class="description-remark"
+  [(ngModel)]="item.remark"
+  placeholder="Add remark..."
+  rows="1"
+  (input)="autoGrow($event)"
+  [ngModelOptions]="{standalone: true}">
+</textarea>
             </div>
           </td>
           <td>
@@ -379,6 +391,12 @@
 </td>
           <td style="text-align: right; padding-right: 10px;">{{ item.total | number:'1.2-2' }}</td>
           <td *ngIf="!isPrinting">
+             <button
+    class="remark-toggle-btn"
+    (click)="toggleRemark(item)"
+    [title]="item.showRemark ? 'Hide remark' : 'Add remark'">
+    <mat-icon>{{ item.showRemark ? 'comment_off' : 'comment' }}</mat-icon>
+</button>
             <button class="remove-btn" *ngIf="!item.isDefault && !item.isLocked"(click)="removeRow(i)" [disabled]="items.length <= 1">🗑️</button>
           </td>
         </tr>

@@ -40,6 +40,7 @@ import com.misc.repo.MarineJirDetailsRepo;
 import com.misc.repo.MarineJirInvoiceItemRepo;
 import com.misc.repo.PlanFeatureMappingRepo;
 import com.misc.repo.PricingMasterRepository;
+import com.misc.repo.ReferenceCattleIntimationDetailsRepo;
 import com.misc.repo.ReferenceNoCounterRepo;
 import com.misc.repo.RegisteredRepo;
 import com.misc.repo.StatusRepo;
@@ -361,4 +362,7 @@ abstract class AbstractMasterRepository {
 	
 	@Autowired
 	InspectionEvaluationRepo inspectionEvaluationRepo;
+	
+	@Autowired
+	ReferenceCattleIntimationDetailsRepo referenceCattleIntimationDetailsRepo;
 }

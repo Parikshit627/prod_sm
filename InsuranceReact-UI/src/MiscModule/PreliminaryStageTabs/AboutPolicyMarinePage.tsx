@@ -340,7 +340,7 @@ const AboutPolicyMarinePage = forwardRef<
           insurenceGenId: Number(cattleintimationgenid),
           referenceNo: referenceNo,
           companyGenId: companyGenId,
-          applicationType: "marine",
+          applicationType: "cattle",
           images: [
             {
               imgUuid: uuid,
@@ -428,6 +428,7 @@ const AboutPolicyMarinePage = forwardRef<
 
         // ✅ SET STATE
         setMapImage(image);
+        onFieldChange?.("mapImageBase64", image);
         setPreviousMapUuid(uuid);
         if (res.data?.data?.policyCheckedStatement) {
            console.log("[Hydration] Found policy checked notes matrix:", res.data.data.policyCheckedStatement);

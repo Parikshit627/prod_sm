@@ -56,6 +56,22 @@ public interface FinalDocumentSubmissionRepo extends JpaRepository<FinalDocument
 
 	List<FinalDocumentSubmission> findByInsurenceGenIdAndCompanyGenIdAndVehicleNumberLikeIgnoreCaseAndUploadTypeIn(
 			Long insurenceGenId, String companyGenId, String trim, List<String> formatsToFetch);
+	
+	@Query("""
+		    SELECT f
+		    FROM FinalDocumentSubmission f
+		    WHERE f.insurenceGenId = :insurenceGenId
+		      AND f.companyGenId = :companyGenId
+		      AND LOWER(f.vehicleNumber) LIKE LOWER(CONCAT('%', :vehicleNumber, '%'))
+		      AND f.uploadType IN :formatsToFetch
+		      AND (f.isDeleted = false OR f.isDeleted IS NULL)
+		""")
+		List<FinalDocumentSubmission> findDocuments(
+		        @Param("insurenceGenId") Long insurenceGenId,
+		        @Param("companyGenId") String companyGenId,
+		        @Param("vehicleNumber") String vehicleNumber,
+		        @Param("formatsToFetch") List<String> formatsToFetch
+		);
 
 	@Query(value = "SELECT * FROM insuredb.final_document_submission f " + "WHERE f.company_gen_id = :companyGenId "
 			+ "AND f.insurence_gen_id = :insurenceGenId " + "AND f.upload_type = :uploadType", nativeQuery = true)

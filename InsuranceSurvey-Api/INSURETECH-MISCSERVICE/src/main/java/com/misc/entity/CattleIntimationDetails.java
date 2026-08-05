@@ -24,6 +24,11 @@ public class CattleIntimationDetails {
 
 	@Column(name = "reference_no", unique = true, length = 50)
 	private String referenceNo;
+	
+	//kisore start
+	@Column(name = "no_temp_reference")
+	private Long latestTempRefId;
+	//kishore end
 
 	@Column(name = "non_motor_type", length = 50)
 	private String nonMotorType;
@@ -36,6 +41,9 @@ public class CattleIntimationDetails {
 
 	@Column(name = "date_loss")
 	private Timestamp dateLoss;
+	
+	@Column(name = "loss_duration", length = 255)
+	private String lossDuration;
 
 	@Column(name = "place_loss", length = 255)
 	private String placeLoss;

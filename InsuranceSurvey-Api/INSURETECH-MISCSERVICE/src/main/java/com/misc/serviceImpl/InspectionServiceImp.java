@@ -97,7 +97,7 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
 				inspectionForm.setCreatedBy(inspectionDetailModel.getMetaData().getCreatedBy());
 				inspectionForm.setCurrentStatus(CommonConstants.BASIC_INITIAL_DETAILS);
 				
-				inspectionForm.setReferenceNo(generateInspectionRefrenceNo(inspectionDetailModel.getMetaData().getCompanyGenId(),inspectionDetailModel.getMetaData().getCreatedBy()));
+				inspectionForm.setReferenceNo(generateInspectionRefrenceNo(inspectionDetailModel.getMetaData().getCompanyGenId(),inspectionDetailModel.getMetaData().getCreatedBy(),inspectionDetailModel.getCaseType()));
 
 				List<Efficiency> efficiencyList = efficiencyRepo
 						.findByUserNameOrderByEfficiencyIdDesc(inspectionDetailModel.getMetaData().getCompanyGenId());
@@ -197,38 +197,37 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
 						+ " Class : " + this.getClass());
 			}
 
-//			if (efficiency != null) {
-//				if (efficiency.getPlan() != null) {
-//					Set<String> features = planFeatureMappingRepo
-//							.getPlanFeatures(efficiency.getPlan().getPricingGenId())
-//							.stream()
-//							.map(FeatureMaster::getFeatureCode)
-//							.collect(Collectors.toSet());
-//
-//					List<UserFeatureOverride> overrides = userFeatureOverrideRepo
-//							.findByCompanyGenId(inspectionDetailModel.getMetaData().getCompanyGenId());
-//
-//					for (UserFeatureOverride override : overrides) {
-//
-//						String code = override.getFeature().getFeatureCode();
-//
-//						if (!override.getAccessGrant()) {
-//							features.remove(code); // Revoke
-//						} else {
-//							features.add(code);
-//						}
-//					}
-//
-//					efficiency.setFeatures(features);
-//
-//				}
-//				Integer token = userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.CATTLE_FEATURE,
-//						inspectionDetailModel.getMetaData().getCompanyGenId());
-//
-////				efficiency.setUsedCredit(efficiency.getUsedCredit() + (token != null ? token : 1));
-//				efficiency.setUsedCredit(efficiency.getUsedCredit() + 1);
-//				efficiencyRepo.save(efficiency);
-//			}
+			if (efficiency != null) {
+				if (efficiency.getPlan() != null) {
+					Set<String> features = planFeatureMappingRepo
+							.getPlanFeatures(efficiency.getPlan().getPricingGenId())
+							.stream()
+							.map(FeatureMaster::getFeatureCode)
+							.collect(Collectors.toSet());
+
+					List<UserFeatureOverride> overrides = userFeatureOverrideRepo
+							.findByCompanyGenId(inspectionDetailModel.getMetaData().getCompanyGenId());
+
+					for (UserFeatureOverride override : overrides) {
+
+						String code = override.getFeature().getFeatureCode();
+
+						if (!override.getAccessGrant()) {
+							features.remove(code); // Revoke
+						} else {
+							features.add(code);
+						}
+					}
+
+					efficiency.setFeatures(features);
+
+				}
+				Integer token = userPricingMasterRepo.findTokenByFeatureCodeAndCompanyGenId(CommonConstants.CATTLE_FEATURE,
+						inspectionDetailModel.getMetaData().getCompanyGenId());
+
+				efficiency.setUsedCredit(efficiency.getUsedCredit() + (token != null ? token : 1));
+				efficiencyRepo.save(efficiency);
+			}
 
 			response.setData(inspectionDetailModel);
 			response.setHttpStatus(HttpStatus.OK);
@@ -399,8 +398,8 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
                 inspectionRepo.save(inspection);
                 log.debug("Process : Core workflow lifecycle state advanced successfully to status configuration code: {}", CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
             }
-
-           
+                  
+            log.info("Deleting existing inspection sheet for InspectionGenId : {}", inspectionGenId);
             marineControlCardRepo.deleteByInspectionGenId(inspectionGenId );
             log.debug("Process : Dropped duplicate old inspection cards database entries matching key: {}", inspectionGenId );
 
@@ -454,8 +453,10 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
                 return response;
             }
 
-            List<InspectionMasterCard> savedCards = marineControlCardRepo.findByInspectionGenId(inspectionGenId );
+            List<InspectionMasterCard> savedCards =marineControlCardRepo.findByInspectionGenIdAndCardTypeIgnoreCase(inspectionGenId,cardType);
             log.info("Saved Cards Count = {}", savedCards.size());
+            log.info("Inspection Id : {}", inspectionGenId);
+            log.info("Card Type : {}", cardType);
             InspectionFullSheetModel outputSheet = new InspectionFullSheetModel();
             outputSheet.setInspectionGenId(inspectionGenId);
             outputSheet.setCardType(cardType);
@@ -639,7 +640,7 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
 	}
 	// kishore end
     
-    private String generateInspectionRefrenceNo(String companyGenId,String createdBy) {
+    private String generateInspectionRefrenceNo(String companyGenId,String createdBy,String caseType) {
 		String methodName = "generateRefrenceNo";
 		String refrenceNo = "";
 		try {
@@ -702,10 +703,17 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
 				} else {
 					referenceNoCounter.setCounter(referenceNoCounter.getCounter() + 1);
 				}
-
-				// code/abbrevation/financial year/counter
-				refrenceNo = referenceNoCounter.getRegCode() + "/" + referenceNoCounter.getRegAbbreviation() + "/"
-						+ financialYear + "/PI-" + referenceNoCounter.getCounter();
+                 
+				if(caseType!=null && caseType.trim().equals(CommonConstants.CASE_TYPE_VALUATION)) {
+					// code/abbrevation/financial year/counter
+					refrenceNo = referenceNoCounter.getRegCode() + "/" + referenceNoCounter.getRegAbbreviation() + "/"
+							+ financialYear + "/VL-" + referenceNoCounter.getCounter();
+				}else {
+					// code/abbrevation/financial year/counter
+					refrenceNo = referenceNoCounter.getRegCode() + "/" + referenceNoCounter.getRegAbbreviation() + "/"
+							+ financialYear + "/PI-" + referenceNoCounter.getCounter();
+				}
+				
 
 				referenceNoCounter.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
 				referenceNoCounter.setUpdatedBy(companyGenId);

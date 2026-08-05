@@ -17,6 +17,7 @@ import com.misc.model.MarineIncidentFullRequestModel;
 import com.misc.model.InspectionFullSheetModel;
 import com.misc.model.MarineJirFullRequestModel;
 import com.misc.model.MarinePolicyApiRequestModel;
+import com.misc.model.ReplicateMarineRequestModel;
 import com.misc.model.ResponseModel;
 import com.misc.service.MarineService;
 
@@ -145,6 +146,71 @@ public class MarineController {
             log.error("Anomaly captured within runtime service layer routing tracking inside execution framework method: {}, stacktrace trace: {}", method, e.getMessage());
             response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
             response.setMessage("Runtime tracking verification failed validation query structure: " + e.getLocalizedMessage());
+        }
+        return response;
+    }
+    
+    //REPLICA
+    @PostMapping("/replicateRequest")
+    public ResponseModel replicateRequest(@RequestBody ReplicateMarineRequestModel request) {
+        String method = "replicateRequest";
+        ResponseModel response = new ResponseModel();
+        try {
+            log.info("Request received inside /marine/replicateRequest for source ID: {}", 
+                    request != null ? request.getCattleIntimationGenId() : null);
+
+            if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid parameter -- [cattleIntimationGenId, createdBy]");
+                return response;
+            }
+
+            response = marineService.replicateMarineRequest(request);
+
+        } catch (Exception e) {
+            log.error("Error executing replication inside method: {}, error trace: {}", method, e.getMessage(), e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Replication processing error: " + e.getLocalizedMessage());
+        }
+        return response;
+    }
+    
+    @PostMapping("/createTempReplica")
+    public ResponseModel createTempReplica(@RequestBody ReplicateMarineRequestModel request) {
+        String method = "createTempReplica";
+        ResponseModel response = new ResponseModel();
+        try {
+            log.info("Executing POST context request inside /marine/createTempReplica mapping.");
+            if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid parameter -- [cattleIntimationGenId, createdBy]");
+                return response;
+            }
+            response = marineService.createTempReplica(request);
+        } catch (Exception e) {
+            log.error("Error executing createTempReplica controller: {}", e.getMessage(), e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("An error occurred: " + e.getLocalizedMessage());
+        }
+        return response;
+    }
+    
+    @GetMapping("/getTempReplicas")
+    public ResponseModel getTempReplicas(@RequestParam(required = true) Long parentCattleIntimationGenId) {
+        String method = "getTempReplicas";
+        ResponseModel response = new ResponseModel();
+        try {
+            log.info("Executing GET request inside /marine/getTempReplicas for parent ID: {}", parentCattleIntimationGenId);
+            if (parentCattleIntimationGenId == null || parentCattleIntimationGenId == 0L) {
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid parameter -- parentCattleIntimationGenId");
+                return response;
+            }
+            response = marineService.getTempReplicasByParentId(parentCattleIntimationGenId);
+        } catch (Exception e) {
+            log.error("Error inside getTempReplicas controller trace: {}", e.getMessage(), e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Tracking operation failure: " + e.getLocalizedMessage());
         }
         return response;
     }

@@ -14,6 +14,7 @@ import type { RootState } from "../../store/store";
 import { ANGULAR_APP_URL } from "../../api-constants/baseUrls";
 import { useAppDispatch } from "../../store/hooks";
 import { setActiveTab } from "../../store/slices/uiSlice";
+import { APP_CONSTANTS } from "../../constants/app-constant";
 
 interface HeaderProps {
   currentTime: Date;
@@ -32,7 +33,13 @@ export function Header({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const activeTab = useSelector((state: RootState) => state.ui.activeTab);
+  const [services, setServices] = useState<string[]>([]);
 
+  useEffect(() => {
+    const serviceData = localStorage.getItem("service")?.split(",") || [];
+    setServices(serviceData);
+  }, []);
+  // const services = useSelector((state: RootState) => localStorage.getItem("services"));
   // Get company name from Redux
   const companyName = useSelector(
     (state: RootState) => state.companyRegistration.fullName,
@@ -197,7 +204,16 @@ export function Header({
 
         <nav className="flex gap-2 items-center overflow-x-auto whitespace-nowrap">
           {navItems.map((item) => (
-            <button
+            (
+              item.id === "dashboard"
+              || (services.includes(APP_CONSTANTS.featureCode.motor_dashboard) && item.id === "motor")
+              || (services.includes(APP_CONSTANTS.featureCode.eng) && item.id === "engineering")
+              || (services.includes(APP_CONSTANTS.featureCode.fire) && item.id === "fire")
+              || (services.includes(APP_CONSTANTS.featureCode.marine) && item.id === "marine")
+
+            )
+
+            && <button
               key={item.name}
               onClick={() => handleNavigation(item)}
               className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors ...
@@ -219,15 +235,17 @@ export function Header({
           >
             Accounts
           </button>
-          <button
-            onClick={() => navigate("/misc/pi-dashboard")}
-            className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors ${getActiveTab() === "pi"
-              ? 'bg-blue-600 text-white'
-              : 'text-gray-300 hover:text-white hover:bg-slate-700'
-              }`}
-          >
-            PI & Valuation
-          </button>
+          {services.includes(APP_CONSTANTS.featureCode.pi_valuation) && (
+            <button
+              onClick={() => navigate("/misc/pi-dashboard")}
+              className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors ${getActiveTab() === "pi"
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-300 hover:text-white hover:bg-slate-700'
+                }`}
+            >
+              PI & Valuation
+            </button>
+          )}
         </nav>
       </div>
 

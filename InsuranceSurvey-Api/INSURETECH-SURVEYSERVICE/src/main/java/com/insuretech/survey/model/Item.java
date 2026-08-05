@@ -15,5 +15,5 @@ public class Item {
 	    private double total;
 	    
 	    private String professionalFeeType;
-		
+	    private String remark;
 }

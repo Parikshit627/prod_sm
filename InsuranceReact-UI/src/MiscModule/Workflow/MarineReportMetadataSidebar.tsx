@@ -561,7 +561,7 @@ export const MarineReportMetadataSidebar = forwardRef<
       const lastPage = newPages[lastPageIdx];
       const prevPage = newPages[prevPageIdx];
 
-      if (lastPage.length < 3) {
+      if (lastPage.length < 8) {
         const targetMin = 3;
         const deficit = targetMin - lastPage.length;
 
@@ -647,7 +647,8 @@ export const MarineReportMetadataSidebar = forwardRef<
           <h2 ref={titleRef} className="text-center text-xl font-extrabold tracking-[10px] uppercase mb-5">
             GENERAL INFORMATION
           </h2>
-          <table className="w-full border-collapse border border-slate-300 print-table text-xs font-sans">
+         <table className="w-full border-collapse border border-slate-300 print-table text-xs font-sans"
+         style={{ width: "100%",tableLayout: "fixed"}}>
             <thead ref={theadRef}>
               <tr className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-300">
                 <th className="py-2 px-3 w-14 text-center border border-slate-300 bg-slate-200/60 font-black">
@@ -698,17 +699,14 @@ export const MarineReportMetadataSidebar = forwardRef<
           return (
             <div
               key={pageIdx}
-              className="a4-page bg-white shadow-lg print:shadow-none overflow-hidden"
+              className="a4-page bg-white shadow-lg print:shadow-none"
               style={{
-                width: "180mm",
-                height: "267mm",
-                position: "relative",
-                margin: "0 auto",
+                width: "210mm",
+                minHeight: "297mm",
                 boxSizing: "border-box",
-                padding: "0px",
+                padding: "6mm",
                 backgroundColor: "#ffffff",
-                fontFamily: "Inter, system-ui, -apple-system, sans-serif"
-              }}
+                fontFamily: "Inter, system-ui, -apple-system, sans-serif"}}
             >
               {/* Header and Title only on page 1 */}
               {isFirstPage && (
@@ -739,7 +737,9 @@ export const MarineReportMetadataSidebar = forwardRef<
                 </>
               )}
 
-              <table className="w-full border-collapse border border-slate-300 print-table text-xs font-sans">
+              <table className="w-full border-collapse border border-slate-300 print-table text-xs font-sans"
+              style={{ width: "100%", tableLayout: "fixed"}}
+              >
                 <thead>
                   <tr className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-300">
                     <th className="py-2 px-3 w-14 text-center border border-slate-300 bg-slate-200/60 font-black">
@@ -904,7 +904,9 @@ export const MarineReportMetadataSidebar = forwardRef<
             <h2 className="text-center text-xl font-extrabold tracking-[10px] uppercase mb-5">
               GENERAL INFORMATION
             </h2>
-            <table className="w-full border-collapse border border-slate-300 print-table text-xs font-sans">
+            <table  className="w-full border-collapse border border-slate-300 print-table text-xs font-sans"
+             style={{  width: "100%",  tableLayout: "fixed"}}
+            >
               <thead>
                 <tr className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-300">
                   <th className="py-2 px-3 w-14 text-center border border-slate-300 bg-slate-200/60 font-black">
