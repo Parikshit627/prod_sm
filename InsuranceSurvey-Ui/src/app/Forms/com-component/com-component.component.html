@@ -63,6 +63,14 @@
               <button *ngIf="currentTable === 'parts'" id="importBtn" class="small-btn" title="Import Data" (click)="openImportDialog()">
                   <i class="fas fa-file-import"></i>&nbsp;Import Data
               </button>
+
+              <button *ngIf="currentTable === 'labour'" id="downloadLabourBtn" class="small-btn" title="Download Excel Template" (click)="downloadLabourTemplate()">
+                  <i class="fas fa-download"></i>&nbsp;Download Excel Template
+               </button>
+
+              <button *ngIf="currentTable === 'labour'" id="importLabourBtn" class="small-btn" title="Import Data" (click)="openLabourImportDialog()">
+                  <i class="fas fa-file-import"></i>&nbsp;Import Data
+              </button>
             </div>
           </div>
 
@@ -182,7 +190,7 @@
                 <span>Breakdown</span>
 
               </button>
-                <button *ngIf="currentTable === 'parts'" id="importSubPartsBtn" class="small-btn" (click)="openSubPartImportDialog()" title="Import Sub-Parts from Excel/CSV">
+                <button *ngIf="currentTable === 'parts' || currentTable === 'labour'" id="importSubPartsBtn" class="small-btn" (click)="openSubPartImportDialog()" title="Import Sub-Parts from Excel/CSV">
                   <i class="fas fa-file-import"></i>&nbsp;Import Sub-Parts
                 </button>
                 <button id="exportBtn" class="small-btn" (click)="exportToExcel()">

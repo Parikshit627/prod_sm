@@ -53,9 +53,9 @@
     <a *ngIf="services.includes('other')" routerLink="/others" class="nav-link"
       >Others</a
     >
-    <!-- <a routerLink="/Analytics_Dashboard" class="nav-link">Analytics</a> -->
+    <a *ngIf="services.includes(appConstant.featureCode.analytics) && !services.includes(appConstant.featureCode.old_analytics)" routerLink="/Analytics_Dashboard" class="nav-link">Analytics</a>
     <!-- <a [href]="analyticsApplicationLink" class="nav-link">Analytics</a> -->
-      <a *ngIf="services.includes(appConstant.featureCode.analytics)" routerLink="/analyticsHtml" class="nav-link">Analytics</a>
+      <a *ngIf="services.includes(appConstant.featureCode.analytics) && services.includes(appConstant.featureCode.old_analytics)" routerLink="/analyticsHtml" class="nav-link">Analytics</a>
     <a routerLink="/Account_Dashboard" class="nav-link">Accounts</a>
   </nav>
 

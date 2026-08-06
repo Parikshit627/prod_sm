@@ -1,182 +1,321 @@
-<div class="dashboard-container">
-  <!-- Header with Toggle -->
-  <div class="dashboard-header">
-  <h2 class="dashboard-title">Analytics Dashboard <i class="fa-solid fa-chart-simple"></i></h2>
-  <button mat-icon-button (click)="toggleCharts()" class="toggle-button" [matTooltip]="showCharts ? 'Hide Charts' : 'Show Charts'">
-    <mat-icon class="toggle-icon">{{ showCharts ? 'visibility_off' : 'visibility' }}</mat-icon>
-  </button>
-</div>
-
-  <!-- Top Tabs -->
-  <mat-tab-group mat-stretch-tabs color="primary" animationDuration="0ms">
-    <mat-tab label="SURVEY DATA"></mat-tab>
-    <mat-tab label="STAFF SURVEY"></mat-tab>
-    <mat-tab label="GROSS ACCOUNT"></mat-tab>
-    <mat-tab label="STAFF ACCOUNT"></mat-tab>
-  </mat-tab-group>
-
-  <!-- Filters Section -->
-  <div class="filter-container">
-    <form [formGroup]="filterForm" class="filter-form">
-      <!-- Filter Type Dropdown -->
-      <mat-form-field appearance="outline" class="filter-type-field custom-field">
-        <mat-label>Filter By</mat-label>
-        <mat-select formControlName="filterType" (selectionChange)="onFilterTypeChange($event.value)" placeholder="Select a filter type">
-          <mat-option [value]="null" disabled>Select Filter</mat-option>
-          <mat-option value="Custom Period">Custom Period</mat-option>
-          <mat-option value="Financial Year">Financial Year</mat-option>
-          <mat-option value="Scope">Scope</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Custom Period -->
-      <div *ngIf="filterForm.get('filterType')?.value === 'Custom Period'" class="filter-section">
-        <mat-form-field appearance="outline" class="filter-field custom-field">
-          <mat-label>Start Date</mat-label>
-          <input matInput [matDatepicker]="startPicker" formControlName="startDate" placeholder="Select start date">
-          <mat-datepicker-toggle matSuffix [for]="startPicker" class="custom-datepicker-toggle"></mat-datepicker-toggle>
-          <mat-datepicker #startPicker></mat-datepicker>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="filter-field custom-field">
-          <mat-label>End Date</mat-label>
-          <input matInput [matDatepicker]="endPicker" formControlName="endDate" placeholder="Select end date">
-          <mat-datepicker-toggle matSuffix [for]="endPicker" class="custom-datepicker-toggle"></mat-datepicker-toggle>
-          <mat-datepicker #endPicker></mat-datepicker>
-        </mat-form-field>
-      </div>
-
-      <!-- Financial Year -->
-      <div *ngIf="filterForm.get('filterType')?.value === 'Financial Year'" class="filter-section">
-        <mat-form-field appearance="outline" class="filter-field custom-field">
-          <mat-label>Financial Year</mat-label>
-          <mat-select formControlName="financialYear" placeholder="Select financial year">
-            <mat-option *ngFor="let year of financialYears" [value]="year">
-              {{ year }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-
-      <!-- Scope -->
-      <div *ngIf="filterForm.get('filterType')?.value === 'Scope'" class="filter-section">
-        <mat-form-field appearance="outline" class="filter-field custom-field">
-          <mat-label>Scope</mat-label>
-          <mat-select formControlName="scope" (selectionChange)="onScopeChange($event.value)" placeholder="Select scope">
-            <mat-option *ngFor="let s of scopes" [value]="s">
-              {{ s }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <!-- Surveyor Dropdown -->
-        <mat-form-field appearance="outline" class="filter-field custom-field" *ngIf="filterForm.get('scope')?.value === 'Surveyor'">
-          <mat-label>Surveyor</mat-label>
-          <mat-select formControlName="surveyor" placeholder="Select surveyor">
-            <mat-option *ngFor="let surveyor of surveyors" [value]="surveyor">
-              {{ surveyor }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-
-      <!-- Search Button -->
-      <button mat-raised-button color="primary" type="button" (click)="onSearch()" [disabled]="!isSearchEnabled()" class="search-button custom-button">
-        <mat-icon>search</mat-icon> Search
-      </button>
-
-      <!-- Export Button -->
-      <button mat-raised-button color="accent" type="button" (click)="onExport()" class="export-button custom-button">
-        <mat-icon>file_download</mat-icon> Export
-      </button>
-    </form>
-  </div>
-
-  <!-- Charts Section (Toggleable) -->
-  <div class="charts-container" *ngIf="showCharts">
-    <div class="chart-card custom-card">
-      <h3 class="chart-title">Category Distribution</h3>
-      <canvas baseChart
-        [datasets]="doughnutChartData.datasets"
-        [labels]="doughnutChartData.labels"
-        [options]="doughnutChartOptions"
-        [type]="'doughnut'"
-        class="chart-canvas">
-      </canvas>
-    </div>
-    <div class="chart-card custom-card">
-      <h3 class="chart-title">Survey by Insurer</h3>
-      <canvas baseChart
-        [datasets]="barChartData.datasets"
-        [labels]="barChartData.labels"
-        [options]="barChartOptions"
-        [type]="'bar'"
-        class="chart-canvas">
-      </canvas>
+<div class="dashboard-wrapper">
+  <!-- Dashboard Header -->
+  <div class="dashboard-header animate__animated animate__fadeInDown">
+    <div class="header-title">
+      <i class="fas fa-chart-pie header-icon"></i>
+      <span>Survey MIS Dashboard</span>
     </div>
   </div>
 
-  <!-- Table Section -->
-  <div class="table-container mat-elevation-z8 custom-card">
-    <h3 class="table-title">Company-Wise Survey Distribution</h3>
-    <table mat-table [dataSource]="surveyData" class="mat-elevation-z2">
-      <ng-container matColumnDef="insurer">
-        <th mat-header-cell *matHeaderCellDef>Insurer</th>
-        <td mat-cell *matCellDef="let row">{{ row.insurer }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">Grand Total</td>
-      </ng-container>
+  <div class="dashboard-container">
+    <!-- Chart Section -->
+    <div class="cards-grid">
+      <div class="chart-card animate__animated animate__fadeIn">
+        <div class="chart-header">Cases by Status</div>
+        <div class="chart-body">
+          <canvas #statusChartRef id="statusChart"></canvas>
+        </div>
+      </div>
 
-      <ng-container matColumnDef="fire">
-        <th mat-header-cell *matHeaderCellDef>Fire</th>
-        <td mat-cell *matCellDef="let row">{{ row.fire }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.fire }}</td>
-      </ng-container>
+      <div class="chart-card animate__animated animate__fadeIn" style="animation-delay: 0.1s;">
+        <div class="chart-header">Top Branches</div>
+        <div class="chart-body">
+          <canvas #branchChartRef id="branchChart"></canvas>
+        </div>
+      </div>
 
-      <ng-container matColumnDef="marine">
-        <th mat-header-cell *matHeaderCellDef>Marine</th>
-        <td mat-cell *matCellDef="let row">{{ row.marine }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.marine }}</td>
-      </ng-container>
+      <div class="chart-card animate__animated animate__fadeIn" style="animation-delay: 0.2s;">
+        <div class="chart-header">Top Back Officers</div>
+        <div class="chart-body">
+          <canvas #backOfficerChartRef id="backOfficerChart"></canvas>
+        </div>
+      </div>
 
-      <ng-container matColumnDef="engineering">
-        <th mat-header-cell *matHeaderCellDef>Engineering</th>
-        <td mat-cell *matCellDef="let row">{{ row.engineering }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.engineering }}</td>
-      </ng-container>
+      <div class="chart-card animate__animated animate__fadeIn" style="animation-delay: 0.3s;">
+        <div class="chart-header">Cases by Pending Days</div>
+        <div class="chart-body">
+          <canvas #pendingChartRef id="pendingChart"></canvas>
+        </div>
+      </div>
 
-      <ng-container matColumnDef="motor">
-        <th mat-header-cell *matHeaderCellDef>Motor</th>
-        <td mat-cell *matCellDef="let row">{{ row.motor }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.motor }}</td>
-      </ng-container>
+      <div class="chart-card chart-card-full animate__animated animate__fadeIn" style="animation-delay: 0.4s;">
+        <div class="chart-header">Top Surveyors</div>
+        <div class="chart-body pie-container">
+          <div id="pieBox">
+            <canvas #surveyorChartRef id="surveyorChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
 
-      <ng-container matColumnDef="misc">
-        <th mat-header-cell *matHeaderCellDef>Misc</th>
-        <td mat-cell *matCellDef="let row">{{ row.misc }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.misc }}</td>
-      </ng-container>
+    <!-- Filters Section -->
+    <div class="filters-card animate__animated animate__fadeInUp">
+      <div class="filters-header">
+        <i class="fas fa-filter"></i>
+        <span>Advanced Filters</span>
+      </div>
+      
+      <div class="filters-grid">
+        <!-- Date Filters -->
+        <div class="filter-group">
+          <label>From Date</label>
+          <input type="date" [(ngModel)]="fromDate" (ngModelChange)="applyFilters()">
+        </div>
+        
+        <div class="filter-group">
+          <label>To Date</label>
+          <input type="date" [(ngModel)]="toDate" (ngModelChange)="applyFilters()">
+        </div>
 
-      <ng-container matColumnDef="lop">
-        <th mat-header-cell *matHeaderCellDef>LOP</th>
-        <td mat-cell *matCellDef="let row">{{ row.lop }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.lop }}</td>
-      </ng-container>
+        <!-- Pending Days Filters -->
+        <div class="filter-group">
+          <label>Pending Days (From)</label>
+          <input type="number" placeholder="Min days" [(ngModel)]="daysFrom" (ngModelChange)="applyFilters()">
+        </div>
+        
+        <div class="filter-group">
+          <label>Pending Days (To)</label>
+          <input type="number" placeholder="Max days" [(ngModel)]="daysTo" (ngModelChange)="applyFilters()">
+        </div>
 
-      <ng-container matColumnDef="crop">
-        <th mat-header-cell *matHeaderCellDef>Crop</th>
-        <td mat-cell *matCellDef="let row">{{ row.crop }}</td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell">{{ grandTotal.crop }}</td>
-      </ng-container>
+        <!-- Status Filter -->
+        <div class="filter-group">
+          <label>Status</label>
+          <select [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()">
+            <option value="">All Statuses</option>
+            <option *ngFor="let s of uniqueStatusList" [value]="s">{{ s }}</option>
+          </select>
+        </div>
 
-      <ng-container matColumnDef="total">
-        <th mat-header-cell *matHeaderCellDef>Total</th>
-        <td mat-cell *matCellDef="let row"><b>{{ row.total }}</b></td>
-        <td mat-footer-cell *matFooterCellDef class="footer-cell"><b>{{ grandTotal.total }}</b></td>
-      </ng-container>
+        <!-- Created By Filter -->
+        <div class="filter-group">
+          <label>Created By</label>
+          <select [(ngModel)]="createdByFilter" (ngModelChange)="applyFilters()">
+            <option value="">All Creators</option>
+            <option *ngFor="let c of uniqueCreatedByList" [value]="c">{{ c }}</option>
+          </select>
+        </div>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-      <tr mat-footer-row *matFooterRowDef="displayedColumns" class="grand-total"></tr>
-    </table>
+        <!-- Branch Filter -->
+        <div class="filter-group">
+  <label>Branch</label>
+
+  <select
+    [(ngModel)]="branchFilter"
+    (ngModelChange)="onBranchChange($event)"
+  >
+
+    <option value="">
+      All Branches
+    </option>
+
+    <option
+      *ngFor="let option of branchIdList"
+      [value]="option.branchName"
+    >
+      {{ option.branchName }}
+    </option>
+
+  </select>
+        </div>
+
+        
+
+        <!-- Surveyor Filter -->
+        <div class="filter-group">
+  <label>Surveyor</label>
+
+  <select
+    [(ngModel)]="surveyorFilter"
+    (ngModelChange)="applyFilters()"
+  >
+
+    <option value="">
+      All Surveyors
+    </option>
+
+    <option
+      *ngFor="let s of surveyorList"
+      [value]="s.fullName"
+    >
+      {{ s.fullName }}
+    </option>
+
+  </select>
+
+</div>
+
+        <!-- Back Officer Filter -->
+        <div class="filter-group">
+  <label>Back Officer</label>
+
+  <select
+    [(ngModel)]="backOfficerFilter"
+    (ngModelChange)="applyFilters()"
+  >
+
+    <option value="">
+      All Back Officers
+    </option>
+
+    <option
+      *ngFor="let b of assistantList"
+      [value]="b.fullName"
+    >
+      {{ b.fullName }}
+    </option>
+
+  </select>
+
+</div>
+        <!-- Insurer Filter -->
+       <div class="filter-group">
+  <label>Insurer</label>
+
+  <input
+    type="text"
+    [(ngModel)]="insurerFilter"
+    (input)="onInsurerInput($event)"
+    [matAutocomplete]="autoInsurer"
+    placeholder="Type insurer abbreviation..." />
+
+  <mat-autocomplete
+    #autoInsurer="matAutocomplete"
+    (optionSelected)="onInsurerSelected($event)">
+
+    <mat-option
+      *ngFor="let insurer of filteredInsurers"
+      [value]="insurer.insurer">
+
+      {{ insurer.abbreviation }} - {{ insurer.insurer }}
+
+    </mat-option>
+
+  </mat-autocomplete>
+</div>
+
+        <!-- Deputing Office Filter -->
+        <div class="filter-group">
+          <label>Deputing Office</label>
+          <select [(ngModel)]="deputingOfficeFilter" (ngModelChange)="applyFilters()">
+            <option value="">All Offices</option>
+            <option  *ngFor="let d of filteredDeputingOfficeList" [value]="d">{{ d }}</option>
+          </select>
+        </div>
+
+       
+        <!-- Survey Type Filter -->
+        <div class="filter-group">
+          <label>Survey Type</label>
+          <select [(ngModel)]="surveyTypeFilter" (ngModelChange)="applyFilters()">
+            <option value="">All Types</option>
+            <option *ngFor="let t of uniqueSurveyTypeList" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <!-- Text Input Filters -->
+        <div class="filter-group">
+          <label>Insured Name</label>
+          <input type="text" placeholder="Type name..." [(ngModel)]="insuredFilter" (ngModelChange)="applyFilters()">
+        </div>
+
+        <div class="filter-group">
+          <label>Claim No</label>
+          <input type="text" placeholder="Type claim no..." [(ngModel)]="claimFilter" (ngModelChange)="applyFilters()">
+        </div>
+
+        <div class="filter-group">
+          <label>Policy No</label>
+          <input type="text" placeholder="Type policy no..." [(ngModel)]="policyFilter" (ngModelChange)="applyFilters()">
+        </div>
+
+        <div class="filter-group">
+          <label>Reference No</label>
+          <input type="text" placeholder="Type ref no..." [(ngModel)]="refFilter" (ngModelChange)="applyFilters()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions Section -->
+    <div class="table-actions">
+      <button class="export-btn animate__animated animate__pulse animate__infinite animate__slower" (click)="exportToExcel()">
+        <i class="fas fa-file-excel"></i>
+        <span>Export to Excel</span>
+      </button>
+    </div>
+
+    <!-- Data Table Section -->
+    <div class="table-card animate__animated animate__fadeInUp">
+      <div class="table-responsive">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>S.NO.</th>
+              <th *ngFor="let col of tableHeaders">{{ col | uppercase }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of paginatedData; let idx = index" [style.animation-delay]="(idx < 10 ? idx * 0.05 : 0) + 's'" class="table-row animate__animated animate__fadeInUp">
+              <td class="s-no-cell">{{ startIndex + idx + 1 }}</td>
+              <!-- Using standard indexer to render values dynamically -->
+              <td *ngFor="let col of tableHeaders" [title]="getRecordValue(row, col)">
+                {{ getRecordValue(row, col) || '-' }}
+              </td>
+            </tr>
+            <tr *ngIf="filteredData.length === 0">
+              <td [attr.colspan]="tableHeaders.length + 1" class="no-records">
+                <i class="fas fa-folder-open no-records-icon"></i>
+                <p>No matching records found matching the active filters.</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Integrated Pagination Footer -->
+      <div class="pagination-container" *ngIf="filteredData.length > 0">
+        <div class="pagination-info">
+          Showing <strong>{{ startIndex + 1 }}</strong> to <strong>{{ endIndex }}</strong> of <strong>{{ filteredData.length }}</strong> records
+        </div>
+        
+        <div class="pagination-controls">
+          <!-- Page Size Selector -->
+          <div class="page-size-selector">
+            <label>Rows per page:</label>
+            <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+              <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+            </select>
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="page-buttons">
+            <button class="page-btn nav-btn" [disabled]="currentPage === 1" (click)="goToPage(1)" title="First Page">
+              <i class="fas fa-angle-double-left"></i>
+            </button>
+            
+            <button class="page-btn nav-btn" [disabled]="currentPage === 1" (click)="prevPage()" title="Previous Page">
+              <i class="fas fa-angle-left"></i>
+            </button>
+            
+            <button 
+              *ngFor="let p of visiblePages" 
+              class="page-btn" 
+              [class.active]="currentPage === p" 
+              (click)="goToPage(p)"
+            >
+              {{ p }}
+            </button>
+            
+            <button class="page-btn nav-btn" [disabled]="currentPage === totalPages" (click)="nextPage()" title="Next Page">
+              <i class="fas fa-angle-right"></i>
+            </button>
+            
+            <button class="page-btn nav-btn" [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)" title="Last Page">
+              <i class="fas fa-angle-double-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
-<app-amount-wise-sub-dashboard></app-amount-wise-sub-dashboard>

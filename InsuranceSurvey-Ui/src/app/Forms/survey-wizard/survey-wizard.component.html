@@ -3057,11 +3057,11 @@
           currentStatus != '25'
         "
       > -->
-       <mat-tab
+      <mat-tab
         *ngIf="
           ((vehicleForm.get('vehicleType')?.value == 'Commercial' &&
             surveyType != 'final') ||
-           ((!services.includes(appConstant.featureCode.commen_interface) && vehicleForm.get('vehicleType')?.value != 'Commercial')) ) &&
+           (((!services.includes(appConstant.featureCode.commen_interface) || surveyType == 'spot') && vehicleForm.get('vehicleType')?.value != 'Commercial')) ) &&
           (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >

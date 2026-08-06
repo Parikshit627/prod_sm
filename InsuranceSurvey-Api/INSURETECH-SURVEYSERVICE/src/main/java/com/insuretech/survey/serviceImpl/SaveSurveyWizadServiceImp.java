@@ -1086,13 +1086,12 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				List<VideoData> videos = finalSubmissionRequest.getVideo();
 				List<DocumentData> documents = finalSubmissionRequest.getDocuments();
 
-				finalSubmissionRequest.setCompanyGenId(finalSubmissionRequest.getCompanyGenId());
-				finalSubmissionRequest.setReferenceNo(finalSubmissionRequest.getReferenceNo());
-//				if (cattleIntimationDetails.getAssetDetail() != null
-//						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
-//					finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
-//				}
-				finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
+				finalSubmissionRequest.setCompanyGenId(cattleIntimationDetails.getCompanyGenId());
+				finalSubmissionRequest.setReferenceNo(cattleIntimationDetails.getReferenceNo());
+				if (cattleIntimationDetails.getAssetDetail() != null
+						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
+					finalSubmissionRequest.setVehicleNumber(cattleIntimationDetails.getAssetDetail());
+				}
 
 				// Images
 				if (images != null && !images.isEmpty()) {
