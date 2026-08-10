@@ -3057,12 +3057,12 @@
           currentStatus != '25'
         "
       > -->
-      <mat-tab
+       <mat-tab
         *ngIf="
           ((vehicleForm.get('vehicleType')?.value == 'Commercial' &&
             surveyType != 'final') ||
            (((!services.includes(appConstant.featureCode.commen_interface) || surveyType == 'spot') && vehicleForm.get('vehicleType')?.value != 'Commercial')) ) &&
-          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
+          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
@@ -4833,7 +4833,7 @@
         *ngIf="
           ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
           surveyType === 'final' &&
-          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')"
+          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')"
       >
         <ng-template mat-tab-label>
           <span>Assessment-SM</span>
@@ -4868,7 +4868,7 @@
         *ngIf="
           ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
           surveyType === 'final' &&
-          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
+          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
