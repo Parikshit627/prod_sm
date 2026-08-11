@@ -5927,9 +5927,9 @@ export class SurveyWizardComponent implements OnInit {
 
     let request = `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}`;
     let url = "";
-
+    const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" : this.vehicleForm.get('vehicleType')?.value;
     if (reportType == 'report') {
-      const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" : this.vehicleForm.get('vehicleType')?.value;
+      
       if (this.vehicleForm && type === 'Commercial') {
         url = this.apiConstant.Generate_Commercial_Report;
       } else {
@@ -5943,7 +5943,7 @@ export class SurveyWizardComponent implements OnInit {
       url = this.apiConstant.Generate_Bill_Report;
       request = `${Number(this.insurenceGenId)}&reference_number=${this.referenceNo}&companyGenId=${this.companyGenId}`;
     } else if (reportType == 'assessment_report') {
-      if (this.vehicleForm && this.vehicleForm.get('vehicleType')?.value === 'Commercial') {
+      if (this.vehicleForm && type === 'Commercial') {
         url = this.apiConstant.Generate_Annexure_Commercial;
       } else {
         url = this.apiConstant.Generate__Report;
