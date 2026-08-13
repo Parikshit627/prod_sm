@@ -968,16 +968,20 @@ export class BasicDetailsComponent implements OnInit {
 
   /////////////////////////////////////// PROXIMITY ALERT LOGIC STARTS HERE
   private proximityPopupShown = false;
+private delayIntimationPopupShown = false;
+checkProximityAlert(): void {
 
-  checkProximityAlert(): void {
+  const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
+  const policyStartDate = this.claimForm.get('policyStartDate')?.value;
+  const policyEndDate = this.claimForm.get('policyEndDate')?.value;
+  const dateOfIntimation = this.claimForm.get('dateOfIntimation')?.value;
 
-    const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
-    const policyStartDate = this.claimForm.get('policyStartDate')?.value;
-    const policyEndDate = this.claimForm.get('policyEndDate')?.value;
 
-    if (!dateOfLoss || !policyStartDate || !policyEndDate) {
-      return;
-    }
+  // =====================================
+  // EXISTING PROXIMITY LOGIC
+  // =====================================
+
+  if (dateOfLoss && policyStartDate && policyEndDate) {
 
     const dol = new Date(dateOfLoss);
     const start = new Date(policyStartDate);
@@ -995,7 +999,8 @@ export class BasicDetailsComponent implements OnInit {
       Math.abs(end.getTime() - dol.getTime()) /
       (1000 * 60 * 60 * 24);
 
-    const isCloseProximity = diffStart <= 5 || diffEnd <= 5;
+    const isCloseProximity =
+      diffStart <= 5 || diffEnd <= 5;
 
     // popup only once
     if (isCloseProximity && !this.proximityPopupShown) {
@@ -1013,4 +1018,47 @@ export class BasicDetailsComponent implements OnInit {
       this.proximityPopupShown = false;
     }
   }
+
+
+  // =====================================
+  // DELAY INTIMATION LOGIC
+  // =====================================
+
+  if (dateOfLoss && dateOfIntimation) {
+
+    const lossDate = new Date(dateOfLoss);
+    const intimationDate = new Date(dateOfIntimation);
+
+    lossDate.setHours(0, 0, 0, 0);
+    intimationDate.setHours(0, 0, 0, 0);
+
+    const diffDays =
+      (intimationDate.getTime() - lossDate.getTime()) /
+      (1000 * 60 * 60 * 24);
+
+    const isDelayIntimation = diffDays > 7;
+
+    console.log('Date Of Loss:', lossDate);
+    console.log('Date Of Intimation:', intimationDate);
+    console.log('Delay Days:', diffDays);
+
+    if (
+      isDelayIntimation &&
+      !this.delayIntimationPopupShown
+    ) {
+
+      this.delayIntimationPopupShown = true;
+
+      this.openConfirmationPopup(
+        'warning',
+        'Delay Intimation Alert: The Date of Intimation is more than 7 days after the Date of Loss.'
+      );
+    }
+
+    if (!isDelayIntimation) {
+      this.delayIntimationPopupShown = false;
+    }
+  }
+}
+
 }

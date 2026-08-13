@@ -170,20 +170,103 @@ export class BasicDetailsViewComponent implements OnInit {
             }
           }
 
-          // ================= WARNING POPUP =================
+ 
+// ================= DELAY INTIMATION CHECK =================
 
-          if (isCloseProximity) {
+const dateOfIntimation = this.claimDetails.dateOfIntimation;
 
-            this.dialog.open(ConfirmDialogComponent, {
-              data: {
-                action: 'warning',
-                message:
-                  'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
-              },
-              panelClass: 'custom-dialog-container'
-            });
+let isDelayIntimation = false;
 
-          }
+if (dateOfLoss && dateOfIntimation) {
+
+  const dol = new Date(dateOfLoss);
+  const intimation = new Date(dateOfIntimation);
+
+  dol.setHours(0, 0, 0, 0);
+  intimation.setHours(0, 0, 0, 0);
+
+  const diffDays =
+    (intimation.getTime() - dol.getTime()) /
+    (1000 * 60 * 60 * 24);
+
+  console.log('Date Of Loss:', dol);
+  console.log('Date Of Intimation:', intimation);
+  console.log('Delay Days:', diffDays);
+
+  isDelayIntimation = diffDays > 7;
+}
+
+
+// ================= WARNING POPUPS =================
+
+// BOTH CONDITIONS TRUE
+if (isCloseProximity && isDelayIntimation) {
+
+  const proximityDialogRef = this.dialog.open(
+    ConfirmDialogComponent,
+    {
+      data: {
+        action: 'warning',
+        message:
+          'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+      },
+      panelClass: 'custom-dialog-container'
+    }
+  );
+
+  proximityDialogRef.afterClosed().subscribe(() => {
+
+    this.dialog.open(
+      ConfirmDialogComponent,
+      {
+        data: {
+          action: 'warning',
+          message:
+            'Delay Intimation Alert: The Date of Intimation is more than 7 days after the Date of Loss.'
+        },
+        panelClass: 'custom-dialog-container'
+      }
+    );
+
+  });
+
+}
+
+
+// ONLY PROXIMITY TRUE
+else if (isCloseProximity) {
+
+  this.dialog.open(
+    ConfirmDialogComponent,
+    {
+      data: {
+        action: 'warning',
+        message:
+          'Proximity Alert: The Date of Loss is near the Policy Start/End Date.'
+      },
+      panelClass: 'custom-dialog-container'
+    }
+  );
+
+}
+
+
+// ONLY DELAY TRUE
+else if (isDelayIntimation) {
+
+  this.dialog.open(
+    ConfirmDialogComponent,
+    {
+      data: {
+        action: 'warning',
+        message:
+          'Delay Intimation Alert: The Date of Intimation is more than 7 days after the Date of Loss.'
+      },
+      panelClass: 'custom-dialog-container'
+    }
+  );
+
+}
           this.updateInsuranceForm.patchValue({
             referenceNo: this.claimDetails.referenceNo || '',
             policyNo: this.claimDetails.policyNo || '',

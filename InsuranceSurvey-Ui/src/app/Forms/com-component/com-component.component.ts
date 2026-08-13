@@ -319,12 +319,84 @@ export class ComComponentComponent implements OnInit {
     }
   };
 
+  rowClassRules: RowClassRules = {
+    'has-remark-row': (params: any) => {
+      if (!params.data) return false;
+      const parsed = this.parsePartName(params.data.partsName);
+      return !!(parsed.remark && parsed.remark.trim() !== '' && !params.data.showRemarkInput);
+    },
+    'editing-remark-row': (params: any) => {
+      return !!(params.data && params.data.showRemarkInput);
+    }
+  };
 
-  // rowClassRules: RowClassRules = {
-  //   'odd-row': (params) => params.node.rowIndex !== null && !(params.data as any)?.isSubRow && (params.node.rowIndex + 1) % 2 === 1,
-  //   'even-row': (params) => params.node.rowIndex !== null && !(params.data as any)?.isSubRow && (params.node.rowIndex + 1) % 2 === 0,
-  //   'sub-row': (params) => (params.data as any)?.isSubRow
-  // };
+  parsePartName(partsName: string) {
+    if (!partsName) return { actualPartName: '', remark: '' };
+    const delimiter = '\nRemark : ';
+    const index = partsName.indexOf(delimiter);
+    if (index !== -1) {
+      return {
+        actualPartName: partsName.substring(0, index),
+        remark: partsName.substring(index + delimiter.length)
+      };
+    }
+    return { actualPartName: partsName, remark: '' };
+  }
+
+  buildPartName(actualPartName: string, remark: string) {
+    if (!remark || remark.trim() === '') return actualPartName;
+    return `${actualPartName}\nRemark : ${remark.trim()}`;
+  }
+
+  findCorrespondingPartRow(labourRow: any): any {
+    if (!labourRow) return null;
+    
+    // 1. If synced, sNo is identical
+    if (this.isSyncPartToLabour) {
+      const matched = this.partsData.find(part => part.sNo === labourRow.sNo);
+      if (matched) return matched;
+    }
+
+    // 2. Otherwise, match by actualPartName and hierarchy
+    const labPartName = this.parsePartName(labourRow.partsName || '').actualPartName.toLowerCase().trim();
+    if (!labPartName) return null;
+
+    if (labourRow.isSubRow) {
+      // Match child by actual part name and parent's actual part name
+      const parentLabourRow = this.labourData.find(r => !r.isSubRow && r.sNo === labourRow.parentSNo);
+      const parentLabName = parentLabourRow ? this.parsePartName(parentLabourRow.partsName || '').actualPartName.toLowerCase().trim() : '';
+
+      return this.partsData.find(part => {
+        if (!part.isSubRow) return false;
+        const partNameParsed = this.parsePartName(part.partsName || '').actualPartName.toLowerCase().trim();
+        if (partNameParsed !== labPartName) return false;
+
+        const parentPartRow = this.partsData.find(r => !r.isSubRow && r.sNo === part.parentSNo);
+        const parentPartName = parentPartRow ? this.parsePartName(parentPartRow.partsName || '').actualPartName.toLowerCase().trim() : '';
+        return parentLabName === parentPartName;
+      });
+    } else {
+      // Match main row by actual part name
+      return this.partsData.find(part => {
+        if (part.isSubRow) return false;
+        const partNameParsed = this.parsePartName(part.partsName || '').actualPartName.toLowerCase().trim();
+        return partNameParsed === labPartName;
+      });
+    }
+  }
+
+  getRowHeight = (params: any) => {
+    if (params.data) {
+      if (params.data.showRemarkInput) {
+        return 110;
+      }
+      const parsed = this.parsePartName(params.data.partsName);
+      if (parsed.remark && parsed.remark.trim() !== '') {
+        return 70;
+      }
+    }
+    return 38;
+  };
 
   private gridApi: any;
   private gridColumnApi: any;
@@ -453,7 +525,121 @@ export class ComComponentComponent implements OnInit {
         filter: false, editable: false
       },
       { headerName: 'HSN', field: 'hsn', width: 70, minWidth: 70, maxWidth: 400, filter: false, editable: true },
-      { headerName: 'Parts Name', field: 'partsName', cellStyle: { 'text-align': 'left' }, width: 240, minWidth: 200, maxWidth: 500, filter: false, editable: true },
+      {
+        headerName: 'Parts Name',
+        field: 'partsName',
+        cellStyle: { 'text-align': 'left' },
+        width: 240, minWidth: 200, maxWidth: 500, filter: false,
+        editable: true,
+        valueGetter: (params: any) => {
+          if (!params.data) return '';
+          return this.parsePartName(params.data.partsName).actualPartName;
+        },
+        valueSetter: (params: any) => {
+          if (!params.data) return false;
+          const parsed = this.parsePartName(params.data.partsName);
+          params.data.partsName = this.buildPartName(params.newValue, parsed.remark);
+          return true;
+        },
+        cellRenderer: (params: any) => {
+          if (params.node.rowPinned) {
+            return params.value || '';
+          }
+          const parsed = this.parsePartName(params.data?.partsName || '');
+          const actualPartName = parsed.actualPartName;
+          const remark = parsed.remark;
+
+          setTimeout(() => {
+            const cellEl = params.eGridCell || params.eParentOfValue;
+            if (!cellEl) return;
+            const rowEl = cellEl.closest('.ag-row');
+            if (!rowEl) return;
+
+            const existing = rowEl.querySelector('.custom-remark-row-container');
+            if (existing) {
+              existing.remove();
+            }
+
+            const isEditing = params.data?.showRemarkInput;
+            const hasRemark = remark && remark.trim() !== '';
+
+            if (isEditing) {
+              const container = document.createElement('div');
+              container.className = 'custom-remark-row-container editing-remark';
+              container.innerHTML = `
+                <div class="remark-editor-wrapper" style="display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 6px 12px;">
+                  <span style="font-size: 12px; font-weight: bold; color: #555; white-space: nowrap;">Remark :</span>
+                  <textarea class="remark-input-area" placeholder="Enter remark for this part..." style="flex: 1; height: 48px; padding: 4px 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px; resize: none; box-sizing: border-box;">${remark}</textarea>
+                  <div class="remark-editor-btns" style="display: flex; flex-direction: column; gap: 4px;">
+                    <button class="remark-btn save" style="background-color: #28a745; color: white; border: none; padding: 3px 10px; font-size: 11px; border-radius: 3px; cursor: pointer;">Save</button>
+                    <button class="remark-btn cancel" style="background-color: #dc3545; color: white; border: none; padding: 3px 10px; font-size: 11px; border-radius: 3px; cursor: pointer;">Cancel</button>
+                  </div>
+                </div>
+              `;
+              
+              rowEl.appendChild(container);
+
+              const textarea = container.querySelector('.remark-input-area') as HTMLTextAreaElement;
+              const saveBtn = container.querySelector('.remark-btn.save') as HTMLButtonElement;
+              const cancelBtn = container.querySelector('.remark-btn.cancel') as HTMLButtonElement;
+
+              saveBtn.onclick = (e) => {
+                e.stopPropagation();
+                const newRemark = textarea.value.trim();
+                if (!newRemark) {
+                  alert('Remark cannot be empty');
+                  return;
+                }
+                params.data.partsName = this.buildPartName(actualPartName, newRemark);
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+
+              cancelBtn.onclick = (e) => {
+                e.stopPropagation();
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+            } else if (hasRemark) {
+              const container = document.createElement('div');
+              container.className = 'custom-remark-row-container display-remark';
+              container.innerHTML = `
+                <div class="remark-display-wrapper" style="display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; padding: 4px 12px;">
+                  <span style="font-size: 12px; color: #555;"><strong style="color: #333;">Remark :</strong> ${remark}</span>
+                  <div class="remark-display-actions" style="display: flex; gap: 8px;">
+                    <a href="javascript:void(0)" class="remark-link edit" style="font-size: 11px; color: #007bff; text-decoration: none;">Edit</a>
+                    <a href="javascript:void(0)" class="remark-link delete" style="font-size: 11px; color: #dc3545; text-decoration: none;">Delete</a>
+                  </div>
+                </div>
+              `;
+
+              rowEl.appendChild(container);
+
+              const editLink = container.querySelector('.remark-link.edit') as HTMLAnchorElement;
+              const deleteLink = container.querySelector('.remark-link.delete') as HTMLAnchorElement;
+
+              editLink.onclick = (e) => {
+                e.stopPropagation();
+                params.data.showRemarkInput = true;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+
+              deleteLink.onclick = (e) => {
+                e.stopPropagation();
+                params.data.partsName = actualPartName;
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+            }
+          }, 0);
+
+          return `<span>${actualPartName}</span>`;
+        }
+      },
       { headerName: 'Type', field: 'type', width: 70, minWidth: 70, maxWidth: 400, filter: false, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: typeOptions }, editable: true, cellStyle: { 'text-align': 'center' }, headerClass: 'center-aligned-header' },
       { headerName: 'Dep', field: 'dep', cellStyle: { 'text-align': 'right' }, headerClass: 'right-aligned-header', width: 60, minWidth: 60, maxWidth: 400, filter: false, editable: true },
       { headerName: 'Estimated', cellStyle: { 'text-align': 'right', 'font-weight': 'bold' }, headerClass: 'right-aligned-header', field: 'estimated', width: 100, minWidth: 100, maxWidth: 400, filter: false, aggFunc: 'sum', ...numberParserAndFormatter, editable: true },
@@ -558,9 +744,9 @@ export class ComComponentComponent implements OnInit {
       {
         headerName: 'Actions',
         field: 'actions',
-        width: 140,
-        minWidth: 140,
-        maxWidth: 200,
+        width: 165,
+        minWidth: 165,
+        maxWidth: 220,
         editable: false,
         pinned: 'right',
         suppressMenu: true,
@@ -584,6 +770,7 @@ export class ComComponentComponent implements OnInit {
                 <i class="material-icons delete-icon" data-action="delete" title="Delete Sub-Part" style="cursor:pointer;">delete</i>
                 <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
                 <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+                <i class="material-icons remark-icon" data-action="toggleRemark" title="Add/Edit Remark" style="color: #1a73e8; cursor:pointer;">comment</i>
               </div>
             `;
           }
@@ -594,7 +781,7 @@ export class ComComponentComponent implements OnInit {
               <i class="material-icons delete-icon" data-action="delete" title="Delete Row" style="cursor:pointer;">delete</i>
               <i class="material-icons add-icon" data-action="add" title="Add Main Row" style="cursor:pointer;">add</i>
               <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
-              <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+              <i class="material-icons remark-icon" data-action="toggleRemark" title="Add/Edit Remark" style="color: #1a73e8; cursor:pointer;">comment</i>
             </div>
           `;
         }
@@ -617,8 +804,131 @@ export class ComComponentComponent implements OnInit {
         rowDrag: true, filter: false, editable: false
       },
       { headerName: 'HSN', field: 'hsn', width: 80, minWidth: 70, maxWidth: 150, filter: false },
-      { headerName: 'Parts Name', field: 'partsName', width: 220, minWidth: 150, filter: false },
-      { headerName: 'Remark', field: 'remarks', width: 100, minWidth: 80, maxWidth: 200, filter: false },
+      {
+        headerName: 'Parts Name',
+        field: 'partsName',
+        width: 220,
+        minWidth: 150,
+        filter: false,
+        editable: true,
+        valueGetter: (params: any) => {
+          if (!params.data) return '';
+          return this.parsePartName(params.data.partsName).actualPartName;
+        },
+        valueSetter: (params: any) => {
+          if (!params.data) return false;
+          const parsed = this.parsePartName(params.data.partsName);
+          params.data.partsName = this.buildPartName(params.newValue, parsed.remark);
+          return true;
+        },
+        cellRenderer: (params: any) => {
+          if (params.node.rowPinned) {
+            return params.value || '';
+          }
+          const parsed = this.parsePartName(params.data?.partsName || '');
+          const actualPartName = parsed.actualPartName;
+          const remark = parsed.remark;
+
+          setTimeout(() => {
+            const cellEl = params.eGridCell || params.eParentOfValue;
+            if (!cellEl) return;
+            const rowEl = cellEl.closest('.ag-row');
+            if (!rowEl) return;
+
+            const existing = rowEl.querySelector('.custom-remark-row-container');
+            if (existing) {
+              existing.remove();
+            }
+
+            const isEditing = params.data?.showRemarkInput;
+            const hasRemark = remark && remark.trim() !== '';
+
+            if (isEditing) {
+              const container = document.createElement('div');
+              container.className = 'custom-remark-row-container editing-remark';
+              container.innerHTML = `
+                <div class="remark-editor-wrapper" style="display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 6px 12px;">
+                  <span style="font-size: 12px; font-weight: bold; color: #555; white-space: nowrap;">Remark :</span>
+                  <textarea class="remark-input-area" placeholder="Enter remark for this part..." style="flex: 1; height: 48px; padding: 4px 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px; resize: none; box-sizing: border-box;">${remark}</textarea>
+                  <div class="remark-editor-btns" style="display: flex; flex-direction: column; gap: 4px;">
+                    <button class="remark-btn save" style="background-color: #28a745; color: white; border: none; padding: 3px 10px; font-size: 11px; border-radius: 3px; cursor: pointer;">Save</button>
+                    <button class="remark-btn cancel" style="background-color: #dc3545; color: white; border: none; padding: 3px 10px; font-size: 11px; border-radius: 3px; cursor: pointer;">Cancel</button>
+                  </div>
+                </div>
+              `;
+              
+              rowEl.appendChild(container);
+
+              const textarea = container.querySelector('.remark-input-area') as HTMLTextAreaElement;
+              const saveBtn = container.querySelector('.remark-btn.save') as HTMLButtonElement;
+              const cancelBtn = container.querySelector('.remark-btn.cancel') as HTMLButtonElement;
+
+              saveBtn.onclick = (e) => {
+                e.stopPropagation();
+                const newRemark = textarea.value.trim();
+                if (!newRemark) {
+                  alert('Remark cannot be empty');
+                  return;
+                }
+                params.data.partsName = this.buildPartName(actualPartName, newRemark);
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+
+              cancelBtn.onclick = (e) => {
+                e.stopPropagation();
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+            } else if (hasRemark) {
+              const container = document.createElement('div');
+              container.className = 'custom-remark-row-container display-remark';
+              container.innerHTML = `
+                <div class="remark-display-wrapper" style="display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; padding: 4px 12px;">
+                  <span style="font-size: 12px; color: #555;"><strong style="color: #333;">Remark :</strong> ${remark}</span>
+                  <div class="remark-display-actions" style="display: flex; gap: 8px;">
+                    <a href="javascript:void(0)" class="remark-link edit" style="font-size: 11px; color: #007bff; text-decoration: none;">Edit</a>
+                    <a href="javascript:void(0)" class="remark-link delete" style="font-size: 11px; color: #dc3545; text-decoration: none;">Delete</a>
+                  </div>
+                </div>
+              `;
+
+              rowEl.appendChild(container);
+
+              const editLink = container.querySelector('.remark-link.edit') as HTMLAnchorElement;
+              const deleteLink = container.querySelector('.remark-link.delete') as HTMLAnchorElement;
+
+              editLink.onclick = (e) => {
+                e.stopPropagation();
+                params.data.showRemarkInput = true;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+
+              deleteLink.onclick = (e) => {
+                e.stopPropagation();
+                params.data.partsName = actualPartName;
+                params.data.showRemarkInput = false;
+                params.api.resetRowHeights();
+                params.api.refreshCells({ rowNodes: [params.node], force: true });
+              };
+            }
+          }, 0);
+
+          return `<span>${actualPartName}</span>`;
+        }
+      },
+      {
+        headerName: 'Remark',
+        field: 'remarks',
+        width: 100,
+        minWidth: 80,
+        maxWidth: 200,
+        filter: false,
+        editable: (params: EditableCallbackParams) => !params.data.isSubRow
+      },
       {
         headerName: 'Estimated', field: 'estimated', width: 90, minWidth: 80, maxWidth: 200, filter: false,
         aggFunc: 'sum', ...numberParserAndFormatter, cellStyle: { 'text-align': 'right' }, headerClass: 'right-aligned-header'
@@ -649,7 +959,7 @@ export class ComComponentComponent implements OnInit {
         cellStyle: { 'text-align': 'right', 'color': '#2196f3', 'font-weight': 'bold' },
         headerClass: 'right-aligned-header'
       },
-      { headerName: 'Comment', field: 'comment', width: 100, minWidth: 100, maxWidth: 300, filter: false },
+      { headerName: 'Comment', field: 'comment', width: 100, minWidth: 100, maxWidth: 300, filter: false, editable: true },
 
       // --- HIDDEN BREAKDOWN COLUMNS (Labour) ---
       // Added minWidth: 110 to ensure headers don't collapse
@@ -673,9 +983,9 @@ export class ComComponentComponent implements OnInit {
       {
         headerName: 'Actions',
         field: 'actions',
-        width: 140,
-        minWidth: 140,
-        maxWidth: 200,
+        width: 165,
+        minWidth: 165,
+        maxWidth: 220,
         editable: false,
         pinned: 'right',
         suppressMenu: true,
@@ -698,6 +1008,7 @@ export class ComComponentComponent implements OnInit {
                 <i class="material-icons delete-icon" data-action="delete" title="Delete Sub-Part" style="cursor:pointer;">delete</i>
                 <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
                 <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+                <i class="material-icons remark-icon" data-action="toggleRemark" title="Add/Edit Remark" style="color: #1a73e8; cursor:pointer;">comment</i>
               </div>
             `;
           }
@@ -708,7 +1019,7 @@ export class ComComponentComponent implements OnInit {
               <i class="material-icons delete-icon" data-action="delete" title="Delete Row" style="cursor:pointer;">delete</i>
               <i class="material-icons add-icon" data-action="add" title="Add Main Row" style="cursor:pointer;">add</i>
               <i class="material-icons add-sub-icon" data-action="addSubPart" title="Add Sub-Part" style="color: #6f42c1; cursor: pointer;">playlist_add</i>
-              <i class="material-icons import-sub-icon" data-action="importSubParts" title="Import Sub-Parts" style="color: #2196F3; cursor: pointer;">file_upload</i>
+              <i class="material-icons remark-icon" data-action="toggleRemark" title="Add/Edit Remark" style="color: #1a73e8; cursor:pointer;">comment</i>
             </div>
           `;
         }
@@ -1313,9 +1624,16 @@ export class ComComponentComponent implements OnInit {
               const parentSNo = isSubRow ? (apiRow.parentSNo || Math.floor(parseFloat(apiRow.sNo))) : null;
               const subRowIndex = isSubRow ? (apiRow.subRowIndex || Math.round((parseFloat(apiRow.sNo) % 1) * 10)) : null;
 
+              const parsedParts = this.parsePartName(apiRow.partsName || '');
+              let partsName = apiRow.partsName || '';
+              if (apiRow.comment && !parsedParts.remark) {
+                partsName = this.buildPartName(parsedParts.actualPartName, apiRow.comment);
+              }
+
               const row = {
                 ...this.createEmptyRow(),
                 ...apiRow,
+                partsName: partsName,
                 sNo: Number(apiRow.sNo),
                 id: apiRow.id || null,
                 estimated: parseFloat(apiRow.estimated) || 0,
@@ -1417,8 +1735,17 @@ export class ComComponentComponent implements OnInit {
               console.log("labourRow", labourRow);
               if (apiRow) {
                 // Update with API data, including estimatedF
+                const apiParsed = this.parsePartName(apiRow.partsName || '');
+                let apiRemark = apiParsed.remark;
+                if (apiRow.comment && !apiRemark) {
+                  apiRemark = apiRow.comment;
+                }
                 Object.assign(labourRow, {
                   id: apiRow.id || null,
+                  partsName: this.buildPartName(
+                    this.parsePartName(labourRow.partsName || '').actualPartName,
+                    apiRemark
+                  ),
                   estimated: parseFloat(apiRow.estimated) || 0, // Explicitly update estimated
                   replace: parseFloat(apiRow.replace) || 0,
                   repair: parseFloat(apiRow.repair) || 0,
@@ -1780,6 +2107,10 @@ export class ComComponentComponent implements OnInit {
           this.importParentRow = parentRow;
           this.importTargetRowObject = rowData; // Set the target row object for insertion position
           this.triggerSubPartsImport();
+        } else if (action === 'toggleRemark') {
+          rowData.showRemarkInput = !rowData.showRemarkInput;
+          params.api.resetRowHeights();
+          params.api.refreshCells({ rowNodes: [params.node], force: true });
         } else {
           console.warn('Unknown action:', action);
         }
@@ -1999,7 +2330,7 @@ export class ComComponentComponent implements OnInit {
     const existingSubParts = this.currentTable === 'labour'
       ? this.labourData.filter(row => row.isSubRow && row.parentSNo === parentSNo)
       : this.partsData.filter(row => row.isSubRow && row.parentSNo === parentSNo);
-    const existingNames = new Set<string>(existingSubParts.map(row => (row.partsName || '').toLowerCase().trim()));
+    const existingNames = new Set<string>(existingSubParts.map(row => this.parsePartName(row.partsName || '').actualPartName.toLowerCase().trim()));
 
     rawData.forEach((row: any, idx: number) => {
       const rowNum = idx + 1; // Start row numbering from 1 as requested
@@ -2250,12 +2581,13 @@ export class ComComponentComponent implements OnInit {
     // Track used names to enforce uniqueness
     const usedKeys = new Set<string>();
     this.labourData.forEach(row => {
+      const partsNameParsed = this.parsePartName(row.partsName || '').actualPartName;
       if (row.isSubRow) {
         const parentRow = this.labourData.find(r => !r.isSubRow && r.sNo === row.parentSNo);
-        const parentName = parentRow ? (parentRow.partsName || '') : '';
-        usedKeys.add(`${parentName.toLowerCase().trim()}::${(row.partsName || '').toLowerCase().trim()}`);
+        const parentName = parentRow ? this.parsePartName(parentRow.partsName || '').actualPartName : '';
+        usedKeys.add(`${parentName.toLowerCase().trim()}::${partsNameParsed.toLowerCase().trim()}`);
       } else {
-        usedKeys.add((row.partsName || '').toLowerCase().trim());
+        usedKeys.add(partsNameParsed.toLowerCase().trim());
       }
     });
 
@@ -2264,7 +2596,8 @@ export class ComComponentComponent implements OnInit {
     // Map existing main rows to themselves (as they are already unique and not renamed)
     this.labourData.forEach(row => {
       if (!row.isSubRow && row.partsName) {
-        originalToUniqueNameMap.set(row.partsName.toLowerCase().trim(), row.partsName);
+        const partsNameParsed = this.parsePartName(row.partsName).actualPartName;
+        originalToUniqueNameMap.set(partsNameParsed.toLowerCase().trim(), row.partsName);
       }
     });
 
@@ -2307,7 +2640,7 @@ export class ComComponentComponent implements OnInit {
 
       if (!row.isSubRow) {
         // It's a main row. Check if there are imported sub-rows for this parent.
-        const parentNameKey = (row.partsName || '').toLowerCase().trim();
+        const parentNameKey = this.parsePartName(row.partsName || '').actualPartName.toLowerCase().trim();
         const subsToImport = importedSubsByParent.get(parentNameKey);
         if (subsToImport) {
           subsToImport.forEach((subRecord: any) => {
@@ -2359,7 +2692,7 @@ export class ComComponentComponent implements OnInit {
       newLabourData.push(mainRow);
 
       // Check if this imported main row has imported sub-rows (using its original name for lookup)
-      const origMainNameKey = mainRecord.partsName.toLowerCase().trim();
+      const origMainNameKey = this.parsePartName(mainRecord.partsName).actualPartName.toLowerCase().trim();
       const subsToImport = importedSubsByParent.get(origMainNameKey);
       if (subsToImport) {
         subsToImport.forEach((subRecord: any) => {
@@ -2465,7 +2798,7 @@ export class ComComponentComponent implements OnInit {
     const existingValidData = this.currentData.filter(row =>
       row && !row.isSubRow && row.partsName && row.partsName.trim() !== ''
     );
-    const existingNames = new Set<string>(existingValidData.map(row => (row.partsName || '').toLowerCase().trim()));
+    const existingNames = new Set<string>(existingValidData.map(row => this.parsePartName(row.partsName || '').actualPartName.toLowerCase().trim()));
 
     rawData.forEach((row: any, idx: number) => {
       const rowNum = idx + 1; // Start row numbering from 1
@@ -2608,7 +2941,7 @@ export class ComComponentComponent implements OnInit {
     const usedNames = new Set<string>();
     existingValidData.forEach(row => {
       if (row.partsName) {
-        usedNames.add(row.partsName.toLowerCase().trim());
+        usedNames.add(this.parsePartName(row.partsName).actualPartName.toLowerCase().trim());
       }
     });
 
@@ -2716,7 +3049,7 @@ export class ComComponentComponent implements OnInit {
     const usedNames = new Set<string>();
     existingSubParts.forEach(row => {
       if (row.partsName) {
-        usedNames.add(row.partsName.toLowerCase().trim());
+        usedNames.add(this.parsePartName(row.partsName).actualPartName.toLowerCase().trim());
       }
     });
 
@@ -2790,8 +3123,10 @@ export class ComComponentComponent implements OnInit {
     this.labourData.forEach(row => {
       if (row.partsName) {
         const parentRecord = this.labourData.find(r => !r.isSubRow && r.sNo === row.parentSNo);
-        const prefix = row.isSubRow ? `${parentRecord?.partsName?.toLowerCase().trim() || ''}::` : '';
-        usedKeys.add(`${prefix}${row.partsName.toLowerCase().trim()}`);
+        const parentNameParsed = parentRecord ? this.parsePartName(parentRecord.partsName || '').actualPartName : '';
+        const partsNameParsed = this.parsePartName(row.partsName).actualPartName;
+        const prefix = row.isSubRow ? `${parentNameParsed.toLowerCase().trim()}::` : '';
+        usedKeys.add(`${prefix}${partsNameParsed.toLowerCase().trim()}`);
       }
     });
 
@@ -2807,7 +3142,7 @@ export class ComComponentComponent implements OnInit {
     const validRecords = this.validationSummary.records.filter(r => r.status === 'valid' || r.status === 'duplicate');
 
     const newSubRows = validRecords.map(record => {
-      const uniqueName = this.getUniqueLabourPartName(record.partsName, parentRow.partsName, usedKeys);
+      const uniqueName = this.getUniqueLabourPartName(record.partsName, this.parsePartName(parentRow.partsName || '').actualPartName, usedKeys);
       return {
         ...this.createEmptyRow(),
         isSubRow: true,
@@ -2853,7 +3188,7 @@ export class ComComponentComponent implements OnInit {
     apiData
       .sort((a, b) => new Date(b.updatedDtm).getTime() - new Date(a.updatedDtm).getTime())
       .forEach(row => {
-        const key = row.id ? row.id : `temp-${row.sNo || row.sno}-${row.partsName}`;
+        const key = row.id ? row.id : `temp-${row.sNo || row.sno}-${this.parsePartName(row.partsName || '').actualPartName}`;
         if (!seen.has(key)) {
           seen.set(key, row);
         }
@@ -2876,7 +3211,7 @@ export class ComComponentComponent implements OnInit {
     const parentMap = new Map<string, any>();
 
     parentParts.forEach(parent => {
-      const nameKey = parent.partsName.toLowerCase().trim();
+      const nameKey = this.parsePartName(parent.partsName).actualPartName.toLowerCase().trim();
       if (!parentMap.has(nameKey)) {
         parentMap.set(nameKey, parent);
         uniqueParents.push(parent);
@@ -2910,12 +3245,12 @@ export class ComComponentComponent implements OnInit {
       const childNamesSeen = new Set<string>();
 
       children.forEach(child => {
-        const nameKey = child.partsName.toLowerCase().trim();
+        const nameKey = this.parsePartName(child.partsName).actualPartName.toLowerCase().trim();
         if (!childNamesSeen.has(nameKey)) {
           childNamesSeen.add(nameKey);
           uniqueChildren.push(child);
         } else {
-          const existingIdx = uniqueChildren.findIndex(c => c.partsName.toLowerCase().trim() === nameKey);
+          const existingIdx = uniqueChildren.findIndex(c => this.parsePartName(c.partsName).actualPartName.toLowerCase().trim() === nameKey);
           if (existingIdx !== -1 && !uniqueChildren[existingIdx].id && child.id) {
             uniqueChildren[existingIdx] = child;
           }
@@ -2943,7 +3278,7 @@ export class ComComponentComponent implements OnInit {
   private getParentNameForLabour(row: any, list: any[]): string | null {
     if (!row.isSubRow || row.parentSNo == null) return null;
     const parent = list.find(r => !r.isSubRow && r.sNo == row.parentSNo);
-    return parent ? (parent.partsName || '').toLowerCase().trim() : null;
+    return parent ? this.parsePartName(parent.partsName || '').actualPartName.toLowerCase().trim() : null;
   }
 
   syncLabourRow(rowIndex: number) {
@@ -2959,7 +3294,7 @@ export class ComComponentComponent implements OnInit {
     // Process all parts
     partsWithName.forEach(part => {
       const partParentName = part.isSubRow && part.parentSNo != null
-        ? (this.partsData.find(r => !r.isSubRow && r.sNo == part.parentSNo)?.partsName || '').toLowerCase().trim()
+        ? this.parsePartName(this.partsData.find(r => !r.isSubRow && r.sNo == part.parentSNo)?.partsName || '').actualPartName.toLowerCase().trim()
         : null;
 
       let labourRow = oldLabourData.find(row => {
@@ -2968,7 +3303,7 @@ export class ComComponentComponent implements OnInit {
 
         // Fallback to name/hierarchy if sNo doesn't match but names are non-empty
         if (part.partsName && row.partsName) {
-          const nameMatch = (row.partsName || '').toLowerCase().trim() === (part.partsName || '').toLowerCase().trim();
+          const nameMatch = this.parsePartName(row.partsName || '').actualPartName.toLowerCase().trim() === this.parsePartName(part.partsName || '').actualPartName.toLowerCase().trim();
           if (!nameMatch) return false;
 
           if (part.isSubRow) {
@@ -2990,9 +3325,12 @@ export class ComComponentComponent implements OnInit {
         id: labourRow.id || null, // Preserve the id
         sNo: part.sNo,
         hsn: part.hsn || '',
-        partsName: part.partsName || '',
+        partsName: this.buildPartName(
+          this.parsePartName(part.partsName || '').actualPartName,
+          this.parsePartName(labourRow.partsName || '').remark
+        ),
         remarks: labourRow.remarks || originalPartRemark, // Use existing labour remark or part remark
-        comment: '', // Keep comment blank
+        comment: labourRow.comment || '', // Keep existing comment
         companyGenId: this.companyGenId,
         insurenceGenId: this.insurenceGenId,
         isSubRow: part.isSubRow || false,
@@ -3907,9 +4245,7 @@ export class ComComponentComponent implements OnInit {
     }
   }
 
-  getRowHeight(params: any) {
-    return 38;
-  }
+
 
 
 

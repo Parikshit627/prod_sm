@@ -1390,3 +1390,63 @@ main {
     justify-content: center;
   }
 }
+
+::ng-deep {
+
+  .has-remark-row,
+  .editing-remark-row {
+    .ag-cell {
+      height: 38px !important;
+      line-height: 37px !important;
+      border-bottom: 1px solid #d0d7de !important;
+      align-self: flex-start !important;
+    }
+
+    .ag-cell-edit-wrapper,
+    .ag-cell-inline-editing,
+    .ag-cell-inline-editing input,
+    .ag-cell-inline-editing select,
+    .ag-cell-inline-editing textarea,
+    .ag-cell-edit-input {
+      height: 38px !important;
+      max-height: 38px !important;
+      top: 0 !important;
+      position: absolute !important;
+      display: flex !important;
+      align-items: center !important;
+      box-sizing: border-box !important;
+    }
+  }
+
+  .custom-remark-row-container {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 10;
+    box-sizing: border-box;
+    background-color: #f8fafc;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+
+    &.editing-remark {
+      height: 72px;
+      background-color: #fafbfc;
+      border-top: 1px solid #e1e4e8;
+    }
+
+    &.display-remark {
+      height: 32px;
+      background-color: #f6f8fa;
+      border-top: 1px solid #e1e4e8;
+    }
+  }
+
+  .action-icons {
+    .remark-icon:hover {
+      color: #007bf1 !important;
+    }
+  }
+}

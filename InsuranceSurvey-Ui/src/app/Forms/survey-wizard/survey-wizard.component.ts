@@ -5929,7 +5929,7 @@ export class SurveyWizardComponent implements OnInit {
     let url = "";
     const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" : this.vehicleForm.get('vehicleType')?.value;
     if (reportType == 'report') {
-      
+
       if (this.vehicleForm && type === 'Commercial') {
         url = this.apiConstant.Generate_Commercial_Report;
       } else {

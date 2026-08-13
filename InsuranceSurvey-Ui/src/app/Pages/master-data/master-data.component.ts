@@ -199,12 +199,12 @@ export class MasterDataComponent implements OnInit {
   branchSearchText: string = '';
   editBranchIndex: number = -1;
   duplicateErrorMessage: any;
-isDuplicate: boolean = false;
+  isDuplicate: boolean = false;
   duplicateNameMessage: any;
   duplicateCodeMessage: any;
 
   constructor(private fb: FormBuilder, private service: CommonService, private route: ActivatedRoute, private dialog: MatDialog
-  ) {}
+  ) { }
 
   ngOnInit() {
     this.companyGenId = localStorage.getItem('companyGenId');
@@ -234,61 +234,61 @@ isDuplicate: boolean = false;
     this.fetchAllBranch(mockEvent);
   }
 
-// Async validator for insurerAbbreviation
-//   checkDuplicateAbbreviation(): AsyncValidatorFn {
-//     return (control: AbstractControl): Observable<ValidationErrors | null> => {
-//       if (!control.value || control.value.trim() === '') {
-//         return of(null);
-//       }
+  // Async validator for insurerAbbreviation
+  //   checkDuplicateAbbreviation(): AsyncValidatorFn {
+  //     return (control: AbstractControl): Observable<ValidationErrors | null> => {
+  //       if (!control.value || control.value.trim() === '') {
+  //         return of(null);
+  //       }
 
-//       const abbreviation = control.value.trim();
-//       const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}?abbreviation=${encodeURIComponent(abbreviation)}`;
+  //       const abbreviation = control.value.trim();
+  //       const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}?abbreviation=${encodeURIComponent(abbreviation)}`;
 
-//       return this.service.getService(apiUrl, '').pipe(
-//         debounceTime(300), // Wait 300ms after user stops typing
-//         switchMap(() =>
-//           this.service.getService(apiUrl, '').pipe(
-//             map((res: any) => {
-//               if (res.httpStatus === 'CONFLICT' && res.message.startsWith('Duplicate Found')) {
-//                 return { duplicate: { message: res.message } }; // Set error with API message
-//               }
-//               return null;
-//             }),
-//             catchError(() => of(null)) // Handle errors gracefully
-//           )
-//         )
-//       );
-//     };
-//   }
+  //       return this.service.getService(apiUrl, '').pipe(
+  //         debounceTime(300), // Wait 300ms after user stops typing
+  //         switchMap(() =>
+  //           this.service.getService(apiUrl, '').pipe(
+  //             map((res: any) => {
+  //               if (res.httpStatus === 'CONFLICT' && res.message.startsWith('Duplicate Found')) {
+  //                 return { duplicate: { message: res.message } }; // Set error with API message
+  //               }
+  //               return null;
+  //             }),
+  //             catchError(() => of(null)) // Handle errors gracefully
+  //           )
+  //         )
+  //       );
+  //     };
+  //   }
 
 
 
-//   // Async validator for insurerName
-//  checkDuplicateInsurerName(): AsyncValidatorFn {
-//   return (control: AbstractControl): Observable<ValidationErrors | null> => {
-//     if (!control.value || control.value.trim() === '') {
-//       return of(null);
-//     }
+  //   // Async validator for insurerName
+  //  checkDuplicateInsurerName(): AsyncValidatorFn {
+  //   return (control: AbstractControl): Observable<ValidationErrors | null> => {
+  //     if (!control.value || control.value.trim() === '') {
+  //       return of(null);
+  //     }
 
-//     const insurerName = control.value.trim();
-//     const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}insurer=${encodeURIComponent(insurerName)}`;
+  //     const insurerName = control.value.trim();
+  //     const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}insurer=${encodeURIComponent(insurerName)}`;
 
-//    return this.service.getService(apiUrl, '').pipe(
-//         debounceTime(300), // Wait 300ms after user stops typing
-//         switchMap(() =>
-//           this.service.getService(apiUrl, '').pipe(
-//             map((res: any) => {
-//               if (res.httpStatus === 'CONFLICT' && res.message.startsWith('Duplicate Found')) {
-//                 return { duplicate: { message: res.message } }; // Set error with API message
-//               }
-//               return null;
-//             }),
-//             catchError(() => of(null)) // Handle errors gracefully
-//           )
-//         )
-//       );
-//   };
-// }
+  //    return this.service.getService(apiUrl, '').pipe(
+  //         debounceTime(300), // Wait 300ms after user stops typing
+  //         switchMap(() =>
+  //           this.service.getService(apiUrl, '').pipe(
+  //             map((res: any) => {
+  //               if (res.httpStatus === 'CONFLICT' && res.message.startsWith('Duplicate Found')) {
+  //                 return { duplicate: { message: res.message } }; // Set error with API message
+  //               }
+  //               return null;
+  //             }),
+  //             catchError(() => of(null)) // Handle errors gracefully
+  //           )
+  //         )
+  //       );
+  //   };
+  // }
 
   buildBranchForm() {
     this.branchForm = this.fb.group({
@@ -312,8 +312,8 @@ isDuplicate: boolean = false;
       pic: [''],
       insurerAbbreviation: ['', [Validators.required]],
       insurerName: [''],
-     officeCode: [''],
-  officeName: [''],
+      officeCode: [''],
+      officeName: [''],
       contactNumbers: [''],
       emailId: [''],
       panNumber: [''],
@@ -332,35 +332,35 @@ isDuplicate: boolean = false;
     });
 
     switch (this.selectedLink) {
-    case 'Add Workshop':
-      this.masterData.get('officeName')?.setValidators([Validators.required]);
-      this.masterData.get('officeCode')?.clearValidators();
-      // this.masterData.get('panNumber')?.setValidators([Validators.required]);
-      // this.masterData.get('aadharNumber')?.setValidators([Validators.required, Validators.pattern(/^\d{12}$/)]);
-      // this.masterData.get('bankName')?.setValidators([Validators.required]);
-      // this.masterData.get('ifscCode')?.setValidators([Validators.required]);
-      // this.masterData.get('accountNumber')?.setValidators([Validators.required]);
-      // Clear validators for insurerAbbreviation and insurerName
-      this.masterData.get('insurerAbbreviation')?.clearValidators();
-      this.masterData.get('insurerName')?.clearValidators();
-      break;
-    case 'Add Insurer Data':
-      this.masterData.get('insurerAbbreviation')?.setValidators([Validators.required]);
-      this.masterData.get('insurerName')?.setValidators([Validators.required]);
-      break;
-    case 'Add Claim Processing Office':
-    case 'Add Under Writing Office':
-      this.masterData.get('insurerAbbreviation')?.setValidators([Validators.required]);
-      this.masterData.get('insurerName')?.setValidators([Validators.required,]);
-      this.masterData.get('officeCode')?.setValidators([Validators.required]);
-      this.masterData.get('officeName')?.setValidators([Validators.required]);
-      break;
-  }
+      case 'Add Workshop':
+        this.masterData.get('officeName')?.setValidators([Validators.required]);
+        this.masterData.get('officeCode')?.clearValidators();
+        // this.masterData.get('panNumber')?.setValidators([Validators.required]);
+        // this.masterData.get('aadharNumber')?.setValidators([Validators.required, Validators.pattern(/^\d{12}$/)]);
+        // this.masterData.get('bankName')?.setValidators([Validators.required]);
+        // this.masterData.get('ifscCode')?.setValidators([Validators.required]);
+        // this.masterData.get('accountNumber')?.setValidators([Validators.required]);
+        // Clear validators for insurerAbbreviation and insurerName
+        this.masterData.get('insurerAbbreviation')?.clearValidators();
+        this.masterData.get('insurerName')?.clearValidators();
+        break;
+      case 'Add Insurer Data':
+        this.masterData.get('insurerAbbreviation')?.setValidators([Validators.required]);
+        this.masterData.get('insurerName')?.setValidators([Validators.required]);
+        break;
+      case 'Add Claim Processing Office':
+      case 'Add Under Writing Office':
+        this.masterData.get('insurerAbbreviation')?.setValidators([Validators.required]);
+        this.masterData.get('insurerName')?.setValidators([Validators.required,]);
+        this.masterData.get('officeCode')?.setValidators([Validators.required]);
+        this.masterData.get('officeName')?.setValidators([Validators.required]);
+        break;
+    }
 
-  // Update validators for all controls
-  Object.keys(this.masterData.controls).forEach(key => {
-    this.masterData.get(key)?.updateValueAndValidity();
-  });
+    // Update validators for all controls
+    Object.keys(this.masterData.controls).forEach(key => {
+      this.masterData.get(key)?.updateValueAndValidity();
+    });
 
   }
 
@@ -407,7 +407,7 @@ isDuplicate: boolean = false;
           this.insurerDetails = [];
           this.paginatedInsurerDetails = [];
           // alert('No insurer data found.');
-           this.openConfirmationPopup('warning', 'No insurer data found.');
+          this.openConfirmationPopup('warning', 'No insurer data found.');
         }
       },
       (error: any) => {
@@ -416,7 +416,7 @@ isDuplicate: boolean = false;
         this.paginatedInsurerDetails = [];
         // alert('Error fetching insurer data.');
         this.openConfirmationPopup('error', 'Error fetching insurer data.');
-        
+
       }
     );
   }
@@ -437,7 +437,7 @@ isDuplicate: boolean = false;
           // alert('No workshop data found.');
           this.openConfirmationPopup('warning', 'No workshop data found.');
 
-          
+
         }
       },
       (error: any) => {
@@ -465,7 +465,7 @@ isDuplicate: boolean = false;
           this.paginatedClaimOfficeDetails = [];
           // alert('No claim office data found.');
           this.openConfirmationPopup('warning', 'No claim office data found.');
-          
+
         }
       },
       (error: any) => {
@@ -493,7 +493,7 @@ isDuplicate: boolean = false;
           this.underWrittingDetails = [];
           this.paginatedUnderWrittingDetails = [];
           // alert('No underwriting office data found.');
-           this.openConfirmationPopup('warning', 'No underwriting office data found.');
+          this.openConfirmationPopup('warning', 'No underwriting office data found.');
         }
       },
       (error: any) => {
@@ -501,60 +501,60 @@ isDuplicate: boolean = false;
         this.underWrittingDetails = [];
         this.paginatedUnderWrittingDetails = [];
         alert('Error fetching underwriting office data.');
-                   this.openConfirmationPopup('error', 'Error fetching underwriting office data.');
+        this.openConfirmationPopup('error', 'Error fetching underwriting office data.');
 
       }
     );
   }
 
- fetchInsurerAbbreviationData(value: string): void {
-  if (!value || value.trim() === '') {
-    this.filteredInsurers = [];
-    return;
-  }
+  fetchInsurerAbbreviationData(value: string): void {
+    if (!value || value.trim() === '') {
+      this.filteredInsurers = [];
+      return;
+    }
 
-  const params: { abbreviation?: string; insurer?: string } = { abbreviation: value };
-  const insurerName = this.masterData.get('insurerName')?.value?.trim();
-  if (insurerName) {
-    params.insurer = insurerName;
-  }
+    const params: { abbreviation?: string; insurer?: string } = { abbreviation: value };
+    const insurerName = this.masterData.get('insurerName')?.value?.trim();
+    if (insurerName) {
+      params.insurer = insurerName;
+    }
 
-  this.service.getService(this.apiConstant.Basic_Abbreviation, value).subscribe(
+    this.service.getService(this.apiConstant.Basic_Abbreviation, value).subscribe(
       (res: any) => {
         if (res.httpStatus === 'OK') {
           this.filteredInsurers = res.data;
           console.log(this.filteredInsurers);
-          
+
         } else {
           this.filteredInsurers = [];
-           this.openConfirmationPopup('warning', 'No insurer data found.');
+          this.openConfirmationPopup('warning', 'No insurer data found.');
         }
       },
       (error: any) => {
         console.error('Error fetching insurer data:', error);
         this.filteredInsurers = [];
         this.openConfirmationPopup('error', 'Error fetching insurer data.');
-        
+
       }
     );
 
-  this.checkDuplicate(params).subscribe(
-    (errors: ValidationErrors | null) => {
-      if (!errors) {
-        this.filteredInsurers = []; // Fetch suggestions if needed
-        // Optionally call a different API for autocomplete suggestions
-        
-      } else {
+    this.checkDuplicate(params).subscribe(
+      (errors: ValidationErrors | null) => {
+        if (!errors) {
+          this.filteredInsurers = []; // Fetch suggestions if needed
+          // Optionally call a different API for autocomplete suggestions
+
+        } else {
+          this.filteredInsurers = [];
+        }
+      },
+      (error: any) => {
+        console.error('Error during API call:', error);
         this.filteredInsurers = [];
+        this.openConfirmationPopup('error', 'Something went wrong with the API call.');
       }
-    },
-    (error: any) => {
-      console.error('Error during API call:', error);
-      this.filteredInsurers = [];
-      this.openConfirmationPopup('error', 'Something went wrong with the API call.');
-    }
-  );
-}
+    );
+  }
 
   fetchAllBranch(event: any): void {
     const searchText = event.target.value || '';
@@ -571,7 +571,7 @@ isDuplicate: boolean = false;
           this.branchMasterDetails = [];
           this.paginatedBranchDetails = [];
           // alert('No Branch Master data found.');
-                                       this.openConfirmationPopup('warning', 'No Branch Master data found.');
+          this.openConfirmationPopup('warning', 'No Branch Master data found.');
 
         }
       },
@@ -580,7 +580,7 @@ isDuplicate: boolean = false;
         this.branchMasterDetails = [];
         this.paginatedBranchDetails = [];
         // alert('Error fetching Branch Master data.');
-                                     this.openConfirmationPopup('error', 'Error fetching Branch Master data.');
+        this.openConfirmationPopup('error', 'Error fetching Branch Master data.');
 
       }
     );
@@ -602,23 +602,23 @@ isDuplicate: boolean = false;
     this.service.postService(this.apiConstant.Update_Insurer_Data, json).subscribe(
       (res: any) => {
         if (res.httpStatus === 'OK') {
-        //  this.insurerDetails = res.data;
-         this.insurerDetails[index] = {
-          ...this.insurerDetails[index],
-          ...json
-         };
+          //  this.insurerDetails = res.data;
+          this.insurerDetails[index] = {
+            ...this.insurerDetails[index],
+            ...json
+          };
           this.paginatedInsurerDetails = this.insurerDetails
             .map((item: Insurer, index: number) => ({ ...item, index }))
             .slice(this.pageIndex * this.pageSize, (this.pageIndex + 1) * this.pageSize);
-         this.openConfirmationPopup('success', 'Data saved successfully.');
+          this.openConfirmationPopup('success', 'Data saved successfully.');
           this.editIndex = -1;
         } else {
-           this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+          this.openConfirmationPopup('error', 'Something went wrong with the API call.');
         }
       },
       (error: any) => {
         console.error('Error updating insurer data:', error);
-          this.openConfirmationPopup('error', 'Something went wrong with Error updating insurer data.');
+        this.openConfirmationPopup('error', 'Something went wrong with Error updating insurer data.');
         // alert('Error updating insurer data.');
       }
     );
@@ -649,26 +649,26 @@ isDuplicate: boolean = false;
     this.service.postService(this.apiConstant.Update_Workshop, json).subscribe(
       (res: any) => {
         if (res.httpStatus === 'OK') {
-        //  this.workshopDetails = res.data;
-                 this.workshopDetails[index] = {
-  ...this.workshopDetails[index],
-  ...json
-};
+          //  this.workshopDetails = res.data;
+          this.workshopDetails[index] = {
+            ...this.workshopDetails[index],
+            ...json
+          };
           this.paginatedWorkshopDetails = this.workshopDetails
             .map((item: Workshop, index: number) => ({ ...item, index }))
             .slice(this.pageIndex * this.pageSize, (this.pageIndex + 1) * this.pageSize);
-            this.openConfirmationPopup('success', 'Data saved successfully.');
+          this.openConfirmationPopup('success', 'Data saved successfully.');
           this.editWorkshopIndex = -1;
         } else {
           // alert('Issues with API.');
-           this.openConfirmationPopup('error', 'Issues with API.');
-          
+          this.openConfirmationPopup('error', 'Issues with API.');
+
         }
       },
       (error: any) => {
         console.error('Error updating workshop data:', error);
         // alert('Error updating workshop data.');
-      this.openConfirmationPopup('error', 'Error updating workshop data.');
+        this.openConfirmationPopup('error', 'Error updating workshop data.');
 
       }
     );
@@ -706,26 +706,26 @@ isDuplicate: boolean = false;
             pincode: json.pinCode,
             address: json.location,
             state_code: json.stateCode
-         };
-         // Refresh paginated data
-         this.paginatedClaimOfficeDetails = this.claimOfficeDetails
-         .map((item: ClaimOffice, index: number) => ({
-          ...item,
-          index
-        }))
-        .slice(
-          this.pageIndex * this.pageSize,
-          (this.pageIndex + 1) * this.pageSize);
-        this.openConfirmationPopup('success', 'Data updated successfully.');
-        this.editClaimIndex = -1;
-      } else {
-        this.openConfirmationPopup('error', 'Issues with API.');
-      }
+          };
+          // Refresh paginated data
+          this.paginatedClaimOfficeDetails = this.claimOfficeDetails
+            .map((item: ClaimOffice, index: number) => ({
+              ...item,
+              index
+            }))
+            .slice(
+              this.pageIndex * this.pageSize,
+              (this.pageIndex + 1) * this.pageSize);
+          this.openConfirmationPopup('success', 'Data updated successfully.');
+          this.editClaimIndex = -1;
+        } else {
+          this.openConfirmationPopup('error', 'Issues with API.');
+        }
       },
       (error: any) => {
         console.error('Error updating claim office data:', error);
         // alert('Error updating claim office data.');
-         this.openConfirmationPopup('error', 'Error updating claim office data.');
+        this.openConfirmationPopup('error', 'Error updating claim office data.');
       }
     );
   }
@@ -761,8 +761,9 @@ isDuplicate: boolean = false;
             city: json.district,
             pincode: json.pinCode,
             address: json.location,
-            state_code: json.stateCode};
-            this.paginatedUnderWrittingDetails = this.underWrittingDetails
+            state_code: json.stateCode
+          };
+          this.paginatedUnderWrittingDetails = this.underWrittingDetails
             .map((item: UnderwritingOffice, index: number) => ({
               ...item,
               index
@@ -771,17 +772,17 @@ isDuplicate: boolean = false;
               this.pageIndex * this.pageSize,
               (this.pageIndex + 1) * this.pageSize
             );
-            this.openConfirmationPopup('success', 'Data updated successfully.');
-            this.editUnderwritingIndex = -1;
-      } else {
-        // alert('Issues with API.');
-        this.openConfirmationPopup('error', 'Issues with API');  
+          this.openConfirmationPopup('success', 'Data updated successfully.');
+          this.editUnderwritingIndex = -1;
+        } else {
+          // alert('Issues with API.');
+          this.openConfirmationPopup('error', 'Issues with API');
         }
       },
       (error: any) => {
         console.error('Error updating underwriting office data:', error);
         // alert('Error updating underwriting office data.');
-         this.openConfirmationPopup('error', 'Error updating underwriting office data.');
+        this.openConfirmationPopup('error', 'Error updating underwriting office data.');
       }
     );
   }
@@ -809,7 +810,7 @@ isDuplicate: boolean = false;
           this.paginatedBranchDetails = this.branchMasterDetails
             .map((item: BranchMaster, index: number) => ({ ...item, index }))
             .slice(this.pageIndex * this.pageSize, (this.pageIndex + 1) * this.pageSize);
-           this.openConfirmationPopup('success', 'Data saved successfully.');
+          this.openConfirmationPopup('success', 'Data saved successfully.');
           this.editBranchIndex = -1;
         } else {
           alert('Issues with API.');
@@ -878,7 +879,7 @@ isDuplicate: boolean = false;
     }
   }
 
-    onInsurerNameInput(event: any): void {
+  onInsurerNameInput(event: any): void {
     const insurerName = event.target.value;
     if (insurerName) {
       this.fetchInsurerAbbreviationData(insurerName);
@@ -904,64 +905,64 @@ isDuplicate: boolean = false;
     this.masterData.get('save_for')?.setValue(this.selectedLink);
   }
 
- onSubmit() {
-  if (this.masterData.valid) {
-    this.service.postService(this.apiConstant.Save_Master_Data, this.masterData.value).subscribe(
-      (res: any) => {
-        if (res.httpStatus === 'OK') {
-           this.openConfirmationPopup('success', 'Data saved successfully.');
-          this.resetForm();
-          const mockEvent = { target: { value: '' } };
-          this.fetchInsurerData(mockEvent);
-          this.fetchWorkshopData(mockEvent);
-          this.fetchClaimData(mockEvent);
-          this.fetchUnderwrittingData(mockEvent);
-        } else {
-          // alert('Data not saved.');
-          this.openConfirmationPopup('warning', 'Data not saved..');
+  onSubmit() {
+    if (this.masterData.valid) {
+      this.service.postService(this.apiConstant.Save_Master_Data, this.masterData.value).subscribe(
+        (res: any) => {
+          if (res.httpStatus === 'OK') {
+            this.openConfirmationPopup('success', 'Data saved successfully.');
+            this.resetForm();
+            const mockEvent = { target: { value: '' } };
+            this.fetchInsurerData(mockEvent);
+            this.fetchWorkshopData(mockEvent);
+            this.fetchClaimData(mockEvent);
+            this.fetchUnderwrittingData(mockEvent);
+          } else {
+            // alert('Data not saved.');
+            this.openConfirmationPopup('warning', 'Data not saved..');
+          }
+        },
+        (error: any) => {
+          console.error('Error saving data:', error);
+          this.openConfirmationPopup('error', 'Failed to save data. Please try again.');
         }
-      },
-      (error: any) => {
-        console.error('Error saving data:', error);
-        this.openConfirmationPopup('error', 'Failed to save data. Please try again.');
-      }
-    );
-  } else {
-    console.log('Form is invalid. Errors:', this.masterData.errors);
-    const errorMessages: string[] = [];
-    Object.keys(this.masterData.controls).forEach(key => {
-      const controlErrors = this.masterData.get(key)?.errors;
-      if (controlErrors) {
-        if (controlErrors['required']) {
-          errorMessages.push(`${key} is required.`);
+      );
+    } else {
+      console.log('Form is invalid. Errors:', this.masterData.errors);
+      const errorMessages: string[] = [];
+      Object.keys(this.masterData.controls).forEach(key => {
+        const controlErrors = this.masterData.get(key)?.errors;
+        if (controlErrors) {
+          if (controlErrors['required']) {
+            errorMessages.push(`${key} is required.`);
+          }
+          if (controlErrors['pattern']) {
+            errorMessages.push(`${key} has an invalid format.`);
+          }
+          if (controlErrors['email']) {
+            errorMessages.push(`${key} must be a valid email address.`);
+          }
+          if (controlErrors['duplicate']) {
+            errorMessages.push(controlErrors['duplicate'].message);
+          }
         }
-        if (controlErrors['pattern']) {
-          errorMessages.push(`${key} has an invalid format.`);
-        }
-        if (controlErrors['email']) {
-          errorMessages.push(`${key} must be a valid email address.`);
-        }
-        if (controlErrors['duplicate']) {
-          errorMessages.push(controlErrors['duplicate'].message);
-        }
-      }
-      
-    });
-    alert('Please correct the following errors:\n' + errorMessages.join('\n'));
+
+      });
+      alert('Please correct the following errors:\n' + errorMessages.join('\n'));
+    }
   }
-}
   onBranchSubmit() {
     if (this.branchForm.valid) {
       const address = `${this.branchForm.get('location')?.value || ''} ` +
-                      `${this.branchForm.get('district')?.value || ''}, ` +
-                      `${this.stateMapObj[this.branchForm.get('state')?.value || '']}-${this.branchForm.get('pinCode')?.value || ''}`;
+        `${this.branchForm.get('district')?.value || ''}, ` +
+        `${this.stateMapObj[this.branchForm.get('state')?.value || '']}-${this.branchForm.get('pinCode')?.value || ''}`;
       this.branchForm.get('branchAddress')?.setValue(address);
       this.branchForm.get('companyGenId')?.setValue(this.companyGenId);
       this.branchForm.get('state')?.setValue(this.stateMapObj[this.branchForm.get('state')?.value || '']);
       this.service.postService(this.apiConstant.Save_Branch_Details, this.branchForm.value).subscribe(
         (res: any) => {
           if (res.httpStatus === 'OK') {
-             this.openConfirmationPopup('success', 'Data saved successfully.');
+            this.openConfirmationPopup('success', 'Data saved successfully.');
             this.resetForm();
           } else {
             // alert('Data not saved.');
@@ -982,7 +983,7 @@ isDuplicate: boolean = false;
         }
       });
       // alert('Please fill all required fields correctly.');
-       this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
+      this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
     }
   }
 
@@ -1002,187 +1003,187 @@ isDuplicate: boolean = false;
     this.updateUnderwriting(index);
   }
 
- private checkDuplicate(params: { abbreviation?: string; insurer?: string }): Observable<any> {
-  if (!params.abbreviation && !params.insurer) {
-    return of(null);
-  }
-
-  const queryParams = [];
-  if (params.abbreviation) {
-    queryParams.push(`abbreviation=${encodeURIComponent(params.abbreviation)}`);
-  }
-  if (params.insurer) {
-    queryParams.push(`insurer=${encodeURIComponent(params.insurer)}`);
-  }
-  const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}?${queryParams.join('&')}`;
-
-  return this.service.getService(apiUrl, '').pipe(
-    map((res: any) => res),
-    catchError(() => {
-      this.openConfirmationPopup('error', 'Error checking for duplicates. Please try again.');
-      return of(null);
-    })
-  );
-}
-
-checkDuplicateAbbreviation(): AsyncValidatorFn {
-  return (control: AbstractControl): Observable<ValidationErrors | null> => {
-    if (!control.value || control.value.trim() === '') {
+  private checkDuplicate(params: { abbreviation?: string; insurer?: string }): Observable<any> {
+    if (!params.abbreviation && !params.insurer) {
       return of(null);
     }
 
-    const abbreviation = control.value.trim();
-    const insurerName = this.masterData.get('insurerName')?.value?.trim() || '';
+    const queryParams = [];
+    if (params.abbreviation) {
+      queryParams.push(`abbreviation=${encodeURIComponent(params.abbreviation)}`);
+    }
+    if (params.insurer) {
+      queryParams.push(`insurer=${encodeURIComponent(params.insurer)}`);
+    }
+    const apiUrl = `${this.apiConstant.Check_Duplicate_Insure_Details}?${queryParams.join('&')}`;
 
-    return of(null).pipe(
-      debounceTime(300),
-      switchMap(() => this.checkDuplicate({ abbreviation, insurer: insurerName }).pipe(
-        map((res: any) => {
-          if (res?.httpStatus === 'CONFLICT') {
-            return { duplicate: { message: res.message } };
-          } else if (res?.httpStatus === 'BAD_REQUEST') {
-            return { duplicate: { message: res.message } };
-          }
-          return null;
-        })
-      ))
+    return this.service.getService(apiUrl, '').pipe(
+      map((res: any) => res),
+      catchError(() => {
+        this.openConfirmationPopup('error', 'Error checking for duplicates. Please try again.');
+        return of(null);
+      })
     );
-  };
-}
+  }
 
-checkDuplicateInsurerName(): AsyncValidatorFn {
-  return (control: AbstractControl): Observable<ValidationErrors | null> => {
-    if (!control.value || control.value.trim() === '') {
-      return of(null);
-    }
+  checkDuplicateAbbreviation(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      if (!control.value || control.value.trim() === '') {
+        return of(null);
+      }
 
-    const insurerName = control.value.trim();
+      const abbreviation = control.value.trim();
+      const insurerName = this.masterData.get('insurerName')?.value?.trim() || '';
+
+      return of(null).pipe(
+        debounceTime(300),
+        switchMap(() => this.checkDuplicate({ abbreviation, insurer: insurerName }).pipe(
+          map((res: any) => {
+            if (res?.httpStatus === 'CONFLICT') {
+              return { duplicate: { message: res.message } };
+            } else if (res?.httpStatus === 'BAD_REQUEST') {
+              return { duplicate: { message: res.message } };
+            }
+            return null;
+          })
+        ))
+      );
+    };
+  }
+
+  checkDuplicateInsurerName(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      if (!control.value || control.value.trim() === '') {
+        return of(null);
+      }
+
+      const insurerName = control.value.trim();
+      const abbreviation = this.masterData.get('insurerAbbreviation')?.value?.trim() || '';
+
+      return of(null).pipe(
+        debounceTime(300),
+        switchMap(() => this.checkDuplicate({ abbreviation, insurer: insurerName }).pipe(
+          map((res: any) => {
+            if (res?.httpStatus === 'CONFLICT') {
+              return { duplicate: { message: res.message } };
+            } else if (res?.httpStatus === 'BAD_REQUEST') {
+              return { duplicate: { message: res.message } };
+            }
+            return null;
+          })
+        ))
+      );
+    };
+  }
+
+  onInsurerNameBlur(event: any): void {
+    const insurerName = event.target.value?.trim();
     const abbreviation = this.masterData.get('insurerAbbreviation')?.value?.trim() || '';
-
-    return of(null).pipe(
-      debounceTime(300),
-      switchMap(() => this.checkDuplicate({ abbreviation, insurer: insurerName }).pipe(
-        map((res: any) => {
-          if (res?.httpStatus === 'CONFLICT') {
-            return { duplicate: { message: res.message } };
-          } else if (res?.httpStatus === 'BAD_REQUEST') {
-            return { duplicate: { message: res.message } };
-          }
-          return null;
-        })
-      ))
-    );
-  };
-}
-
-onInsurerNameBlur(event: any): void {
-  const insurerName = event.target.value?.trim();
-  const abbreviation = this.masterData.get('insurerAbbreviation')?.value?.trim() || '';
-  if (!insurerName) {
-    this.masterData.get('insurerName')?.setErrors(null);
-    return;
-  }
-
-  this.masterData.get('insurerName')?.markAsPending();
-  this.checkDuplicate({ abbreviation, insurer: insurerName }).subscribe(
-    (res: any) => {
-      if (res?.httpStatus === 'CONFLICT') {
-        this.masterData.get('insurerName')?.setErrors({
-          duplicate: { message: res.message }
-        });
-      } else {
-        this.masterData.get('insurerName')?.setErrors(null);
-      }
+    if (!insurerName) {
+      this.masterData.get('insurerName')?.setErrors(null);
+      return;
     }
-  );
-}
-onAbbreviationBlur(event: any): void {
-  const abbreviation = event.target.value?.trim();
-  const insurerName = this.masterData.get('insurerName')?.value?.trim() || '';
-  if (!abbreviation) {
-    this.masterData.get('insurerAbbreviation')?.setErrors(null);
-    return;
-  }
 
-  this.masterData.get('insurerAbbreviation')?.markAsPending();
-  this.checkDuplicate({ abbreviation, insurer: insurerName }).subscribe(
-    (res: any) => {
-      if (res?.httpStatus === 'CONFLICT') {
-        this.masterData.get('insurerAbbreviation')?.setErrors({
-          duplicate: { message: res.message }
-        });
-      } else {
-        this.masterData.get('insurerAbbreviation')?.setErrors(null);
+    this.masterData.get('insurerName')?.markAsPending();
+    this.checkDuplicate({ abbreviation, insurer: insurerName }).subscribe(
+      (res: any) => {
+        if (res?.httpStatus === 'CONFLICT') {
+          this.masterData.get('insurerName')?.setErrors({
+            duplicate: { message: res.message }
+          });
+        } else {
+          this.masterData.get('insurerName')?.setErrors(null);
+        }
       }
+    );
+  }
+  onAbbreviationBlur(event: any): void {
+    const abbreviation = event.target.value?.trim();
+    const insurerName = this.masterData.get('insurerName')?.value?.trim() || '';
+    if (!abbreviation) {
+      this.masterData.get('insurerAbbreviation')?.setErrors(null);
+      return;
     }
-  );
-}
 
-
- // or true depending on context
-// Define in the component
-
-Check_Duplicate_Claim_Processing_Office = this.apiConstant.Check_Duplicate_Claim_Processing_Office;
-Check_Duplicate_Underwriting_Office = this.apiConstant.Check_Duplicate_Underwriting_Office;
-
-// Called on keyup in Office Code or Office Name
-onFieldKeyup(fieldName: 'code' | 'name') {
-  const code = this.masterData.get('officeCode')?.value;
-  const name = this.masterData.get('officeName')?.value;
-
-  if (fieldName === 'code' && code?.length >= 3) {
-    this.checkDuplicateOffice('code', code);
-  }
-
-  if (fieldName === 'name' && name?.length >= 3) {
-    this.checkDuplicateOffice('name', name);
-  }
-}
-
-checkDuplicateOffice(fieldType: 'code' | 'name', value: string) {
-  let apiUrl = '';
-
-  if (this.claim) {
-    apiUrl = this.Check_Duplicate_Claim_Processing_Office;
-  } else if (this.underwriting) {
-    apiUrl = this.Check_Duplicate_Underwriting_Office;
-  }
-
-  let params = new HttpParams();
-
-  if (fieldType === 'code') {
-    params = params.set(
-      this.claim ? 'claimProcessingOfficeCode' : 'underwritingOfficeCode',
-      value
-    );
-  } else if (fieldType === 'name') {
-    params = params.set(
-      this.claim ? 'claimProcessingOfficeName' : 'underwritingOfficeName',
-      value
+    this.masterData.get('insurerAbbreviation')?.markAsPending();
+    this.checkDuplicate({ abbreviation, insurer: insurerName }).subscribe(
+      (res: any) => {
+        if (res?.httpStatus === 'CONFLICT') {
+          this.masterData.get('insurerAbbreviation')?.setErrors({
+            duplicate: { message: res.message }
+          });
+        } else {
+          this.masterData.get('insurerAbbreviation')?.setErrors(null);
+        }
+      }
     );
   }
 
-  this.service.getService1(apiUrl, { params }).subscribe((response: any) => {
+
+  // or true depending on context
+  // Define in the component
+
+  Check_Duplicate_Claim_Processing_Office = this.apiConstant.Check_Duplicate_Claim_Processing_Office;
+  Check_Duplicate_Underwriting_Office = this.apiConstant.Check_Duplicate_Underwriting_Office;
+
+  // Called on keyup in Office Code or Office Name
+  onFieldKeyup(fieldName: 'code' | 'name') {
+    const code = this.masterData.get('officeCode')?.value;
+    const name = this.masterData.get('officeName')?.value;
+
+    if (fieldName === 'code' && code?.length >= 3) {
+      this.checkDuplicateOffice('code', code);
+    }
+
+    if (fieldName === 'name' && name?.length >= 3) {
+      this.checkDuplicateOffice('name', name);
+    }
+  }
+
+  checkDuplicateOffice(fieldType: 'code' | 'name', value: string) {
+    let apiUrl = '';
+
+    if (this.claim) {
+      apiUrl = this.Check_Duplicate_Claim_Processing_Office;
+    } else if (this.underwriting) {
+      apiUrl = this.Check_Duplicate_Underwriting_Office;
+    }
+
+    let params = new HttpParams();
+
     if (fieldType === 'code') {
-      this.duplicateCodeMessage = '';
-      this.masterData.get('officeCode')?.setErrors(null);
-    } else {
-      this.duplicateNameMessage = '';
-      this.masterData.get('officeName')?.setErrors(null);
+      params = params.set(
+        this.claim ? 'claimProcessingOfficeCode' : 'underwritingOfficeCode',
+        value
+      );
+    } else if (fieldType === 'name') {
+      params = params.set(
+        this.claim ? 'claimProcessingOfficeName' : 'underwritingOfficeName',
+        value
+      );
     }
 
-    if (response?.httpStatus === 'CONFLICT') {
-      const message = response.message || '';
+    this.service.getService1(apiUrl, { params }).subscribe((response: any) => {
       if (fieldType === 'code') {
-        this.duplicateCodeMessage = message;
-        this.masterData.get('officeCode')?.setErrors({ duplicate: true });
+        this.duplicateCodeMessage = '';
+        this.masterData.get('officeCode')?.setErrors(null);
       } else {
-        this.duplicateNameMessage = message;
-        this.masterData.get('officeName')?.setErrors({ duplicate: true });
+        this.duplicateNameMessage = '';
+        this.masterData.get('officeName')?.setErrors(null);
       }
-    }
-  });
-}
+
+      if (response?.httpStatus === 'CONFLICT') {
+        const message = response.message || '';
+        if (fieldType === 'code') {
+          this.duplicateCodeMessage = message;
+          this.masterData.get('officeCode')?.setErrors({ duplicate: true });
+        } else {
+          this.duplicateNameMessage = message;
+          this.masterData.get('officeName')?.setErrors({ duplicate: true });
+        }
+      }
+    });
+  }
 
 
 
