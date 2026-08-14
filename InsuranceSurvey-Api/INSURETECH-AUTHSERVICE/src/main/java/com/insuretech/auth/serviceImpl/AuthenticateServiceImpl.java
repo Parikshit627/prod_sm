@@ -230,18 +230,30 @@ public class AuthenticateServiceImpl extends AbstractMasterRepository implements
 		ResponseModel response = new ResponseModel();
 		List<String> service = new ArrayList<>();
 		HashMap<String, Object> map = new HashMap<String, Object>();
+		Boolean isPasswordValid=false;
 		try {
 			log.info("Finding Credential details by userName Method " + methodName + " ... Model Details are :- "
 					+ authDetails);
 
 			Registered registered = registeredRepo.findByUserName(authDetails.getUserName());
+			
 			if (registered == null) {
 				authDetails.setAccessLogin(false);
 				map.put("authDetails", authDetails);
 				response.setData(map);
 				response.setMessage("Surveyor Not Registered...");
 				log.info("Surveyor Not Registered..." + " Method name :" + methodName + " class :" + getClass());
-			} else if (registered.getAuthPassword().equalsIgnoreCase(authDetails.getUserPassword())) {
+			} 
+			
+			else if (registered !=null && registered.getAuthPassword() != null && registered.getAuthPassword().startsWith("$2")) {
+
+				isPasswordValid = passwordEncoder.matches(authDetails.getUserPassword(), registered.getAuthPassword());
+
+			}else {
+				isPasswordValid=registered.getAuthPassword().equalsIgnoreCase(authDetails.getUserPassword());
+			}
+			
+			if (isPasswordValid) {
 
 				authDetails.setUserPassword("");
 				authDetails.setRoleId(registered.getRoleId());
