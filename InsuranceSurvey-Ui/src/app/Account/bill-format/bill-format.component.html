@@ -105,7 +105,7 @@
       <img  [src]="logoImage" alt="Company Logo" class="company-logo" />
     </div>
     <div class="title-col">
-      <h2 class="invoice-title">TAX INVOICE</h2>
+      <h2 class="invoice-title">{{invoiceHeading}}</h2>
     </div>
     <!-- <div class="qr-col">
       <img src="assets/qrScreenshot 2025-03-20 170708.png" alt="QR Code" class="qr-code" />
@@ -115,6 +115,7 @@
 
   <div class="details-row">
     <div class="consigner-col">
+
       <h5 class="section-subtitle">Consigner:</h5>
       <div class="consigner-info">
         <p><strong>{{this.companyData.fullName || 'NA'}}</strong></p>
@@ -124,6 +125,9 @@
         <p><strong>Phone:</strong> {{ this.companyData.phoneNo }}</p>
         <p><strong>GSTIN:</strong> <span class="gst-text">{{ this.companyData.gstNumber }}</span></p>
         <p><strong>State:</strong> {{this.companyData.state}} <strong>State Code:</strong>{{this.companyData.stateCode}}</p>
+        <p *ngIf="userCompanyCode">
+  <strong>Insurance Company Code:</strong> {{ userCompanyCode }}
+</p>
       </div>
     </div>
     <div class="invoice-info-col">
@@ -431,7 +435,10 @@
   <div class="summary-row">
     <div class="payment-col">
       <h6 class="section-subtitle">Payment Option</h6>
-      <p>{{this.companyData.fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}</p>
+      <p>{{this.companyData.fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}<br *ngIf="companyData?.panNumber">
+    <span *ngIf="companyData?.panNumber">
+      PAN: {{ companyData.panNumber }}
+    </span></p>
       
     </div>
     <div class="totals-col">

@@ -339,4 +339,22 @@ public class RegistrationController {
 	}
 	
 	
+	@GetMapping("/getInsurenceCompanyIssuedCode")
+	public ResponseModel getInsurenceCompanyIssuedCode(  @RequestParam String companyGenId, @RequestParam String companyAbb) {
+
+	    String methodName = "getInsurenceCompanyIssuedCode";
+	    try {
+	    	log.info( "Request : Fetching insurance company issued code "  + "Method Name: "  + methodName  + " companyGenId: "  + companyGenId
+	                + " companyAbb: " + companyAbb );
+
+	        return registrationService.getInsurenceCompanyIssuedCode( companyGenId, companyAbb   );
+
+	    } catch (Exception e) {
+
+	        log.error(  "An error occurred while fetching insurance company issued code: "  + e.getMessage()  + " Method Name: " + methodName
+	                + " Class: " + this.getClass(),e );
+	        return null;
+	    }
+	}
+	
 }

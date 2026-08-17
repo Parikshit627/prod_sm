@@ -1392,9 +1392,7 @@ main {
 }
 
 ::ng-deep {
-
-  .has-remark-row,
-  .editing-remark-row {
+  .has-remark-row, .editing-remark-row {
     .ag-cell {
       height: 38px !important;
       line-height: 37px !important;
@@ -1430,13 +1428,13 @@ main {
     font-family: inherit;
     display: flex;
     align-items: center;
-
+    
     &.editing-remark {
       height: 72px;
       background-color: #fafbfc;
       border-top: 1px solid #e1e4e8;
     }
-
+    
     &.display-remark {
       height: 32px;
       background-color: #f6f8fa;

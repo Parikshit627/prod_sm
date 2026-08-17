@@ -67,5 +67,7 @@ public class Registered implements Serializable {
     private String regAbbreviation;
     
     private String otherPhoneNo;
+    
+    private String invoiceHeading;
 	
 }

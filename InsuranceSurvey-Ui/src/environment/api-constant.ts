@@ -3,7 +3,7 @@ import { ApplicationInitStatus } from "@angular/core";
 import { APP_CONFIG } from "src/app/config";
 import { API_URL } from "src/url/api.url";
 
-
+//parikshit don not change 
 const api = window.location.hostname === 'localhost'
   ? API_URL.api
   : API_URL.api;
@@ -206,6 +206,7 @@ export const API_PATH = {
 
   Search_Invoice: `${api}/invoice/searchInvoice?`,
   Update_Invoice_Payment: `${api}/invoice/updatePaymentFields`,
+  Get_Insurence_Company_Issued_Code: `${api}/registration/getInsurenceCompanyIssuedCode`,
 }
 /////////////
 

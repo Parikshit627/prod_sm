@@ -38,4 +38,14 @@ public interface RegistrationService {
 //	  change --parikshit -- start -19-02-2025
 	 ResponseModel getAllModuleRequests(AllModuleRequestsModel allModuleRequestsModel);
 	// change --parikshit -- end -19-02-2025
+	 
+	 //change --aayush -- start 14-08-2026
+	 ResponseModel getInsurenceCompanyIssuedCode(
+		        String companyGenId,
+		        String companyAbb
+		);
+		//change --aayush -- end 14-08-2026
+	 
+	 
+	 
 }

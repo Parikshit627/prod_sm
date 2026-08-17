@@ -2,6 +2,7 @@ package com.insuretech.auth.serviceImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.insuretech.auth.model.ResponseModel;
 import com.insuretech.auth.repo.CattleIntimationDetailsRepo;
 import com.insuretech.auth.repo.CommonInfoRepo;
 import com.insuretech.auth.repo.CompanyRegisteredRepo;
@@ -16,6 +17,7 @@ import com.insuretech.auth.repo.RegisteredRepo;
 import com.insuretech.auth.repo.ServicesProvidedRepo;
 import com.insuretech.auth.repo.UserBranchRepo;
 import com.insuretech.auth.repo.UserFeatureOverrideRepo;
+import com.insuretech.auth.repo.UserInsurenceCompanyDetailRepo;
 import com.insuretech.auth.repo.UserSurveyorBasicDetailsRepo;
 
 abstract class AbstractMasterRepository {
@@ -65,4 +67,9 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	UserFeatureOverrideRepo userFeatureOverrideRepo;
 
+	
+	//change --aayush -- start 14-08-2026
+	@Autowired
+	UserInsurenceCompanyDetailRepo userInsurenceCompanyDetailRepo;
+			//change --aayush -- end 14-08-2026
 }

@@ -25,6 +25,8 @@ export class BillFormatComponent implements OnInit {
   showInvoiceBox: boolean = true;
   referenceNumber: string = '';
   insurerName: string = '';
+  insurerAbbreviation: string = '';
+  userCompanyCode: string = '';
   pan: string = '';
   gst: string = '';
   refrenceNo: string = '';
@@ -41,8 +43,8 @@ export class BillFormatComponent implements OnInit {
   insuredName: string = '';
   Igst: boolean = false;
   sgstRate: number = 9;
-cgstRate: number = 9;
-igstRate: number = 18;
+  cgstRate: number = 9;
+  igstRate: number = 18;
   companyGenId: string | null = localStorage.getItem('companyGenId') || 'default-company';
   filteredRefrence: any[] = [];
   filteredSubject: any[] = [];
@@ -51,6 +53,7 @@ igstRate: number = 18;
   selectedLetterType: string = 'Bill Invoice';
   selectedInsurance: any = null;
   selectedConsignee: any = null;
+  invoiceHeading: string = 'TAX INVOICE';
   defaultItems = [
     {
       description: 'Professional Fees',
@@ -103,9 +106,9 @@ igstRate: number = 18;
   vehicleType: any = '';
   assessedAmount: any = '';
   estimatedAmount: any = '';
-  branch:string = '';
+  branch: string = '';
   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef;
-isExistingInvoice=false; 
+  isExistingInvoice = false;
   invoiceData = {
     logoUrl: 'assets/logo.png',
     qrCodeUrl: 'assets/qr.png',
@@ -188,7 +191,12 @@ isExistingInvoice=false;
         console.log(this.registeredData, 'wehgui')
         this.companyData = res.data.companyRegistered;
         this.applyZeroGstIfNoConsignerGst();
-        this.loadInvoiceData(); 
+        this.loadInvoiceData();
+
+        if (this.services.includes(this.appConstant.featureCode.invoice_heading) && this.registeredData?.invoiceHeading?.trim()) {
+          this.invoiceHeading = this.registeredData.invoiceHeading;
+          console.log(this.invoiceHeading, 'invoiceHeading');
+        }
       }
     });
 
@@ -301,24 +309,24 @@ isExistingInvoice=false;
   }
 
   toggleRemark(item: any) {
-  item.showRemark = !item.showRemark;
-  if (item.showRemark) {
-    setTimeout(() => this.autoGrowAll(), 0);
+    item.showRemark = !item.showRemark;
+    if (item.showRemark) {
+      setTimeout(() => this.autoGrowAll(), 0);
+    }
   }
-}
 
-autoGrow(event: Event) {
-  const el = event.target as HTMLTextAreaElement;
-  el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
-}
-
-autoGrowAll() {
-  document.querySelectorAll<HTMLTextAreaElement>('.description-remark').forEach(el => {
+  autoGrow(event: Event) {
+    const el = event.target as HTMLTextAreaElement;
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 'px';
-  });
-}
+  }
+
+  autoGrowAll() {
+    document.querySelectorAll<HTMLTextAreaElement>('.description-remark').forEach(el => {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    });
+  }
   calculateRow(index: number) {
     const item = this.items[index];
     item.taxable = (item.qty || 0) * (item.price || 0);
@@ -354,26 +362,26 @@ autoGrowAll() {
     return this.items.reduce((sum, item) => sum + (item.total || 0), 0);
   }
   get receiverGstn(): string {
-  if (this.billToOption === 'Deputing-office') {
-    return this.claimProcessdata?.gstn || '';
-  } else if (this.billToOption === 'Underwriting-office') {
-    return this.underWrittingData?.gstn || '';
-  } else {
-    // Insured case - agar receiver ka gstin field ho to yahan use karo
-    return (this.invoiceData.receiver as any)?.gstin || '';
+    if (this.billToOption === 'Deputing-office') {
+      return this.claimProcessdata?.gstn || '';
+    } else if (this.billToOption === 'Underwriting-office') {
+      return this.underWrittingData?.gstn || '';
+    } else {
+      // Insured case - agar receiver ka gstin field ho to yahan use karo
+      return (this.invoiceData.receiver as any)?.gstin || '';
+    }
   }
-}
-updateSummary() {
-  this.invoiceData.subtotal = this.getTotalTaxableAmount();
-  this.invoiceData.sgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.sgstRate / 100);
-  this.invoiceData.cgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.cgstRate / 100);
-  this.invoiceData.igst = this.Igst ? this.invoiceData.subtotal * (this.igstRate / 100) : 0;
-  this.invoiceData.totalValue = this.invoiceData.subtotal + (this.Igst ? this.invoiceData.igst : this.invoiceData.sgst + this.invoiceData.cgst);
-  this.invoiceData.roundoff = Math.round(this.invoiceData.totalValue) - this.invoiceData.totalValue;
-  this.invoiceData.totalValue = Math.round(this.invoiceData.totalValue);
-  this.invoiceData.totalValueWords = this.numberToWords(this.invoiceData.totalValue);
-  console.log(`Tax Summary - Subtotal: ${this.invoiceData.subtotal}, SGST: ${this.invoiceData.sgst}, CGST: ${this.invoiceData.cgst}, IGST: ${this.invoiceData.igst}, Total: ${this.invoiceData.totalValue}, Igst Flag: ${this.Igst}`);
-}
+  updateSummary() {
+    this.invoiceData.subtotal = this.getTotalTaxableAmount();
+    this.invoiceData.sgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.sgstRate / 100);
+    this.invoiceData.cgst = this.Igst ? 0 : this.invoiceData.subtotal * (this.cgstRate / 100);
+    this.invoiceData.igst = this.Igst ? this.invoiceData.subtotal * (this.igstRate / 100) : 0;
+    this.invoiceData.totalValue = this.invoiceData.subtotal + (this.Igst ? this.invoiceData.igst : this.invoiceData.sgst + this.invoiceData.cgst);
+    this.invoiceData.roundoff = Math.round(this.invoiceData.totalValue) - this.invoiceData.totalValue;
+    this.invoiceData.totalValue = Math.round(this.invoiceData.totalValue);
+    this.invoiceData.totalValueWords = this.numberToWords(this.invoiceData.totalValue);
+    console.log(`Tax Summary - Subtotal: ${this.invoiceData.subtotal}, SGST: ${this.invoiceData.sgst}, CGST: ${this.invoiceData.cgst}, IGST: ${this.invoiceData.igst}, Total: ${this.invoiceData.totalValue}, Igst Flag: ${this.Igst}`);
+  }
   numberToWords(num: number): string {
     if (num === 0) return 'Zero Rupees';
     const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -537,6 +545,84 @@ updateSummary() {
         this.invoiceData.consignee.stateCode = res.data.stateCode || this.getStateCodeFromAddress(this.invoiceData.consignee.address);
         this.insurenceGenId = res.data.insuranceClaimId || '';
         this.branch = res.data.branch || '';
+
+        // ================================
+        // Insurance Company Issued Code
+        // ================================
+
+        this.insurerAbbreviation =
+          res.data.insurerAbbreviation || '';
+
+        console.log(
+          'Insurer Abbreviation:',
+          this.insurerAbbreviation
+        );
+
+        console.log(
+          'Company Gen ID:',
+          this.companyGenId
+        );
+
+        if (this.companyGenId && this.insurerAbbreviation) {
+
+          const issuedCodeRequest =
+            `?companyGenId=${encodeURIComponent(this.companyGenId)}` +
+            `&companyAbb=${encodeURIComponent(this.insurerAbbreviation)}`;
+
+          try {
+
+            const issuedCodeRes: any =
+              await this.service
+                .getService(
+                  this.apiConstant.Get_Insurence_Company_Issued_Code,
+                  issuedCodeRequest
+                )
+                .toPromise();
+
+            console.log(
+              'Insurance Company Issued Code Response:',
+              issuedCodeRes
+            );
+
+            if (
+              issuedCodeRes?.httpStatus === 'SUCCESS' ||
+              issuedCodeRes?.httpStatus === 'OK'
+            ) {
+
+              this.userCompanyCode =
+                issuedCodeRes?.data?.userCompanyCode || '';
+
+              console.log(
+                'User Company Code:',
+                this.userCompanyCode
+              );
+
+            } else {
+
+              this.userCompanyCode = '';
+
+              console.warn(
+                'Insurance Company Issued Code not found'
+              );
+            }
+
+          } catch (error) {
+
+            this.userCompanyCode = '';
+
+            console.error(
+              'Insurance Company Issued Code API Error:',
+              error
+            );
+          }
+
+        } else {
+
+          this.userCompanyCode = '';
+
+        }
+        // Existing code — DON'T CHANGE
+
         if (this.insurenceGenId) {
           this.getSurveyWizardDetails();
         }
@@ -596,12 +682,12 @@ updateSummary() {
         this.isPdfSaved = false;
         console.error('Error fetching invoice data:', res);
         this.initializeDefaults();
-        return false;  
+        return false;
       }
     } catch (error) {
       console.error('Error during fetchRefrenceNoSubjectMatterData:', error);
       this.initializeDefaults();
-      return false;  
+      return false;
     }
 
   }
@@ -626,9 +712,27 @@ updateSummary() {
         // Change -- Aman -- End 
 
 
-        let invoiceData = res.data.invoices.find((item: any) => item.referenceNumber === this.reportRef) || res.data.invoices.reduce((latest: any, current: any) => !latest || current.id > latest.id ? current : latest, null);
+        const invoiceData = res.data.invoices.find(
+          (item: any) =>
+            String(item.referenceNumber || '').trim() ===
+            String(this.referenceNumber || '').trim()
+        );
+
+        if (!invoiceData) {
+          console.log(
+            'No existing invoice found for:',
+            this.referenceNumber
+          );
+
+          this.isExistingInvoice = false;
+          this.invoiceData.invoiceNo = '';
+          this.isPdfSaved = false;
+
+          return;
+        }
         console.log('Selected invoiceData:', invoiceData);
         this.insurerName = invoiceData.receiver.insurerName || '';
+        this.userCompanyCode = invoiceData.userCompanyCode || '';
         this.deputingOfficCode = invoiceData.receiver.officeCode || '';
         this.underwritingOfficeCode = invoiceData.consignee.officeCode || '';
         this.pan = invoiceData.receiver.pan || '';
@@ -645,7 +749,7 @@ updateSummary() {
         this.shippedToOption = invoiceData.shippedToOption || 'Deputing-office';
         this.selectedLetterType = invoiceData.letterType || 'Bill Invoice';
         this.invoiceData.invoiceNo = invoiceData.invoiceNo || this.invoiceData.invoiceNo;
-        this.isExistingInvoice=!!invoiceData.invoiceNo ;
+        this.isExistingInvoice = !!invoiceData.invoiceNo;
         this.invoiceData.date = invoiceData.date || this.invoiceData.date;
         this.invoiceData.estimate = invoiceData.estimate || 150000;
         this.invoiceData.assessment = invoiceData.assessment || 75000;
@@ -658,14 +762,14 @@ updateSummary() {
         this.invoiceData.totalValueWords = invoiceData.totalValueWords || 'Zero';
 
         // Load GST rates from saved values
-if (this.invoiceData.subtotal > 0) {
-  this.sgstRate = +(this.invoiceData.sgst * 100 / this.invoiceData.subtotal).toFixed(2);
-  this.cgstRate = +(this.invoiceData.cgst * 100 / this.invoiceData.subtotal).toFixed(2);
+        if (this.invoiceData.subtotal > 0) {
+          this.sgstRate = +(this.invoiceData.sgst * 100 / this.invoiceData.subtotal).toFixed(2);
+          this.cgstRate = +(this.invoiceData.cgst * 100 / this.invoiceData.subtotal).toFixed(2);
 
-  if (this.invoiceData.igst > 0) {
-    this.igstRate = +(this.invoiceData.igst * 100 / this.invoiceData.subtotal).toFixed(2);
-  }
-}
+          if (this.invoiceData.igst > 0) {
+            this.igstRate = +(this.invoiceData.igst * 100 / this.invoiceData.subtotal).toFixed(2);
+          }
+        }
         this.remark = invoiceData.remark || '';
 
         this.invoiceData.receiver = {
@@ -749,30 +853,30 @@ if (this.invoiceData.subtotal > 0) {
           isLocked: false
         })) || [];
 
-       if (invoiceData.items && invoiceData.items.length > 0) {
+        if (invoiceData.items && invoiceData.items.length > 0) {
 
-  this.items = invoiceData.items.map((item: any) => ({
-    id: item.id,
-    description: item.description,
-    hsn: item.hsn,
-    qty: item.qty || 1,
-    price: item.price ?? '',
-    taxable: item.taxable || 0,
-    gstRate: item.gst || '18',
-    gst: item.taxable * (parseFloat(item.gst || '18') / 100),
-    total: item.total || 0,
-    selectedAmountType: item.professionalFeeType || '',
-    remark: item.remark || '',
-    showRemark: !!(item.remark && item.remark.trim() !== ''),
-    isDefault: false,
-    isLocked: false
-  }));
+          this.items = invoiceData.items.map((item: any) => ({
+            id: item.id,
+            description: item.description,
+            hsn: item.hsn,
+            qty: item.qty || 1,
+            price: item.price ?? '',
+            taxable: item.taxable || 0,
+            gstRate: item.gst || '18',
+            gst: item.taxable * (parseFloat(item.gst || '18') / 100),
+            total: item.total || 0,
+            selectedAmountType: item.professionalFeeType || '',
+            remark: item.remark || '',
+            showRemark: !!(item.remark && item.remark.trim() !== ''),
+            isDefault: false,
+            isLocked: false
+          }));
 
-} else {
+        } else {
 
-  this.items = [...this.defaultItems];
+          this.items = [...this.defaultItems];
 
-}
+        }
         this.invoiceForm.patchValue({
           referenceNumber: this.refrenceNo,
           subjectMatter: this.insuredName,
@@ -781,12 +885,20 @@ if (this.invoiceData.subtotal > 0) {
         });
         this.showInvoiceBox = this.selectedLetterType === 'Bill Invoice';
         this.updateSummary();
-this.findIgst();
-this.applyZeroGstIfNoConsignerGst();
-this.cdr.detectChanges();
+        this.findIgst();
+        this.applyZeroGstIfNoConsignerGst();
+        this.cdr.detectChanges();
       } else {
-        console.warn('No data found in Account_Dashboard_Details');
-        this.initializeDefaults();
+        console.warn(
+          'No existing invoice found in Account_Dashboard_Details'
+        );
+
+        // Survey/reference data ko reset MAT karo
+        this.isExistingInvoice = false;
+        this.invoiceData.invoiceNo = '';
+        this.isPdfSaved = false;
+
+        return;
       }
     } catch (error) {
       console.error('Error fetching account dashboard details:', error);
@@ -881,16 +993,18 @@ this.cdr.detectChanges();
     }
   }
 
- async onRefrenceInput($event: Event): Promise<void> {
-  const referenceNumber = ($event.target as HTMLInputElement).value;
-  this.referenceNumber = referenceNumber;
-  if (referenceNumber.length > 14) {
-    const found = await this.fetchRefrenceNoSubjectMatterData(referenceNumber, '');
-    if (!found) {
-      await this.loadInvoiceData();
+  async onRefrenceInput($event: Event): Promise<void> {
+    const referenceNumber = ($event.target as HTMLInputElement).value;
+    this.referenceNumber = referenceNumber;
+    if (referenceNumber.length > 14) {
+      const found = await this.fetchRefrenceNoSubjectMatterData(referenceNumber, '');
+      if (!found) {
+        await this.loadInvoiceData();
+      } else {
+        await this.ViewDetailsAccountDashboardData();
+      }
     }
   }
-}
 
   onletterChange(value: string): void {
     console.log('Selected Letter Type:', value);
@@ -987,18 +1101,18 @@ this.cdr.detectChanges();
 
   applyZeroGstIfNoConsignerGst() {
 
-  if (!this.companyData?.gstNumber || this.companyData.gstNumber.trim() === '') {
+    if (!this.companyData?.gstNumber || this.companyData.gstNumber.trim() === '') {
 
-    this.sgstRate = 0;
-    this.cgstRate = 0;
-    this.igstRate = 0;
+      this.sgstRate = 0;
+      this.cgstRate = 0;
+      this.igstRate = 0;
 
-    this.items.forEach((item, index) => {
-      item.gstRate = '0';
-      this.calculateRow(index);
-    });
+      this.items.forEach((item, index) => {
+        item.gstRate = '0';
+        this.calculateRow(index);
+      });
+    }
   }
-}
   onSubmit(): void {
     console.log('Form Values:', this.invoiceForm.value);
     console.log('Form Valid:', this.invoiceForm.valid);
@@ -1041,6 +1155,7 @@ this.cdr.detectChanges();
 
     const invoicePayload = {
       userId: this.userId,
+      userCompanyCode: this.userCompanyCode,
       companyGenId: this.companyGenId,
       invoiceNo: this.invoiceData.invoiceNo,
       date: this.invoiceData.date,
@@ -1057,7 +1172,7 @@ this.cdr.detectChanges();
         phone: this.companyData.phoneNo,
         gstin: this.companyData.gstNumber,
         state: this.companyData.state,
-        stateCode: this.companyData.stateCode
+        stateCode: this.companyData.stateCode,
       },
       receiver: {
         insurerName: this.insurerName,
@@ -1160,33 +1275,33 @@ this.cdr.detectChanges();
     console.log('Invoice Payload:', JSON.stringify(invoicePayload, null, 2));
 
     this.service.postService(this.apiConstant.Bill_Format_Save, invoicePayload).subscribe({
-  next: (res: any) => {
-    if (res.httpStatus === 'OK') {
-      this.isPdfSaved = true;
-      this.invoiceData.invoiceNo = res.data.invoiceNo;
-      this.isExistingInvoice = true;
+      next: (res: any) => {
+        if (res.httpStatus === 'OK') {
+          this.isPdfSaved = true;
+          this.invoiceData.invoiceNo = res.data.invoiceNo;
+          this.isExistingInvoice = true;
 
-      setTimeout(() => {
-        this.cdr.detectChanges();
-        this.openConfirmationPopup('success', 'Invoice saved successfully!');
-      }, 0);
+          setTimeout(() => {
+            this.cdr.detectChanges();
+            this.openConfirmationPopup('success', 'Invoice saved successfully!');
+          }, 0);
 
-    } else {
-      if (res.message === 'Invoice Number already exists.') {
-      this.openConfirmationPopup('warning', 'Sorry,invoice with the same number already exists.');
-    } else {
-      this.openConfirmationPopup(
-        'error',
-        res.message || 'Failed to save data. Please try again.'
-      );
-    }
-    }
-  },
-  error: (error: any) => {
-    console.error('Error saving invoice:', error);
-    this.openConfirmationPopup('error', 'Something went wrong with the API call.');
-  }
-});
+        } else {
+          if (res.message === 'Invoice Number already exists.') {
+            this.openConfirmationPopup('warning', 'Sorry,invoice with the same number already exists.');
+          } else {
+            this.openConfirmationPopup(
+              'error',
+              res.message || 'Failed to save data. Please try again.'
+            );
+          }
+        }
+      },
+      error: (error: any) => {
+        console.error('Error saving invoice:', error);
+        this.openConfirmationPopup('error', 'Something went wrong with the API call.');
+      }
+    });
   }
 
   openConfirmationPopup(action: string, message: string): void {

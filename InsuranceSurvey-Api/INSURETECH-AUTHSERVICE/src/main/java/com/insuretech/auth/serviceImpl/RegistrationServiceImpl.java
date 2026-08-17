@@ -24,6 +24,7 @@ import com.insuretech.auth.entity.RegistationCounter;
 import com.insuretech.auth.entity.Registered;
 import com.insuretech.auth.entity.ServicesProvided;
 import com.insuretech.auth.entity.UserBranch;
+import com.insuretech.auth.entity.UserInsurenceCompanyDetail;
 import com.insuretech.auth.helper.QueryConstants;
 import com.insuretech.auth.model.AllModuleRequestResponseModel;
 import com.insuretech.auth.model.AllModuleRequestsModel;
@@ -532,9 +533,13 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 				registered = registeredRepo.findByUserNameAndCompanyRegGenId(userName, companyRegGenId);
 
 				CompanyRegistered companyRegistered = companyRegisteredRepo.findByCompanyGenId(companyRegGenId);
-				if (companyRegistered != null) {
-					String stateCode = companyRegistered.getGstNumber().substring(0, 2);
-					companyRegistered.setStateCode(stateCode);
+//				if (companyRegistered != null) {
+				if (companyRegistered != null ) {
+					if(companyRegistered.getGstNumber()!=null && !companyRegistered.getGstNumber().trim().equals("")) {
+						String stateCode = companyRegistered.getGstNumber().substring(0, 2);
+						companyRegistered.setStateCode(stateCode);
+					}
+					
 					map.put("companyRegistered", companyRegistered);
 				}
 			}
@@ -1157,6 +1162,71 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 		}
 
 		return response;
+	}
+
+	@Override
+	public ResponseModel getInsurenceCompanyIssuedCode(String companyGenId, String companyAbb) {
+
+	    try {
+	        Optional<UserInsurenceCompanyDetail> detail =
+	                userInsurenceCompanyDetailRepo
+	                        .findByCompanyGenIdAndCompanyAbb(
+	                                companyGenId,
+	                                companyAbb
+	                        );
+
+	        if (detail.isPresent()) {
+
+	            UserInsurenceCompanyDetail entity = detail.get();
+
+	            UserInsurenceCompanyDetail model =
+	                    new UserInsurenceCompanyDetail();
+
+	            model.setUserInsurenceCompanyDetailGenId(
+	                    entity.getUserInsurenceCompanyDetailGenId()
+	            );
+	            model.setCompanyGenId(entity.getCompanyGenId());
+	            model.setCompanyAbb(entity.getCompanyAbb());
+	            model.setCompanyName(entity.getCompanyName());
+	            model.setUserCompanyCode(entity.getUserCompanyCode());
+
+	            ResponseModel response = new ResponseModel();
+
+	            response.setHttpStatus("SUCCESS");
+	            response.setMessage("Insurance company issued code fetched successfully");
+	            response.setData(model);
+
+	            return response;
+	        }
+
+	        ResponseModel response = new ResponseModel();
+
+	        response.setHttpStatus("FAILED");
+	        response.setMessage(
+	                "No insurance company code found for companyGenId: "
+	                        + companyGenId
+	                        + " and companyAbb: "
+	                        + companyAbb
+	        );
+	        response.setData(null);
+
+	        return response;
+
+	    } catch (Exception e) {
+
+	        log.error(
+	                "Error while fetching insurance company issued code",
+	                e
+	        );
+
+	        ResponseModel response = new ResponseModel();
+
+	        response.setHttpStatus("FAILED");
+	        response.setMessage("Error while fetching insurance company issued code");
+	        response.setData(null);
+
+	        return response;
+	    }
 	}
 
 //	@Override
