@@ -1,7 +1,7 @@
 package com.insuretech.survey.model;
 import java.sql.Timestamp;
 import java.util.List;
-
+import jakarta.persistence.Column;
 import lombok.Data;
 
 @Data
@@ -55,5 +55,7 @@ public class InvoiceModel {
 	    private Timestamp createdDtm;
 	    private String updatedBy;
 	    private Timestamp updatedDtm;
+
+			private String userCompanyCode;
 	
 }

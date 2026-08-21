@@ -124,6 +124,7 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        invoice.setRoundoff(invoiceModel.getRoundoff());
 		        invoice.setTotalValueWords(invoiceModel.getTotalValueWords());
 		        invoice.setPaymentInfo(invoiceModel.getPaymentInfo());
+						invoice.setUserCompanyCode(invoiceModel.getUserCompanyCode());
 
 		        // 2️⃣ Consigner
 		        Consigner consigner = invoice.getConsigner() != null ? invoice.getConsigner() : new Consigner();
@@ -278,6 +279,8 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        savedModel.setShippedToOption(saved.getShippedToOption());
 		        savedModel.setRemark(saved.getRemark());
 		        savedModel.setSubjectMatter(saved.getSubjectMatter());
+
+						savedModel.setUserCompanyCode(saved.getUserCompanyCode());
 
 		        savedModel.setEstimate(saved.getEstimate());
 		        savedModel.setAssessment(saved.getAssessment());
