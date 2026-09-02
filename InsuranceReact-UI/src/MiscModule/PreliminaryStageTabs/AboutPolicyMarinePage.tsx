@@ -216,6 +216,7 @@ const AboutPolicyMarinePage = forwardRef<
       "2.2D": "tick",
     });
     const [mapImage, setMapImage] = useState<string | null>(null);
+    const [restoredAddress, setRestoredAddress] = useState("");
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [captureStatus, setCaptureStatus] = useState<
@@ -365,6 +366,32 @@ const AboutPolicyMarinePage = forwardRef<
     };
     const fetchLatestMapImage = async () => {
       try {
+        const localMap = localStorage.getItem(
+          `surveymaster_map_snapshot_${cattleintimationgenid}`,
+        );
+
+        if (localMap) {
+          console.log("[AboutPolicyMarinePage] ✅ Using map from localStorage");
+
+          setMapImage(localMap);
+
+          const coords = JSON.parse(
+            localStorage.getItem(
+              `surveymaster_map_coords_${cattleintimationgenid}`,
+            ) || "{}",
+          );
+
+          if (coords.address) {
+            onFieldChange?.("property-address", coords.address);
+          }
+
+          if (coords.lat !== undefined && coords.lng !== undefined) {
+            onFieldChange?.("latitude", Number(coords.lat).toFixed(6));
+            onFieldChange?.("longitude", Number(coords.lng).toFixed(6));
+          }
+
+          return;
+        }
         // Determine the true active asset string (Checks Redux first, then prop fallback)
         const activeVehicleIdentifier = assetDetail || tagNo;
 
@@ -431,14 +458,20 @@ const AboutPolicyMarinePage = forwardRef<
         onFieldChange?.("mapImageBase64", image);
         setPreviousMapUuid(uuid);
         if (res.data?.data?.policyCheckedStatement) {
-           console.log("[Hydration] Found policy checked notes matrix:", res.data.data.policyCheckedStatement);
-           // If editable statement hooks exist in parent props layout, map them:
-           // onFieldChange?.("policyCheckedStatement", res.data.data.policyCheckedStatement);
+          console.log(
+            "[Hydration] Found policy checked notes matrix:",
+            res.data.data.policyCheckedStatement,
+          );
+          // If editable statement hooks exist in parent props layout, map them:
+          // onFieldChange?.("policyCheckedStatement", res.data.data.policyCheckedStatement);
         }
         if (res.data?.data?.securityArrangementStatement) {
-           console.log("[Hydration] Found security arrangement notes matrix:", res.data.data.securityArrangementStatement);
-           // If editable statement hooks exist in parent props layout, map them:
-           // onFieldChange?.("securityArrangementStatement", res.data.data.securityArrangementStatement);
+          console.log(
+            "[Hydration] Found security arrangement notes matrix:",
+            res.data.data.securityArrangementStatement,
+          );
+          // If editable statement hooks exist in parent props layout, map them:
+          // onFieldChange?.("securityArrangementStatement", res.data.data.securityArrangementStatement);
         }
         const coordinate = await miscPhotoWizardService.getCattleCoordinates({
           cattleIntimationGenId: cattleintimationgenid.toString(),
@@ -447,6 +480,10 @@ const AboutPolicyMarinePage = forwardRef<
         if (coordinate) {
           onFieldChange?.("latitude", Number(coordinate.latitude).toFixed(6));
           onFieldChange?.("longitude", Number(coordinate.longitude).toFixed(6));
+
+          if (coordinate.address) {
+            onFieldChange?.("property-address", coordinate.address);
+          }
         }
       } catch (error) {
         console.error("❌ New map fetch failed:", error);
@@ -478,9 +515,20 @@ const AboutPolicyMarinePage = forwardRef<
           const updated = { ...prev };
           let changed = false;
           const keys = [
-            "A", "B", "C", "D", "E",
-            "2.1A", "2.1B", "2.1C", "2.1D", "2.1E",
-            "2.2A", "2.2B", "2.2C", "2.2D"
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "2.1A",
+            "2.1B",
+            "2.1C",
+            "2.1D",
+            "2.1E",
+            "2.2A",
+            "2.2B",
+            "2.2C",
+            "2.2D",
           ];
           keys.forEach((k) => {
             const val = fieldData[k as keyof AboutPolicyFieldData];
@@ -518,11 +566,17 @@ const AboutPolicyMarinePage = forwardRef<
       imageUuid?: string,
       lat?: number,
       lng?: number,
+      address?: string,
     ) => {
       setMapImage(image);
+
       if (lat !== undefined && lng !== undefined) {
         onFieldChange?.("latitude", lat.toFixed(6));
         onFieldChange?.("longitude", lng.toFixed(6));
+      }
+
+      if (address !== undefined) {
+        onFieldChange?.("property-address", address);
       }
     };
     const onFieldChangeRef = useRef(onFieldChange);
@@ -565,7 +619,9 @@ const AboutPolicyMarinePage = forwardRef<
 
     useImperativeHandle(ref, () => ({
       generatePdfBase64: async () => {
-        console.log("[AboutPolicyPageNew] === PDF GENERATION START (Safe Clone) ===");
+        console.log(
+          "[AboutPolicyPageNew] === PDF GENERATION START (Safe Clone) ===",
+        );
         const container = rootRef.current;
         if (!container) {
           throw new Error("About Policy container not found");
@@ -598,17 +654,28 @@ const AboutPolicyMarinePage = forwardRef<
           innerDiv.classList.remove("overflow-hidden");
           innerDiv.style.height = "auto";
         }
-        
+
         wrapper.appendChild(clone);
         document.body.appendChild(wrapper);
 
         try {
-          const clonedInputs = Array.from(clone.querySelectorAll("input, select, textarea"));
-          const liveInputs = Array.from(container.querySelectorAll("input, select, textarea"));
+          const clonedInputs = Array.from(
+            clone.querySelectorAll("input, select, textarea"),
+          );
+          const liveInputs = Array.from(
+            container.querySelectorAll("input, select, textarea"),
+          );
 
           clonedInputs.forEach((input, index) => {
-            const element = input as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-            const liveEl = liveInputs[index] as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
+            const element = input as
+              | HTMLInputElement
+              | HTMLSelectElement
+              | HTMLTextAreaElement;
+            const liveEl = liveInputs[index] as
+              | HTMLInputElement
+              | HTMLSelectElement
+              | HTMLTextAreaElement
+              | undefined;
 
             // Get professional option label instead of raw value for select elements
             let value = "";
@@ -617,7 +684,7 @@ const AboutPolicyMarinePage = forwardRef<
               const selectedOption = selectEl.options[selectEl.selectedIndex];
               value = selectedOption ? selectedOption.text : selectEl.value;
             } else {
-              value = liveEl ? liveEl.value : (element.value || "");
+              value = liveEl ? liveEl.value : element.value || "";
             }
 
             const parent = element.parentNode;
@@ -628,7 +695,9 @@ const AboutPolicyMarinePage = forwardRef<
             span.textContent = value;
 
             // Fetch computed styles from original element in the live DOM
-            const computedStyle = liveEl ? window.getComputedStyle(liveEl) : window.getComputedStyle(element);
+            const computedStyle = liveEl
+              ? window.getComputedStyle(liveEl)
+              : window.getComputedStyle(element);
 
             // Copy typography and basic layout
             span.style.fontFamily = computedStyle.fontFamily;
@@ -651,7 +720,11 @@ const AboutPolicyMarinePage = forwardRef<
               span.style.overflowWrap = "break-word";
               span.style.height = "auto";
               span.style.width = computedStyle.width || "100%";
-              if (computedStyle.minHeight && computedStyle.minHeight !== "auto" && computedStyle.minHeight !== "0px") {
+              if (
+                computedStyle.minHeight &&
+                computedStyle.minHeight !== "auto" &&
+                computedStyle.minHeight !== "0px"
+              ) {
                 span.style.minHeight = computedStyle.minHeight;
               }
             } else {
@@ -724,11 +797,14 @@ const AboutPolicyMarinePage = forwardRef<
             declarationDocDetails: fieldData["declaration-doc-details"] || "",
             natureOfGoods: fieldData["nature-of-goods"] || "",
             valueOfGoods: fieldData["value-of-goods"] || "",
-            declarationValueOfGoods: fieldData["declaration-value-of-goods"] || "",
+            declarationValueOfGoods:
+              fieldData["declaration-value-of-goods"] || "",
             identificationMark: fieldData["identification-mark"] || "",
-            declarationIdentificationMark: fieldData["declaration-identification-mark"] || "",
+            declarationIdentificationMark:
+              fieldData["declaration-identification-mark"] || "",
             marineOtherDetails: fieldData["marine-other-details"] || "",
-            declarationOtherDetails: fieldData["declaration-other-details"] || "",
+            declarationOtherDetails:
+              fieldData["declaration-other-details"] || "",
           },
           subjectMatterCheckboxes: {
             "2.1A": checkboxStates["2.1A"] || "blank",
@@ -759,8 +835,12 @@ const AboutPolicyMarinePage = forwardRef<
             southDescription: safeFieldData["south-description"] || "",
             mapImageBase64: mapImage || "",
           },
-          policyCheckedStatement: fieldData["policy-checked-statement"] || "Insurance policy document thoroughly checked by the undersigned.",
-          securityArrangementStatement: fieldData["security-arrangement-statement"] || "Security Arrangement: Satisfactory (Round the Clock Presence)\nCompound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)"
+          policyCheckedStatement:
+            fieldData["policy-checked-statement"] ||
+            "Insurance policy document thoroughly checked by the undersigned.",
+          securityArrangementStatement:
+            fieldData["security-arrangement-statement"] ||
+            "Security Arrangement: Satisfactory (Round the Clock Presence)\nCompound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)",
         };
 
         const apiPayload = {
@@ -784,20 +864,58 @@ const AboutPolicyMarinePage = forwardRef<
       // Look at the current automated state of this row
       let currentHasValue = false;
       switch (id) {
-        case "A": currentHasValue = !!fieldData["marine-policy-type"]?.trim(); break;
-        case "B": currentHasValue = !!mergedFieldData["policy-number"]?.trim() || !!fieldData["policy-period-from"]?.trim(); break;
-        case "C": currentHasValue = !!mergedFieldData["total-sum-insured"]?.trim() || !!fieldData["relevant-si"]?.trim(); break;
-        case "D": currentHasValue = !!fieldData["limit-per-transit"]?.trim(); break;
-        case "E": currentHasValue = !!fieldData["limit-per-location"]?.trim(); break;
-        case "2.1A": currentHasValue = !!fieldData["declaration-doc-details"]?.trim(); break;
-        case "2.1B": currentHasValue = !!fieldData["nature-of-goods"]?.trim(); break;
-        case "2.1C": currentHasValue = !!fieldData["value-of-goods"]?.trim() || !!fieldData["declaration-value-of-goods"]?.trim(); break;
-        case "2.1D": currentHasValue = !!fieldData["identification-mark"]?.trim() || !!fieldData["declaration-identification-mark"]?.trim(); break;
-        case "2.1E": currentHasValue = !!fieldData["marine-other-details"]?.trim() || !!fieldData["declaration-other-details"]?.trim(); break;
-        case "2.2A": currentHasValue = !!fieldData["inland-transit-clauses"]?.trim(); break;
-        case "2.2B": currentHasValue = !!fieldData["international-clauses"]?.trim(); break;
-        case "2.2C": currentHasValue = !!fieldData["warranties-add-ons"]?.trim(); break;
-        case "2.2D": currentHasValue = !!fieldData["marine-excess-clause"]?.trim(); break;
+        case "A":
+          currentHasValue = !!fieldData["marine-policy-type"]?.trim();
+          break;
+        case "B":
+          currentHasValue =
+            !!mergedFieldData["policy-number"]?.trim() ||
+            !!fieldData["policy-period-from"]?.trim();
+          break;
+        case "C":
+          currentHasValue =
+            !!mergedFieldData["total-sum-insured"]?.trim() ||
+            !!fieldData["relevant-si"]?.trim();
+          break;
+        case "D":
+          currentHasValue = !!fieldData["limit-per-transit"]?.trim();
+          break;
+        case "E":
+          currentHasValue = !!fieldData["limit-per-location"]?.trim();
+          break;
+        case "2.1A":
+          currentHasValue = !!fieldData["declaration-doc-details"]?.trim();
+          break;
+        case "2.1B":
+          currentHasValue = !!fieldData["nature-of-goods"]?.trim();
+          break;
+        case "2.1C":
+          currentHasValue =
+            !!fieldData["value-of-goods"]?.trim() ||
+            !!fieldData["declaration-value-of-goods"]?.trim();
+          break;
+        case "2.1D":
+          currentHasValue =
+            !!fieldData["identification-mark"]?.trim() ||
+            !!fieldData["declaration-identification-mark"]?.trim();
+          break;
+        case "2.1E":
+          currentHasValue =
+            !!fieldData["marine-other-details"]?.trim() ||
+            !!fieldData["declaration-other-details"]?.trim();
+          break;
+        case "2.2A":
+          currentHasValue = !!fieldData["inland-transit-clauses"]?.trim();
+          break;
+        case "2.2B":
+          currentHasValue = !!fieldData["international-clauses"]?.trim();
+          break;
+        case "2.2C":
+          currentHasValue = !!fieldData["warranties-add-ons"]?.trim();
+          break;
+        case "2.2D":
+          currentHasValue = !!fieldData["marine-excess-clause"]?.trim();
+          break;
       }
 
       // Rule 3: If it's currently a Tick, clicking it turns it to a Cross and empties the text!
@@ -862,13 +980,15 @@ const AboutPolicyMarinePage = forwardRef<
           fieldHasValue = !!fieldData["marine-policy-type"]?.trim();
           break;
         case "B":
-          fieldHasValue = !!mergedFieldData["policy-number"]?.trim() || !!fieldData["policy-period-from"]?.trim();
+          fieldHasValue =
+            !!mergedFieldData["policy-number"]?.trim() ||
+            !!fieldData["policy-period-from"]?.trim();
           break;
-          
+
         case "C":
           fieldHasValue = !!mergedFieldData["total-sum-insured"]?.trim();
           break;
-          
+
         case "D":
           fieldHasValue = !!fieldData["limit-per-transit"]?.trim();
           break;
@@ -919,7 +1039,9 @@ const AboutPolicyMarinePage = forwardRef<
           {fieldHasValue ? (
             <span style={{ color: "#006400", fontWeight: "900" }}>✓</span>
           ) : (
-            <span className="text-red-600" style={{ fontWeight: "900" }}>✗</span>
+            <span className="text-red-600" style={{ fontWeight: "900" }}>
+              ✗
+            </span>
           )}
         </div>
       );
@@ -967,17 +1089,21 @@ const AboutPolicyMarinePage = forwardRef<
       fileInputRef.current?.click();
     };
     return (
-      <div ref={rootRef} className="w-full h-full flex justify-center bg-gray-50/30" data-tab="about-policy">
-         <fieldset disabled={readOnly}>
-        <div
-          className="w-full max-w-[176mm] h-full flex flex-col bg-white relative overflow-hidden"
-          style={{
-            fontFamily: "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-          }}
-        >
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
+      <div
+        ref={rootRef}
+        className="w-full h-full flex justify-center bg-gray-50/30"
+        data-tab="about-policy"
+      >
+        <fieldset disabled={readOnly}>
+          <div
+            className="w-full max-w-[176mm] h-full flex flex-col bg-white relative overflow-hidden"
+            style={{
+              fontFamily: "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+            }}
+          >
+            <style
+              dangerouslySetInnerHTML={{
+                __html: `
             /* Fix for html2canvas: ensure inputs render properly in PDF */
             [data-tab="about-policy"] input,
             [data-tab="about-policy"] select,
@@ -1021,1266 +1147,143 @@ const AboutPolicyMarinePage = forwardRef<
               border-style: solid !important;
             }
           `,
-            }}
-          />
-          <header className="mt-6 mb-2" style={{ width: "176mm", padding: "4px 0" }}>
-            <div
-  className="flex items-center flex-nowrap w-full"
-  style={{
-    whiteSpace: "nowrap",
-    gap: "8px",
-    justifyContent: "space-between",
-    alignItems: "center",
-  }}
->
-              <div
-                className="flex items-center gap-[8px]"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  color: "#0b2740",
-                }}
-              >
-                <label htmlFor="policyInput">Policy:</label>
-                <input
-                  id="policyInput"
-                  type="text"
-                  value={mergedFieldData["policy-number"] || ""}
-                  onChange={(e) =>
-                    onFieldChange("policy-number", e.target.value)
-                  }
-                  className="border-0 bg-transparent outline-none focus:outline-none w-[140px] rounded-[10px] bg-white hover:shadow-md transition-shadow"
-                  style={{
-                    padding: "4px 10px",
-                    border: "2px solid #12314f",
-                    boxShadow: "0 1px 0 rgba(0,0,0,0.02) inset",
-                    fontWeight: "800",
-                    fontSize: "12px",
-                    fontFamily:
-                      "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                    letterSpacing: "0.2px",
-                    color: "#0b54a0",
-                  }}
-                />
-              </div>
-              <div
-                className="flex items-center gap-[8px]"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  color: "#0b2740",
-                }}
-              >
-                <label htmlFor="activeSelect">Active?</label>
-                <select
-                  id="activeSelect"
-                  value={mergedFieldData["active-status"] || "yes"}
-                  onChange={(e) =>
-                    onFieldChange("active-status", e.target.value)
-                  }
-                  className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
-                  style={{
-                    padding: "3px 10px",
-                    border: "2px solid #12314f",
-                    fontWeight: "700",
-                    fontSize: "12px",
-                    appearance: "none",
-                    width: "88px",
-                  }}
-                >
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="tocheck">To Check</option>
-                </select>
-              </div>
-              <div
-                className="flex items-center gap-[8px]"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  color: "#0b2740",
-                }}
-              >
-                <label htmlFor="proximitySelect">Close Proximity?</label>
-                <select
-                  id="proximitySelect"
-                  value={fieldData["close-proximity"] || "no"}
-                  onChange={(e) =>
-                    onFieldChange("close-proximity", e.target.value)
-                  }
-                  className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
-                  style={{
-                    padding: "3px 10px",
-                    border: "2px solid #12314f",
-                    fontWeight: "700",
-                    fontSize: "12px",
-                    appearance: "none",
-                    width: "88px",
-                  }}
-                >
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="tocheck">To Check</option>
-                </select>
-              </div>
-              <div
-                className="flex items-center gap-[8px]"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  color: "#0b2740",
-                }}
-              >
-                <label htmlFor="vbSelect">64 VB?</label>
-                <select
-                  id="vbSelect"
-                  value={fieldData["vb-64"] || "tocheck"}
-                  onChange={(e) => onFieldChange("vb-64", e.target.value)}
-                  className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
-                  style={{
-                    padding: "3px 10px",
-                    border: "2px solid #12314f",
-                    fontWeight: "700",
-                    fontSize: "12px",
-                    appearance: "none",
-                    width: "88px",
-                  }}
-                >
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="tocheck">To Check</option>
-                </select>
-              </div>
-            </div>
-          </header>
-          <main className="mt-[5px] border-0" style={{ width: "176mm" }}>
-            {/* Section 2 */}
-            <div
-              style={{
-                fontWeight: "bold",
-                fontSize: "12pt",
-                marginBottom: "5px",
               }}
+            />
+            <header
+              className="mt-6 mb-2"
+              style={{ width: "176mm", padding: "4px 0" }}
             >
-              2. INSURANCE POLICY PARTICULARS: (Checked)
-            </div>
-            <table
-              className="w-full border-collapse mt-[5px] border border-[#888]"
-  style={{
-    fontSize: "11pt",
-    tableLayout: "fixed",
-    borderRight: "1px solid #888",
-  }}
-            >
-              <tbody>
-                {/* Row A */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
+              <div
+                className="flex items-center flex-nowrap w-full"
+                style={{
+                  whiteSpace: "nowrap",
+                  gap: "8px",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div
+                  className="flex items-center gap-[8px]"
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#0b2740",
+                  }}
                 >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
+                  <label htmlFor="policyInput">Policy:</label>
+                  <input
+                    id="policyInput"
+                    type="text"
+                    value={mergedFieldData["policy-number"] || ""}
+                    onChange={(e) =>
+                      onFieldChange("policy-number", e.target.value)
+                    }
+                    className="border-0 bg-transparent outline-none focus:outline-none w-[140px] rounded-[10px] bg-white hover:shadow-md transition-shadow"
                     style={{
-                      padding: "0 8px",
-                      width: "5%",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
+                      padding: "4px 10px",
+                      border: "2px solid #12314f",
+                      boxShadow: "0 1px 0 rgba(0,0,0,0.02) inset",
+                      fontWeight: "800",
+                      fontSize: "12px",
+                      fontFamily:
+                        "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                      letterSpacing: "0.2px",
+                      color: "#0b54a0",
                     }}
-                  >
-                    A.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      width: "25%",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Type of Policy:
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      width: "65%",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["marine-policy-type"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("marine-policy-type", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                        fontWeight: "bold",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      width: "5%",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("A")}
-                  </td>
-                </tr>
-
-                {/* Row B */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
+                  />
+                </div>
+                <div
+                  className="flex items-center gap-[8px]"
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#0b2740",
+                  }}
                 >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
+                  <label htmlFor="activeSelect">Active?</label>
+                  <select
+                    id="activeSelect"
+                    value={mergedFieldData["active-status"] || "yes"}
+                    onChange={(e) =>
+                      onFieldChange("active-status", e.target.value)
+                    }
+                    className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
                     style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
+                      padding: "3px 10px",
+                      border: "2px solid #12314f",
+                      fontWeight: "700",
+                      fontSize: "12px",
+                      appearance: "none",
+                      width: "88px",
                     }}
                   >
-                    B.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Policy No. & period
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={mergedFieldData["policy-number"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("policy-number", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                      <div
-                        style={{
-                          fontSize: "10pt",
-                          whiteSpace: "nowrap",
-                          paddingRight: "4px",
-                        }}
-                      >
-                        <span style={{ fontWeight: "bold" }}>From: </span>
-
-                        <input
-                          type="text"
-                          value={mergedFieldData["policy-period-from"] || ""}
-                          onChange={(e) =>
-                            onFieldChange("policy-period-from", e.target.value)
-                          }
-                          className="border-b border-gray-300 bg-transparent outline-none w-[150px] text-center"
-                          style={{ fontSize: "9.5pt" }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("B")}
-                  </td>
-                </tr>
-
-                {/* Row C */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="tocheck">To Check</option>
+                  </select>
+                </div>
+                <div
+                  className="flex items-center gap-[8px]"
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#0b2740",
+                  }}
                 >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
+                  <label htmlFor="proximitySelect">Close Proximity?</label>
+                  <select
+                    id="proximitySelect"
+                    value={fieldData["close-proximity"] || "no"}
+                    onChange={(e) =>
+                      onFieldChange("close-proximity", e.target.value)
+                    }
+                    className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
                     style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
+                      padding: "3px 10px",
+                      border: "2px solid #12314f",
+                      fontWeight: "700",
+                      fontSize: "12px",
+                      appearance: "none",
+                      width: "88px",
                     }}
                   >
-                    C.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Total sum insured
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={mergedFieldData["total-sum-insured"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("total-sum-insured", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                          fontWeight: "bold",
-                        }}
-                      />
-                      <div
-                        style={{
-                          fontSize: "10pt",
-                          whiteSpace: "nowrap",
-                          paddingRight: "4px",
-                        }}
-                      >
-                        <input
-                          type="text"
-                          value={
-                            mergedFieldData["relevant-si"] ||
-                            "Relevant [SI] = [CIF] + 10%"
-                          }
-                          onChange={(e) =>
-                            onFieldChange("relevant-si", e.target.value)
-                          }
-                          className="border-0 bg-transparent outline-none focus:bg-white"
-                          style={{
-                            fontWeight: "bold",
-                            fontSize: "10pt",
-                            width: "210px",
-                            padding: "1px 2px",
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("C")}
-                  </td>
-                </tr>
-
-                {/* Row D */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="tocheck">To Check</option>
+                  </select>
+                </div>
+                <div
+                  className="flex items-center gap-[8px]"
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#0b2740",
+                  }}
                 >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
+                  <label htmlFor="vbSelect">64 VB?</label>
+                  <select
+                    id="vbSelect"
+                    value={fieldData["vb-64"] || "tocheck"}
+                    onChange={(e) => onFieldChange("vb-64", e.target.value)}
+                    className="rounded-lg bg-white h-7 cursor-pointer text-center hover:bg-gray-50 transition-colors"
                     style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
+                      padding: "3px 10px",
+                      border: "2px solid #12314f",
+                      fontWeight: "700",
+                      fontSize: "12px",
+                      appearance: "none",
+                      width: "88px",
                     }}
                   >
-                    D.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Limit per Transit
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["limit-per-transit"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("limit-per-transit", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("D")}
-                  </td>
-                </tr>
-
-                {/* Row E */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    E.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Limit per Location
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["limit-per-location"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("limit-per-location", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("E")}
-                  </td>
-                </tr>
-
-                {/* Section 2.1 Header Row */}
-                <tr
-                  className="border-b border-[#888] bg-[#f0f0f0]"
-                  style={{ height: "20px", fontWeight: "bold" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                      color: "#003d82",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    2.1
-                  </td>
-                  <td
-                    colSpan={3}
-                    className="align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                      color: "#003d82",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    DECLARATION DETAILS:
-                  </td>
-                </tr>
-
-                {/* Row F */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    F.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Document No. & Date
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={fieldData["declaration-doc-details"] || ""}
-                        onChange={(e) =>
-                          onFieldChange(
-                            "declaration-doc-details",
-                            e.target.value,
-                          )
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.1A")}
-                  </td>
-                </tr>
-
-                {/* Row G */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    G.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Nature of Goods
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={fieldData["nature-of-goods"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("nature-of-goods", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.1B")}
-                  </td>
-                </tr>
-
-                {/* Row H */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    H.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Value of Goods
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={fieldData["value-of-goods"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("value-of-goods", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={
-                          fieldData["declaration-value-of-goods"] ||
-                          "Or (As per Declaration)"
-                        }
-                        onChange={(e) =>
-                          onFieldChange(
-                            "declaration-value-of-goods",
-                            e.target.value,
-                          )
-                        }
-                        className="border-0 bg-transparent outline-none focus:bg-white text-right"
-                        style={{
-                          fontSize: "10pt",
-                          fontStyle: "italic",
-                          color: "#666",
-                          whiteSpace: "nowrap",
-                          paddingRight: "4px",
-                          width: "170px",
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.1C")}
-                  </td>
-                </tr>
-
-                {/* Row I */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    I.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Identification Mark
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={fieldData["identification-mark"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("identification-mark", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={
-                          fieldData["declaration-identification-mark"] ||
-                          "Or (As per Declaration)"
-                        }
-                        onChange={(e) =>
-                          onFieldChange(
-                            "declaration-identification-mark",
-                            e.target.value,
-                          )
-                        }
-                        className="border-0 bg-transparent outline-none focus:bg-white text-right"
-                        style={{
-                          fontSize: "10pt",
-                          fontStyle: "italic",
-                          color: "#666",
-                          whiteSpace: "nowrap",
-                          paddingRight: "4px",
-                          width: "170px",
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.1D")}
-                  </td>
-                </tr>
-
-                {/* Row J */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    J.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Other Details
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <input
-                        type="text"
-                        value={fieldData["marine-other-details"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("marine-other-details", e.target.value)
-                        }
-                        className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
-                          padding: "1px 3px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={
-                          fieldData["declaration-other-details"] ||
-                          "Or (As per Declaration)"
-                        }
-                        onChange={(e) =>
-                          onFieldChange(
-                            "declaration-other-details",
-                            e.target.value,
-                          )
-                        }
-                        className="border-0 bg-transparent outline-none focus:bg-white text-right"
-                        style={{
-                          fontSize: "10pt",
-                          fontStyle: "italic",
-                          color: "#666",
-                          whiteSpace: "nowrap",
-                          paddingRight: "4px",
-                          width: "170px",
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.1E")}
-                  </td>
-                </tr>
-
-                {/* Section 2.2 Header Row */}
-                <tr
-                  className="border-b border-[#888] bg-[#f0f0f0]"
-                  style={{ height: "20px", fontWeight: "bold" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                      color: "#003d82",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    2.2
-                  </td>
-                  <td
-                    colSpan={3}
-                    className="align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                      color: "#003d82",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    MAIN COVERAGE & CLAUSES:
-                  </td>
-                </tr>
-
-                {/* Row K */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    K.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Inland transit clauses:
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["inland-transit-clauses"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("inland-transit-clauses", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.2A")}
-                  </td>
-                </tr>
-
-                {/* Row L */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    L.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    International clauses:
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["international-clauses"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("international-clauses", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.2B")}
-                  </td>
-                </tr>
-
-                {/* Row M */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    M.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Warranties & Add-On (s)
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["warranties-add-ons"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("warranties-add-ons", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.2C")}
-                  </td>
-                </tr>
-
-                {/* Row N */}
-                <tr
-                  className="border-b border-[#888] hover:bg-gray-50 transition-colors"
-                  style={{ height: "20px" }}
-                >
-                  <td
-                    className="border-r border-[#888] text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    N.
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top"
-                    style={{
-                      padding: "0 8px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    Excess:
-                  </td>
-                  <td
-                    className="border-r border-[#888] align-top bg-gray-0"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={fieldData["marine-excess-clause"] || ""}
-                      onChange={(e) =>
-                        onFieldChange("marine-excess-clause", e.target.value)
-                      }
-                      className="w-full border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
-                      style={{
-                        fontFamily:
-                          "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                        fontSize: "11pt",
-                        padding: "1px 3px",
-                        fontWeight: "bold",
-                      }}
-                    />
-                  </td>
-                  <td
-                    className="text-center align-top"
-                    style={{
-                      padding: "0 8px",
-                      height: "20px",
-                      lineHeight: "20px",
-                    }}
-                  >
-                    {renderCheckbox("2.2D")}
-                  </td>
-                </tr>
-
-                <tr className="bg-gray-50" style={{ fontStyle: "italic" }}>
-                  <td colSpan={4} style={{ padding: "4px 8px" }}>
-                    <textarea
-                      value={fieldData["policy-checked-statement"] ?? "# Insurance policy document thoroughly checked by the undersigned."}
-                      onChange={(e) => onFieldChange("policy-checked-statement", e.target.value)}
-                      className="w-full bg-transparent border-0 outline-none resize-none overflow-hidden"
-                      rows={1}
-                      style={{ fontStyle: "italic", fontSize: "11pt", fontFamily: "inherit" }}
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div className="mt-[15px]">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="tocheck">To Check</option>
+                  </select>
+                </div>
+              </div>
+            </header>
+            <main className="mt-[5px] border-0" style={{ width: "176mm" }}>
+              {/* Section 2 */}
               <div
                 style={{
                   fontWeight: "bold",
@@ -2288,373 +1291,1582 @@ const AboutPolicyMarinePage = forwardRef<
                   marginBottom: "5px",
                 }}
               >
-                3. LOCATION of PROPERTY: (Checked)
+                2. INSURANCE POLICY PARTICULARS: (Checked)
               </div>
               <table
-                className="w-full border-collapse my-[5px] border border-[#888]"
-                style={{ fontSize: "11pt" }}
+                className="w-full border-collapse mt-[5px] border border-[#888]"
+                style={{
+                  fontSize: "11pt",
+                  tableLayout: "fixed",
+                  borderRight: "1px solid #888",
+                }}
               >
                 <tbody>
-                  <tr className="border-b border-[#888]">
+                  {/* Row A */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
                     <td
-                      className="border-r border-[#888] text-center bg-[#f0f0f0]"
+                      className="border-r border-[#888] text-center align-top"
                       style={{
-                        padding: "0",
-                        width: "10%",
+                        padding: "0 8px",
+                        width: "5%",
                         fontWeight: "bold",
                         whiteSpace: "nowrap",
-                        height: "24px",
-                        lineHeight: "24px",
+                        height: "20px",
+                        lineHeight: "20px",
                       }}
                     >
-                      Lat:
+                      A.
                     </td>
                     <td
-                      className="border-r border-[#888]"
+                      className="border-r border-[#888] align-top"
                       style={{
-                        width: "17%",
-                        height: "24px",
-                        lineHeight: "24px",
-                        padding: "0",
+                        padding: "0 8px",
+                        width: "25%",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Type of Policy:
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        width: "65%",
+                        height: "20px",
+                        lineHeight: "20px",
                       }}
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["latitude"] || ""}
-                        onChange={(e) => handleLatitudeChange(e.target.value)}
-                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "15pt",
-                          padding: "2px 4px",
-                          color: "#006400",
-                          fontWeight: "bold",
-                        }}
-                      />
-                    </td>
-                    <td
-                      className="border-r border-[#888] text-center bg-[#f0f0f0]"
-                      style={{
-                        padding: "0",
-                        width: "10%",
-                        fontWeight: "bold",
-                        whiteSpace: "nowrap",
-                        height: "24px",
-                        lineHeight: "24px",
-                      }}
-                    >
-                      Long:
-                    </td>
-                    <td
-                      className="border-r border-[#888]"
-                      style={{
-                        width: "17%",
-                        height: "24px",
-                        lineHeight: "24px",
-                        padding: "0",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={mergedFieldData["longitude"] || ""}
-                        onChange={(e) => handleLongitudeChange(e.target.value)}
-                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
-                        style={{
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "15pt",
-                          padding: "2px 4px",
-                          color: "#006400",
-                          fontWeight: "bold",
-                        }}
-                      />
-                    </td>
-                    <td
-                      className="border-r border-[#888] text-center bg-[#f0f0f0]"
-                      style={{
-                        padding: "0",
-                        width: "8%",
-                        fontWeight: "bold",
-                        whiteSpace: "nowrap",
-                        height: "24px",
-                        lineHeight: "24px",
-                      }}
-                    >
-                      Add:
-                    </td>
-                    <td
-                      style={{
-                        width: "38%",
-                        height: "24px",
-                        lineHeight: "24px",
-                        padding: "0",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={fieldData["property-address"] || ""}
+                        value={fieldData["marine-policy-type"] || ""}
                         onChange={(e) =>
-                          onFieldChange("property-address", e.target.value)
+                          onFieldChange("marine-policy-type", e.target.value)
                         }
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
                             "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
                           fontSize: "11pt",
-                          padding: "2px 4px",
+                          padding: "1px 3px",
+                          fontWeight: "bold",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        width: "5%",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("A")}
+                    </td>
+                  </tr>
+
+                  {/* Row B */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      B.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Policy No. & period
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={mergedFieldData["policy-number"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("policy-number", e.target.value)
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                        <div
+                          style={{
+                            fontSize: "10pt",
+                            whiteSpace: "nowrap",
+                            paddingRight: "4px",
+                          }}
+                        >
+                          <span style={{ fontWeight: "bold" }}>From: </span>
+
+                          <input
+                            type="text"
+                            value={mergedFieldData["policy-period-from"] || ""}
+                            onChange={(e) =>
+                              onFieldChange(
+                                "policy-period-from",
+                                e.target.value,
+                              )
+                            }
+                            className="border-b border-gray-300 bg-transparent outline-none w-[150px] text-center"
+                            style={{ fontSize: "9.5pt" }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("B")}
+                    </td>
+                  </tr>
+
+                  {/* Row C */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      C.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Total sum insured
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={mergedFieldData["total-sum-insured"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("total-sum-insured", e.target.value)
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                            fontWeight: "bold",
+                          }}
+                        />
+                        <div
+                          style={{
+                            fontSize: "10pt",
+                            whiteSpace: "nowrap",
+                            paddingRight: "4px",
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={
+                              mergedFieldData["relevant-si"] ||
+                              "Relevant [SI] = [CIF] + 10%"
+                            }
+                            onChange={(e) =>
+                              onFieldChange("relevant-si", e.target.value)
+                            }
+                            className="border-0 bg-transparent outline-none focus:bg-white"
+                            style={{
+                              fontWeight: "bold",
+                              fontSize: "10pt",
+                              width: "210px",
+                              padding: "1px 2px",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("C")}
+                    </td>
+                  </tr>
+
+                  {/* Row D */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      D.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Limit per Transit
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["limit-per-transit"] || ""}
+                        onChange={(e) =>
+                          onFieldChange("limit-per-transit", e.target.value)
+                        }
+                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("D")}
+                    </td>
+                  </tr>
+
+                  {/* Row E */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      E.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Limit per Location
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["limit-per-location"] || ""}
+                        onChange={(e) =>
+                          onFieldChange("limit-per-location", e.target.value)
+                        }
+                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("E")}
+                    </td>
+                  </tr>
+
+                  {/* Section 2.1 Header Row */}
+                  <tr
+                    className="border-b border-[#888] bg-[#f0f0f0]"
+                    style={{ height: "20px", fontWeight: "bold" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                        color: "#003d82",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      2.1
+                    </td>
+                    <td
+                      colSpan={3}
+                      className="align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                        color: "#003d82",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      DECLARATION DETAILS:
+                    </td>
+                  </tr>
+
+                  {/* Row F */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      F.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Document No. & Date
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={fieldData["declaration-doc-details"] || ""}
+                          onChange={(e) =>
+                            onFieldChange(
+                              "declaration-doc-details",
+                              e.target.value,
+                            )
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.1A")}
+                    </td>
+                  </tr>
+
+                  {/* Row G */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      G.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Nature of Goods
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={fieldData["nature-of-goods"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("nature-of-goods", e.target.value)
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.1B")}
+                    </td>
+                  </tr>
+
+                  {/* Row H */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      H.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Value of Goods
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={fieldData["value-of-goods"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("value-of-goods", e.target.value)
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          value={
+                            fieldData["declaration-value-of-goods"] ||
+                            "Or (As per Declaration)"
+                          }
+                          onChange={(e) =>
+                            onFieldChange(
+                              "declaration-value-of-goods",
+                              e.target.value,
+                            )
+                          }
+                          className="border-0 bg-transparent outline-none focus:bg-white text-right"
+                          style={{
+                            fontSize: "10pt",
+                            fontStyle: "italic",
+                            color: "#666",
+                            whiteSpace: "nowrap",
+                            paddingRight: "4px",
+                            width: "170px",
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.1C")}
+                    </td>
+                  </tr>
+
+                  {/* Row I */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      I.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Identification Mark
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={fieldData["identification-mark"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("identification-mark", e.target.value)
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          value={
+                            fieldData["declaration-identification-mark"] ||
+                            "Or (As per Declaration)"
+                          }
+                          onChange={(e) =>
+                            onFieldChange(
+                              "declaration-identification-mark",
+                              e.target.value,
+                            )
+                          }
+                          className="border-0 bg-transparent outline-none focus:bg-white text-right"
+                          style={{
+                            fontSize: "10pt",
+                            fontStyle: "italic",
+                            color: "#666",
+                            whiteSpace: "nowrap",
+                            paddingRight: "4px",
+                            width: "170px",
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.1D")}
+                    </td>
+                  </tr>
+
+                  {/* Row J */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      J.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Other Details
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        <input
+                          type="text"
+                          value={fieldData["marine-other-details"] || ""}
+                          onChange={(e) =>
+                            onFieldChange(
+                              "marine-other-details",
+                              e.target.value,
+                            )
+                          }
+                          className="flex-grow border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "1px 3px",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          value={
+                            fieldData["declaration-other-details"] ||
+                            "Or (As per Declaration)"
+                          }
+                          onChange={(e) =>
+                            onFieldChange(
+                              "declaration-other-details",
+                              e.target.value,
+                            )
+                          }
+                          className="border-0 bg-transparent outline-none focus:bg-white text-right"
+                          style={{
+                            fontSize: "10pt",
+                            fontStyle: "italic",
+                            color: "#666",
+                            whiteSpace: "nowrap",
+                            paddingRight: "4px",
+                            width: "170px",
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.1E")}
+                    </td>
+                  </tr>
+
+                  {/* Section 2.2 Header Row */}
+                  <tr
+                    className="border-b border-[#888] bg-[#f0f0f0]"
+                    style={{ height: "20px", fontWeight: "bold" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                        color: "#003d82",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      2.2
+                    </td>
+                    <td
+                      colSpan={3}
+                      className="align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                        color: "#003d82",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      MAIN COVERAGE & CLAUSES:
+                    </td>
+                  </tr>
+
+                  {/* Row K */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      K.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Inland transit clauses:
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["inland-transit-clauses"] || ""}
+                        onChange={(e) =>
+                          onFieldChange(
+                            "inland-transit-clauses",
+                            e.target.value,
+                          )
+                        }
+                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.2A")}
+                    </td>
+                  </tr>
+
+                  {/* Row L */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      L.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      International clauses:
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["international-clauses"] || ""}
+                        onChange={(e) =>
+                          onFieldChange("international-clauses", e.target.value)
+                        }
+                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.2B")}
+                    </td>
+                  </tr>
+
+                  {/* Row M */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      M.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Warranties & Add-On (s)
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["warranties-add-ons"] || ""}
+                        onChange={(e) =>
+                          onFieldChange("warranties-add-ons", e.target.value)
+                        }
+                        className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.2C")}
+                    </td>
+                  </tr>
+
+                  {/* Row N */}
+                  <tr
+                    className="border-b border-[#888] hover:bg-gray-50 transition-colors"
+                    style={{ height: "20px" }}
+                  >
+                    <td
+                      className="border-r border-[#888] text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      N.
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top"
+                      style={{
+                        padding: "0 8px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      Excess:
+                    </td>
+                    <td
+                      className="border-r border-[#888] align-top bg-gray-0"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={fieldData["marine-excess-clause"] || ""}
+                        onChange={(e) =>
+                          onFieldChange("marine-excess-clause", e.target.value)
+                        }
+                        className="w-full border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
+                        style={{
+                          fontFamily:
+                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                          fontSize: "11pt",
+                          padding: "1px 3px",
+                          fontWeight: "bold",
+                        }}
+                      />
+                    </td>
+                    <td
+                      className="text-center align-top"
+                      style={{
+                        padding: "0 8px",
+                        height: "20px",
+                        lineHeight: "20px",
+                      }}
+                    >
+                      {renderCheckbox("2.2D")}
+                    </td>
+                  </tr>
+
+                  <tr className="bg-gray-50" style={{ fontStyle: "italic" }}>
+                    <td colSpan={4} style={{ padding: "4px 8px" }}>
+                      <textarea
+                        value={
+                          fieldData["policy-checked-statement"] ??
+                          "# Insurance policy document thoroughly checked by the undersigned."
+                        }
+                        onChange={(e) =>
+                          onFieldChange(
+                            "policy-checked-statement",
+                            e.target.value,
+                          )
+                        }
+                        className="w-full bg-transparent border-0 outline-none resize-none overflow-hidden"
+                        rows={1}
+                        style={{
+                          fontStyle: "italic",
+                          fontSize: "11pt",
+                          fontFamily: "inherit",
                         }}
                       />
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <table
-                className="w-full border-collapse mt-[5px] border border-[#888]"
-                style={{ fontSize: "11pt", width: "100%" }}
-              >
-                <tbody>
-                  {/* North Boundary */}
-                  <tr className="border-b border-[#888]">
-                    <td
-                      colSpan={3}
-                      className="bg-gray-0 text-center hover:bg-gray-100 transition-colors"
-                      style={{
-                        height: "35px",
-                        fontSize: "11pt",
-                        padding: "2px 8px",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={fieldData["north-description"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("north-description", e.target.value)
-                        }
-                        className="w-full text-center outline-none bg-transparent"
+              <div className="mt-[15px]">
+                <div
+                  style={{
+                    fontWeight: "bold",
+                    fontSize: "12pt",
+                    marginBottom: "5px",
+                  }}
+                >
+                  3. LOCATION of PROPERTY: (Checked)
+                </div>
+                <table
+                  className="w-full border-collapse my-[5px] border border-[#888]"
+                  style={{ fontSize: "11pt" }}
+                >
+                  <tbody>
+                    <tr className="border-b border-[#888]">
+                      <td
+                        className="border-r border-[#888] text-center bg-[#f0f0f0]"
                         style={{
-                          color: "#0b54a0",
+                          padding: "0",
+                          width: "10%",
                           fontWeight: "bold",
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
+                          whiteSpace: "nowrap",
+                          height: "24px",
+                          lineHeight: "24px",
                         }}
-                      />
-                    </td>
-                  </tr>
-
-                  {/* West / Map / East */}
-                  <tr className="border-b border-[#888]">
-                    {/* West Description */}
-                    <td
-                      className="border-r border-[#888] bg-gray-0 hover:bg-gray-100 transition-colors"
-                      style={{
-                        width: "10%",
-                        padding: "8px 6px",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      <div className="flex flex-col h-full justify-between" style={{ minHeight: "280px" }}>
-                        <div className="flex-grow mb-2" style={{ minHeight: "0" }}>
-                          <textarea
-                            value={fieldData["west-description"] || ""}
-                            onChange={(e) =>
-                              onFieldChange("west-description", e.target.value)
-                            }
-                            className="w-full h-full bg-transparent border-0 outline-none resize-none"
-                            style={{
-                              fontFamily:
-                                "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                              fontSize: "9pt",
-                              color: "#0b54a0",
-                              fontWeight: "bold",
-                              lineHeight: "1.3",
-                              padding: "4px",
-                              textAlign: "center",
-                            }}
-                          />
-                        </div>
-                        <div
-                          className="flex justify-center items-center"
-                          style={{
-                            fontSize: "40px",
-                            lineHeight: "1",
-                            height: "45px",
-                            flexShrink: 0,
-                            width: "50px",
-                          }}
-                        >
-                          🧭
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Center Map Box */}
-                    <td
-                      className="border-r border-[#888] bg-gray-0 relative hover:bg-gray-100 transition-all"
-                      style={{
-                        width: "80%",
-                        padding: "0",
-                        verticalAlign: "middle",
-                      }}
-                    >
-                      <div
-                        className="w-full relative cursor-pointer"
-                        style={{ minHeight: "280px", height: "100%" }}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onClick={handleMapClick}
+                      >
+                        Lat:
+                      </td>
+                      <td
+                        className="border-r border-[#888]"
+                        style={{
+                          width: "17%",
+                          height: "24px",
+                          lineHeight: "24px",
+                          padding: "0",
+                        }}
                       >
                         <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileSelect}
-                          style={{ display: "none" }}
+                          type="text"
+                          value={mergedFieldData["latitude"] || ""}
+                          onChange={(e) => handleLatitudeChange(e.target.value)}
+                          className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "15pt",
+                            padding: "2px 4px",
+                            color: "#006400",
+                            fontWeight: "bold",
+                          }}
                         />
+                      </td>
+                      <td
+                        className="border-r border-[#888] text-center bg-[#f0f0f0]"
+                        style={{
+                          padding: "0",
+                          width: "10%",
+                          fontWeight: "bold",
+                          whiteSpace: "nowrap",
+                          height: "24px",
+                          lineHeight: "24px",
+                        }}
+                      >
+                        Long:
+                      </td>
+                      <td
+                        className="border-r border-[#888]"
+                        style={{
+                          width: "17%",
+                          height: "24px",
+                          lineHeight: "24px",
+                          padding: "0",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={mergedFieldData["longitude"] || ""}
+                          onChange={(e) =>
+                            handleLongitudeChange(e.target.value)
+                          }
+                          className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "15pt",
+                            padding: "2px 4px",
+                            color: "#006400",
+                            fontWeight: "bold",
+                          }}
+                        />
+                      </td>
+                      <td
+                        className="border-r border-[#888] text-center bg-[#f0f0f0]"
+                        style={{
+                          padding: "0",
+                          width: "8%",
+                          fontWeight: "bold",
+                          whiteSpace: "nowrap",
+                          height: "24px",
+                          lineHeight: "24px",
+                        }}
+                      >
+                        Add:
+                      </td>
+                      <td
+                        style={{
+                          width: "38%",
+                          height: "24px",
+                          lineHeight: "24px",
+                          padding: "0",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={
+                            fieldData["property-address"] ||
+                            restoredAddress ||
+                            ""
+                          }
+                          onChange={(e) =>
+                            onFieldChange("property-address", e.target.value)
+                          }
+                          className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                          style={{
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                            padding: "2px 4px",
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <table
+                  className="w-full border-collapse mt-[5px] border border-[#888]"
+                  style={{ fontSize: "11pt", width: "100%" }}
+                >
+                  <tbody>
+                    {/* North Boundary */}
+                    <tr className="border-b border-[#888]">
+                      <td
+                        colSpan={3}
+                        className="bg-gray-0 text-center hover:bg-gray-100 transition-colors"
+                        style={{
+                          height: "35px",
+                          fontSize: "11pt",
+                          padding: "2px 8px",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={fieldData["north-description"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("north-description", e.target.value)
+                          }
+                          className="w-full text-center outline-none bg-transparent"
+                          style={{
+                            color: "#0b54a0",
+                            fontWeight: "bold",
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                          }}
+                        />
+                      </td>
+                    </tr>
+
+                    {/* West / Map / East */}
+                    <tr className="border-b border-[#888]">
+                      {/* West Description */}
+                      <td
+                        className="border-r border-[#888] bg-gray-0 hover:bg-gray-100 transition-colors"
+                        style={{
+                          width: "10%",
+                          padding: "8px 6px",
+                          verticalAlign: "top",
+                        }}
+                      >
                         <div
-                          className="w-full h-full flex items-center justify-center text-[#666]"
-                          style={{ fontSize: "11pt", padding: "8px" }}
+                          className="flex flex-col h-full justify-between"
+                          style={{ minHeight: "280px" }}
                         >
-                          {mapImage ? (
-                            <img
-                              src={mapImage}
-                              alt="Map Location Snapshot"
-                              className="w-full object-contain"
-                              style={{ minHeight: "280px" }}
+                          <div
+                            className="flex-grow mb-2"
+                            style={{ minHeight: "0" }}
+                          >
+                            <textarea
+                              value={fieldData["west-description"] || ""}
+                              onChange={(e) =>
+                                onFieldChange(
+                                  "west-description",
+                                  e.target.value,
+                                )
+                              }
+                              className="w-full h-full bg-transparent border-0 outline-none resize-none"
+                              style={{
+                                fontFamily:
+                                  "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                                fontSize: "9pt",
+                                color: "#0b54a0",
+                                fontWeight: "bold",
+                                lineHeight: "1.3",
+                                padding: "4px",
+                                textAlign: "center",
+                              }}
                             />
-                          ) : (
-                            <div className="text-center p-4">
-                              {isDragging ? (
-                                <div
-                                  className="text-[#0b54a0]"
-                                  style={{ fontWeight: "bold" }}
-                                >
-                                  📁 Drop image here
-                                </div>
-                              ) : (
-                                <>
-                                  <div>📍 Map of Location Will Be Imported Here</div>
-                                  <br />
-                                  <small>
-                                    (
-                                    {fieldData["property-address"] ||
-                                      "Address will appear here"}
-                                    )
-                                  </small>
-                                  <br />
-                                  <br />
-                                  <small
+                          </div>
+                          <div
+                            className="flex justify-center items-center"
+                            style={{
+                              fontSize: "40px",
+                              lineHeight: "1",
+                              height: "45px",
+                              flexShrink: 0,
+                              width: "50px",
+                            }}
+                          >
+                            🧭
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Center Map Box */}
+                      <td
+                        className="border-r border-[#888] bg-gray-0 relative hover:bg-gray-100 transition-all"
+                        style={{
+                          width: "80%",
+                          padding: "0",
+                          verticalAlign: "middle",
+                        }}
+                      >
+                        <div
+                          className="w-full relative cursor-pointer"
+                          style={{ minHeight: "280px", height: "100%" }}
+                          onDragOver={handleDragOver}
+                          onDragLeave={handleDragLeave}
+                          onDrop={handleDrop}
+                          onClick={handleMapClick}
+                        >
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleFileSelect}
+                            style={{ display: "none" }}
+                          />
+                          <div
+                            className="w-full h-full flex items-center justify-center text-[#666]"
+                            style={{ fontSize: "11pt", padding: "8px" }}
+                          >
+                            {mapImage ? (
+                              <img
+                                src={mapImage}
+                                alt="Map Location Snapshot"
+                                className="w-full object-contain"
+                                style={{ minHeight: "280px" }}
+                              />
+                            ) : (
+                              <div className="text-center p-4">
+                                {isDragging ? (
+                                  <div
                                     className="text-[#0b54a0]"
                                     style={{ fontWeight: "bold" }}
                                   >
-                                    Click or Drag & Drop image
-                                  </small>
-                                </>
-                              )}
-                            </div>
-                          )}
+                                    📁 Drop image here
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div>
+                                      📍 Map of Location Will Be Imported Here
+                                    </div>
+                                    <br />
+                                    <small>
+                                      (
+                                      {fieldData["property-address"] ||
+                                        "Address will appear here"}
+                                      )
+                                    </small>
+                                    <br />
+                                    <br />
+                                    <small
+                                      className="text-[#0b54a0]"
+                                      style={{ fontWeight: "bold" }}
+                                    >
+                                      Click or Drag & Drop image
+                                    </small>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* East Description */}
-                    <td
-                      className="bg-gray-0 hover:bg-gray-100 transition-colors"
-                      style={{
-                        width: "15%",
-                        padding: "8px 6px",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      <div className="flex flex-col h-full justify-between" style={{ minHeight: "280px" }}>
-                        <div className="flex-grow mb-1" style={{ minHeight: "0" }}>
-                          <textarea
-                            value={fieldData["east-description"] || ""}
-                            onChange={(e) =>
-                              onFieldChange("east-description", e.target.value)
-                            }
-                            className="w-full h-full bg-transparent border-0 outline-none resize-none"
-                            style={{
-                              fontFamily:
-                                "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                              fontSize: "9pt",
-                              color: "#0b54a0",
-                              fontWeight: "bold",
-                              lineHeight: "1.3",
-                              padding: "4px",
-                              textAlign: "center",
-                            }}
-                          />
-                        </div>
-                        <div
-                          className="flex justify-center items-center"
-                          style={{
-                            fontSize: "40px",
-                            lineHeight: "1",
-                            height: "45px",
-                            flexShrink: 0,
-                            width: "50px",
-                          }}
-                        >
-                          🧭
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-
-                  {/* South Boundary */}
-                  <tr className="border-t border-[#888]">
-                    <td
-                      colSpan={3}
-                      className="bg-gray-0 text-center hover:bg-gray-100 transition-colors"
-                      style={{
-                        height: "35px",
-                        fontSize: "11pt",
-                        padding: "2px 8px",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={fieldData["south-description"] || ""}
-                        onChange={(e) =>
-                          onFieldChange("south-description", e.target.value)
-                        }
-                        className="w-full text-center outline-none bg-transparent"
+                      {/* East Description */}
+                      <td
+                        className="bg-gray-0 hover:bg-gray-100 transition-colors"
                         style={{
-                          color: "#0b54a0",
-                          fontWeight: "bold",
-                          fontFamily:
-                            "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
-                          fontSize: "11pt",
+                          width: "15%",
+                          padding: "8px 6px",
+                          verticalAlign: "top",
                         }}
-                      />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <div
-                className="w-full border border-[#888] bg-gray-50 mt-[5px] hover:bg-gray-100 transition-colors"
-                style={{ minHeight: "15mm", padding: "4px 8px", fontSize: "11pt" }}
-              >
-                <textarea
-                  value={fieldData["security-arrangement-statement"] ?? "• Security Arrangement: Satisfactory (Round the Clock Presence)\n• Compound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)"}
-                  onChange={(e) => onFieldChange("security-arrangement-statement", e.target.value)}
-                  className="w-full h-full bg-transparent border-0 outline-none resize-none font-sans"
-                  rows={2}
-                  style={{ 
-                    fontSize: "11pt", 
-                    lineHeight: "1.5", 
-                    fontFamily: "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" 
+                      >
+                        <div
+                          className="flex flex-col h-full justify-between"
+                          style={{ minHeight: "280px" }}
+                        >
+                          <div
+                            className="flex-grow mb-1"
+                            style={{ minHeight: "0" }}
+                          >
+                            <textarea
+                              value={fieldData["east-description"] || ""}
+                              onChange={(e) =>
+                                onFieldChange(
+                                  "east-description",
+                                  e.target.value,
+                                )
+                              }
+                              className="w-full h-full bg-transparent border-0 outline-none resize-none"
+                              style={{
+                                fontFamily:
+                                  "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                                fontSize: "9pt",
+                                color: "#0b54a0",
+                                fontWeight: "bold",
+                                lineHeight: "1.3",
+                                padding: "4px",
+                                textAlign: "center",
+                              }}
+                            />
+                          </div>
+                          <div
+                            className="flex justify-center items-center"
+                            style={{
+                              fontSize: "40px",
+                              lineHeight: "1",
+                              height: "45px",
+                              flexShrink: 0,
+                              width: "50px",
+                            }}
+                          >
+                            🧭
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* South Boundary */}
+                    <tr className="border-t border-[#888]">
+                      <td
+                        colSpan={3}
+                        className="bg-gray-0 text-center hover:bg-gray-100 transition-colors"
+                        style={{
+                          height: "35px",
+                          fontSize: "11pt",
+                          padding: "2px 8px",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={fieldData["south-description"] || ""}
+                          onChange={(e) =>
+                            onFieldChange("south-description", e.target.value)
+                          }
+                          className="w-full text-center outline-none bg-transparent"
+                          style={{
+                            color: "#0b54a0",
+                            fontWeight: "bold",
+                            fontFamily:
+                              "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                            fontSize: "11pt",
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div
+                  className="w-full border border-[#888] bg-gray-50 mt-[5px] hover:bg-gray-100 transition-colors"
+                  style={{
+                    height: "32mm",
+                    padding: "2px 1px",
+                    margin: 0,
+                    fontSize: "10.8pt",
+                    lineHeight: "1.45",
+                    fontFamily:
+                      "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                    boxSizing: "border-box",
                   }}
-                />
+                >
+                  <textarea
+                    value={
+                      !fieldData["security-arrangement-statement"] ||
+                      fieldData["security-arrangement-statement"] ===
+                        "Security Arrangement: Satisfactory (Round the Clock Presence)\nCompound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)"
+                        ? `1. Security Arrangement: Satisfactory; round-the-clock security personnel deployed at the premises.
+2. CCTV Surveillance: Cameras installed at critical locations and found operational during inspection.
+3. Access Control: Entry system in place with access restricted to authorized personnel only.
+4. General Site Condition: Housekeeping found satisfactory for the operation of machinery/equipment.`
+                        : fieldData["security-arrangement-statement"]
+                    }
+                    onChange={(e) =>
+                      onFieldChange(
+                        "security-arrangement-statement",
+                        e.target.value,
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                      }
+                    }}
+                    maxLength={600}
+                    className="w-full h-full bg-transparent border-0 outline-none resize-none overflow-hidden"
+                    style={{
+                      padding: "0",
+                      margin: "0",
+                      fontFamily:
+                        "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+                      fontSize: "10pt",
+                      fontWeight: "400",
+                      lineHeight: "1.28",
+                      letterSpacing: "0.1px",
+                      color: "#222",
+                      whiteSpace: "pre-wrap",
+                      overflow: "hidden",
+                      textAlign: "left",
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          </main>
-          <div className="absolute bottom-1 left-0"></div>
-         
-        </div>
+            </main>
+            <div className="absolute bottom-1 left-0"></div>
+          </div>
         </fieldset>
       </div>
     );

@@ -64,12 +64,33 @@
       <div class="recipient-col">
         <div class="radio-container">
           <mat-label class="radio-label">Bill To:</mat-label>
-          <mat-radio-group formControlName="billToOption" (change)="billTo($event)" class="radio-group"
-            value="Deputing-office">
-            <mat-radio-button value="Deputing-office" class="radio-btn" checked>Deputing Office</mat-radio-button>
-            <mat-radio-button value="Underwriting-office" class="radio-btn">Underwriting Office</mat-radio-button>
-            <mat-radio-button value="Insured" class="radio-btn">Insured</mat-radio-button>
-          </mat-radio-group>
+         <mat-radio-group
+  formControlName="billToOption"
+  (change)="billTo($event)"
+  class="radio-group">
+
+  <mat-radio-button
+    value="Deputing-office"
+    [checked]="billToOption === 'Deputing-office'"
+    class="radio-btn">
+    Deputing Office
+  </mat-radio-button>
+
+  <mat-radio-button
+    value="Underwriting-office"
+    [checked]="billToOption === 'Underwriting-office'"
+    class="radio-btn">
+    Underwriting Office
+  </mat-radio-button>
+
+  <mat-radio-button
+    value="Insured"
+    [checked]="billToOption === 'Insured'"
+    class="radio-btn">
+    Insured
+  </mat-radio-button>
+
+</mat-radio-group>
           <mat-error *ngIf="invoiceForm.get('billToOption')?.hasError('required')">Bill To option is
             required</mat-error>
         </div>
@@ -77,12 +98,33 @@
       <div class="recipient-col">
         <div class="radio-container">
           <mat-label class="radio-label">Shipped To:</mat-label>
-          <mat-radio-group formControlName="shippedToOption" (change)="shippedTo($event)" class="radio-group"
-            value="Deputing-office">
-            <mat-radio-button value="Deputing-office" class="radio-btn" checked>Deputing Office</mat-radio-button>
-            <mat-radio-button value="Underwriting-office" class="radio-btn">Underwriting Office</mat-radio-button>
-            <mat-radio-button value="Insured" class="radio-btn">Insured</mat-radio-button>
-          </mat-radio-group>
+          <mat-radio-group
+  formControlName="shippedToOption"
+  (change)="shippedTo($event)"
+  class="radio-group">
+
+  <mat-radio-button
+    value="Deputing-office"
+    [checked]="shippedToOption === 'Deputing-office'"
+    class="radio-btn">
+    Deputing Office
+  </mat-radio-button>
+
+  <mat-radio-button
+    value="Underwriting-office"
+    [checked]="shippedToOption === 'Underwriting-office'"
+    class="radio-btn">
+    Underwriting Office
+  </mat-radio-button>
+
+  <mat-radio-button
+    value="Insured"
+    [checked]="shippedToOption === 'Insured'"
+    class="radio-btn">
+    Insured
+  </mat-radio-button>
+
+</mat-radio-group>
           <mat-error *ngIf="invoiceForm.get('shippedToOption')?.hasError('required')">Shipped To option is
             required</mat-error>
         </div>

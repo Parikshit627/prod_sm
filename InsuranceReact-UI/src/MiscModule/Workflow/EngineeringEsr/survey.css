@@ -1,0 +1,1042 @@
+/* ═══ SURVEYMASTER — Core CSS (extracted from survey.html §2 + §3) ═══ */
+:root{
+    --navy:#142440; --navy-2:#1c3056; --maroon:#7c2333; --maroon-2:#93303f;
+    --brass:#c9a35c; --brass-dim:rgba(201,163,92,.35); --cream:#f3eee0; --ink:#22242a;
+    --sig-ink:#8E0B52;
+    --safe-zone:#cf2b44; --safe-margin:5mm; --page-w:297mm; --page-h:210mm;
+    --font-display:'Segoe UI Semibold','Segoe UI','Inter',system-ui,-apple-system,sans-serif;
+    --font-ui:'Segoe UI','Inter',system-ui,-apple-system,sans-serif;
+    --font-mono:'Cascadia Mono','Consolas','SF Mono','JetBrains Mono',monospace;
+    --font-jir:'Arial Narrow','Liberation Sans Narrow',Arial,Helvetica,sans-serif;
+  }
+  *{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact; }
+  html,body{ margin:0; font-family:var(--font-ui); color:var(--ink); }
+
+  /* ============================================================ TOOLBAR ============================================================
+     Always a single row -- never wraps. On narrow screens it shrinks (smaller
+     icons/gaps/slider) rather than wrapping to a second line; if it still can't
+     fit, it scrolls horizontally within itself as a last resort. */
+  .toolbar{ position:sticky; top:0; z-index:500; display:flex; align-items:center; gap:14px; flex-wrap:nowrap; padding:9px 16px;
+    background:linear-gradient(180deg, rgba(20,36,64,.97), rgba(20,36,64,.92)); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--brass-dim); box-shadow:0 4px 18px rgba(0,0,0,.28);
+    overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .toolbar::-webkit-scrollbar{ display:none; }
+  .brand{ display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .brand-icon{ color:var(--brass); display:flex; flex-shrink:0; }
+  .brand-icon svg{ width:24px; height:24px; }
+  .brand-text{ display:flex; flex-direction:column; line-height:1.18; white-space:nowrap; }
+  .brand-name{ font-family:var(--font-display); font-size:14px; font-weight:700; letter-spacing:.02em; color:#fff; }
+  .brand-sub{ font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:rgba(243,238,224,.55); }
+  .divider{ width:1px; height:24px; background:rgba(255,255,255,.15); flex-shrink:0; }
+  .group{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .icon-btn{ width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:transparent; border:1px solid rgba(255,255,255,.16);
+    border-radius:8px; color:rgba(255,255,255,.82); cursor:pointer; transition:background .15s ease,color .15s ease,transform .15s ease,border-color .15s ease; }
+  .icon-btn svg{ width:15px; height:15px; }
+  .icon-btn:hover{ background:rgba(201,163,92,.16); border-color:var(--brass-dim); color:var(--brass); transform:translateY(-1px); }
+  .icon-btn:active{ transform:translateY(0) scale(.93); }
+  .icon-btn.active{ background:var(--maroon); border-color:var(--maroon); color:#fff; }
+  .icon-btn.active:hover{ background:var(--maroon-2); color:#fff; }
+  .icon-btn.danger:hover{ background:rgba(192,57,43,.22); border-color:rgba(192,57,43,.55); color:#e88; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:84px; flex-shrink:1; min-width:44px; height:4px; background:rgba(255,255,255,.22); border-radius:2px; outline:none; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--brass); cursor:pointer;
+    box-shadow:0 0 0 3px rgba(201,163,92,.25); transition:box-shadow .15s ease, transform .15s ease; }
+  input[type=range]::-webkit-slider-thumb:hover{ transform:scale(1.18); box-shadow:0 0 0 5px rgba(201,163,92,.3); }
+  input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%; background:var(--brass); border:none; cursor:pointer; }
+  [data-tip]{ position:relative; }
+  #tipPortal{ position:fixed; z-index:100001; background:#0b0f17; color:var(--cream); font-size:11px; font-family:var(--font-ui);
+    padding:5px 9px; border-radius:5px; white-space:nowrap; border:1px solid var(--brass-dim); box-shadow:0 4px 12px rgba(0,0,0,.4);
+    opacity:0; pointer-events:none; transform:translate(-50%,4px); transition:opacity .15s ease, transform .15s ease; }
+  #tipPortal.visible{ opacity:1; transform:translate(-50%,0); }
+
+  /* Status dots -- icon-only indicators; hover/long-press shows the explanation via data-tip */
+  .sample-data-dot, .save-status-dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; cursor:default; }
+  .sample-data-dot{ background:var(--brass); opacity:.65; }
+  .save-status-dot{ background:#5ec98a; animation:pulse-dot 3s ease-in-out infinite; }
+  .save-status-dot.saving{ background:var(--brass); animation:none; }
+  @keyframes pulse-dot{ 0%,100%{ box-shadow:0 0 0 0 rgba(94,201,138,0);} 50%{ box-shadow:0 0 0 4px rgba(94,201,138,.25);} }
+
+  .spacer{ flex:1; min-width:8px; }
+  .draft-banner{ display:none; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; background:#fff7e0; border-bottom:1px solid #e3c878;
+    color:#5a4400; font-family:var(--font-ui); font-size:12.5px; padding:8px 16px; text-align:center; }
+  .draft-banner.visible{ display:flex; }
+  .draft-banner-actions{ display:flex; gap:8px; }
+  .draft-banner button{ border:1px solid #c9a35c; background:var(--brass); color:#2a2210; font-weight:600; padding:5px 12px; border-radius:6px;
+    font-size:12px; cursor:pointer; font-family:var(--font-ui); }
+  .draft-banner button.ghost{ background:transparent; color:#5a4400; }
+  .draft-banner button:hover{ filter:brightness(1.06); }
+  .btn-primary{ display:flex; align-items:center; gap:7px; flex-shrink:0; white-space:nowrap; background:linear-gradient(135deg, var(--maroon), var(--maroon-2)); color:#fff; border:none;
+    padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; font-family:var(--font-ui); cursor:pointer; box-shadow:0 3px 10px rgba(124,35,51,.4);
+    transition:transform .15s ease, box-shadow .15s ease; }
+  .btn-primary svg{ width:15px; height:15px; flex-shrink:0; }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(124,35,51,.55); }
+  .btn-primary:active{ transform:translateY(0); }
+  button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+  /* Toolbar shrinks further on narrow screens -- still always one row */
+  @media (max-width: 760px){
+    .toolbar{ gap:9px; padding:8px 10px; }
+    .brand-sub{ display:none; }
+    .divider{ display:none; }
+    .icon-btn{ width:27px; height:27px; }
+    .icon-btn svg{ width:13px; height:13px; }
+    input[type=range]{ width:52px; }
+    .btn-primary{ padding:7px 11px; font-size:0; gap:0; }
+    .btn-primary svg{ width:16px; height:16px; }
+  }
+
+  /* ============================================================ ROTATE-TO-LANDSCAPE GATE (mobile) ============================================================ */
+  .rotate-overlay{ display:none; position:fixed; inset:0; z-index:100000; background:linear-gradient(160deg,#0d1526,#182642);
+    align-items:center; justify-content:center; padding:28px; }
+  .rotate-card{ max-width:340px; text-align:center; color:var(--cream); }
+  .rotate-icon{ width:74px; height:74px; color:var(--brass); margin-bottom:18px; animation:rotate-hint 2.2s ease-in-out infinite; }
+  @keyframes rotate-hint{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(-88deg); } }
+  .rotate-card h2{ margin:0 0 10px; font-family:var(--font-display); font-size:19px; color:#fff; }
+  .rotate-card p{ margin:0 0 20px; font-size:13.5px; line-height:1.5; color:rgba(243,238,224,.75); }
+  .rotate-try-btn{ border:1px solid var(--brass-dim); background:rgba(201,163,92,.14); color:var(--brass); padding:10px 20px;
+    border-radius:9px; font-size:13px; font-weight:600; font-family:var(--font-ui); cursor:pointer; }
+  .rotate-try-btn:hover{ background:rgba(201,163,92,.24); }
+  @media screen and (max-width: 900px) and (orientation: portrait){
+    .rotate-overlay{ display:flex; }
+    .toolbar, .draft-banner, .workspace{ display:none !important; }
+  }
+  @media print{ .rotate-overlay{ display:none !important; } }
+
+  /* ============================================================ WORKSPACE ============================================================ */
+  .workspace{ padding:40px 24px 130px; display:flex; justify-content:center; background-color:#e7eaef;
+    background-image: radial-gradient(ellipse at top, rgba(255,255,255,.55), transparent 62%),
+      repeating-linear-gradient(to right, rgba(20,36,64,.06) 0 0.3mm, transparent 0.3mm 25mm),
+      repeating-linear-gradient(to bottom, rgba(20,36,64,.06) 0 0.3mm, transparent 0.3mm 25mm);
+    min-height:calc(100vh - 60px); }
+  .zoom-wrapper{ transform-origin:top center; transition:transform .15s ease-out; }
+  .a4-page{ position:relative; background:#fff; width:var(--page-w); min-height:var(--page-h); height:auto;
+    box-shadow:0 1px 2px rgba(0,0,0,.14), 0 10px 28px rgba(0,0,0,.24); }
+  .corner-mark{ position:absolute; width:5mm; height:5mm; pointer-events:none; }
+  .corner-mark.tl{ top:-2.5mm; left:-2.5mm; border-top:0.35mm solid var(--brass); border-left:0.35mm solid var(--brass); }
+  .corner-mark.tr{ top:-2.5mm; right:-2.5mm; border-top:0.35mm solid var(--brass); border-right:0.35mm solid var(--brass); }
+  .corner-mark.bl{ bottom:-2.5mm; left:-2.5mm; border-bottom:0.35mm solid var(--brass); border-left:0.35mm solid var(--brass); }
+  .corner-mark.br{ bottom:-2.5mm; right:-2.5mm; border-bottom:0.35mm solid var(--brass); border-right:0.35mm solid var(--brass); }
+  .safe-zone{ position:absolute; top:var(--safe-margin); right:var(--safe-margin); bottom:var(--safe-margin); left:var(--safe-margin);
+    border:0.35mm solid var(--safe-zone); pointer-events:none; z-index:9999; }
+  .safe-zone.hidden{ display:none; }
+  .page-content{ position:relative; width:100%; height:auto; min-height:100%; overflow:visible; }
+
+  /* ============================================================ TOASTS ============================================================ */
+  #toast-stack{ position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column-reverse; gap:10px; pointer-events:none; }
+  .toast{ pointer-events:auto; display:flex; align-items:flex-start; gap:12px; min-width:280px; max-width:380px; background:rgba(18,24,38,.97);
+    border:1px solid rgba(255,255,255,.1); border-left:3.5px solid var(--brass); border-radius:8px; padding:12px 14px 12px 12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.45); font-family:var(--font-ui); font-size:12.5px; line-height:1.45; color:rgba(243,238,224,.92);
+    animation:toast-in .22s cubic-bezier(.4,0,.2,1) both; }
+  .toast.success{ border-left-color:#4caf7a; } .toast.error{ border-left-color:#e05252; } .toast.info{ border-left-color:#5bafd6; } .toast.warning{ border-left-color:var(--brass); }
+  .toast.leaving{ animation:toast-out .22s cubic-bezier(.4,0,.2,1) both; }
+  .toast-icon{ flex-shrink:0; width:16px; height:16px; margin-top:1px; }
+  .toast-body{ flex:1; }
+  .toast-title{ font-weight:700; font-size:12px; letter-spacing:.02em; color:#fff; margin-bottom:2px; }
+  .toast-msg{ font-size:11.5px; color:rgba(243,238,224,.78); }
+  .toast-close{ flex-shrink:0; margin-left:4px; border:none; background:transparent; color:rgba(255,255,255,.4); font-size:16px; line-height:1; cursor:pointer; padding:0 2px; transition:color .15s; }
+  .toast-close:hover{ color:#fff; }
+  @keyframes toast-in{ from{ opacity:0; transform:translateX(18px);} to{ opacity:1; transform:translateX(0);} }
+  @keyframes toast-out{ from{ opacity:1; transform:translateX(0); max-height:80px; margin-bottom:0;} to{ opacity:0; transform:translateX(18px); max-height:0; margin-bottom:-10px; padding:0;} }
+
+  /* ============================================================ DATA DROPDOWN ============================================================ */
+  .dropdown{ position:relative; }
+  .dropdown-panel{ position:absolute; top:calc(100% + 8px); right:0; background:linear-gradient(160deg,rgba(20,30,52,.98),rgba(14,20,38,.98));
+    border:1px solid rgba(201,163,92,.28); border-radius:10px; min-width:200px; padding:6px; box-shadow:0 8px 32px rgba(0,0,0,.55);
+    opacity:0; transform:translateY(-6px); pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:600; }
+  .dropdown.open .dropdown-panel{ opacity:1; transform:translateY(0); pointer-events:auto; }
+  .dropdown-item{ display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; cursor:pointer; color:rgba(243,238,224,.82);
+    font-size:12.5px; font-family:var(--font-ui); border:none; background:transparent; width:100%; text-align:left; transition:background .14s ease, color .14s ease; }
+  .dropdown-item svg{ width:15px; height:15px; flex-shrink:0; }
+  .dropdown-item:hover{ background:rgba(201,163,92,.15); color:var(--brass); }
+  .dropdown-sep{ height:1px; background:rgba(255,255,255,.1); margin:4px 0; }
+  .dropdown-label{ font-size:9.5px; text-transform:uppercase; letter-spacing:.1em; color:rgba(255,255,255,.3); padding:5px 12px 3px; font-family:var(--font-ui); }
+
+  /* ============================================================ SIGNATURE MODAL ============================================================ */
+  #sigCanvasWrap{ position:relative; border:1.6px dashed #b9c4d6; border-radius:6px; background:#fafcff; touch-action:none; overflow:hidden; }
+  #sigCanvasWrap::after{ content:'Sign here'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:Georgia,serif;
+    font-size:22px; color:rgba(180,195,215,.45); letter-spacing:.04em; pointer-events:none; opacity:1; transition:opacity .2s; }
+  #sigCanvasWrap.has-strokes::after{ opacity:0; }
+
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+
+  /* ============================================================ PRINT ============================================================ */
+  @media print{
+    html,body{ background:#fff; }
+    .toolbar, .draft-banner{ display:none !important; }
+    .workspace{ padding:0; background:none; min-height:0; display:block; }
+    .zoom-wrapper{ transform:none !important; display:block; width:auto !important; height:auto !important; }
+    .corner-mark, .safe-zone{ display:none !important; }
+    .a4-page{ box-shadow:none !important; margin:0; width:var(--page-w); min-height:0; height:auto; }
+  }
+
+  /* ============================================================================================================
+     JIR CANVAS — SVG-free. Every element below is a plain HTML div/input positioned in `pt`, using the EXACT
+     coordinates of the original vector design, so the layout is pixel-identical to the source without any
+     <svg>, <foreignObject>, or embedded image. `pt` is a real CSS absolute unit (1pt = 1/72in), so the numbers
+     below are simply the source design's coordinates with a unit appended — no conversion, no drift.
+     ============================================================================================================ */
+  .jir-mount{ width:100%; font-family:var(--font-jir); }
+  .jir-header-block, .jir-footer-block{ position:relative; width:100%; background:#ffffff; overflow:hidden; }
+  .jir-header-block{ height:233pt; }
+  .jir-footer-block{ height:207.4pt; }
+
+  .bg-fill{ position:absolute; background:#fdfcf9; z-index:0; }
+  .el{ position:absolute; box-sizing:border-box; z-index:1; }
+  .ln{ z-index:1; }
+  .lbl{ position:absolute; white-space:nowrap; line-height:1; font-family:var(--font-jir); pointer-events:none; z-index:2; }
+  .fx-lbl{ position:absolute; display:flex; align-items:center; font-family:var(--font-jir); color:#1a2a5a; white-space:nowrap;
+    pointer-events:none; overflow:hidden; z-index:2; letter-spacing:.01em; }
+  .fx-lbl span{ display:block; overflow:hidden; text-overflow:clip; }
+
+  .dyn-field {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-jir);
+  padding: 0;
+  margin: 0;
+  display: block;
+  line-height: 1;
+  resize: none;
+  overflow: visible;
+}
+  textarea.dyn-field{ white-space:pre-wrap; }
+  select.dyn-field{ cursor:pointer; appearance:none; -webkit-appearance:none; background-image:none; }
+  .dyn-field:focus{ outline:none; box-shadow:inset 0 0 0 1.2px rgba(9,58,125,.4); background:rgba(9,58,125,.06) !important; }
+  .dyn-field.is-sample-data{ opacity:.55; font-style:italic; transition:opacity .15s ease; }
+  .dyn-field.is-sample-data:hover, .dyn-field.is-sample-data:focus{ opacity:.9; }
+  @media print{ .dyn-field.is-sample-data{ opacity:1 !important; font-style:normal !important; } }
+
+  /* dyn-field colour rules matching the original print convention */
+  .dyn-field[data-key="bolCnGr"], .dyn-field[data-key="ewayBill"]{ font-weight:700 !important; color:#600909 !important; }
+
+  /* checkboxes — universal rule across the whole interface: unchecked = red cross, checked = blue tick */
+  .chk{ position:absolute; z-index:3; box-sizing:border-box; border:1.3pt solid #600909; cursor:pointer; background:transparent; flex-shrink:0; }
+  .chk.mode{ border-color:#2e3192; }
+  .chk:hover{ background:rgba(0,0,0,.06); }
+  .chk .mark{ position:absolute; inset:0; display:none; }
+  .chk .cross{ display:block; color:#c0392b; }
+  .chk.checked .cross{ display:none; }
+  .chk.checked .tick{ display:block; color:#2e3192; }
+  .cross::before, .cross::after{ content:''; position:absolute; left:12%; right:12%; top:50%; height:1.6pt; background:currentColor; margin-top:-0.8pt; }
+  .cross::before{ transform:rotate(45deg); }
+  .cross::after{ transform:rotate(-45deg); }
+  .tick::after{ content:''; position:absolute; left:20%; top:8%; width:40%; height:68%; border-right:2pt solid currentColor; border-bottom:2pt solid currentColor; transform:rotate(38deg); }
+
+  /* Touch-friendly hit areas: on coarse pointers (fingers), give every checkbox an
+     invisible expanded tap zone -- screen only, no visual size change (so it can't
+     overlap neighbouring label text), excluded from print. */
+  @media (pointer: coarse){
+    .chk::after{ content:''; position:absolute; inset:-6px; }
+  }
+  @media print{ .chk::after{ content:none !important; } }
+
+  /* checkbox + label pair — flexbox guarantees the label always sits cleanly
+     beside its checkbox (never under/behind it), regardless of text length. */
+  .chk-pair{ position:absolute; z-index:4; display:inline-flex; align-items:center; gap:4pt; white-space:nowrap; }
+  .chk-pair .chk{ position:relative; left:auto; top:auto; }
+  .chk-pair-label{ font-family:var(--font-jir); white-space:nowrap; line-height:1.1; cursor:default; }
+
+  .stamp-box{ position:absolute; z-index:2; border:1.8pt dashed #600909; border-radius:4pt; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3pt; font-family:var(--font-jir); text-align:center; transition:border-color .2s ease; }
+  .stamp-box .stamp-line1{ font-size:14pt; font-weight:700; line-height:1; }
+  .stamp-box .stamp-line2{ font-size:10.5pt; font-weight:700; line-height:1.15; letter-spacing:.01em; }
+  .stamp-box.not-approved{ border-color:#c0392b; }
+  .stamp-box.not-approved .stamp-line1, .stamp-box.not-approved .stamp-line2{ color:#c0392b; }
+  .stamp-box.approved{ border-color:#1a7a3c; }
+  .stamp-box.approved .stamp-line1, .stamp-box.approved .stamp-line2{ color:#1a7a3c; }
+
+  .note-box{ position:absolute; z-index:2; text-align:center; font-family:'Arial Narrow',Arial,sans-serif; font-size:7pt; color:#333; line-height:1.35; }
+  .note-box b{ font-weight:700; }
+
+
+  .sig-box{ position:absolute; z-index:3; cursor:pointer; background:transparent; display:flex; align-items:center; justify-content:center; }
+  .sig-box:hover{ background:rgba(46,49,146,.07); }
+  .sig-box[data-signed="1"]{ background:#ffffff; }
+  .sig-box[data-signed="1"]:hover{ background:#ffffff; }
+  .sig-box::before{ content:'\2712  Sign here'; font-family:Georgia,serif; font-style:italic; font-size:10pt; color:rgba(46,49,146,.38);
+    letter-spacing:.02em; pointer-events:none; }
+  .sig-box[data-signed="1"]::before{ display:none; }
+  .sig-box img{ width:100%; height:100%; object-fit:contain; display:block; }
+  @media print{ .sig-box::before{ display:none !important; } }
+  .photo-box{ position:absolute; z-index:3; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; }
+  .photo-box:hover{ background:rgba(46,49,146,.07); }
+  .photo-box[data-signed="1"]{ background:#ffffff; }
+  .photo-box img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .cam-icon{ font-size:16pt; line-height:1; pointer-events:none; }
+
+  @media print{
+    .chk{ border-color:currentColor; }
+    .dyn-field:focus{ box-shadow:none !important; background:#ffffff !important; }
+  }
+
+  /* ===== Live, growable JIR item table ===== */
+  .jir-table-outer{ position:relative; width:813.543pt; margin-left:14.173pt; margin-right:auto; box-sizing:border-box; }
+  table.jir-table{ width:100%; border-collapse:collapse; table-layout:fixed; font-family:var(--font-jir); font-size:9pt; background:#ffffff; }
+  table.jir-table thead th{ background:#e2ffbe; border:1.1px solid #9a9a9a; border-bottom:1.6px solid #6e6e6e; color:#14210f; font-weight:700;
+    font-size:7.6pt; text-align:center; padding:2.6px 2px; line-height:1.1; white-space:nowrap; overflow:hidden; letter-spacing:.03em; }
+  table.jir-table tbody td, table.jir-table tfoot td{ border:0.85px solid #a6a6a6; padding:0; height:17pt; vertical-align:middle; position:relative; }
+  table.jir-table tbody tr:nth-child(odd) td{ background:rgba(5,30,80,.025); }
+  table.jir-table tbody tr:nth-child(even) td{ background:#fff; }
+  table.jir-table tbody tr:hover td{ background:rgba(9,58,125,.07); }
+  table.jir-table tbody tr{ break-inside:avoid; page-break-inside:avoid; }
+  .cell-input{ width:100%; height:100%; box-sizing:border-box; border:none; outline:none; background:transparent; font-family:inherit;
+    font-size:10.5pt; padding:0; color:#093a7d; text-align:left; display:flex; align-items:center; }
+  select.cell-input{ cursor:pointer; appearance:none; -webkit-appearance:none; background-image:none; }
+  .cell-input.center{ text-align:center; } .cell-input.right{ text-align:right; padding-right:6px; } .cell-input.bold{ font-weight:700; } .cell-input.black{ color:#000; }
+  .cell-input.padx{ padding-left:1pt; padding-right:1pt; }
+  .cell-input.green{ color:#0f3d01; } .cell-input.maroon{ color:#600909; } .cell-input.darkgrey{ color:#222; }
+  .cell-input.invalid-num{ background:#fff0f0; outline:1.4px solid #c0392b; outline-offset:-1px; }
+  .cell-input:focus{ background:rgba(9,58,125,.06); box-shadow:inset 0 0 0 1.2px rgba(9,58,125,.35); border-radius:2px; }
+  .cell-input.is-sample-data{ opacity:.55; font-style:italic; }
+  @media print{ .cell-input.is-sample-data{ opacity:1; font-style:normal; } }
+
+  .sr-cell{ text-align:center; padding:0 !important; }
+  .sr-badge-wrap{ position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  .sr-badge{ display:inline-block; min-width:16pt; padding:1px 3px; border:0.9px solid #9a9a9a; background:#e2ffbe; color:#142a6e;
+    font-weight:700; font-size:8.6pt; border-radius:2px; }
+  .row-del-btn{ position:absolute; right:1px; top:1px; width:11px; height:11px; line-height:10px; border-radius:50%; background:#b91c1c;
+    color:#fff; font-size:8.5px; text-align:center; cursor:pointer; opacity:0; transition:opacity .12s ease; user-select:none; font-weight:700;
+    border:none; padding:0; display:flex; align-items:center; justify-content:center; font-family:inherit; }
+  table.jir-table tbody tr:hover .row-del-btn, table.jir-table tbody tr:focus-within .row-del-btn, .row-del-btn:focus-visible{ opacity:1; }
+  .row-del-btn:focus-visible{ outline:2px solid var(--navy); outline-offset:1px; }
+
+  table.jir-table tfoot .total-row td{ background:#f3f3f3; font-weight:700; color:#111; }
+  table.jir-table tfoot .total-label{ text-align:left; padding:0; font-size:9.5pt; color:#000; vertical-align:middle; }
+  table.jir-table tfoot .total-label .tfoot-inner{ display:flex; align-items:center; gap:6px; width:100%; padding:2px 6px; box-sizing:border-box; }
+  table.jir-table tfoot .total-label .total-text{ margin-left:auto; padding-right:4px; font-weight:700; font-size:9.5pt; letter-spacing:.04em; color:#16335c; }
+  table.jir-table tfoot .total-num{ text-align:center; font-size:9.5pt; }
+  table.jir-table tfoot .total-num.right{ text-align:right; padding-right:6px; box-sizing:border-box; }
+
+  .pct-loss-fill{ border-left:0.85px solid #a6a6a6; background:#ffffff; border-top:none; border-bottom:none; }
+  table.jir-table tbody tr:last-child .pct-loss-fill{ border-bottom:0.85px solid #a6a6a6; }
+  .pct-loss-overlay{ position:absolute; box-sizing:border-box; border:none; outline:none; resize:none; background:transparent; color:#720000;
+    font-style:italic; font-weight:700; z-index:2; font-family:Georgia,'Times New Roman',serif; font-size:8.8pt; line-height:1.28; padding:0 1pt 0 4.25pt; text-align:left; overflow:hidden; display:flex; align-items:center; }
+  .pct-loss-overlay.is-sample-data{ opacity:.55; }
+  @media print{ .pct-loss-overlay.is-sample-data{ opacity:1; font-style:italic; } }
+
+  .table-icon-btn{ width:18px; height:18px; border-radius:50%; background:#16335c; color:#fff; border:none; display:flex; align-items:center;
+    justify-content:center; font-size:13px; line-height:1; cursor:pointer; padding:0; }
+  .table-icon-btn:hover{ background:#1f4a82; }
+  .table-icon-btn.ghost{ background:#fff; color:#16335c; border:1.2px solid #16335c; font-size:11px; }
+  .table-icon-btn.danger{ background:#b91c1c; }
+  .table-icon-btn.danger:hover{ background:#951414; }
+
+  @media print{
+    @page :first { margin-top:0mm; }
+    @page { margin-top:10mm; }
+    table.jir-table thead{ display:table-header-group; }
+    table.jir-table tfoot{ display:table-row-group; }
+    table.jir-table tbody tr{ break-inside:avoid; page-break-inside:avoid; }
+    .row-del-btn, .table-icon-btn{ display:none !important; }
+    .cell-input.invalid-num{ background:transparent; outline:none; }
+
+    /* The Cost & Remarks column intentionally has no top/bottom borders on screen (the
+       floating overlay textarea reads as one merged box across all rows). In print, that
+       leaves bare vertical left-border strokes with no matching top/bottom to close them
+       into a cell -- a hanging line rather than a box. Restore full borders per row for
+       print only, and fade every table border to a lighter grey to match normal print
+       conventions (screen borders render a bit heavier than intended once printed). */
+    table.jir-table thead th,
+    table.jir-table tbody td,
+    table.jir-table tfoot td{ border-color:#c7c7c7 !important; }
+    table.jir-table thead th{ border-bottom-color:#aaaaaa !important; }
+    .pct-loss-fill{ border-top:0.85px solid #c7c7c7 !important; border-bottom:0.85px solid #c7c7c7 !important; }
+
+    /* Never split these as a block -- if the remaining space on the current page can't
+       fit them whole, push the ENTIRE block to the next page instead of printing it
+       half-and-half across the page boundary. */
+    .jir-header-block, .jir-footer-block,
+    .stamp-box, .sig-box, .photo-box,
+    .jir-footer-block .el{
+      break-inside: avoid-page;
+      page-break-inside: avoid;
+    }
+    .print-page-number{ break-inside: avoid-page; page-break-inside: avoid; }
+
+    /* Fixed-position transient UI (toasts, dropdowns, modals) must never reach print --
+       "position:fixed" elements can render at odd repeated positions across paginated
+       output otherwise. */
+    #toast-stack, .dropdown-panel, #signatureModal, #shareModal, #tipPortal,
+    #mobileControlDock, #dockFab, #mobileSubmitBtn, #submitChecklist, #floatingFieldCard{ display:none !important; }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       PRINT ENHANCEMENT v3 — professional grid fidelity, no hanging lines
+       ═══════════════════════════════════════════════════════════════════════
+       ROOT CAUSES FIXED:
+       1. overflow:hidden on .jir-header-block/.jir-footer-block clips the outer
+          half of every border-div's stroke → orphan/hanging line stubs.
+       2. .pct-loss-fill had border-left only; print override only added top/bottom
+          but the overlay textarea was mis-positioned → bare vertical strokes.
+       3. syncPctLossOverlay() ran in beforeprint while zoom transform was active;
+          print CSS then removed the transform → wrong pixel offsets for overlay.
+       4. prepareSampleDataForPrint() cleared .cell-input.is-sample-data values
+          → rows 1-4 rendered blank, breaking the visual grid. */
+
+    /* FIX 1 — Allow border edges to bleed outside the block without clipping */
+    .jir-header-block, .jir-footer-block { overflow:visible !important; }
+
+    /* FIX 2 — Complete four-sided grid for every table cell */
+    table.jir-table thead th,
+    table.jir-table tbody td,
+    table.jir-table tfoot td { border:0.75px solid #c0c0c0 !important; }
+    table.jir-table thead th {
+      background:#e2ffbe !important;
+      border-bottom:1.4px solid #999 !important;
+      -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;
+    }
+    .pct-loss-fill {
+      border:0.75px solid #c0c0c0 !important;
+      border-left:1px solid #9a9a9a !important;
+    }
+
+    /* FIX 3 — Cost & Remarks overlay: CSS column-anchor overrides mis-positioned JS offsets.
+       75.73pt = last column width; right:0 inside jir-table-outer always covers it. */
+    #pctLossTextarea {
+      right:0 !important; width:75.73pt !important; left:auto !important;
+      overflow:visible !important; display:flex !important;
+      align-items:flex-start !important; padding:2pt 1pt 2pt 4.25pt !important;
+      border:none !important; outline:none !important; resize:none !important;
+      background:transparent !important;
+      -webkit-appearance:none !important; appearance:none !important;
+    }
+
+    /* FIX 4 — Table rows keep their values visible; only header dyn-fields are blanked */
+    .cell-input.is-sample-data { opacity:1 !important; font-style:normal !important; }
+    .dyn-field.is-sample-data  { opacity:1 !important; font-style:normal !important; }
+    .pct-loss-overlay.is-sample-data { opacity:1 !important; font-style:italic !important; }
+
+    /* FIX 5 — Colour-exact rendering for fills, alternating rows, stamps, checkboxes */
+    .el, .bg-fill, .sr-badge, .stamp-box, .chk, .chk-pair,
+    table.jir-table tbody tr:nth-child(odd) td {
+      -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;
+    }
+    table.jir-table tbody tr:nth-child(odd) td { background:rgba(5,30,80,.025) !important; }
+
+    /* FIX 6 — Full A4 landscape width guarantee */
+    .a4-page { width:297mm !important; min-height:0 !important; }
+    .jir-table-outer { width:813.543pt !important; box-sizing:border-box !important; }
+  }
+/* ============================================================================================================
+     MOBILE FIELD-CAPTURE LAYER (v10) -- M1-M4, M7. Everything below is additive: it only takes effect at the
+     mobile-landscape breakpoint (max-width:900px, orientation:landscape -- the exact inverse of the existing
+     rotate-gate query), and never changes the desktop/tablet experience or the print/PDF pipeline.
+     ============================================================================================================ */
+
+  /* ---- M2: pinch-to-zoom needs the browser's own touch-zoom/scroll out of the way ---- */
+  @media screen and (max-width: 900px) and (orientation: landscape){
+    .workspace{ touch-action: none; }
+  }
+
+  /* ---- M3: right-side control dock ---- */
+  @media screen and (max-width: 900px) and (orientation: landscape){
+    .toolbar{ display:none !important; }
+    .workspace{
+      justify-content: flex-start; align-items:flex-start;
+      padding: 6px 0 6px max(14px, env(safe-area-inset-left));
+      min-height: 100vh;
+    }
+    .zoom-wrapper{ transform-origin: 0 0; }
+  }
+  .mobile-control-dock{
+    display:none; position:fixed; top:0; right:0; bottom:78px; z-index:600;
+    flex-direction:column; align-items:center; gap:10px; padding:12px 8px;
+    background:linear-gradient(180deg, rgba(20,36,64,.94), rgba(20,36,64,.88));
+    backdrop-filter:blur(8px); border-left:1px solid var(--brass-dim);
+    overflow-y:auto; overflow-x:hidden; scrollbar-width:none;
+  }
+  .mobile-control-dock::-webkit-scrollbar{ display:none; }
+  .mobile-control-dock.visible{ display:flex; }
+  .mobile-control-dock .dock-item{ display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; }
+  .mobile-control-dock .dock-item:empty{ display:none; }
+  .mobile-control-dock .dock-sep{ width:60%; height:1px; background:rgba(255,255,255,.14); flex-shrink:0; }
+  .mobile-control-dock .group{ flex-direction:column; gap:8px; }
+  .mobile-control-dock input[type=range]{ display:none; }
+  .mobile-control-dock .icon-btn, .mobile-control-dock .btn-primary{ min-width:44px; min-height:44px; }
+  .mobile-control-dock .btn-primary{ padding:8px; font-size:0; border-radius:50%; }
+  .mobile-control-dock .btn-primary svg{ width:18px; height:18px; }
+  .mobile-control-dock .dropdown-panel{ position:fixed; right:52px; bottom:16px; top:auto; left:auto; }
+
+  .dock-fab{
+    display:none; position:fixed; z-index:601; right:12px; top:max(10px, env(safe-area-inset-top)); width:48px; height:48px; border-radius:50%;
+    background:linear-gradient(135deg, var(--maroon), var(--maroon-2)); color:#fff; border:none;
+    box-shadow:0 4px 14px rgba(0,0,0,.4); font-size:20px; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .dock-fab.visible{ display:flex; }
+  /* Collapsed dock: hidden until the FAB opens it as a small floating sheet in the same spot -- same
+     element, no duplicate control set. */
+  .mobile-control-dock.collapsed{ display:none; }
+  .mobile-control-dock.collapsed.sheet-open{
+    display:flex; position:fixed; top:auto; bottom:16px; right:12px; height:auto; max-height:70vh;
+    width:64px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.45); border:1px solid var(--brass-dim);
+  }
+
+  /* ---- M7: green Submit button, mobile only ---- */
+  #mobileSubmitBtn{
+    display:none; position:fixed; z-index:605; right:14px; bottom:14px;
+    align-items:center; gap:8px; padding:12px 22px; border:none; border-radius:999px;
+    background:linear-gradient(135deg, #1f7a3d, #279650); color:#fff; font-family:var(--font-ui);
+    font-size:14px; font-weight:700; letter-spacing:.02em; cursor:pointer;
+    box-shadow:0 8px 22px rgba(15,80,40,.5), 0 0 0 1px rgba(255,255,255,.08) inset;
+  }
+  #mobileSubmitBtn svg{ width:18px; height:18px; }
+  #mobileSubmitBtn.visible{ display:flex; }
+  #mobileSubmitBtn:active{ transform:scale(.96); }
+  #mobileSubmitBtn[disabled]{ opacity:.55; pointer-events:none; }
+  #submitChecklist{
+    display:none; position:fixed; z-index:605; right:14px; bottom:58px;
+    font-family:var(--font-ui); font-size:11px; font-weight:600; letter-spacing:.02em;
+    background:rgba(20,36,64,.88); color:rgba(255,255,255,.65); padding:4px 10px; border-radius:999px;
+    white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.3);
+  }
+  #submitChecklist.visible{ display:block; }
+  #submitChecklist .ok{ color:#5ec98a; }
+
+  /* ---- M4: smart field amplification ---- */
+  .field-amplified{
+    position:relative; z-index:800 !important; transform:scale(1.22);
+    box-shadow:0 10px 28px rgba(0,0,0,.35), 0 0 0 2.5px var(--brass);
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .field-amplified{ transform:none !important; transition:none !important; box-shadow:0 0 0 2.5px var(--brass); }
+  }
+  #floatingFieldCard{
+    display:none; position:fixed; z-index:900; left:50%; top:14px; transform:translateX(-50%);
+    width:clamp(280px, 60vw, 420px); background:#fff; border-radius:12px; padding:12px 14px;
+    box-shadow:0 14px 40px rgba(0,0,0,.45); border:1.5px solid var(--brass);
+  }
+  #floatingFieldCard.visible{ display:block; }
+  #floatingFieldCard .ffc-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px; }
+  #floatingFieldCard .ffc-label{ font-family:var(--font-ui); font-size:11px; font-weight:700; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--navy); opacity:.7; }
+  #floatingFieldCard .ffc-close{ flex-shrink:0; width:26px; height:26px; border-radius:50%; border:none;
+    background:rgba(20,36,64,.08); color:var(--navy); font-size:16px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; }
+  #floatingFieldCard .ffc-close:hover{ background:rgba(124,35,51,.14); color:var(--maroon); }
+  #floatingFieldCard textarea, #floatingFieldCard input, #floatingFieldCard select{
+    width:100%; box-sizing:border-box; font-size:17px; padding:8px; border:1px solid #cfd6e2; border-radius:7px;
+  }
+  #floatingFieldCard .ffc-done{ margin-top:8px; width:100%; padding:9px; border:none; border-radius:7px;
+    background:var(--maroon); color:#fff; font-weight:700; font-family:var(--font-ui); cursor:pointer; }
+
+  @media screen and (max-width: 900px) and (orientation: landscape){
+    .mobile-control-dock.js-enabled{ display:flex; }
+  }
+
+
+  /* ============================================================
+   ESR — EXACT DOM PRINT
+   Print the actual UI. Do not resize/rebuild/reposition content.
+   ============================================================ */
+/* ============================================================
+   ESR PRINT - FINAL
+   A4 LANDSCAPE
+   Preserve UI layout + colors
+   Fix Model / Purchase / Validity overlap
+   ============================================================ */
+
+@media print {
+
+  /* ==========================================================
+     1. PAGE
+     ========================================================== */
+
+  @page {
+    size: A4 landscape !important;
+    margin: 0 !important;
+  }
+
+  html,
+  body {
+    width: 297mm !important;
+    height: 210mm !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    background: #ffffff !important;
+
+    overflow: hidden !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    forced-color-adjust: none !important;
+  }
+  
+
+  /* ==========================================================
+     2. HIDE APPLICATION UI
+     ========================================================== */
+
+  body > * {
+    visibility: hidden !important;
+  }
+
+  #root,
+  #root * {
+    visibility: visible !important;
+  }
+
+  .toolbar,
+  .draft-banner,
+  .corner-mark,
+  .safe-zone,
+  .mobile-control-dock,
+  .dock-fab,
+  #dockFab,
+  #toast-stack,
+  #signatureModal,
+  #shareModal,
+  #tipPortal,
+  #rotateOverlay,
+  #mobileControlDock,
+  #mobileSubmitBtn,
+  #submitChecklist,
+  #floatingFieldCard,
+  .dropdown-panel,
+  .row-del-btn,
+  .table-icon-btn,
+  button,
+  .print\:hidden {
+    display: none !important;
+  }
+
+
+  /* ==========================================================
+     3. PAGE CONTAINERS
+     ========================================================== */
+
+  .workspace,
+  .zoom-wrapper,
+  .page-content {
+    display: block !important;
+
+    width: 297mm !important;
+    height: auto !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    background: #ffffff !important;
+
+    transform: none !important;
+
+    overflow: visible !important;
+  }
+
+  #a4Page,
+  .a4-page {
+    position: absolute !important;
+
+    top: 0 !important;
+    left: 0 !important;
+
+    width: 297mm !important;
+    height: auto !important;
+    min-height: 210mm !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    transform: none !important;
+
+    box-shadow: none !important;
+    border-radius: 0 !important;
+
+    background: #ffffff !important;
+
+    overflow: visible !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+.jir-mount {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+
+  width: 813.543pt !important;
+  margin-left: 14pt !important;
+  margin-right: 0 !important;
+
+  padding: 0 !important;
+  transform: none !important;
+}
+   
+
+  /* ==========================================================
+     4. JIR BLOCKS
+     ========================================================== */
+
+  .jir-header-block {
+    position: relative !important;
+
+    width: 813.543pt !important;
+    height: 233pt !important;
+
+    overflow: visible !important;
+  }
+
+  .jir-footer-block {
+    position: relative !important;
+
+    width: 813.543pt !important;
+    height: 207.4pt !important;
+
+    overflow: visible !important;
+  }
+
+
+  /* ==========================================================
+     5. PRESERVE PRINT COLORS
+     ========================================================== */
+
+  .jir-header-block *,
+  .jir-footer-block *,
+  .jir-table-outer *,
+  table.jir-table *,
+  .bg-fill,
+  .el {
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    forced-color-adjust: none !important;
+  }
+
+
+  /* ==========================================================
+     6. DARK BLUE BOXES
+     
+     ESR #
+     Plate #
+     Documents #
+     ========================================================== */
+
+  .jir-header-block .el[style*="093a7d"],
+  .jir-header-block .el[style*="rgb(9, 58, 125)"],
+  .jir-header-block .el[style*="background-color: rgb(9, 58, 125)"],
+
+  .jir-footer-block .el[style*="093a7d"],
+  .jir-footer-block .el[style*="rgb(9, 58, 125)"],
+  .jir-footer-block .el[style*="background-color: rgb(9, 58, 125)"] {
+
+    background: #093a7d !important;
+    background-color: #093a7d !important;
+
+    color: #ffffff !important;
+
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /*
+   * Extra safety:
+   * These are the actual dark-blue section labels.
+   */
+
+  .jir-header-block .el[style*="background"],
+  .jir-footer-block .el[style*="background"] {
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     7. ENGINEERING SURVEY REPORT HEADER
+     ========================================================== */
+
+  .jir-header-block .el[style*="a5dff4"],
+  .jir-header-block .el[style*="rgb(165, 223, 244)"],
+  .jir-header-block .el[style*="background-color: rgb(165, 223, 244)"] {
+
+    background: #a5dff4 !important;
+    background-color: #a5dff4 !important;
+
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     8. PERIL / NATURE OF DAMAGE / RECOVERY RIGHT
+     
+     Actual UI colour = #d8eaf9
+     ========================================================== */
+
+  .jir-header-block .el[style*="d8eaf9"],
+  .jir-header-block .el[style*="rgb(216, 234, 249)"],
+  .jir-header-block .el[style*="background-color: rgb(216, 234, 249)"] {
+
+    background: #d8eaf9 !important;
+    background-color: #d8eaf9 !important;
+
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     9. OTHER LIGHT BLUE HEADER VARIANT
+     ========================================================== */
+
+  .jir-header-block .el[style*="eef4fb"],
+  .jir-header-block .el[style*="rgb(238, 244, 251)"] {
+
+    background: #eef4fb !important;
+    background-color: #eef4fb !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     10. FORM FIELDS
+     
+     White background prevents label/value merging.
+     ========================================================== */
+
+  .dyn-field {
+
+    box-sizing: border-box !important;
+
+    position: absolute !important;
+
+    margin: 0 !important;
+
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+
+    opacity: 1 !important;
+    visibility: visible !important;
+
+    display: block !important;
+
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+
+    padding: 0 !important;
+
+    overflow: hidden !important;
+
+    line-height: normal !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     11. HEADER FIELD TEXT
+     ========================================================== */
+
+  .jir-header-block .dyn-field {
+
+    color: #093a7d !important;
+
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+
+  .jir-header-block .dyn-field[data-key="sumInsured"],
+  .jir-header-block .dyn-field[data-key="policyNo"] {
+
+    color: #600909 !important;
+
+    font-weight: 700 !important;
+  }
+
+
+  /* ==========================================================
+     12. FIX MODEL / PURCHASE / VALIDITY
+     
+     IMPORTANT:
+     We are NOT changing the entire layout.
+     Only giving the values a little separation.
+     ========================================================== */
+
+    .jir-header-block .dyn-field[data-key="model"],
+  .jir-header-block .dyn-field[data-key="purchasePrice"],
+  .jir-header-block .dyn-field[data-key="validity"] {
+    left: 280pt !important;
+    width: 121pt !important;
+
+    z-index: 10 !important;
+
+    padding-left: 2pt !important;
+    padding-right: 0 !important;
+
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    line-height: 1 !important;
+  }
+
+
+  /* ==========================================================
+     13. IF YOUR ACTUAL KEYS USE THESE NAMES
+     
+     Keep these too. They are harmless if they don't exist.
+     ========================================================== */
+
+  .jir-header-block .dyn-field[data-key="modelNo"],
+  .jir-header-block .dyn-field[data-key="purchasePrice"],
+  .jir-header-block .dyn-field[data-key="policyValidity"] {
+
+    z-index: 5 !important;
+
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+
+    padding-left: 4pt !important;
+
+    white-space: nowrap !important;
+
+    overflow: hidden !important;
+
+    line-height: normal !important;
+  }
+
+.jir-header-block .el.ln[style*="left: 264.243pt"][style*="top: 111.8pt"] {
+  left: 273pt !important;
+}
+
+
+  /* ==========================================================
+     14. INVOICE BLUE FIELDS
+     ========================================================== */
+
+  .dyn-field[data-key="invoiceNo"],
+  .dyn-field[data-key="invoiceDate"],
+  .dyn-field[data-key="invoiceValue"] {
+
+    background: #d7f5ff !important;
+    background-color: #d7f5ff !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     15. LABELS
+     ========================================================== */
+
+  .lbl,
+  .fx-lbl,
+  .fx-lbl span {
+
+    visibility: visible !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     16. TABLE
+     ========================================================== */
+
+  .jir-table-outer {
+
+    position: relative !important;
+
+    width: 813.543pt !important;
+
+    margin-left: 14.173pt !important;
+    margin-right: 0 !important;
+
+    box-sizing: border-box !important;
+
+    transform: none !important;
+  }
+
+  table.jir-table {
+
+    width: 100% !important;
+
+    border-collapse: collapse !important;
+
+    table-layout: fixed !important;
+
+    transform: none !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  table.jir-table thead {
+    display: table-header-group !important;
+  }
+
+  table.jir-table thead th {
+
+    background: #e2ffbe !important;
+    background-color: #e2ffbe !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  table.jir-table tbody td,
+  table.jir-table tfoot td {
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  table.jir-table tbody tr {
+
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+
+  /* ==========================================================
+     17. STAMP / CHECKBOX / PHOTO / SIGNATURE
+     ========================================================== */
+
+  .stamp-box,
+  .sig-box,
+  .photo-box,
+  .chk,
+  .chk-pair {
+
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+
+  /* ==========================================================
+     18. FOCUS
+     ========================================================== */
+
+  .dyn-field:focus,
+  .cell-input:focus {
+
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}

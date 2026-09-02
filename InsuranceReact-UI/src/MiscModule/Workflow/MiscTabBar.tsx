@@ -1,14 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, AlertCircle, ClipboardCheck, FileCheck, Info, Calculator, FileSpreadsheet, Paperclip, Camera, FilePlus2 } from 'lucide-react';
-import { useAppSelector, useAppDispatch } from '../../store/hooks';
-import { selectSelectedCase } from '../../store/selectors/selectedCaseSelectors';
-import { setMiscCurrentTab, clearMiscCurrentTab } from '../../store/slices/miscCurrentTabSlice';
-import { setCattleIntimationDetails } from '../../store/slices/miscIntimationSlice';
-import { RootState } from '../../store/store';
-import { miscIntimationService } from '../services/misc-intimation-service';
-import { toast } from 'sonner';
-import { useSelector } from 'react-redux';
+// console.log('[MiscTabBar] Component rendered with activeTab:', activeTab);
+// console.log("[MiscTabBar] caseType:", caseType);
+import React, { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+
+import {
+  ArrowLeft,
+  FileText,
+  AlertCircle,
+  ClipboardCheck,
+  FileCheck,
+  Info,
+  Calculator,
+  FileSpreadsheet,
+  Paperclip,
+  Camera,
+  FilePlus2,
+} from "lucide-react";
+import { useAppSelector, useAppDispatch } from "../../store/hooks";
+import { selectSelectedCase } from "../../store/selectors/selectedCaseSelectors";
+import {
+  setMiscCurrentTab,
+  clearMiscCurrentTab,
+} from "../../store/slices/miscCurrentTabSlice";
+import { setCattleIntimationDetails } from "../../store/slices/miscIntimationSlice";
+import { RootState } from "../../store/store";
+import { miscIntimationService } from "../services/misc-intimation-service";
+import { toast } from "sonner";
+import { useSelector } from "react-redux";
 
 interface Tab {
   name: string;
@@ -23,53 +41,96 @@ interface MiscTabBarProps {
   activeTab: string;
   onTabChange: (tabName: string) => void;
   inspectionGenId?: string | null;
+  caseType: "Pre-Inspection" | "Valuation";
 }
 
-export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: MiscTabBarProps) {
-  console.log('[MiscTabBar] Component rendered with activeTab:', activeTab);
+export function MiscTabBar({
+  tabs,
+  activeTab,
+  onTabChange,
+  inspectionGenId,
+  caseType,
+}: MiscTabBarProps) {
+  console.log("[MiscTabBar] Component rendered with activeTab:", activeTab);
 
   // Get navigation and selected case from Redux
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const selectedCase = useAppSelector(selectSelectedCase);
+  const [searchParams] = useSearchParams();
+
+  const sharedTab = searchParams.get("sharedTab");
+
+  const sharedNonMotorType =
+    searchParams.get("nonMotorType") || searchParams.get("type");
+  const isSharedEngineeringLink =
+  (sharedNonMotorType?.toLowerCase() === "engineering" ||
+    sharedNonMotorType?.toLowerCase() === "liability") &&
+  (sharedTab === "field-survey" || sharedTab === "esr");
+  console.log(
+    "[MiscTabBar] Shared Engineering Link:",
+    isSharedEngineeringLink,
+    "sharedTab:",
+    sharedTab,
+    "sharedNonMotorType:",
+    sharedNonMotorType,
+  );
 
   // Get intimation details from Redux for Photo Wizard query parameters
-  const cattleIntimationDetails = useAppSelector((state: RootState) => state.miscIntimation.cattleIntimationDetails);
+  const cattleIntimationDetails = useAppSelector(
+    (state: RootState) => state.miscIntimation.cattleIntimationDetails,
+  );
 
   // Watch for status refresh trigger
-  const statusRefreshTrigger = useAppSelector((state: RootState) => state.miscIntimation.statusRefreshTrigger);
+  const statusRefreshTrigger = useAppSelector(
+    (state: RootState) => state.miscIntimation.statusRefreshTrigger,
+  );
 
-  console.log('[MiscTabBar] === REDUX DATA DEBUG ===');
-  console.log('[MiscTabBar] Selected case from Redux:', selectedCase);
-  console.log('[MiscTabBar] Selected case type:', typeof selectedCase);
-  console.log('[MiscTabBar] Selected case is null?', selectedCase === null);
-  console.log('[MiscTabBar] Selected case keys:', selectedCase ? Object.keys(selectedCase) : 'N/A');
-  console.log('[MiscTabBar] Current Status:', selectedCase?.currentStatus);
-  console.log('[MiscTabBar] Cattle Intimation Details:', cattleIntimationDetails);
-  console.log('[MiscTabBar] Status Refresh Trigger:', statusRefreshTrigger);
+  console.log("[MiscTabBar] === REDUX DATA DEBUG ===");
+  console.log("[MiscTabBar] Selected case from Redux:", selectedCase);
+  console.log("[MiscTabBar] Selected case type:", typeof selectedCase);
+  console.log("[MiscTabBar] Selected case is null?", selectedCase === null);
+  console.log(
+    "[MiscTabBar] Selected case keys:",
+    selectedCase ? Object.keys(selectedCase) : "N/A",
+  );
+  console.log("[MiscTabBar] Current Status:", selectedCase?.currentStatus);
+  console.log(
+    "[MiscTabBar] Cattle Intimation Details:",
+    cattleIntimationDetails,
+  );
+  console.log("[MiscTabBar] Status Refresh Trigger:", statusRefreshTrigger);
 
   // Extract ref no and asset detail from selected case
- //const refNo = selectedCase?.refNo || 'REF-001';
+  //const refNo = selectedCase?.refNo || 'REF-001';
   //const assetDetail = selectedCase?.assetDetail || 'N/A';
   //kishore start
   console.log("selectedCase:", selectedCase);
   console.log("cattleIntimationDetails:", cattleIntimationDetails);
-  const refNo =cattleIntimationDetails?.metaData?.referenceNo ?? selectedCase?.refNo ?? "REF-001";
-  const assetDetail = cattleIntimationDetails?.assetDetail ?? selectedCase?.assetDetail ?? "N/A";
+  const refNo =
+    cattleIntimationDetails?.metaData?.referenceNo ??
+    selectedCase?.refNo ??
+    "REF-001";
+  const assetDetail =
+    cattleIntimationDetails?.assetDetail ?? selectedCase?.assetDetail ?? "N/A";
   //kishore end
   // Get current status from cattleIntimationDetails (fresher data) or fallback to selectedCase
-  const currentStatus = cattleIntimationDetails?.currentStatus || selectedCase?.currentStatus || 1;
+  const currentStatus =
+    cattleIntimationDetails?.currentStatus || selectedCase?.currentStatus || 1;
 
-  console.log('[MiscTabBar] Extracted Ref No:', refNo);
-  console.log('[MiscTabBar] Extracted Asset Detail:', assetDetail);
-  console.log('[MiscTabBar] Extracted Current Status:', currentStatus);
-  console.log('[MiscTabBar] selectedCase?.refNo:', selectedCase?.refNo);
-  console.log('[MiscTabBar] selectedCase?.assetDetail:', selectedCase?.assetDetail);
-  console.log('[MiscTabBar] === END DEBUG ===');
+  console.log("[MiscTabBar] Extracted Ref No:", refNo);
+  console.log("[MiscTabBar] Extracted Asset Detail:", assetDetail);
+  console.log("[MiscTabBar] Extracted Current Status:", currentStatus);
+  console.log("[MiscTabBar] selectedCase?.refNo:", selectedCase?.refNo);
+  console.log(
+    "[MiscTabBar] selectedCase?.assetDetail:",
+    selectedCase?.assetDetail,
+  );
+  console.log("[MiscTabBar] === END DEBUG ===");
 
   /**
    * Determines if a tab should be disabled based on currentStatus
-   * 
+   *
    * Status-based tab access rules:
    * - Status 1: Only "Intimation" tab enabled
    * - Status 12: "Intimation" and "Incident detail" tabs enabled
@@ -77,103 +138,163 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
    * - Status 35: "Intimation", "Incident detail", and "Preliminary Stage" tabs enabled
    * - Status 38: Above tabs + "Assessment" tab enabled
    * - Status 39: All tabs enabled (including "Conclusion")
-   * 
+   *
    * Tab order (index): Intimation(0), Incident detail(1), Preliminary Stage(2), Assessment(3), Conclusion(4), etc.
    */
 
-
   const nonMotorType = useSelector(
-    (state: any) => state.miscIntimation.nonMotorType
+    (state: any) => state.miscIntimation.nonMotorType,
+  );
+  console.log(
+    "[MiscTabBar] FINAL nonMotorType:",
+    nonMotorType,
+    "URL:",
+    window.location.search,
+    "activeTab:",
+    activeTab,
   );
 
+  const FINAL_TABS_OVERRIDE = ["Annexure", "Report Generation"];
 
-  const FINAL_TABS_OVERRIDE = [
-    'Annexure',
-    'Report Generation'
-  ];
+  const isTabDisabled = (tabName: string, currentStatus: number): boolean => {
+    const type = nonMotorType?.toLowerCase();
+    const sharedEngineering =
+      (sharedTab === "field-survey" || sharedTab === "esr") &&
+      (sharedNonMotorType?.toLowerCase() === "engineering" ||
+        sharedNonMotorType?.toLowerCase() === "liability");
 
-  const isTabDisabled = (
-  tabName: string,
-  currentStatus: number
-): boolean => {
-  const type = nonMotorType?.toLowerCase();
+    console.log(
+      "[MiscTabBar] Checking tab:",
+      tabName,
+      currentStatus,
+      type,
+      "sharedEngineering:",
+      isSharedEngineeringLink,
+    );
 
-  console.log('[MiscTabBar] Checking tab:', tabName, currentStatus, type);
-  if (
-    tabName === "Assessment Details" ||
-    tabName === "Analysis & Inspection" ||
-    tabName === "Valuation"
-) {
-    return false;
-}
-  // ── 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES ──
-  if (type === 'marine') {
-    if (tabName === 'JIR') {
-      return currentStatus < 12;
+    // ============================================================
+    // SHARED ENGINEERING LINK
+    // ============================================================
+    // A Field Survey / ESR shared link already identifies the
+    // Engineering workflow and should not be blocked by the
+    // normal currentStatus progression.
+    if (isSharedEngineeringLink) {
+      return false;
     }
 
-    if (tabName === 'Preliminary Stage') {
-      return currentStatus < 15;
+    if (tabName === "Valuation") {
+      return caseType !== "Valuation";
     }
-  }
 
-  // ── 2. GLOBAL UNLOCKS ──
-  if (currentStatus === 26 || currentStatus === 34) {
-    return false;
-  }
+    if (
+      tabName === "Assessment Details" ||
+      tabName === "Analysis & Inspection"
+    ) {
+      return false;
+    }
 
-  // ── 3. DEFAULT WORKFLOW FALLBACK MAP ──
-  const tabAccessMap: Record<string, number> = {
-    Intimation: 1,
-    'Incident detail': 12,
-    'Preliminary Stage': 34,
-    Assessment: 36,
-    Conclusion: 39,
-    Procedure: 39,
-    Schedule: 39,
-    'General Details': 39,
-    Annexure: 39,
-    'Report Generation': 39,
+    // ─────────────────────────────────────────────
+    // 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES
+    // ─────────────────────────────────────────────
+    if (type === "marine") {
+      if (tabName === "JIR") {
+        return currentStatus < 12;
+      }
+
+      if (tabName === "Preliminary Stage") {
+        return currentStatus < 15;
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // 2. GLOBAL UNLOCKS
+    // ─────────────────────────────────────────────
+    if (currentStatus === 26 || currentStatus === 34) {
+      return false;
+    }
+
+    // ─────────────────────────────────────────────
+    // 3. ENGINEERING / LIABILITY RULES
+    // ─────────────────────────────────────────────
+    if (type === "engineering" || type === "liability") {
+      const engineeringAccessMap: Record<string, number> = {
+        Intimation: 1,
+        "Field Survey": 12,
+        ESR: 35,
+        "Preliminary Stage": 36,
+        Assessment: 36,
+        Conclusion: 39,
+        Annexure: 39,
+        "Report Generation": 39,
+      };
+
+      const reqStatus = engineeringAccessMap[tabName];
+
+      if (reqStatus === undefined) return false;
+
+      return currentStatus < reqStatus;
+    }
+
+    // ─────────────────────────────────────────────
+    // 4. DEFAULT WORKFLOW FALLBACK MAP
+    // ─────────────────────────────────────────────
+    const tabAccessMap: Record<string, number> = {
+      Intimation: 1,
+      "Incident detail": 12,
+      "Preliminary Stage": 34,
+      Assessment: 36,
+      Conclusion: 39,
+      Procedure: 39,
+      Schedule: 39,
+      "General Details": 39,
+      Annexure: 39,
+      "Report Generation": 39,
+    };
+
+    const requiredStatus = tabAccessMap[tabName];
+
+    if (!requiredStatus) return true;
+
+    return currentStatus < requiredStatus;
   };
-
-  const requiredStatus = tabAccessMap[tabName];
-  if (!requiredStatus) return true;
-
-  return currentStatus < requiredStatus;
-};
-
   const getTabIcon = (tabName: string) => {
     const iconMap: Record<string, any> = {
-      'Intimation': FileText,
-      'Incident detail': AlertCircle,
-      'JIR': ClipboardCheck,
-      'Preliminary Stage': ClipboardCheck,
-      'Procedure': FileCheck,
-      'General Details': Info,
-      'Assessment': Calculator,
-      'Conclusion': FileSpreadsheet,
-      'Annexure': Paperclip,
-      'Report Generation': FilePlus2
+      Intimation: FileText,
+      "Incident detail": AlertCircle,
+      "Field Survey": AlertCircle,
+      JIR: ClipboardCheck,
+      ESR: FileText,
+      "Preliminary Stage": ClipboardCheck,
+      Procedure: FileCheck,
+      "General Details": Info,
+      Assessment: Calculator,
+      Conclusion: FileSpreadsheet,
+      Annexure: Paperclip,
+      "Report Generation": FilePlus2,
     };
     return iconMap[tabName] || FileText;
   };
 
   const handleBackToDashboard = () => {
-    console.log('[MiscTabBar] Back button clicked, navigating to misc dashboard');
+    console.log(
+      "[MiscTabBar] Back button clicked, navigating to misc dashboard",
+    );
     navigate(-1);
   };
 
   useEffect(() => {
     // Set the current tab in Redux when the activeTab changes
-    console.log('[MiscTabBar] Setting current tab in Redux:', activeTab);
+    console.log("[MiscTabBar] Setting current tab in Redux:", activeTab);
     dispatch(setMiscCurrentTab(activeTab));
   }, [activeTab, dispatch]);
 
   useEffect(() => {
     // Clear the current tab in Redux when the component unmounts
-    console.log('[MiscTabBar] Component mounting - tab tracking initialized');
+    console.log("[MiscTabBar] Component mounting - tab tracking initialized");
     return () => {
-      console.log('[MiscTabBar] Component unmounting - clearing current tab from Redux');
+      console.log(
+        "[MiscTabBar] Component unmounting - clearing current tab from Redux",
+      );
       dispatch(clearMiscCurrentTab());
     };
   }, [dispatch]);
@@ -181,27 +302,46 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
   useEffect(() => {
     // Fetch cattle intimation details when status refresh is triggered
     const fetchCattleIntimationDetails = async () => {
-      console.log('[MiscTabBar] ========== STATUS REFRESH TRIGGERED ==========');
-      console.log('[MiscTabBar] Status refresh trigger value:', statusRefreshTrigger);
+      console.log(
+        "[MiscTabBar] ========== STATUS REFRESH TRIGGERED ==========",
+      );
+      console.log(
+        "[MiscTabBar] Status refresh trigger value:",
+        statusRefreshTrigger,
+      );
 
       // Get cattleIntimationGenId from Redux or selectedCase
-      const cattleIntimationGenId = cattleIntimationDetails?.metaData?.cattleIntimationGenId;
+      const cattleIntimationGenId =
+        cattleIntimationDetails?.metaData?.cattleIntimationGenId;
 
       if (!cattleIntimationGenId) {
-        console.error('[MiscTabBar] No cattleIntimationGenId available for status refresh');
+        console.error(
+          "[MiscTabBar] No cattleIntimationGenId available for status refresh",
+        );
         return;
       }
 
-      console.log('[MiscTabBar] Fetching latest status for cattleIntimationGenId:', cattleIntimationGenId);
+      console.log(
+        "[MiscTabBar] Fetching latest status for cattleIntimationGenId:",
+        cattleIntimationGenId,
+      );
 
       try {
-        const response = await miscIntimationService.getCattleIntimationDetails({
-          cattleIntimationGenId: cattleIntimationGenId
-        });
+        const response = await miscIntimationService.getCattleIntimationDetails(
+          {
+            cattleIntimationGenId: cattleIntimationGenId,
+          },
+        );
 
-        console.log('[MiscTabBar] API response received:', response);
-        console.log('[MiscTabBar] New currentStatus:', response.data.currentStatus);
-        console.log('[MiscTabBar] New currentStatusDes:', response.data.currentStatusDes);
+        console.log("[MiscTabBar] API response received:", response);
+        console.log(
+          "[MiscTabBar] New currentStatus:",
+          response.data.currentStatus,
+        );
+        console.log(
+          "[MiscTabBar] New currentStatusDes:",
+          response.data.currentStatusDes,
+        );
 
         // Update Redux with fresh data including new status
         dispatch(setCattleIntimationDetails(response.data));
@@ -209,12 +349,16 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
         // Also need to update selectedCase if it's using currentStatus
         // This might require another dispatch to update selectedCaseSlice if needed
 
-        console.log('[MiscTabBar] ✅ Status refreshed successfully!');
-        console.log('[MiscTabBar] Tabs will now re-evaluate their lock status based on new currentStatus');
-
+        console.log("[MiscTabBar] ✅ Status refreshed successfully!");
+        console.log(
+          "[MiscTabBar] Tabs will now re-evaluate their lock status based on new currentStatus",
+        );
       } catch (error) {
-        console.error('[MiscTabBar] Error fetching cattle intimation details:', error);
-        toast.error('Failed to refresh status. Please reload the page.');
+        console.error(
+          "[MiscTabBar] Error fetching cattle intimation details:",
+          error,
+        );
+        toast.error("Failed to refresh status. Please reload the page.");
       }
     };
 
@@ -222,8 +366,11 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
     if (statusRefreshTrigger > 0) {
       fetchCattleIntimationDetails();
     }
-
-  }, [statusRefreshTrigger, cattleIntimationDetails?.metaData?.cattleIntimationGenId, dispatch]);
+  }, [
+    statusRefreshTrigger,
+    cattleIntimationDetails?.metaData?.cattleIntimationGenId,
+    dispatch,
+  ]);
 
   return (
     <>
@@ -242,18 +389,22 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
           {/* Embedded Branding - Not clickable - Faded to look embedded */}
           <div className="px-3 lg:px-4 py-1.5 rounded-md bg-[#c2410c] border border-orange-800/50 opacity-60 pointer-events-none select-none flex-shrink-0">
             <span className="font-bold whitespace-nowrap tracking-wider text-xs lg:text-sm text-orange-200">
-              SURVEY-WIZARD
+              SURVEY-WIZARD 
             </span>
           </div>
 
           {/* TODO: Database Integration - Reference number will come from database */}
           <div className=" sm:flex ml-1.5 px-3 py-1.5 rounded-lg border border-white/20 bg-white/5 font-semibold shadow-sm backdrop-blur-sm min-w-[200px] lg:min-w-[280px] flex-shrink-0">
-            <span className="text-xs lg:text-sm text-white">Ref No: <strong className="text-white">{refNo}</strong></span>
+            <span className="text-xs lg:text-sm text-white">
+              Ref No: <strong className="text-white">{refNo}</strong>
+            </span>
           </div>
 
           {/* TODO: Database Integration - Asset details will come from database */}
           <div className=" md:flex ml-1.5 px-3 py-1.5 rounded-lg border border-white/30 bg-black/20 shadow-sm backdrop-blur-sm flex-shrink-0">
-            <span className="text-xs lg:text-sm text-white">Asset: <strong className="text-blue-200">{assetDetail}</strong></span>
+            <span className="text-xs lg:text-sm text-white">
+              Asset: <strong className="text-blue-200">{assetDetail}</strong>
+            </span>
           </div>
         </div>
 
@@ -262,10 +413,22 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
             title="View Report"
             className="bg-gradient-to-r from-green-500 to-green-600 text-white border border-green-400 px-3 lg:px-4 py-1.5 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold hover:shadow-lg transform hover:scale-105 shadow-md flex items-center gap-2"
           >
-            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <svg
+              className="w-4 h-4 flex-shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
             </svg>
-            <span className="hidden lg:inline whitespace-nowrap">View Report</span>
+            <span className="hidden lg:inline whitespace-nowrap">
+              View Report
+            </span>
           </button>
         </div>
       </div>
@@ -284,40 +447,74 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
                 key={tab.name}
                 onClick={() => {
                   if (isDisabled) {
-                    console.log('[MiscTabBar] Tab click prevented - Tab is disabled:', tab.name);
+                    console.log(
+                      "[MiscTabBar] Tab click prevented - Tab is disabled:",
+                      tab.name,
+                    );
                     return; // Prevent navigation if tab is disabled
                   }
-                  console.log('[MiscTabBar] Tab clicked:', tab.name);
+                  console.log("[MiscTabBar] Tab clicked:", tab.name);
                   onTabChange(tab.name);
                 }}
-                title={isDisabled? (
-                  tab.name === "Incident detail"
-                  ? "Please upload at least one image and document using the app or Photo Wizard to proceed to this form"
-                  : `${tab.name} (Locked - Complete previous steps)`)
-                  : (nonMotorType?.toLowerCase() === "marine" &&tab.name === "Incident detail"  ? "Field Survey"  : tab.name  )}
-                className={`relative min-w-36 px-4 h-full flex items-center justify-center font-semibold text-sm border-b-3 transition-colors ${isDisabled
-                  ? 'opacity-40 cursor-not-allowed bg-yellow-200'
-                  : tab.active
-                    ? 'bg-yellow-500 border-blue-600 text-black cursor-pointer'
-                    : 'border-transparent text-gray-800 hover:bg-yellow-300 cursor-pointer'
-                  }`}
+                title={
+                  isDisabled
+                    ? tab.name === "Incident detail"
+                      ? "Please upload at least one image and document using the app or Photo Wizard to proceed to this form"
+                      : `${tab.name} (Locked - Complete previous steps)`
+                    : nonMotorType?.toLowerCase() === "marine" &&
+                        tab.name === "Incident detail"
+                      ? "Field Survey"
+                      : tab.name
+                }
+                className={`relative min-w-36 px-4 h-full flex items-center justify-center font-semibold text-sm border-b-3 transition-colors ${
+                  isDisabled
+                    ? "opacity-40 cursor-not-allowed bg-yellow-200"
+                    : tab.active
+                      ? "bg-yellow-500 border-blue-600 text-black cursor-pointer"
+                      : "border-transparent text-gray-800 hover:bg-yellow-300 cursor-pointer"
+                }`}
               >
                 {/* Icon and Text */}
-                <div className={`flex items-center gap-2 ${isDisabled ? 'pointer-events-none' : ''}`}>
+                <div
+                  className={`flex items-center gap-2 ${isDisabled ? "pointer-events-none" : ""}`}
+                >
                   <Icon className="h-5 w-5" />
-                  <span>{nonMotorType?.toLowerCase() === "marine" &&tab.name === "Incident detail"? "Field Survey": tab.name}</span>
+                  <span>
+                    {nonMotorType?.toLowerCase() === "marine" &&
+                    tab.name === "Incident detail"
+                      ? "Field Survey"
+                      : tab.name}
+                  </span>
                   {/* Lock icon for disabled tabs */}
                   {isDisabled && (
-                    <svg className="w-3 h-3 text-gray-600 ml-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+                    <svg
+                      className="w-3 h-3 text-gray-600 ml-1"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                   )}
                 </div>
                 {/* Completion indicator - small green checkmark for completed tabs that are not active */}
                 {isCompleted && !tab.active && !isDisabled && (
                   <div className="absolute top-1 right-1 w-3 h-3 bg-green-500 rounded-full border border-white flex items-center justify-center">
-                    <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={4}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    <svg
+                      className="w-2 h-2 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      strokeWidth={4}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 13l4 4L19 7"
+                      />
                     </svg>
                   </div>
                 )}
@@ -330,36 +527,44 @@ export function MiscTabBar({ tabs, activeTab, onTabChange, inspectionGenId, }: M
         <div className="flex-shrink-0 flex items-center h-full ml-2 gap-2">
           <button
             onClick={() => {
-              console.log('[MiscTabBar] Photo Wizard button clicked');
-              console.log('[MiscTabBar] Current refNo:', refNo);
+              console.log("[MiscTabBar] Photo Wizard button clicked");
+              console.log("[MiscTabBar] Current refNo:", refNo);
 
               // Extract query parameters from intimation Redux state
-              const cattleIntimationGenId = cattleIntimationDetails?.metaData?.cattleIntimationGenId;
+              const cattleIntimationGenId =
+                cattleIntimationDetails?.metaData?.cattleIntimationGenId;
               const assetDetailParam = cattleIntimationDetails?.assetDetail;
 
-              console.log('[MiscTabBar] Photo Wizard navigation parameters:');
-              console.log('  - refNo:', refNo);
-              console.log('  - cattleIntimationGenId:', cattleIntimationGenId);
-              console.log('  - assetDetail:', assetDetailParam);
+              console.log("[MiscTabBar] Photo Wizard navigation parameters:");
+              console.log("  - refNo:", refNo);
+              console.log("  - cattleIntimationGenId:", cattleIntimationGenId);
+              console.log("  - assetDetail:", assetDetailParam);
 
               // Build query parameters
               const queryParams = new URLSearchParams();
               if (inspectionGenId) {
                 queryParams.append("inspectionGenId", inspectionGenId);
               }
-              if (cattleIntimationGenId !== undefined && cattleIntimationGenId !== null) {
-                queryParams.append('cattleIntimationGenId', String(cattleIntimationGenId));
+              if (
+                cattleIntimationGenId !== undefined &&
+                cattleIntimationGenId !== null
+              ) {
+                queryParams.append(
+                  "cattleIntimationGenId",
+                  String(cattleIntimationGenId),
+                );
               }
               if (assetDetailParam) {
-                queryParams.append('assetDetail', assetDetailParam);
+                queryParams.append("assetDetail", assetDetailParam);
               }
 
               const queryString = queryParams.toString();
-              const fullUrl = `/misc/photo-wizard/${encodeURIComponent(refNo)}${queryString ? `?${queryString}` : ''}`;
+              const fullUrl = `/misc/photo-wizard/${encodeURIComponent(refNo)}${queryString ? `?${queryString}` : ""}`;
 
-              console.log('[MiscTabBar] Navigating to:', fullUrl);
+              console.log("[MiscTabBar] Navigating to:", fullUrl);
 
               // Navigate to photo wizard route with refNo parameter and query params
+              console.log("Before navigate:", cattleIntimationDetails);
               navigate(fullUrl);
             }}
             title="Photo Wizard"

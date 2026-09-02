@@ -37,7 +37,8 @@ public class CattleAdditionalDetailModel {
     private String purposeOfLivestock;
     
     private String numberOfLivestock;
-    
+
+   
     private MetaDataModel metaData;
 	
 }

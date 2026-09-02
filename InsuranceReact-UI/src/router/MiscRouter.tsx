@@ -1,87 +1,99 @@
-import React, { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { PlaceholderPage } from '../pages/PlaceholderPage';
-import { MiscDashboard, type CaseData } from '../MiscModule/Pages/MiscDashboard';
-import { MiscSurveyWizard } from '../MiscModule/Workflow/MiscSurveyWizard';
-import { IntimationMisc } from '../MiscModule/Workflow/IntimationMisc';
-import { DynamicPhotoWizard } from '../MiscModule/MIscPhotoWizard/DynamicPhotoWizard';
-import { PhotoWizardView } from '../MiscModule/Workflow/PhotoWizardView';
-import { setSelectedCase } from '../store/slices/selectedCaseSlice';
-import { MarineIntimation } from '../MiscModule/Workflow/MarineIntimation';
-import InspectionForm from '../MiscModule/Pages/InspectionForm';
-import InspectionView from '../MiscModule/Pages/InspectionView';
+import React, { useState, useEffect } from "react";
+import { Routes, Route, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { PlaceholderPage } from "../pages/PlaceholderPage";
+import {
+  MiscDashboard,
+  type CaseData,
+} from "../MiscModule/Pages/MiscDashboard";
+import { MiscSurveyWizard } from "../MiscModule/Workflow/MiscSurveyWizard";
+import { IntimationMisc } from "../MiscModule/Workflow/IntimationMisc";
+import { DynamicPhotoWizard } from "../MiscModule/MIscPhotoWizard/DynamicPhotoWizard";
+import { PhotoWizardView } from "../MiscModule/Workflow/PhotoWizardView";
+import { setSelectedCase } from "../store/slices/selectedCaseSlice";
+import { MarineIntimation } from "../MiscModule/Workflow/MarineIntimation";
+import InspectionForm from "../MiscModule/Pages/InspectionForm";
+import InspectionView from "../MiscModule/Pages/InspectionView";
 
-import { EngineeringIntimation } from '../MiscModule/Workflow/EngineeringIntimation';
-import PiDashboard from '../components/dashboards/PiDashboard';
-console.log('[MiscRouter] Component imports loaded');
+import { EngineeringIntimation } from "../MiscModule/Workflow/EngineeringIntimation";
+import PiDashboard from "../components/dashboards/PiDashboard";
+console.log("[MiscRouter] Component imports loaded");
 
 interface MiscRouterProps {
   showToast: (message: string, duration?: number) => void;
 }
 
 export function MiscRouter({ showToast }: MiscRouterProps) {
-  console.log('[MiscRouter] MiscRouter component rendered');
+  console.log("[MiscRouter] MiscRouter component rendered");
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
   // Dark mode state - sync with global theme
   const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme');
-      return saved === 'dark';
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("theme");
+      return saved === "dark";
     }
     return false;
   });
 
   // Sync dark mode with localStorage and DOM
   useEffect(() => {
-    console.log('[MiscRouter] Dark mode state changed:', isDark);
+    console.log("[MiscRouter] Dark mode state changed:", isDark);
     if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("theme", "dark");
     } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("theme", "light");
     }
   }, [isDark]);
 
   // Handle ref number click - save case data to Redux and navigate to survey page
   const handleRefNoClick = (caseData: CaseData) => {
-    console.log('[MiscRouter] Ref number clicked:', caseData.refNo);
-    console.log('[MiscRouter] Case data:', caseData);
-    console.log('[MiscRouter] Cattle Intimation Gen ID:', caseData.cattleIntimationGenId);
+    console.log("[MiscRouter] Ref number clicked:", caseData.refNo);
+    console.log("[MiscRouter] Case data:", caseData);
+    console.log(
+      "[MiscRouter] Cattle Intimation Gen ID:",
+      caseData.cattleIntimationGenId,
+    );
 
     // Save case data to Redux before navigating
-    console.log('[MiscRouter] Dispatching setSelectedCase action to Redux');
+    console.log("[MiscRouter] Dispatching setSelectedCase action to Redux");
     dispatch(setSelectedCase(caseData));
 
     // URL-encode the reference number to handle special characters (/, ?, #, etc.)
     const encodedRefNo = encodeURIComponent(caseData.refNo);
-    console.log('[MiscRouter] Encoded ref number:', encodedRefNo);
-    console.log('[MiscRouter] Navigating to survey wizard for:', caseData.refNo);
+    console.log("[MiscRouter] Encoded ref number:", encodedRefNo);
+    console.log(
+      "[MiscRouter] Navigating to survey wizard for:",
+      caseData.refNo,
+    );
 
     // Navigate with cattleIntimationGenId as query parameter
-    navigate(`/misc/${encodedRefNo}?cattleIntimationGenId=${caseData.cattleIntimationGenId}`);
+    navigate(
+      `/misc/${encodedRefNo}?cattleIntimationGenId=${caseData.cattleIntimationGenId}`,
+    );
   };
 
   // Handle "Add New Case" button click - navigate to create new case page
   const handleAddNewCase = (type: string) => {
+    console.log("[MiscRouter] Add New Case clicked, type:", type);
 
     if (type === "marine") {
-      navigate('/misc/create-new-marine-case');
-    }
-    if (type === "engineering") {
-      navigate('/misc/create-new-engineering-case');
-    }
-
-    else {
-      navigate('/misc/create-new-case');
+      navigate("/misc/create-new-marine-case");
+    } else if (type === "engineering") {
+      //abhi
+      navigate("/misc/create-new-engineering-case");
+    } else if (type === "fire") {
+      navigate("/misc/create-new-fire-case");
+    } else {
+      navigate("/misc/create-new-case");
     }
   };
 
   const handleInspectionAndValuation = (type: string) => {
-    console.log('[MiscRouter] Inspection and Valuation clicked, type:', type);
+    console.log("[MiscRouter] Inspection and Valuation clicked, type:", type);
     navigate(`/misc/inspection-form?type=${type}`);
   };
 
@@ -94,28 +106,16 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
       />
 
       {/* Inspection Form - Dynamic route for specific reference numbers */}
-      <Route
-        path="/inspection-form/:refNo"
-        element={<InspectionForm />}
-      />
+      <Route path="/inspection-form/:refNo" element={<InspectionForm />} />
 
-      <Route
-        path="/pi-dashboard"
-        element={<PiDashboard />}
-      />
+      <Route path="/pi-dashboard" element={<PiDashboard />} />
 
       <Route path="/inspection/view" element={<MiscSurveyWizard />} />
       {/* Photo Wizard View - Public page accessible without authentication */}
-      <Route
-        path="/photowizardView"
-        element={<PhotoWizardView />}
-      />
+      <Route path="/photowizardView" element={<PhotoWizardView />} />
 
       {/* Photo Wizard - Dynamic route with refNo parameter */}
-      <Route
-        path="/photo-wizard/:refNo"
-        element={<DynamicPhotoWizard />}
-      />
+      <Route path="/photo-wizard/:refNo" element={<DynamicPhotoWizard />} />
 
       {/* Misc Dashboard route */}
       <Route
@@ -146,10 +146,7 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
       />
 
       {/* Misc Survey Wizard - Dynamic route for specific reference numbers (must be last) */}
-      <Route
-        path="/:refNo"
-        element={<MiscSurveyWizard />}
-      />
+      <Route path="/:refNo" element={<MiscSurveyWizard />} />
       <Route
         path="/create-new-marine-case"
         element={<MarineIntimation useEmptyForm={true} />}
@@ -159,12 +156,7 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
         element={<EngineeringIntimation useEmptyForm={true} />}
       />
 
-      <Route
-        path="/inspection-form"
-        element={<InspectionForm />}
-      />
-
-
+      <Route path="/inspection-form" element={<InspectionForm />} />
     </Routes>
   );
 }

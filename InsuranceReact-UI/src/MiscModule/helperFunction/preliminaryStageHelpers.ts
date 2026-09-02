@@ -50,6 +50,8 @@ export interface AboutPolicyFieldData {
   'west-description': string;
   'east-description': string;
   'south-description': string;
+  "policy-checked-statement"?: string;
+  "security-arrangement-statement"?: string;
 }
 
 /**
@@ -251,6 +253,12 @@ export function transformAboutClaimApiResponseToFieldData(apiData: any): Partial
     fieldData['representative-survey'] = apiData.lossAndSurveyDetails.representativeSurvey || '';
     fieldData['location-loss'] = apiData.lossAndSurveyDetails.locationLoss || '';
     fieldData['nature-loss'] = apiData.lossAndSurveyDetails.natureLoss || '';
+
+     fieldData['deputation'] =  //abhi 
+    apiData.lossAndSurveyDetails.deputation || '';
+
+  fieldData['location-survey'] =
+    apiData.lossAndSurveyDetails.locationSurvey || '';
   }
 
   // Notes
@@ -266,111 +274,111 @@ export function transformAboutClaimApiResponseToFieldData(apiData: any): Partial
 //kishore start
 
 export function transformMarineAboutPolicyApiResponseToFieldData(apiData: any) {
-    return {
-        "policy-number": apiData.headerSection?.policyNumber || "",
-        "active-status": apiData.headerSection?.activeStatus || "",
-        "close-proximity": apiData.headerSection?.closeProximity || "",
-        "vb-64": apiData.headerSection?.vb64 || "",
+  return {
+    "policy-number": apiData.headerSection?.policyNumber || "",
+    "active-status": apiData.headerSection?.activeStatus || "",
+    "close-proximity": apiData.headerSection?.closeProximity || "",
+    "vb-64": apiData.headerSection?.vb64 || "",
 
-        "marine-policy-type":
-            apiData.insurancePolicyParticulars?.marinePolicyType || "",
+    "marine-policy-type":
+      apiData.insurancePolicyParticulars?.marinePolicyType || "",
 
-        "policy-period-from":
-            apiData.insurancePolicyParticulars?.policyPeriodFrom || "",
+    "policy-period-from":
+      apiData.insurancePolicyParticulars?.policyPeriodFrom || "",
 
-        "total-sum-insured":
-            apiData.insurancePolicyParticulars?.totalSumInsured || "",
+    "total-sum-insured":
+      apiData.insurancePolicyParticulars?.totalSumInsured || "",
 
-        "relevant-si":
-            apiData.insurancePolicyParticulars?.relevantSi || "Relevant [SI] = [CIF] + 10%",
+    "relevant-si":
+      apiData.insurancePolicyParticulars?.relevantSi || "Relevant [SI] = [CIF] + 10%",
 
-        "limit-per-transit":
-            apiData.insurancePolicyParticulars?.limitPerTransit || "",
+    "limit-per-transit":
+      apiData.insurancePolicyParticulars?.limitPerTransit || "",
 
-        "limit-per-location":
-            apiData.insurancePolicyParticulars?.limitPerLocation || "",
+    "limit-per-location":
+      apiData.insurancePolicyParticulars?.limitPerLocation || "",
 
-        "declaration-doc-details":
-            apiData.subjectMatterDetails?.declarationDocDetails || "",
+    "declaration-doc-details":
+      apiData.subjectMatterDetails?.declarationDocDetails || "",
 
-        "nature-of-goods":
-            apiData.subjectMatterDetails?.natureOfGoods || "",
+    "nature-of-goods":
+      apiData.subjectMatterDetails?.natureOfGoods || "",
 
-        "value-of-goods":
-            apiData.subjectMatterDetails?.valueOfGoods || "",
+    "value-of-goods":
+      apiData.subjectMatterDetails?.valueOfGoods || "",
 
-        "declaration-value-of-goods":
-            apiData.subjectMatterDetails?.declarationValueOfGoods || "Or (As per Declaration)",
+    "declaration-value-of-goods":
+      apiData.subjectMatterDetails?.declarationValueOfGoods || "Or (As per Declaration)",
 
-        "identification-mark":
-            apiData.subjectMatterDetails?.identificationMark || "",
+    "identification-mark":
+      apiData.subjectMatterDetails?.identificationMark || "",
 
-        "declaration-identification-mark":
-            apiData.subjectMatterDetails?.declarationIdentificationMark || "Or (As per Declaration)",
+    "declaration-identification-mark":
+      apiData.subjectMatterDetails?.declarationIdentificationMark || "Or (As per Declaration)",
 
-        "marine-other-details":
-            apiData.subjectMatterDetails?.marineOtherDetails || "",
+    "marine-other-details":
+      apiData.subjectMatterDetails?.marineOtherDetails || "",
 
-        "declaration-other-details":
-            apiData.subjectMatterDetails?.declarationOtherDetails || "Or (As per Declaration)",
+    "declaration-other-details":
+      apiData.subjectMatterDetails?.declarationOtherDetails || "Or (As per Declaration)",
 
-        "inland-transit-clauses":
-            apiData.coverageAndClauses?.inlandTransitClauses || "",
+    "inland-transit-clauses":
+      apiData.coverageAndClauses?.inlandTransitClauses || "",
 
-        "international-clauses":
-            apiData.coverageAndClauses?.internationalClauses || "",
+    "international-clauses":
+      apiData.coverageAndClauses?.internationalClauses || "",
 
-        "warranties-add-ons":
-            apiData.coverageAndClauses?.warrantiesAddOns || "",
+    "warranties-add-ons":
+      apiData.coverageAndClauses?.warrantiesAddOns || "",
 
-        "marine-excess-clause":
-            apiData.coverageAndClauses?.marineExcessClause || "",
+    "marine-excess-clause":
+      apiData.coverageAndClauses?.marineExcessClause || "",
 
-        "latitude":
-            apiData.locationOfProperty?.latitude || "",
+    "latitude":
+      apiData.locationOfProperty?.latitude || "",
 
-        "longitude":
-            apiData.locationOfProperty?.longitude || "",
+    "longitude":
+      apiData.locationOfProperty?.longitude || "",
 
-        "property-address":
-            apiData.locationOfProperty?.propertyAddress || "",
+    "property-address":
+      apiData.locationOfProperty?.propertyAddress || "",
 
-        "north-description":
-            apiData.locationOfProperty?.northDescription || "",
+    "north-description":
+      apiData.locationOfProperty?.northDescription || "",
 
-        "west-description":
-            apiData.locationOfProperty?.westDescription || "",
+    "west-description":
+      apiData.locationOfProperty?.westDescription || "",
 
-        "east-description":
-            apiData.locationOfProperty?.eastDescription || "",
+    "east-description":
+      apiData.locationOfProperty?.eastDescription || "",
 
-        "south-description":
-            apiData.locationOfProperty?.southDescription || "",
+    "south-description":
+      apiData.locationOfProperty?.southDescription || "",
 
-        // Checkbox states (mapping from API response keys)
-        "A": apiData.insurancePolicyParticularsCheckboxes?.A || "tick",
-        "B": apiData.insurancePolicyParticularsCheckboxes?.B || "tick",
-        "C": apiData.insurancePolicyParticularsCheckboxes?.C || "tick",
-        "D": apiData.insurancePolicyParticularsCheckboxes?.D || "tick",
-        "E": apiData.insurancePolicyParticularsCheckboxes?.E || "tick",
-        "2.1A": apiData.subjectMatterCheckboxes?.["2.1A"] || "tick",
-        "2.1B": apiData.subjectMatterCheckboxes?.["2.1B"] || "tick",
-        "2.1C": apiData.subjectMatterCheckboxes?.["2.1C"] || "tick",
-        "2.1D": apiData.subjectMatterCheckboxes?.["2.1D"] || "tick",
-        "2.1E": apiData.subjectMatterCheckboxes?.["2.1E"] || "tick",
-        "2.2A": apiData.coverageCheckboxes?.["2.2A"] || "tick",
-        "2.2B": apiData.coverageCheckboxes?.["2.2B"] || "tick",
-        "2.2C": apiData.coverageCheckboxes?.["2.2C"] || "tick",
-        "2.2D": apiData.coverageCheckboxes?.["2.2D"] || "tick",
-        "mapImageBase64": apiData.locationOfProperty?.mapImageBase64 || "",
-        "policy-checked-statement":
-    apiData.policyCheckedStatement ||
-    "Insurance policy document thoroughly checked by the undersigned.",
+    // Checkbox states (mapping from API response keys)
+    "A": apiData.insurancePolicyParticularsCheckboxes?.A || "tick",
+    "B": apiData.insurancePolicyParticularsCheckboxes?.B || "tick",
+    "C": apiData.insurancePolicyParticularsCheckboxes?.C || "tick",
+    "D": apiData.insurancePolicyParticularsCheckboxes?.D || "tick",
+    "E": apiData.insurancePolicyParticularsCheckboxes?.E || "tick",
+    "2.1A": apiData.subjectMatterCheckboxes?.["2.1A"] || "tick",
+    "2.1B": apiData.subjectMatterCheckboxes?.["2.1B"] || "tick",
+    "2.1C": apiData.subjectMatterCheckboxes?.["2.1C"] || "tick",
+    "2.1D": apiData.subjectMatterCheckboxes?.["2.1D"] || "tick",
+    "2.1E": apiData.subjectMatterCheckboxes?.["2.1E"] || "tick",
+    "2.2A": apiData.coverageCheckboxes?.["2.2A"] || "tick",
+    "2.2B": apiData.coverageCheckboxes?.["2.2B"] || "tick",
+    "2.2C": apiData.coverageCheckboxes?.["2.2C"] || "tick",
+    "2.2D": apiData.coverageCheckboxes?.["2.2D"] || "tick",
+    "mapImageBase64": apiData.locationOfProperty?.mapImageBase64 || "",
+    "policy-checked-statement":
+      apiData.policyCheckedStatement ||
+      "Insurance policy document thoroughly checked by the undersigned.",
 
-"security-arrangement-statement":
-    apiData.securityArrangementStatement ||
-    "Security Arrangement: Satisfactory (Round the Clock Presence)\nCompound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)",
-    };
+    "security-arrangement-statement":
+      apiData.securityArrangementStatement ||
+      "Security Arrangement: Satisfactory (Round the Clock Presence)\nCompound wall/Gate height: Satisfactory, Fencing/CCTV Camera (Ok)",
+  };
 }
 //kishore end
 /**
@@ -384,3 +392,77 @@ export function transformMarineAboutPolicyApiResponseToFieldData(apiData: any) {
  * - transformCommunicationApiResponseToFieldData()
  * - buildCommunicationSaveRequest()
  */
+
+export function transformEngineeringAboutPolicyApiResponseToFieldData(
+  apiData: any
+) {
+  console.log(
+    "[preliminaryStageHelpers] Transforming Engineering About Policy API response...",
+  );
+
+  const transformedData: Record<string, any> = {
+    "policy-number": apiData.headerSection?.policyNumber || "",
+    "active-status": apiData.headerSection?.activeStatus || "",
+    "close-proximity": apiData.headerSection?.closeProximity || "",
+    "vb-64": apiData.headerSection?.vb64 || "",
+
+    "marine-policy-type":
+      apiData.insurancePolicyParticulars?.marinePolicyType || "",
+    "policy-period-from":
+      apiData.insurancePolicyParticulars?.policyPeriodFrom || "",
+    "total-sum-insured":
+      apiData.insurancePolicyParticulars?.totalSumInsured || "",
+    "relevant-si":
+      apiData.insurancePolicyParticulars?.relevantSi || "",
+    "limit-per-transit":
+      apiData.insurancePolicyParticulars?.limitPerTransit || "",
+    "limit-per-location":
+      apiData.insurancePolicyParticulars?.limitPerLocation || "",
+
+    "declaration-doc-details":
+      apiData.subjectMatterDetails?.declarationDocDetails || "",
+    "nature-of-goods":
+      apiData.subjectMatterDetails?.natureOfGoods || "",
+    "value-of-goods":
+      apiData.subjectMatterDetails?.valueOfGoods || "",
+    "declaration-value-of-goods":
+      apiData.subjectMatterDetails?.declarationValueOfGoods || "",
+    "identification-mark":
+      apiData.subjectMatterDetails?.identificationMark || "",
+    "declaration-identification-mark":
+      apiData.subjectMatterDetails?.declarationIdentificationMark || "",
+    "marine-other-details":
+      apiData.subjectMatterDetails?.marineOtherDetails || "",
+    "declaration-other-details":
+      apiData.subjectMatterDetails?.declarationOtherDetails || "",
+
+    "inland-transit-clauses":
+      apiData.coverageAndClauses?.inlandTransitClauses || "",
+    "international-clauses":
+      apiData.coverageAndClauses?.internationalClauses || "",
+    "warranties-add-ons":
+      apiData.coverageAndClauses?.warrantiesAddOns || "",
+    "marine-excess-clause":
+      apiData.coverageAndClauses?.marineExcessClause || "",
+
+    latitude: apiData.locationOfProperty?.latitude || "",
+    longitude: apiData.locationOfProperty?.longitude || "",
+    "property-address":
+      apiData.locationOfProperty?.propertyAddress || "",
+    "north-description":
+      apiData.locationOfProperty?.northDescription || "",
+    "west-description":
+      apiData.locationOfProperty?.westDescription || "",
+    "east-description":
+      apiData.locationOfProperty?.eastDescription || "",
+    "south-description":
+      apiData.locationOfProperty?.southDescription || "",
+  };
+
+  console.log(
+    "[preliminaryStageHelpers] Engineering transformed field data:",
+    transformedData,
+  );
+
+  return transformedData;
+}

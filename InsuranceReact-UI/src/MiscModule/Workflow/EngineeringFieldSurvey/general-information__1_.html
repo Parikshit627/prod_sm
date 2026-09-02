@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Field Survey · General Information</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════ */
+:root {
+  --navy:     #0d1f38;
+  --navy-mid: #1a3554;
+  --brass:    #8c6520;
+  --brass-lt: #c49a3c;
+  --teal:     #0b7285;
+  --flag:     #b91c1c;
+  --ink:      #111827;
+  --ink2:     #1f2937;
+  --ink3:     #374151;
+  --ink4:     #4b5563;
+  --muted:    #6b7280;
+  --line:     #d1d5db;
+  --line-lt:  #e5e7eb;
+  --row-alt:  #f9fafb;
+  /* ✅ AFTER */
+  --font: Arial, Helvetica, sans-serif;
+  --font-narrow: Arial, Helvetica, sans-serif;
+  --mono: Arial, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:#3f4f63;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════════════════════
+   TOOLBAR  — screen only
+═══════════════════════════════════════════════════════ */
+.toolbar{
+  position:sticky;top:0;z-index:400;
+  background:linear-gradient(180deg,#0a1826 0%,#0d1f38 100%);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  box-shadow:0 2px 20px rgba(0,0,0,.5);
+  height:50px;
+  display:flex;align-items:center;padding:0 18px;gap:0;
+}
+.tb-left{display:flex;align-items:center;flex-shrink:0;margin-right:18px}
+.tb-brand{font-size:13px;font-weight:800;color:#e2e8f0;letter-spacing:.4px;white-space:nowrap}
+.tb-crumb-sep{margin:0 10px;color:rgba(255,255,255,.18);font-size:16px;font-weight:300;user-select:none}
+.tb-active{
+  font-size:11px;font-weight:700;color:#93c5fd;white-space:nowrap;
+  padding:3px 9px;border-radius:4px;
+  background:rgba(147,197,253,.1);border:1px solid rgba(147,197,253,.18);
+  letter-spacing:.2px;
+}
+.tb-vr{width:1px;height:26px;background:rgba(255,255,255,.1);margin:0 16px;flex-shrink:0}
+.tb-claim-group{
+  display:flex;align-items:stretch;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;overflow:hidden;flex-shrink:0;
+}
+.tb-claim-prefix{
+  display:flex;align-items:center;padding:0 9px;
+  font-size:8.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:rgba(255,255,255,.35);white-space:nowrap;
+  border-right:1px solid rgba(255,255,255,.08);
+}
+.tb-claim-input{
+  padding:0 10px;height:32px;background:transparent;border:none;outline:none;
+  color:#fff;font-family:var(--mono);font-size:11.5px;font-weight:600;
+  letter-spacing:.08em;width:160px;
+}
+.tb-claim-input::placeholder{
+  color:rgba(255,255,255,.28);font-family:var(--font);
+  font-size:10.5px;font-weight:400;letter-spacing:0;
+}
+.tb-load{
+  padding:0 13px;border:none;
+  background:rgba(255,255,255,.08);
+  border-left:1px solid rgba(255,255,255,.08);
+  color:rgba(255,255,255,.7);
+  font-size:13px;font-weight:700;cursor:pointer;
+  transition:.15s;font-family:var(--font);
+}
+.tb-load:hover{background:rgba(255,255,255,.16);color:#fff}
+.tb-status{
+  margin-left:10px;padding:3px 10px;border-radius:12px;
+  font-size:10px;font-weight:600;white-space:nowrap;
+  opacity:0;transition:opacity .25s;pointer-events:none;
+}
+.tb-status.show{opacity:1;pointer-events:auto}
+.tb-status.ok {color:#86efac;background:rgba(134,239,172,.1);border:1px solid rgba(134,239,172,.2)}
+.tb-status.err{color:#fca5a5;background:rgba(252,165,165,.1);border:1px solid rgba(252,165,165,.2)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-shrink:0}
+
+.tl-tog-wrap{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.tl-tog-wrap input[type="checkbox"]{display:none}
+.tl-tog-icon{font-size:11px;color:rgba(255,255,255,.35);transition:color .2s}
+.tl-tog-wrap:has(input:checked) .tl-tog-icon{color:#86efac}
+.tl-tog-label{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.5);white-space:nowrap;transition:color .2s}
+.tl-tog-wrap:has(input:checked) .tl-tog-label{color:rgba(255,255,255,.85)}
+.tl-track{position:relative;width:34px;height:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:9px;flex-shrink:0;transition:background .2s,border-color .2s}
+.tl-tog-wrap:has(input:checked) .tl-track{background:#15803d;border-color:#166534}
+.tl-thumb{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .2s}
+.tl-tog-wrap:has(input:checked) .tl-thumb{transform:translateX(16px);background:#fff}
+
+.tb-print{
+  display:flex;align-items:center;gap:6px;padding:6px 15px;
+  border:none;border-radius:5px;background:var(--teal);color:#fff;
+  font-size:11px;font-weight:700;font-family:var(--font);
+  letter-spacing:.04em;cursor:pointer;transition:.15s;white-space:nowrap;
+  box-shadow:0 2px 6px rgba(11,114,133,.4);
+}
+.tb-print:hover{background:#0e8fa3;transform:translateY(-1px)}
+
+/* ── Print-dialog tip (screen only) ── */
+.print-tip{
+  position:relative;
+}
+.print-tip .tip-bubble{
+  position:absolute;top:calc(100% + 9px);right:0;width:278px;
+  background:#101b2e;border:1px solid rgba(255,255,255,.14);
+  border-radius:7px;padding:9px 11px;font-size:10.5px;line-height:1.55;
+  color:#cbd5e1;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  opacity:0;visibility:hidden;transform:translateY(-4px);
+  transition:opacity .18s,transform .18s,visibility .18s;z-index:500;
+}
+.print-tip .tip-bubble b{color:#fff}
+.print-tip:hover .tip-bubble,.print-tip:focus-within .tip-bubble{opacity:1;visibility:visible;transform:translateY(0)}
+.print-tip .tip-bubble::before{content:'';position:absolute;top:-5px;right:16px;width:9px;height:9px;background:#101b2e;border-left:1px solid rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.14);transform:rotate(45deg)}
+
+/* ═══════════════════════════════════════════════════════
+   SHEET STACK  (screen-only staging + gap chrome)
+═══════════════════════════════════════════════════════ */
+.sheet-stack{
+  width:210mm;margin:22px auto 40px;
+  display:flex;flex-direction:column;align-items:center;
+}
+.page-gap{
+  width:210mm;display:flex;align-items:center;gap:10px;
+  padding:13px 0;color:#c3cede;
+}
+.page-gap::before,.page-gap::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.14)}
+.page-gap span{
+  font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  white-space:nowrap;color:#93a4bd;
+}
+
+/* ═══════════════════════════════════════════════════════
+   A4 PAGE  — fixed physical size, self-contained padding,
+   identical box on screen and on paper
+═══════════════════════════════════════════════════════ */
+.a4-page{
+  width:210mm;height:297mm;
+  background:#fff;
+  padding:12mm 18mm 22mm;
+  position:relative;
+  box-shadow:0 0 0 1px rgba(0,0,0,.15),0 8px 40px rgba(0,0,0,.4);
+  overflow:hidden;
+}
+.a4-page.measuring{
+  position:fixed!important;left:-99999px!important;top:0!important;
+  height:auto!important;box-shadow:none!important;overflow:visible!important;
+  visibility:hidden;
+}
+.a4-page + .a4-page{margin-top:0}
+.pg-flow{display:flex;flex-direction:column}
+
+/* ═══════════════════════════════════════════════════════
+   LETTERHEAD  (page 1 only)
+═══════════════════════════════════════════════════════ */
+.lh{border-bottom:2px solid var(--navy);padding-bottom:5px}
+.lh-name{font-size:15pt;font-weight:900;color:var(--navy);letter-spacing:1.5px;text-transform:uppercase;line-height:1}
+.lh-name,
+.lh-sub,
+.lh-ref-prefix,
+.sec-head h1,
+.leg-bar-title {
+  letter-spacing: normal !important; /* 👈 Fixes top header squishing */
+}
+.lh-subrow{display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;flex-wrap:nowrap;gap:10px}
+.lh-sub{font-size:7pt;font-weight:500;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.lh-ref-blk{display:flex;align-items:baseline;gap:5px;text-align:right;flex-wrap:nowrap}
+.lh-ref-blk.hide{visibility:hidden}
+.lh-ref-prefix{font-size:7pt;font-weight:500;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.lh-ref-num{font-size:7pt;font-weight:800;color:var(--navy);letter-spacing:.06em;white-space:nowrap;text-transform:uppercase;text-align:right}
+
+.sec-head{text-align:center;padding:6px 0 5px;border-bottom:3px double var(--navy);margin-bottom:7px}
+.sec-head h1{font-size:10.5pt;font-weight:900;text-transform:uppercase;letter-spacing:6px;color:var(--navy)}
+
+/* ═══════════════════════════════════════════════════════
+   CONTINUATION HEADER  (page 2+)
+═══════════════════════════════════════════════════════ */
+.cont-hd{
+  display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:8px;
+}
+.cont-hd .ch-l{font-size:6.5pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--navy)}
+.cont-hd .ch-r{font-size:6.5pt;font-weight:600;letter-spacing:.06em;color:var(--muted);font-family:var(--mono)}
+
+/* ═══════════════════════════════════════════════════════
+   SCREEN-ONLY DATA HINT  (sits above the sheet stack, not on paper)
+═══════════════════════════════════════════════════════ */
+.data-hint{
+  width:210mm;margin:16px auto 0;padding:8px 14px;border-radius:5px;
+  font-size:11px;line-height:1.55;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;
+}
+.data-hint.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+
+/* ═══════════════════════════════════════════════════════
+   TIER BARS  (Basic / Advanced)
+═══════════════════════════════════════════════════════ */
+.leg-bar{display:flex;align-items:center;gap:8px;padding:4px 10px;flex:0 0 auto}
+.leg-bar.basic   {background:var(--navy)}
+.leg-bar.advanced{background:var(--brass)}
+.leg-bar-title{font-size:7pt;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:rgba(255,255,255,.95)}
+.leg-bar-detail{margin-left:auto;font-family:var(--mono);font-size:6.5pt;font-weight:500;color:rgba(255,255,255,.5);letter-spacing:.04em}
+
+/* ═══════════════════════════════════════════════════════
+   THREE-COLUMN REPORT TABLE
+═══════════════════════════════════════════════════════ */
+.rpt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt;line-height:1.42;border:1px solid #b0b8c4;flex:0 0 auto}
+.rpt colgroup col:nth-child(1){width:26px}
+.rpt colgroup col:nth-child(2){width:182px}
+.rpt colgroup col:nth-child(3){}
+.rpt thead th {
+  background: #dde4ee !important;
+  border: 1px solid #b0b8c4 !important;
+  padding: 6px 8px !important;            
+  font-size: 7pt !important;             
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: normal !important;
+  color: var(--ink4) !important;
+  text-align: left !important;
+  vertical-align: middle !important;     
+  line-height: 1.2 !important;
+  height: 22px !important;              
+}
+.rpt thead th,
+.rpt thead th.ev-h {
+  letter-spacing: normal !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-weight: 700 !important;
+}
+.rpt thead th:first-child {
+  text-align: center !important;
+  width: 26px !important;
+}
+.rpt thead th.ev-h{font-family:var(--font-narrow);font-weight:700;letter-spacing:.1em}
+
+.rpt tbody td {
+  border: 1px solid var(--line) !important;
+  padding: 4px 8px !important;           /* 👈 Increased vertical padding from 2.5px to 4px */
+  vertical-align: middle !important;
+  line-height: 1.35 !important;
+}
+.rpt tbody tr:nth-child(even) td{background:var(--row-alt)}
+
+td.sr{text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:700;font-size:6.5pt;color:#1e40af;background:#eff2f8;padding:2.5px 2px}
+td.ev {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-weight: 500 !important;
+  font-size: 8pt !important;
+  letter-spacing: normal !important; /* 👈 Fixes the character squishing */
+  word-break: break-word !important;
+}
+td.dv{font-size:8pt;color:var(--ink);word-break:break-word;white-space:pre-wrap}
+td.dv.empty{color:#9ca3af;font-style:italic}
+td.dv.mono {font-family:var(--mono);font-size:7.5pt;letter-spacing:.04em}
+td.dv.flag-yes{color:var(--flag);font-weight:800}
+
+tr.gb td{border:none!important;padding:0!important}
+tr.gb td.gi,
+tr.ga td.gi {
+  padding: 5px 0 !important;             /* 👈 Increased padding from 3px to 5px */
+  vertical-align: middle !important;
+}
+tr.gb td.gt,
+tr.ga td.gt {
+  padding: 5px 9px !important;           /* 👈 Increased padding from 3.5px to 5px */
+  font-size: 6.5pt !important;
+  font-weight: 800 !important;
+  letter-spacing: normal !important;
+  vertical-align: middle !important;
+  line-height: 1.3 !important;
+}
+tr.gb td.gi{background:var(--navy)!important;padding:3px 0!important;text-align:center;font-size:9pt;border-right:2px solid rgba(255,255,255,.12)!important}
+tr.gb td.gt{background:#e8edf5!important;padding:3.5px 9px!important;font-size:6pt;font-weight:800;text-transform:uppercase;letter-spacing:.18em;color:#1e3a8a;border-top:1.5px solid #3b82f6!important;border-bottom:1px solid var(--line)!important;border-right:1px solid var(--line)!important}
+tr.ga td{border:none!important;padding:0!important}
+tr.ga td.gi{background:var(--brass)!important;padding:3px 0!important;text-align:center;font-size:9pt;border-right:2px solid rgba(255,255,255,.18)!important}
+tr.ga td.gt{background:#fef3e2!important;padding:3.5px 9px!important;font-size:6pt;font-weight:800;text-transform:uppercase;letter-spacing:.18em;color:#78350f;border-top:1.5px solid var(--brass-lt)!important;border-bottom:1px solid var(--line)!important;border-right:1px solid var(--line)!important}
+
+/* ═══════════════════════════════════════════════════════
+   INK-SAVER MODE
+═══════════════════════════════════════════════════════ */
+body.ink-saver .leg-bar.basic{
+  background:#fff; box-shadow:inset 0 -2.5px 0 0 var(--navy);
+}
+body.ink-saver .leg-bar.advanced{
+  background:#fff; box-shadow:inset 0 -2.5px 0 0 var(--brass);
+}
+body.ink-saver .leg-bar.basic    .leg-bar-title{color:var(--navy)}
+body.ink-saver .leg-bar.advanced .leg-bar-title{color:var(--brass)}
+body.ink-saver .leg-bar-detail{color:var(--muted)}
+
+body.ink-saver .rpt thead th{background:#fff!important}
+
+body.ink-saver .rpt tbody tr:nth-child(even) td{background:#fff!important}
+
+body.ink-saver td.sr{background:#fff!important}
+
+body.ink-saver tr.gb td.gi{background:#fff!important;border-right-color:var(--line)!important}
+body.ink-saver tr.gb td.gt{background:#fff!important}
+body.ink-saver tr.ga td.gi{background:#fff!important;border-right-color:var(--line)!important}
+body.ink-saver tr.ga td.gt{background:#fff!important}
+
+body.ink-saver .adv-note{background:#fff!important}
+
+/* ═══════════════════════════════════════════════════════
+   ADVANCED-OMITTED NOTE
+═══════════════════════════════════════════════════════ */
+.adv-note{margin-top:9px;padding:8px 12px;border:1px dashed var(--line);background:var(--row-alt);font-size:7pt;color:var(--muted);font-style:italic;text-align:center;line-height:1.65;flex:0 0 auto}
+
+/* ═══════════════════════════════════════════════════════
+   TIMELINE
+═══════════════════════════════════════════════════════ */
+.tl-section{
+  margin-top:10px;border:1px solid var(--line);border-top:2px solid var(--navy);
+  padding:8px 10px 7px;background:#fff;
+  display:flex;flex-direction:column;flex:0 0 auto;
+}
+.tl-head{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.tl-head h3{font-size:6.5pt;font-weight:800;text-transform:uppercase;letter-spacing:3.5px;color:var(--navy)}
+.tl-head::after{content:'';flex:1;height:1px;background:var(--line-lt)}
+.tl-body{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0}
+.tl-body svg{display:block}
+.tl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding-top:6px;border-top:1px dashed var(--line-lt);flex:0 0 auto}
+.tl-li{display:flex;align-items:center;gap:4px;font-size:5.5pt;color:var(--muted)}
+.tl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+body.no-timeline .tl-section{display:none}
+.a4-page.measuring .tl-section{display:flex!important}
+
+/* ═══════════════════════════════════════════════════════
+   PAGE FOOTER
+═══════════════════════════════════════════════════════ */
+.pg-foot{position:absolute;bottom:7mm;left:18mm;right:18mm;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line-lt);padding-top:4px}
+.pg-foot span{font-size:6.5pt;color:var(--muted)}
+.pg-foot .pf-ref{font-family:var(--mono);font-weight:700;font-size:7pt;color:var(--navy)}
+
+/* ═══════════════════════════════════════════════════════
+   CHECKED TAB  — screen only
+═══════════════════════════════════════════════════════ */
+.checked-area{width:210mm;margin:0 auto;display:flex;justify-content:flex-end;padding-bottom:36px}
+.checked-btn{
+  position:relative;background:#b91c1c;color:#fff;border:none;padding:8px 24px 11px;
+  font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;border-radius:0 0 9px 9px;
+  box-shadow:0 6px 20px rgba(185,28,28,.45),0 2px 6px rgba(0,0,0,.25);
+  transition:background .28s cubic-bezier(.4,0,.2,1),box-shadow .28s cubic-bezier(.4,0,.2,1),transform .12s ease;
+  user-select:none;min-width:130px;text-align:center;
+}
+.checked-btn::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.25)}
+.checked-btn:hover{transform:translateY(2px);opacity:.92}
+.checked-btn:active{transform:translateY(4px)}
+.checked-btn.done{background:#15803d;box-shadow:0 6px 20px rgba(21,128,61,.45),0 2px 6px rgba(0,0,0,.2)}
+.checked-btn.done::before{background:rgba(255,255,255,.3)}
+
+/* ═══════════════════════════════════════════════════════
+   PRINT
+═══════════════════════════════════════════════════════ */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff!important}
+  .toolbar,.checked-area,.data-hint,.page-gap{display:none!important}
+  .sheet-stack{width:auto!important;margin:0!important}
+  .a4-page{
+    box-shadow:none!important;margin:0!important;
+    break-after:page;page-break-after:always;
+  }
+  .a4-page:last-child{break-after:auto;page-break-after:auto}
+  .rpt tbody tr{page-break-inside:avoid;break-inside:avoid}
+  tr.gb,tr.ga{page-break-after:avoid;break-after:avoid}
+  .leg-bar{page-break-after:avoid;break-after:avoid}
+  .adv-note{page-break-inside:avoid;break-inside:avoid}
+  .tl-section{page-break-inside:avoid;break-inside:avoid}
+}
+</style>
+</head>
+<body class="no-timeline">
+
+<div class="toolbar" role="toolbar" aria-label="Processing Claim controls">
+  <div class="tb-left">
+    <span class="tb-brand">Field Survey</span>
+    <span class="tb-crumb-sep" aria-hidden="true">|</span>
+    <span class="tb-active">General Information</span>
+  </div>
+
+  <div class="tb-vr" aria-hidden="true"></div>
+
+  <div class="tb-claim-group">
+    <span class="tb-claim-prefix">Claim Ref</span>
+    <input type="text" class="tb-claim-input" id="claimInput"
+           placeholder="e.g. SM0021"
+           autocomplete="off" spellcheck="false"
+           aria-label="Claim reference number">
+    <button class="tb-load" onclick="loadClaim()" aria-label="Load claim data">↺</button>
+  </div>
+  <span class="tb-status" id="statusMsg" role="status" aria-live="polite"></span>
+
+  <div class="tb-right">
+    <label class="tl-tog-wrap" title="Toggle loss &amp; survey timeline in report">
+      <span class="tl-tog-icon" aria-hidden="true">📅</span>
+      <input type="checkbox" id="tlToggle"
+             onchange="handleTimelineToggle(this.checked)"
+             aria-label="Include timeline in printed report">
+      <span class="tl-track" aria-hidden="true"><span class="tl-thumb"></span></span>
+      <span class="tl-tog-label">Print Timeline</span>
+    </label>
+
+    <div class="tb-vr" aria-hidden="true"></div>
+
+    <label class="tl-tog-wrap" title="Swap solid colors for outlines to save ink on an actual printer">
+      <span class="tl-tog-icon" aria-hidden="true">💧</span>
+      <input type="checkbox" id="inkToggle"
+             onchange="handleInkSaver(this.checked)"
+             aria-label="Ink-saver mode for printing to paper">
+      <span class="tl-track" aria-hidden="true"><span class="tl-thumb"></span></span>
+      <span class="tl-tog-label">Ink-Saver</span>
+    </label>
+
+    <div class="tb-vr" aria-hidden="true"></div>
+
+    <div class="print-tip" tabindex="0">
+      <button class="tb-print" onclick="window.print()" aria-label="Print or save as PDF">
+        🖨&ensp;Print / PDF
+      </button>
+      <div class="tip-bubble" role="tooltip">
+        <b>Saving as PDF:</b> leave Ink-Saver off to keep the full design. <b>Printing on paper:</b> switch Ink-Saver on first to swap solid colors for outlines. A browser can't tell PDF and paper apart on its own, so this choice is yours to make right before you print. Also: open <b>More settings</b> in the print dialog and switch <b>Headers and footers</b> off for a clean sheet — that's a browser setting, not this page.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="data-hint" id="dataHint" style="display:none;"></div>
+
+<div class="sheet-stack" id="sheetStack" aria-label="Paginated report preview — mirrors the printed A4 sheets"></div>
+
+<div class="checked-area" role="complementary" aria-label="Document review status">
+  <button class="checked-btn" id="checkedBtn" onclick="toggleChecked()" aria-pressed="false"
+          title="Mark this report as reviewed by the surveyor">
+    Checked?
+  </button>
+</div>
+
+
+<script>
+'use strict';
+
+const $  = id => document.getElementById(id);
+const rawRef = s => (s||'').trim();
+const EK = s => 'surveyDraft::' + (rawRef(s) || 'UNASSIGNED');
+const esc = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const clamp = (v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+
+function parseISO(s){ if(!s)return null; const d=new Date(s); return isNaN(d.getTime())?null:d; }
+const fmtDate = s=>{const d=parseISO(s);return d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):(s||'')};
+const fmtDateTime = s=>{const d=parseISO(s);return d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):(s||'')};
+
+function setStatus(msg,cls){ const el=$('statusMsg'); el.textContent=msg; el.className='tb-status show '+(cls||''); }
+window.handleTimelineToggle=function(on){ document.body.classList.toggle('no-timeline',!on); };
+window.handleInkSaver=function(on){ document.body.classList.toggle('ink-saver',on); };
+window.toggleChecked=function(){
+  const btn=$('checkedBtn'); const done=btn.classList.toggle('done');
+  btn.setAttribute('aria-pressed',String(done)); btn.textContent=done?'Checked \u2714':'Checked?';
+};
+
+const BASIC=[
+  {G:'📜',grp:'Policy, Sum Insured & Compliance'},
+  {sn:1, ev:'Sum Insured (SI) as per policy',            k:'B1'},
+  {sn:2, ev:'Affected Item Sum Insured',                 k:'B2'},
+  {sn:3, ev:'List/Endorsement/FAR',                      k:'B3'},
+  {sn:4, ev:'Asset Number as per Schedule',               k:'B4', mo:true},
+  {sn:5, ev:'Name Plate Detail of affected asset',       k:'B5'},
+  {sn:6, ev:'Reinstatement Value',                       k:'B6'},
+  {sn:7, ev:'Current Value of affected item',            k:'B7'},
+  {sn:8, ev:'Detail of other insurance, if any',         k:'B8'},
+  {sn:9, ev:'Availability of Purchase Invoice/Bill',     k:'B9'},
+  {sn:10,ev:'Billed/Invoice by',                         k:'B10'},
+  {sn:11,ev:'Billed/invoice to',                         k:'B11'},
+  {sn:12,ev:'Bill No., Date, Value, Tax &amp; Total',    grpf:[
+      {k:'B12_num', lbl:'No'}, {k:'B12_date', lbl:'Date', dt:true},
+      {k:'B12_val', lbl:'Value'}, {k:'B12_tax', lbl:'Tax', suf:'%'},
+      {k:'B12_total', lbl:'Total'}
+    ]},
+  {sn:13,ev:'Installation detail',                       k:'B13'},
+  {sn:14,ev:'Maintenance Agreement / AMC in place',      k:'B14', cb:true},
+  {sn:15,ev:'Manufacturer Guarantee / Warranty in effect',k:'B15', cb:true},
+  {sn:16,ev:'Operator competence confirmed',             k:'B16', cb:true},
+  {sn:17,ev:'Prior repair history on record',            k:'B17', cb:true},
+
+  {G:'⚠️',grp:'Incident & Loss Narrative'},
+  {sn:18,ev:'Date & Time of Loss',                       k:'B18', dt:true, dtm:true},
+  {sn:19,ev:'Exact Place of Loss',                       k:'B19'},
+  {sn:20,ev:'Spot Survey/Photos taken?',                 k:'B20'},
+  {sn:21,ev:'Peril of the Incident narrated',            k:'B21'},
+  {sn:22,ev:'Name of person operating/using',            k:'B22'},
+  {sn:23,ev:'Contact details of operator/user',          k:'B23', mo:true},
+  {sn:24,ev:'Relationship with Insured',                 k:'B24'},
+  {sn:25,ev:'Brief particulars of accident/loss',        k:'B25'},
+  {sn:26,ev:'Name of witness',                           k:'B26'},
+  {sn:27,ev:'Contact details witness',                   k:'B27', mo:true},
+  {sn:28,ev:'Informed to any Authority?',                k:'B28'},
+  {sn:29,ev:'Reason for not reporting',                  k:'B29'},
+  {sn:30,ev:'Type of Authority',                         k:'B30'},
+  {sn:31,ev:'Name of Authority',                         k:'B31'},
+  {sn:32,ev:'Report Number issued',                      k:'B32', mo:true},
+  {sn:33,ev:'Date of report',                            k:'B33', dt:true},
+
+  {G:'🔧',grp:'Repair Execution & Cost'},
+  {sn:34,ev:'Repair Inv. No., Date, Amount, Tax &amp; Total', grpf:[
+      {k:'B34_num', lbl:'No'}, {k:'B34_date', lbl:'Date', dt:true},
+      {k:'B34_amt', lbl:'Amount'}, {k:'B34_tax', lbl:'Tax', suf:'%'},
+      {k:'B34_total', lbl:'Total'}
+    ]},
+  {sn:35,ev:'Estimated Loss amount (Rs.)',               k:'B35'},
+  {sn:36,ev:'Service Engineer Report available?',        k:'B36'},
+  {sn:37,ev:'Cost of replacement same spec',             k:'B37'},
+  {sn:38,ev:'Identity name/Repairer/workshop',           k:'B38'},
+  {sn:39,ev:'Repair carried out in-house?',              k:'B39'},
+  {sn:40,ev:'Stock/invoice, if in-house',                k:'B40'},
+  {sn:41,ev:'Name of external Repairer',                 k:'B41'},
+  {sn:42,ev:'Address/Contact of Repairer',               k:'B42'},
+  {sn:43,ev:'Temp. repair/stabilization — by whom &amp; cost', grpTgl:{tk:'B43',dk:'B43D'}},
+  {sn:44,ev:'Salvage items identified — qty &amp; value', k:'B44'},
+  {sn:45,ev:'Debris clearance details, if applicable',   k:'B45'},
+
+  {G:'⚙️',grp:'Affected Equipment Profile'},
+  {sn:46,ev:'Description of Machine/Equipment',          k:'B46'},
+  {sn:47,ev:'Manufacturer details',                      k:'B47'},
+  {sn:48,ev:'Year of Manufacturing',                     k:'B48'},
+  {sn:49,ev:'Identification/Machine Serial No.',         k:'B49', mo:true},
+  {sn:50,ev:'Date of Last Maintenance',                  k:'B50', dt:true},
+];
+
+const ADV=[
+  {G:'🕰️',grp:'Historical Repairs & Losses'},
+  {sn:1, ev:'Prior Repair — Date',              tbl:['A1_A4',0], dt:true},
+  {sn:2, ev:'Prior Repair — Nature',            tbl:['A1_A4',1]},
+  {sn:3, ev:'Prior Repair — Part affected',     tbl:['A1_A4',2]},
+  {sn:4, ev:'Prior Repair — Cost (₹)',          tbl:['A1_A4',3]},
+  {sn:5, ev:'Previous Loss — Date',             tbl:['A5_A8',0], dt:true},
+  {sn:6, ev:'Previous Loss — Description',      tbl:['A5_A8',1]},
+  {sn:7, ev:'Previous Loss — Value (₹)',        tbl:['A5_A8',2]},
+  {sn:8, ev:'Previous Loss — Insurer Name',     tbl:['A5_A8',3]},
+
+  {G:'🤝',grp:'Ownership, Interests & Disclosures'},
+  {sn:9, ev:'Willing to disclose other interest?',        k:'A9'},
+  {sn:10,ev:'Insured sole owner?',                        k:'A10'},
+  {sn:11,ev:'Name of entity with other interest',         k:'A11'},
+  {sn:12,ev:'Nature of interest held',                    k:'A12'},
+  {sn:13,ev:'Address and mobile of interested party',     k:'A13'},
+  {sn:14,ev:'Willing to provide other info?',             k:'A14'},
+  {sn:15,ev:'Specifics of other information',             k:'A15'},
+
+  {G:'🔬',grp:'Technical Data & Measurements'},
+  {sn:16,ev:'Installation/commissioning date &amp; drawings', k:'A16'},
+  {sn:17,ev:'OEM technical report on cause',              k:'A17'},
+  {sn:18,ev:'Spare parts availability',                   k:'A18'},
+  {sn:19,ev:'Calibration/test certificates',              k:'A19'},
+  {sn:20,ev:'Vibration/alignment readings',               k:'A20'},
+  {sn:21,ev:'Pressure/temperature readings',              k:'A21'},
+  {sn:22,ev:'Electrical measurements (V, I, IR)',         k:'A22'},
+  {sn:23,ev:'Fluid/oil analysis results',                 k:'A23'},
+  {sn:24,ev:'Non-destructive test results',               k:'A24'},
+
+  {G:'⚖️',grp:'Liability & Evidence Chain'},
+  {sn:25,ev:'Third party details &amp; contact',         k:'A25'},
+  {sn:26,ev:'Third-party witness statement',              k:'A26'},
+  {sn:27,ev:'Police/regulatory ref (FIR, station, date)', k:'A27', mo:true},
+  {sn:28,ev:'Subrogation intent &amp; recovery amount',   k:'A28'},
+  {sn:29,ev:'Indexed checklist of documents',             k:'A29'},
+  {sn:30,ev:'Chain-of-custody log for samples',           k:'A30'},
+
+  {G:'🧮',grp:'Cost Analysis, Fraud & Lab Tests'},
+  {sn:31,ev:'Repair cost breakdown (parts + labor)',      k:'A31'},
+  {sn:32,ev:'Replacement cost (new, same spec)',          k:'A32'},
+  {sn:33,ev:'Depreciation applied',                       k:'A33'},
+  {sn:34,ev:'Salvage value deduction',                    k:'A34'},
+  {sn:35,ev:'Additional costs (freight, customs, etc.)',  k:'A35'},
+  {sn:36,ev:'Downtime/consequential loss computation',    k:'A36'},
+  {sn:37,ev:'Repair vs. Replace recommendation',          k:'A37'},
+  {sn:38,ev:'Inconsistencies statements vs. evidence',    k:'A38'},
+  {sn:39,ev:'Late notification/reporting delay',          k:'A39', inv:true},
+  {sn:40,ev:'Over-valuation of quotes',                   k:'A40', inv:true},
+  {sn:41,ev:'Concealed prior damage/repair',              k:'A41', inv:true},
+  {sn:42,ev:'Related-party involvement',                  k:'A42', inv:true},
+  {sn:43,ev:'Missing maintenance records',                k:'A43', inv:true},
+  {sn:44,ev:'Metallurgical/fractography',                 k:'A44'},
+  {sn:45,ev:'Chemical/oil (DGA)',                         k:'A45'},
+  {sn:46,ev:'Electrical diagnostics (hi-pot, IR)',        k:'A46'},
+  {sn:47,ev:'Vibration spectrum',                         k:'A47'},
+  {sn:48,ev:'Accelerant/residue test',                    k:'A48'},
+];
+
+function val(p,d){
+  if(p.tbl){
+    const [tid,idx]=p.tbl;
+    const rows=d[tid]||[];
+    let vals=rows.map(r=>(r&&r[idx]!=null)?String(r[idx]).trim():'').filter(Boolean);
+    if(p.dt) vals=vals.map(fmtDate);
+    return vals.join('; ');
+  }
+  if(p.grpf){
+    const parts=p.grpf.map(g=>{
+      let v=d[g.k];
+      if(v==null||String(v).trim()==='')return '';
+      if(g.dt)v=fmtDate(v);
+      return `${g.lbl}: ${v}${g.suf||''}`;
+    }).filter(Boolean);
+    return parts.join(' | ');
+  }
+  if(p.grpTgl){
+    const tv=d[p.grpTgl.tk]||'', dv=d[p.grpTgl.dk]||'';
+    if(!tv)return ''; return dv?`${tv} | Detail: ${dv}`:tv;
+  }
+  if(p.cb){
+    const checked=!!d[p.k+'_check'];
+    if(!checked)return '';
+    const detail=d[p.k]||'';
+    return detail?`Yes | Detail: ${detail}`:'Yes';
+  }
+  let v=d[p.k];
+  if(v==null)return '';
+  v=String(v);
+  if(p.dt&&v)v=p.dtm?fmtDateTime(v):fmtDate(v);
+  return v;
+}
+function hasAdvData(d){
+  for(const p of ADV){ if(p.grp)continue; if(val(p,d).trim())return true; }
+  return false;
+}
+
+const COLGROUP='<colgroup><col><col><col></colgroup>';
+function theadTemplate(){
+  const t=document.createElement('thead');
+  t.innerHTML=`<tr><th style="width:26px;text-align:center">Sr.</th><th class="ev-h" style="width:158px">Field / Event</th><th>Description / Value</th></tr>`;
+  return t;
+}
+function buildRowTr(p,d,tierCls){
+  if(p.grp){
+    const tr=document.createElement('tr'); tr.className=tierCls;
+    tr.innerHTML=`<td class="gi">${esc(p.G)}</td><td class="gt" colspan="2">${p.grp}</td>`;
+    return tr;
+  }
+  const raw=val(p,d).trim();
+  const empty=!raw;
+  let cls='dv'+(empty?' empty':'')+(p.mo&&!empty?' mono':'')+((p.inv&&raw==='Yes')?' flag-yes':'');
+  const shown=empty?'—':(p.inv&&raw==='Yes'?'⚠ ':'')+esc(raw).replace(/\n/g,'<br>');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="sr">${p.sn}.</td><td class="ev">${p.ev}</td><td class="${cls}">${shown}</td>`;
+  return tr;
+}
+function buildLegBar(kind,title,detailParts){
+  const el=document.createElement('div');
+  el.className='leg-bar '+kind;
+  el.innerHTML=`<span class="leg-bar-title">${title}</span>${detailParts&&detailParts.length?`<span class="leg-bar-detail">${esc(detailParts.join('  ·  '))}</span>`:''}`;
+  return el;
+}
+function buildLetterhead(ref){
+  const el=document.createElement('div');
+  const hasRef=!!ref;
+  el.innerHTML=`<div class="lh">
+    <div class="lh-name">Field Survey</div>
+    <div class="lh-subrow">
+      <span class="lh-sub">Engineering Insurance Claim</span>
+      <div class="lh-ref-blk${hasRef?'':' hide'}">
+        <span class="lh-ref-prefix">Claim Ref</span>
+        <span class="lh-ref-num">${esc(ref||'—')}</span>
+      </div>
+    </div>
+  </div>
+  <div class="sec-head"><h1>General Information</h1></div>`;
+  return el;
+}
+function buildContHeader(ref){
+  const el=document.createElement('div');
+  el.className='cont-hd';
+  el.innerHTML=`<span class="ch-l">Field Survey — General Information (contd.)</span><span class="ch-r">${ref?('Claim Ref '+esc(ref)):''}</span>`;
+  return el;
+}
+function buildFooter(ref){
+  const el=document.createElement('div');
+  el.className='pg-foot';
+  el.innerHTML=`<span>SURVEYMASTER</span><span class="pf-ref">${esc(ref||'—')}</span><span>Section I — General Information</span>`;
+  return el;
+}
+function buildAdvNote(){
+  const el=document.createElement('div');
+  el.className='adv-note';
+  el.textContent='Advanced (Critical Machinery) assessment not on file for this claim — the Basic Survey is complete and sufficient for a standard machinery claim.';
+  return el;
+}
+function buildDataHintText(ref,found){
+  if(!ref) return {cls:'',html:'📝&ensp;No claim loaded — showing the blank Basic Survey template (50 points). Enter a Claim Ref above and press <strong>↺</strong> to populate it with saved data.'};
+  if(!found) return {cls:'err',html:`⚠️&ensp;No survey draft found for "${esc(ref)}" — showing the blank Basic Survey template. Verify the Claim Ref matches the one used in the field survey form.`};
+  return null;
+}
+
+const PC={pre:'#0b7285',loss:'#b91c1c',survey:'#5b21b6',post:'#1a6b3a'};
+function timelineEvents(d){
+  const ev=[];
+  const push=(s,lbl,ph)=>{const dt=parseISO(s);if(dt)ev.push({dt,lbl,ph,c:PC[ph]})};
+  push(d.B12_date,'Purchase Bill',   'pre');
+  push(d.B50,      'Last Maintenance','pre');
+  push(d.B18,      'Date of Loss',   'loss');
+  push(d.B33,      'Authority Report','survey');
+  push(d.B34_date, 'Repair Invoice', 'post');
+  ev.sort((a,b)=>a.dt-b.dt);
+  const seen=new Set();
+  return ev.filter(e=>{const k=e.dt.toDateString()+'|'+e.lbl;if(seen.has(k))return false;seen.add(k);return true});
+}
+function timelineSVG(evts,viewH){
+  if(!evts.length)return`<p style="font-size:7pt;color:#9ca3af;font-style:italic;text-align:center;padding:10px 0">Complete date fields in the Basic survey form to generate this infographic.</p>`;
+  const N=evts.length,PL=32,PR=32,H=clamp(viewH,150,340),AY=Math.round(H*0.47),TIER=[AY-40,AY-66,AY+40];
+  const W=Math.max(680,N*65+PL+PR);
+  const span=evts[N-1].dt.getTime()-evts[0].dt.getTime()||86400000;
+  const xOf=e=>PL+(e.dt.getTime()-evts[0].dt.getTime())/span*(W-PL-PR);
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;max-height:${H}px;display:block">
+  <defs><marker id="ax" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#9ca3af"/></marker></defs>
+  <line x1="${PL-6}" y1="${AY}" x2="${W-PR+10}" y2="${AY}" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ax)"/>
+  <circle cx="${PL}" cy="${AY}" r="3" fill="#374151"/>`;
+  evts.forEach((e,i)=>{
+    const x=xOf(e),ti=i%3,ly=TIER[ti],above=ti<2;
+    const y1=above?AY-5:AY+5,y2=above?ly+13:ly-3;
+    const isL=e.ph==='loss',dr=isL?6:4;
+    const fd=e.dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
+    const lw=e.lbl.length*4.8+8;
+    const lx=Math.max(PL+2,Math.min(W-PR-lw-2,x-lw/2));
+    s+=`
+  <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${e.c}" stroke-width="1" stroke-dasharray="3,2" opacity=".6"/>
+  <circle cx="${x}" cy="${AY}" r="${dr}" fill="${e.c}" stroke="#fff" stroke-width="1.3"/>
+  ${isL?`<text x="${x}" y="${AY+3.8}" text-anchor="middle" font-size="6.5" fill="#fff" font-weight="800">✕</text>`:''}
+  <rect x="${lx}" y="${ly-1}" width="${lw}" height="10" rx="2" fill="${e.c}" opacity=".1"/>
+  <text x="${x}" y="${above?ly+8:ly+8}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="6.8" font-weight="700" fill="${e.c}">${esc(e.lbl)}</text>
+  <text x="${x}" y="${above?ly+18:ly+20}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="6" fill="#6b7280">${esc(fd)}</text>`;
+  });
+  return s+'\n</svg>';
+}
+function buildTimelineSection(d,viewH){
+  const evts=timelineEvents(d);
+  const el=document.createElement('div');
+  el.className='tl-section';
+  el.innerHTML=`<div class="tl-head"><h3>Loss &amp; Survey Timeline</h3></div>
+    <div class="tl-body">${timelineSVG(evts,viewH)}</div>
+    <div class="tl-legend">
+      <div class="tl-li"><div class="tl-dot" style="background:#0b7285"></div>Pre-Loss (Purchase / Maintenance)</div>
+      <div class="tl-li"><div class="tl-dot" style="background:#b91c1c"></div>Loss Event</div>
+      <div class="tl-li"><div class="tl-dot" style="background:#5b21b6"></div>Survey / Reporting</div>
+      <div class="tl-li"><div class="tl-dot" style="background:#1a6b3a"></div>Post-Loss / Repair</div>
+    </div>`;
+  return el;
+}
+
+function makeMeasureHost(){
+  const el=document.createElement('div');
+  el.className='a4-page measuring';
+  document.body.appendChild(el);
+  return el;
+}
+function h(node){ return node.getBoundingClientRect().height; }
+
+function computeBudgets(mh,ref){
+  const cs=getComputedStyle(mh);
+  const padTop=parseFloat(cs.paddingTop), padBot=parseFloat(cs.paddingBottom);
+  const flowH = mh.getBoundingClientRect().height ? 0 : 0;
+
+  const probe=document.createElement('div');
+  probe.className='a4-page';
+  probe.style.cssText+='position:fixed;left:-99999px;top:0;';
+  document.body.appendChild(probe);
+  const pcs=getComputedStyle(probe);
+  const totalH=probe.getBoundingClientRect().height;
+  const pTop=parseFloat(pcs.paddingTop), pBot=parseFloat(pcs.paddingBottom);
+  const innerFlowH = totalH - pTop - pBot;
+  document.body.removeChild(probe);
+
+  const lh=buildLetterhead(ref); mh.appendChild(lh);
+  const hLh=h(lh); mh.removeChild(lh);
+
+  const ch=buildContHeader(ref); mh.appendChild(ch);
+  const hCh=h(ch); mh.removeChild(ch);
+
+  return { budgetFirst: innerFlowH - hLh, budgetCont: innerFlowH - hCh, innerFlowH };
+}
+
+function measureRows(mh,points,d,tierCls){
+  const table=document.createElement('table');
+  table.className='rpt';
+  table.innerHTML=COLGROUP;
+  const theadN=theadTemplate();
+  table.appendChild(theadN);
+  const tbody=document.createElement('tbody');
+  table.appendChild(tbody);
+  mh.appendChild(table);
+  const hThead=h(theadN);
+  const entries=[];
+  points.forEach(p=>{
+    const tr=buildRowTr(p,d,tierCls);
+    tbody.appendChild(tr);
+  });
+  void table.getBoundingClientRect();
+  [...tbody.children].forEach(tr=>entries.push({node:tr,height:h(tr)}));
+  mh.removeChild(table);
+  return {hThead, entries};
+}
+
+function buildPageShell(isCont,ref){
+  const page=document.createElement('div');
+  page.className='a4-page';
+  const flow=document.createElement('div');
+  flow.className='pg-flow';
+  if(isCont) flow.appendChild(buildContHeader(ref));
+  else page.appendChild(buildLetterhead(ref));
+  page.appendChild(flow);
+  page.appendChild(buildFooter(ref));
+  return {pageEl:page, flowEl:flow};
+}
+
+function paginate(d, refRaw){
+  const ref = rawRef(refRaw);
+  const mh = makeMeasureHost();
+  const {budgetFirst, budgetCont} = computeBudgets(mh, ref);
+
+  const basicLeg = buildLegBar('basic','📋&ensp;Basic Survey — Normal Machinery',
+      [d.B46, d.B1?('SI: '+d.B1):''].filter(Boolean));
+  mh.appendChild(basicLeg); const hBasicLeg=h(basicLeg); mh.removeChild(basicLeg);
+
+  const {hThead, entries: basicRows} = measureRows(mh, BASIC, d, 'gb');
+
+  const advOn = hasAdvData(d);
+  let advLeg=null, hAdvLeg=0, advRows=null, hAdvThead=0, advNoteEl=null, hAdvNote=0;
+  if(advOn){
+    advLeg = buildLegBar('advanced','🔬&ensp;Advanced Survey — Critical Machinery',
+        ['High-Value / Technically Complex Machinery — Deep-Dive Assessment']);
+    mh.appendChild(advLeg); hAdvLeg=h(advLeg); mh.removeChild(advLeg);
+    const r = measureRows(mh, ADV, d, 'ga');
+    hAdvThead = r.hThead; advRows = r.entries;
+  }else{
+    advNoteEl = buildAdvNote();
+    mh.appendChild(advNoteEl); hAdvNote=h(advNoteEl); mh.removeChild(advNoteEl);
+  }
+
+  const tlProbe = buildTimelineSection(d, 200);
+  mh.appendChild(tlProbe);
+  const hTlHead = h(tlProbe.querySelector('.tl-head'));
+  const hTlLegend = h(tlProbe.querySelector('.tl-legend'));
+  const tlSectionExtra = h(tlProbe) - h(tlProbe.querySelector('.tl-body'));
+  mh.removeChild(tlProbe);
+
+  const pages=[];
+  let cur = buildPageShell(false, ref);
+  let budget = budgetFirst;
+  let curH = 0;
+  pages.push(cur);
+
+  function ensure(hNeeded){
+    if(curH + hNeeded > budget){
+      cur = buildPageShell(true, ref);
+      pages.push(cur);
+      budget = budgetCont;
+      curH = 0;
+      return true;
+    }
+    return false;
+  }
+  const M_ADVNOTE = 9, M_TIMELINE = 10;
+  function place(node,hh,marginTop){ cur.flowEl.appendChild(node); curH += hh + (marginTop||0); }
+
+  ensure(hBasicLeg + hThead + (basicRows[0]?basicRows[0].height:0));
+  place(basicLeg, hBasicLeg);
+  let curTable=null, curTbody=null;
+  function openBasicTable(){
+    curTable=document.createElement('table'); curTable.className='rpt'; curTable.innerHTML=COLGROUP;
+    curTable.appendChild(theadTemplate());
+    curTbody=document.createElement('tbody'); curTable.appendChild(curTbody);
+    place(curTable, hThead);
+  }
+  openBasicTable();
+  basicRows.forEach(({node,height})=>{
+    if(curH + height > budget){
+      cur = buildPageShell(true, ref); pages.push(cur); budget=budgetCont; curH=0;
+      openBasicTable();
+    }
+    curTbody.appendChild(node); curH += height;
+  });
+
+  if(advOn){
+    ensure(hAdvLeg + hAdvThead + (advRows[0]?advRows[0].height:0));
+    place(advLeg, hAdvLeg);
+    let aTable=null, aTbody=null;
+    function openAdvTable(){
+      aTable=document.createElement('table'); aTable.className='rpt'; aTable.innerHTML=COLGROUP;
+      aTable.appendChild(theadTemplate());
+      aTbody=document.createElement('tbody'); aTable.appendChild(aTbody);
+      place(aTable, hAdvThead);
+    }
+    openAdvTable();
+    advRows.forEach(({node,height})=>{
+      if(curH + height > budget){
+        cur = buildPageShell(true, ref); pages.push(cur); budget=budgetCont; curH=0;
+        openAdvTable();
+      }
+      aTbody.appendChild(node); curH += height;
+    });
+  }else{
+    ensure(hAdvNote + M_ADVNOTE);
+    place(advNoteEl, hAdvNote, M_ADVNOTE);
+  }
+
+  const MIN_BODY = 150;
+  let remaining = budget - curH - M_TIMELINE;
+  if(remaining < tlSectionExtra + MIN_BODY){
+    cur = buildPageShell(true, ref); pages.push(cur); budget=budgetCont; curH=0;
+    remaining = budget - curH - M_TIMELINE;
+  }
+  const bodyTarget = remaining - tlSectionExtra - 12;
+  const tlFinal = buildTimelineSection(d, clamp(bodyTarget, MIN_BODY, 340));
+  tlFinal.style.height = remaining + 'px';
+  place(tlFinal, remaining, M_TIMELINE);
+
+  mh.remove();
+  return pages.map(p=>p.pageEl);
+}
+
+async function render(refRaw, draft){
+  if(document.fonts && document.fonts.ready) await document.fonts.ready;
+  const d = draft || {};
+  const ref = rawRef(refRaw);
+  const found = !!draft;
+
+  const hint = buildDataHintText(ref, found);
+  const hintEl = $('dataHint');
+  if(hint){ hintEl.style.display=''; hintEl.className='data-hint'+(hint.cls?' '+hint.cls:''); hintEl.innerHTML=hint.html; }
+  else { hintEl.style.display='none'; hintEl.innerHTML=''; }
+
+  const cb=$('checkedBtn');
+  cb.classList.remove('done'); cb.setAttribute('aria-pressed','false'); cb.textContent='Checked?';
+
+  const pages = paginate(d, ref);
+  const stack = $('sheetStack');
+  stack.innerHTML='';
+  pages.forEach((pg,i)=>{
+    stack.appendChild(pg);
+    if(i<pages.length-1){
+      const gap=document.createElement('div');
+      gap.className='page-gap';
+      gap.innerHTML=`<span>Page ${i+2} of ${pages.length}</span>`;
+      stack.appendChild(gap);
+    }
+  });
+}
+
+function attemptLoad(refRaw){
+  try{ const s=localStorage.getItem(EK(refRaw)); return s?JSON.parse(s):null; }catch(e){ return null; }
+}
+window.loadClaim=function(){
+  const raw=($('claimInput').value||'');
+  if(!rawRef(raw)){ setStatus('Enter a Claim Ref to load','err'); render('',null); return; }
+  const draft=attemptLoad(raw);
+  if(!draft){ setStatus('No draft found for "'+rawRef(raw)+'"','err'); }
+  else{ setStatus('\u2713 Survey data loaded — '+(hasAdvData(draft)?'Basic + Advanced':'Basic only'),'ok'); }
+  render(raw,draft);
+};
+
+(function init(){
+  $('claimInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadClaim()}});
+  const p=new URLSearchParams(window.location.search);
+  const c=p.get('claim')||p.get('claimId')||p.get('ref')||'';
+  if(c){$('claimInput').value=c;loadClaim()}
+  else{render('',null)}
+})();
+</script>
+</body>
+</html>

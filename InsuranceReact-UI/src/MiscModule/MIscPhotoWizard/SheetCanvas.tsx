@@ -1266,7 +1266,7 @@ export function SheetCanvas({
                         <ImageWithFallback
                           src={framePhoto.imageUrl}
                           alt={framePhoto.name}
-                          className="w-full h-full object-fill"
+                          className="w-full h-full object-contain"
                         />
                       ) : (
                         <div className="w-full h-full bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-400">

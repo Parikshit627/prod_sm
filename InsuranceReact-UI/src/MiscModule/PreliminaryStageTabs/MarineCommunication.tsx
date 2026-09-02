@@ -464,7 +464,7 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
                 </div>
 
                 {/* LOR Table — compact numbered list style matching screenshot */}
-                <table className="w-full border-collapse"  style={{
+                <table  data-pdf-lor="true" className="w-full border-collapse"  style={{
     width: '100%',
     tableLayout: 'fixed',
     fontFamily: 'Times New Roman, serif',

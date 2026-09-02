@@ -1,3 +1,5 @@
+// console.log("[InspectionView] caseType:", caseType);
+
 import React, {
   useCallback,
   useEffect,
@@ -36,7 +38,7 @@ type Status = "valid" | "invalid" | null;
 interface ComboOpt {
   code?: string;
   name: string;
-   address?: string;
+  address?: string;
 }
 
 
@@ -92,7 +94,7 @@ interface NoteItem {
 /* ============================================================
    MOCK MASTER DATA (simulates calls to a backend)
    ============================================================ */
-const VEHICLE_CATEGORIES_MASTER = ["Private Car", "Taxi", "Commercial", "Two Wheeler","Three Wheeler","Misc"];
+const VEHICLE_CATEGORIES_MASTER = ["Private Car", "Taxi", "Commercial", "Two Wheeler", "Three Wheeler", "Misc"];
 
 
 const INSURERS: ComboOpt[] = [
@@ -664,7 +666,18 @@ async function callSaveInspectionApi(payload: Record<string, unknown>) {
 /* ============================================================
    MAIN COMPONENT
    ============================================================ */
-export default function InspectionView() {
+type InspectionViewProps = {
+  caseType: "Pre-Inspection" | "Valuation";
+  setCaseType: React.Dispatch<
+    React.SetStateAction<"Pre-Inspection" | "Valuation">
+  >;
+};
+
+export default function InspectionView({
+  caseType,
+  setCaseType,
+}: InspectionViewProps) {
+  console.log("[InspectionView] caseType:", caseType);
   const [searchParams] = useSearchParams();
   const inspectionGenIdParam = searchParams.get("inspectionGenId") || searchParams.get("InspectionGenId");
   const referenceNoParam = searchParams.get("referenceNo") || "";
@@ -676,7 +689,6 @@ export default function InspectionView() {
   const [isDirty, setIsDirty] = useState(false);
 
   /* ---- top-level case state ---- */
-  const [caseType, setCaseType] = useState<CaseType>("Pre-Inspection");
   const [assignmentSource, setAssignmentSource] = useState<AssignmentSource>("Insurer");
   const [vehicleCategory, setVehicleCategory] = useState("");
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -705,9 +717,9 @@ export default function InspectionView() {
   const [banksLoading, setBanksLoading] = useState(true);
 
   const [insuranceCompany, setInsuranceCompany] = useState<ComboState>({ text: "", code: "", address: "" });
-const [previousInsurer, setPreviousInsurer] = useState<ComboState>({ text: "", code: "" });
-const [assigningBank, setAssigningBank] = useState<ComboState>({ text: "", code: "", address: "", ifsc: "" });
-const [hpaBank, setHpaBank] = useState<ComboState>({ text: "", code: "" });
+  const [previousInsurer, setPreviousInsurer] = useState<ComboState>({ text: "", code: "" });
+  const [assigningBank, setAssigningBank] = useState<ComboState>({ text: "", code: "", address: "", ifsc: "" });
+  const [hpaBank, setHpaBank] = useState<ComboState>({ text: "", code: "" });
   const [sameAsAssigningBank, setSameAsAssigningBank] = useState(true);
 
   /* ---- VAHAN / reg no ---- */
@@ -743,7 +755,7 @@ const [hpaBank, setHpaBank] = useState<ComboState>({ text: "", code: "" });
 
   /* ---- sidebar: branch / surveyor / back officer ---- */
   const [branches, setBranches] = useState<BranchOpt[]>([]);
-const [branchesLoading, setBranchesLoading] = useState(true);
+  const [branchesLoading, setBranchesLoading] = useState(true);
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
   const [branchName, setBranchName] = useState("");
   const [branchTouched, setBranchTouched] = useState(false);
@@ -789,71 +801,71 @@ const [branchesLoading, setBranchesLoading] = useState(true);
   const companyGenId = localStorage.getItem('companyGenId') || '';
 
   const GET_INSURER_DETAILS_URL =
-  `${API_BASE_URL}/defineDataIntimation/getInsurerAllDetails?abbreviation=`;
+    `${API_BASE_URL}/defineDataIntimation/getInsurerAllDetails?abbreviation=`;
 
-async function fetchInsurerOptions(): Promise<ComboOpt[]> {
-  const res = await fetch(GET_INSURER_DETAILS_URL);
-  if (!res.ok) throw new Error(`Failed to load insurers (HTTP ${res.status})`);
-  const json = await res.json();
-  const rows: any[] = Array.isArray(json?.data) ? json.data : [];
-  return rows
-    .filter((row) => row.abbreviation && row.insurer)
-    .map((row) => ({ code: row.abbreviation, name: row.insurer, address: row.address || "" }));
-}
+  async function fetchInsurerOptions(): Promise<ComboOpt[]> {
+    const res = await fetch(GET_INSURER_DETAILS_URL);
+    if (!res.ok) throw new Error(`Failed to load insurers (HTTP ${res.status})`);
+    const json = await res.json();
+    const rows: any[] = Array.isArray(json?.data) ? json.data : [];
+    return rows
+      .filter((row) => row.abbreviation && row.insurer)
+      .map((row) => ({ code: row.abbreviation, name: row.insurer, address: row.address || "" }));
+  }
 
-const GET_BRANCH_DETAILS_URL =
-  `${API_BASE_URL}/defineDataIntimation/getBranchMasterDetails?companyGenId=${companyGenId}&branchName=`;
+  const GET_BRANCH_DETAILS_URL =
+    `${API_BASE_URL}/defineDataIntimation/getBranchMasterDetails?companyGenId=${companyGenId}&branchName=`;
 
-async function fetchBranchOptions(): Promise<BranchOpt[]> {
-  const res = await fetch(GET_BRANCH_DETAILS_URL);
-  if (!res.ok) throw new Error(`Failed to load branches (HTTP ${res.status})`);
-  const json = await res.json();
-  const rows: any[] = Array.isArray(json?.data) ? json.data : [];
-  return rows
-    .filter((row) => row.branchGenId != null && row.branchName)
-    .map((row) => ({ id: row.branchGenId, name: row.branchName }));
-}
+  async function fetchBranchOptions(): Promise<BranchOpt[]> {
+    const res = await fetch(GET_BRANCH_DETAILS_URL);
+    if (!res.ok) throw new Error(`Failed to load branches (HTTP ${res.status})`);
+    const json = await res.json();
+    const rows: any[] = Array.isArray(json?.data) ? json.data : [];
+    return rows
+      .filter((row) => row.branchGenId != null && row.branchName)
+      .map((row) => ({ id: row.branchGenId, name: row.branchName }));
+  }
 
-const GET_USERS_BY_BRANCH_URL = `${API_BASE_URL}/registration/getUserByBranch`;
+  const GET_USERS_BY_BRANCH_URL = `${API_BASE_URL}/registration/getUserByBranch`;
 
-async function fetchStaffByBranch(
-  branchId: number,
-  professionalType: "Surveyor" | "back-office"
-): Promise<StaffOpt[]> {
-  const url = `${GET_USERS_BY_BRANCH_URL}?branchId=${branchId}&companyGenId=${companyGenId}&professionalType=${professionalType}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to load ${professionalType} list (HTTP ${res.status})`);
-  const json = await res.json();
-  const rows: any[] = Array.isArray(json?.data) ? json.data : [];
-  return rows
-    .filter((row) => row.regId != null && row.fullName)
-    .map((row) => ({
-      regId: row.regId,
-      fullName: row.fullName,
-      phoneNo: row.phoneNo != null ? String(row.phoneNo) : "",
-      emailId: row.emailId || "",
-    }));
-}
+  async function fetchStaffByBranch(
+    branchId: number,
+    professionalType: "Surveyor" | "back-office"
+  ): Promise<StaffOpt[]> {
+    const url = `${GET_USERS_BY_BRANCH_URL}?branchId=${branchId}&companyGenId=${companyGenId}&professionalType=${professionalType}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Failed to load ${professionalType} list (HTTP ${res.status})`);
+    const json = await res.json();
+    const rows: any[] = Array.isArray(json?.data) ? json.data : [];
+    return rows
+      .filter((row) => row.regId != null && row.fullName)
+      .map((row) => ({
+        regId: row.regId,
+        fullName: row.fullName,
+        phoneNo: row.phoneNo != null ? String(row.phoneNo) : "",
+        emailId: row.emailId || "",
+      }));
+  }
   /* ---- initial master data loads ---- */
   useEffect(() => {
     simulateFetch(VEHICLE_CATEGORIES_MASTER).then((cats) => {
       setCategories(cats);
       setCategoriesLoading(false);
     });
-     fetchBranchOptions()
-    .then((list) => { setBranches(list); setBranchesLoading(false); })
-    .catch((err) => {
-      console.error("Failed to load branch list", err);
-      setBranches([]);
-      setBranchesLoading(false);
-    });
+    fetchBranchOptions()
+      .then((list) => { setBranches(list); setBranchesLoading(false); })
+      .catch((err) => {
+        console.error("Failed to load branch list", err);
+        setBranches([]);
+        setBranchesLoading(false);
+      });
     fetchInsurerOptions()
-    .then((list) => { setInsurers(list); setInsurersLoading(false); })
-    .catch((err) => {
-      console.error("Failed to load insurer list", err);
-      setInsurers([]);
-      setInsurersLoading(false);
-    });
+      .then((list) => { setInsurers(list); setInsurersLoading(false); })
+      .catch((err) => {
+        console.error("Failed to load insurer list", err);
+        setInsurers([]);
+        setInsurersLoading(false);
+      });
     simulateFetch(BANKS).then((list) => { setBanks(list); setBanksLoading(false); });
     simulateFetch(MAKES.map((m) => ({ name: m }))).then((list) => { setMakes(list); setMakesLoading(false); });
   }, []);
@@ -892,32 +904,32 @@ async function fetchStaffByBranch(
 
   /* ---- sidebar: branch selection ---- */
   const handleBranchChange = (name: string) => {
-  setBranchName(name);
-  setBranchTouched(true);
+    setBranchName(name);
+    setBranchTouched(true);
 
-  setSurveyorName(""); setSurveyorMobile(""); setSurveyorEmail(""); setSurveyorTouched(false);
-  setBackOfficerName(""); setBackOfficerMobile(""); setBackOfficerEmail(""); setBackOfficerTouched(false);
-  setSurveyorOptions([]); setBackOfficerOptions([]);
+    setSurveyorName(""); setSurveyorMobile(""); setSurveyorEmail(""); setSurveyorTouched(false);
+    setBackOfficerName(""); setBackOfficerMobile(""); setBackOfficerEmail(""); setBackOfficerTouched(false);
+    setSurveyorOptions([]); setBackOfficerOptions([]);
 
-  const branch = branches.find((b) => b.name === name);
-  if (!branch) { setSelectedBranchId(null); return; }
-  setSelectedBranchId(branch.id);
+    const branch = branches.find((b) => b.name === name);
+    if (!branch) { setSelectedBranchId(null); return; }
+    setSelectedBranchId(branch.id);
 
-  setSurveyorsLoading(true);
-  setBackOfficersLoading(true);
+    setSurveyorsLoading(true);
+    setBackOfficersLoading(true);
 
-  fetchStaffByBranch(branch.id, "Surveyor")
-    .then((list) => setSurveyorOptions(list))
-    .catch((err) => { console.error("Failed to load surveyors", err); setSurveyorOptions([]); })
-    .finally(() => setSurveyorsLoading(false));
+    fetchStaffByBranch(branch.id, "Surveyor")
+      .then((list) => setSurveyorOptions(list))
+      .catch((err) => { console.error("Failed to load surveyors", err); setSurveyorOptions([]); })
+      .finally(() => setSurveyorsLoading(false));
 
-  fetchStaffByBranch(branch.id, "back-office")
-    .then((list) => setBackOfficerOptions(list))
-    .catch((err) => { console.error("Failed to load back officers", err); setBackOfficerOptions([]); })
-    .finally(() => setBackOfficersLoading(false));
+    fetchStaffByBranch(branch.id, "back-office")
+      .then((list) => setBackOfficerOptions(list))
+      .catch((err) => { console.error("Failed to load back officers", err); setBackOfficerOptions([]); })
+      .finally(() => setBackOfficersLoading(false));
 
-  markDirty();
-};
+    markDirty();
+  };
 
   const handleSurveyorChange = (name: string) => {
     setSurveyorName(name);
@@ -969,24 +981,24 @@ async function fetchStaffByBranch(
 
     const assigningCombo = insuranceCompany.code ? insuranceCompany : assigningBank;
     const surveyor = surveyorOptions.find((s) => s.fullName === surveyorName) || null;
-const backOfficer = backOfficerOptions.find((o) => o.fullName === backOfficerName) || null;
+    const backOfficer = backOfficerOptions.find((o) => o.fullName === backOfficerName) || null;
 
-let assigningBankCode = "";
-let assigningBankNameVal = "";
-let assigningBankAddressVal = "";
-let assigningBankIfscVal = "";
+    let assigningBankCode = "";
+    let assigningBankNameVal = "";
+    let assigningBankAddressVal = "";
+    let assigningBankIfscVal = "";
 
-if (assignmentSource === "Insurer") {
-  assigningBankCode = insuranceCompany.code;
-  assigningBankNameVal = comboDisplayName(insuranceCompany);
-  assigningBankAddressVal = insuranceCompany.address || "";
-  assigningBankIfscVal = " ";
-} else if (assignmentSource === "Bank") {
-  assigningBankCode = assigningBank.text;
-  assigningBankNameVal = assigningBank.text;
-  assigningBankAddressVal = assigningBank.address || "";
-  assigningBankIfscVal = assigningBank.ifsc || "";
-}
+    if (assignmentSource === "Insurer") {
+      assigningBankCode = insuranceCompany.code;
+      assigningBankNameVal = comboDisplayName(insuranceCompany);
+      assigningBankAddressVal = insuranceCompany.address || "";
+      assigningBankIfscVal = " ";
+    } else if (assignmentSource === "Bank") {
+      assigningBankCode = assigningBank.text;
+      assigningBankNameVal = assigningBank.text;
+      assigningBankAddressVal = assigningBank.address || "";
+      assigningBankIfscVal = assigningBank.ifsc || "";
+    }
 
     const payload: Record<string, unknown> = {
       assignmentDate: toISODateTime(assignmentDateDisplay, assignmentTime),
@@ -996,10 +1008,10 @@ if (assignmentSource === "Insurer") {
       assignmentSource: ASSIGNMENT_SOURCE_API_MAP[assignmentSource] || assignmentSource,
       vehicleCategory,
       assigningBank: assigningBankCode,
-  assigningBankName: assigningBankNameVal,
-  assigningBankAddress: assigningBankAddressVal,
-  assigningBankIfsc: assigningBankIfscVal,
-  previousInsured: previouslyInsured,
+      assigningBankName: assigningBankNameVal,
+      assigningBankAddress: assigningBankAddressVal,
+      assigningBankIfsc: assigningBankIfscVal,
+      previousInsured: previouslyInsured,
       previousAssigningBankName: comboDisplayName(previousInsurer),
       hypothecation,
       hypothecatingBank: comboDisplayName(hpaBank),
@@ -1071,14 +1083,14 @@ if (assignmentSource === "Insurer") {
   const hydrateFormFromApi = useCallback((record: any) => {
     const genId = record?.metaData?.inspectionGenId ?? record?.inspectionGenId ?? null;
     console.log("GET Response =", record);
-console.log("GET inspectionGenId =", genId);
+    console.log("GET inspectionGenId =", genId);
     setInspectionGenId(genId != null ? Number(genId) : null);
 
     const assignDt = fromISODateTime(record.assignmentDate);
     setCaseType(CASE_TYPE_UI_MAP[record.caseType] || "Pre-Inspection");
-const assignSrc = ASSIGNMENT_SOURCE_UI_MAP[record.assignmentSource] || "Insurer";
-setAssignmentSource(assignSrc);
-setVehicleCategory(record.vehicleCategory || "");
+    const assignSrc = ASSIGNMENT_SOURCE_UI_MAP[record.assignmentSource] || "Insurer";
+    setAssignmentSource(assignSrc);
+    setVehicleCategory(record.vehicleCategory || "");
     setPreviouslyInsured(!!record.previousInsured);
     setHypothecation(!!record.hypothecation);
     setAssignmentDateDisplay(assignDt.display);
@@ -1095,30 +1107,30 @@ setVehicleCategory(record.vehicleCategory || "");
     // for both the Insurer and Bank assignment sources (see the note
     // in buildApiPayload), so hydrate that one from the saved values.
     if (assignSrc === "Insurer") {
-  setInsuranceCompany({
-    text: record.assigningBankName
-      ? `${record.assigningBank || ""} — ${record.assigningBankName}`
-      : (record.assigningBank || ""),
-    code: record.assigningBank || "",
-    address: record.assigningBankAddress || "",
-  });
-  setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
-} else if (assignSrc === "Bank") {
-  setAssigningBank({
-    text: record.assigningBankName || record.assigningBank || "",
-    code: record.assigningBank || "",
-    address: record.assigningBankAddress || "",
-    ifsc: record.assigningBankIfsc || "",
-  });
-  setInsuranceCompany({ text: "", code: "", address: "" });
-} else {
-  // Owner
-  setInsuranceCompany({ text: "", code: "", address: "" });
-  setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
-}
+      setInsuranceCompany({
+        text: record.assigningBankName
+          ? `${record.assigningBank || ""} — ${record.assigningBankName}`
+          : (record.assigningBank || ""),
+        code: record.assigningBank || "",
+        address: record.assigningBankAddress || "",
+      });
+      setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
+    } else if (assignSrc === "Bank") {
+      setAssigningBank({
+        text: record.assigningBankName || record.assigningBank || "",
+        code: record.assigningBank || "",
+        address: record.assigningBankAddress || "",
+        ifsc: record.assigningBankIfsc || "",
+      });
+      setInsuranceCompany({ text: "", code: "", address: "" });
+    } else {
+      // Owner
+      setInsuranceCompany({ text: "", code: "", address: "" });
+      setAssigningBank({ text: "", code: "", address: "", ifsc: "" });
+    }
 
-setPreviousInsurer(comboFromCodeName(null, record.previousAssigningBankName));
-setHpaBank(comboFromCodeName(null, record.hypothecatingBank));
+    setPreviousInsurer(comboFromCodeName(null, record.previousAssigningBankName));
+    setHpaBank(comboFromCodeName(null, record.hypothecatingBank));
     setRegNo(record.registrationNumber || "");
     setRegNoStatus(!record.registrationNumber ? null : record.registrationNumber.length >= 8 ? "valid" : "invalid");
     setTempRegNo(record.tempRegNumber || "");
@@ -1159,47 +1171,47 @@ setHpaBank(comboFromCodeName(null, record.hypothecatingBank));
       });
     }
 
-   setBranchName(record.branch || "");
-if (record.branchId) {
-  setSelectedBranchId(record.branchId);
-  setSurveyorsLoading(true);
-  setBackOfficersLoading(true);
+    setBranchName(record.branch || "");
+    if (record.branchId) {
+      setSelectedBranchId(record.branchId);
+      setSurveyorsLoading(true);
+      setBackOfficersLoading(true);
 
-  fetchStaffByBranch(record.branchId, "Surveyor")
-    .then((list) => {
-      setSurveyorOptions(list);
-      setSurveyorName(record.surveyor || "");
-      const s = list.find((x) => x.fullName === record.surveyor);
-      setSurveyorMobile(s?.phoneNo || record.surveyorMobile || "");
-      setSurveyorEmail(s?.emailId || record.surveyorEmail || "");
-    })
-    .catch((err) => {
-      console.error("Failed to load surveyors", err);
-      setSurveyorOptions([]);
-      // API fail ho bhi jaye to saved record ka data dikhta rahe
-      setSurveyorName(record.surveyor || "");
-      setSurveyorMobile(record.surveyorMobile || "");
-      setSurveyorEmail(record.surveyorEmail || "");
-    })
-    .finally(() => setSurveyorsLoading(false));
+      fetchStaffByBranch(record.branchId, "Surveyor")
+        .then((list) => {
+          setSurveyorOptions(list);
+          setSurveyorName(record.surveyor || "");
+          const s = list.find((x) => x.fullName === record.surveyor);
+          setSurveyorMobile(s?.phoneNo || record.surveyorMobile || "");
+          setSurveyorEmail(s?.emailId || record.surveyorEmail || "");
+        })
+        .catch((err) => {
+          console.error("Failed to load surveyors", err);
+          setSurveyorOptions([]);
+          // API fail ho bhi jaye to saved record ka data dikhta rahe
+          setSurveyorName(record.surveyor || "");
+          setSurveyorMobile(record.surveyorMobile || "");
+          setSurveyorEmail(record.surveyorEmail || "");
+        })
+        .finally(() => setSurveyorsLoading(false));
 
-  fetchStaffByBranch(record.branchId, "back-office")
-    .then((list) => {
-      setBackOfficerOptions(list);
-      setBackOfficerName(record.backOfficer || "");
-      const o = list.find((x) => x.fullName === record.backOfficer);
-      setBackOfficerMobile(o?.phoneNo || record.backOfficerMobile || "");
-      setBackOfficerEmail(o?.emailId || record.backOfficerEmail || "");
-    })
-    .catch((err) => {
-      console.error("Failed to load back officers", err);
-      setBackOfficerOptions([]);
-      setBackOfficerName(record.backOfficer || "");
-      setBackOfficerMobile(record.backOfficerMobile || "");
-      setBackOfficerEmail(record.backOfficerEmail || "");
-    })
-    .finally(() => setBackOfficersLoading(false));
-}
+      fetchStaffByBranch(record.branchId, "back-office")
+        .then((list) => {
+          setBackOfficerOptions(list);
+          setBackOfficerName(record.backOfficer || "");
+          const o = list.find((x) => x.fullName === record.backOfficer);
+          setBackOfficerMobile(o?.phoneNo || record.backOfficerMobile || "");
+          setBackOfficerEmail(o?.emailId || record.backOfficerEmail || "");
+        })
+        .catch((err) => {
+          console.error("Failed to load back officers", err);
+          setBackOfficerOptions([]);
+          setBackOfficerName(record.backOfficer || "");
+          setBackOfficerMobile(record.backOfficerMobile || "");
+          setBackOfficerEmail(record.backOfficerEmail || "");
+        })
+        .finally(() => setBackOfficersLoading(false));
+    }
 
     const savedNotes = Array.isArray(record.inspectionCommentsModel) ? record.inspectionCommentsModel : [];
     setNotes(savedNotes.map((c: any, i: number) => ({
@@ -1265,6 +1277,45 @@ if (record.branchId) {
     });
     markDirty();
   };
+  const handleModelTextChange = (text: string) => {
+  setModel({
+    text,
+    code: "",
+  });
+
+  setVariant({
+    text: "",
+    code: "",
+  });
+
+  const matchedModel = Object.keys(VARIANTS_BY_MODEL).find(
+    (name) => name.toLowerCase() === text.trim().toLowerCase()
+  );
+
+  if (matchedModel) {
+    setVariantsLoading(true);
+
+    simulateFetch(
+      (VARIANTS_BY_MODEL[matchedModel] || GENERIC_VARIANTS).map((v) => ({
+        name: v,
+      }))
+    ).then((list) => {
+      setVariants(list);
+      setVariantsLoading(false);
+    });
+  } else {
+    // Manual / unknown model
+    // Keep Variant usable and allow user to type manually
+    setVariants(
+      GENERIC_VARIANTS.map((v) => ({
+        name: v,
+      }))
+    );
+    setVariantsLoading(false);
+  }
+
+  markDirty();
+};
   const handleSelectVariant = (item: ComboOpt) => {
     setVariant({ text: item.name, code: item.name });
     markDirty();
@@ -1333,8 +1384,8 @@ if (record.branchId) {
     if (!colour) errs.colour = true;
     if (!odometer.trim()) errs.odometer = true;
     if (showBodyType && !bodyType) errs.bodyType = true;
-    if (!make.code) errs.make = true;
-    if (!model.code) errs.model = true;
+   if (!make.text.trim()) errs.make = true;
+if (!model.text.trim()) errs.model = true;
 
     if (assignmentDateDisplay && !isValidDisplayDate(assignmentDateDisplay)) { errs.assignmentDate = true; setAssignmentDateStatus("invalid"); }
     if (regDateDisplay && !isValidDisplayDate(regDateDisplay)) { errs.regDate = true; setRegDateStatus("invalid"); }
@@ -1366,8 +1417,8 @@ if (record.branchId) {
     try {
       const payload = buildApiPayload();
       console.log("State inspectionGenId =", inspectionGenId);
-console.log("Payload =", payload);
-console.log("Payload inspectionGenId =",inspectionGenId);
+      console.log("Payload =", payload);
+      console.log("Payload inspectionGenId =", inspectionGenId);
       const result = await callSaveInspectionApi(payload);
       const returnedId =
         (result && (result.metaData?.inspectionGenId ?? result.inspectionGenId)) ?? inspectionGenId;
@@ -1451,625 +1502,664 @@ console.log("Payload inspectionGenId =",inspectionGenId);
       </div>
 
       <div className="layout-grid">
-      <div className="main-col">
+        <div className="main-col">
 
-      <div className="section-nav">
-        {[
-          { id: "sec-case", label: "Case" },
-          { id: "sec-owner", label: "Owner" },
-          { id: "sec-reg", label: "VAHAN" },
-          { id: "sec-vehicle", label: "Vehicle" },
-        ].map((s) => (
-          <div
-            key={s.id}
-            className={"nav-chip" + (activeNav === s.id ? " active" : "")}
-            onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          >
-            {s.label}
-          </div>
-        ))}
-      </div>
-
-      {/* DATE & TIME OF ASSIGNMENT */}
-      <div className="datetime-strip">
-        <span className="icon"><IconCalendar /></span>
-        <div style={{ flex: 1 }}>
-          <div className="dt-label">Date &amp; Time of Assignment<span className="req">*</span></div>
-          <div className="dt-fields">
-            <DateField
-              value={assignmentDateDisplay}
-              status={requiredErrors.assignmentDate ? "invalid" : assignmentDateStatus}
-              onChange={(disp) => { setAssignmentDateDisplay(disp); setAssignmentDateStatus(null); }}
-              onBlurValidate={(disp) => {
-                if (disp === "") { setAssignmentDateStatus(null); return; }
-                if (!isValidDisplayDate(disp)) { setAssignmentDateStatus("invalid"); return; }
-                setAssignmentDateStatus("valid");
-                markDirty();
-              }}
-              maxISO={nowParts().date}
-            />
-            <input
-              type="time"
-              className="mono-input"
-              value={assignmentTime}
-              onChange={(e) => { setAssignmentTime(e.target.value); markDirty(); }}
-            />
-          </div>
-        </div>
-        <div className="live-clock">
-          <span>{clock.display}</span>
-          <b>{clock.clock}</b>
-        </div>
-      </div>
-
-      {/* SECTION 1: CASE & ASSIGNMENT */}
-      <div className="card" id="sec-case" ref={secCaseRef}>
-        <h2 className="accent-primary"><IconCase />Case &amp; Assignment<span className="num">01</span></h2>
-
-        <div className="row-2">
-          <div className="field">
-            <label>Case Type<span className="req">*</span></label>
-            <Segmented options={["Pre-Inspection", "Valuation"]} value={caseType} onChange={(v) => { setCaseType(v as CaseType); markDirty(); }} />
-          </div>
-          <div className="field">
-            <label>Assignment Source<span className="req">*</span></label>
-            <Segmented
-              options={["Insurer", "Owner", "Bank"]}
-              value={assignmentSource}
-              onChange={(v) => { setAssignmentSource(v as AssignmentSource); markDirty(); }}
-            />
-          </div>
-        </div>
-
-        <div className="field">
-          <label>Vehicle Category<span className="req">*</span></label>
-          <Segmented
-            options={categories}
-            value={vehicleCategory}
-            loading={categoriesLoading}
-            loadingLabel="Loading categories from database…"
-            onChange={(v) => { setVehicleCategory(v); markDirty(); }}
-          />
-
-          {/* Insurer path */}
-          <div className={"cond" + (assignmentSource === "Insurer" ? " open" : "")}>
-            <div className="cond-inner">
-              <div className="row-insurer-toggle">
-                {assignmentSource === "Insurer" && (
-<ComboBox
-  label="Insurance Company"
-  required
-  items={insurers}
-  combo={insuranceCompany}
-  disabled={insurersLoading}
-  invalid={!!requiredErrors.insuranceCompany}
-  errorMsg="Please select an insurer."
-  placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
-  onTextChange={(t) => setInsuranceCompany({ text: t, code: "", address: "" })}
-  onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name, address: it.address || "" }); markDirty(); }}
-/>
-)}
-                <div className="field yn-row" style={{ paddingBottom: 8 }}>
-                  <label style={{ fontSize: 10.5 }}>Prev. insured?</label>
-                  <button
-                    type="button"
-                    className="switch"
-                    aria-checked={previouslyInsured}
-                    onClick={() => { setPreviouslyInsured((v) => !v); markDirty(); }}
-                  >
-                    <span className="switch-track"><span className="switch-thumb" /></span>
-                    <span className="switch-label">{previouslyInsured ? "Yes" : "No"}</span>
-                  </button>
-                </div>
+          <div className="section-nav">
+            {[
+              { id: "sec-case", label: "Case" },
+              { id: "sec-owner", label: "Owner" },
+              { id: "sec-reg", label: "VAHAN" },
+              { id: "sec-vehicle", label: "Vehicle" },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className={"nav-chip" + (activeNav === s.id ? " active" : "")}
+                onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                {s.label}
               </div>
-
-              <div className={"cond" + (previouslyInsured ? " open" : "")}>
-                <div className="cond-inner">
-                  <ComboBox
-                    label="Previous Insurer"
-                    items={insurers}
-                    combo={previousInsurer}
-                    disabled={insurersLoading}
-                    placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
-                    onTextChange={(t) => setPreviousInsurer({ text: t, code: "" })}
-                    onSelect={(it) => { setPreviousInsurer({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); markDirty(); }}
-                  />
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Bank path */}
-<div className={"cond" + (assignmentSource === "Bank" ? " open" : "")}>
-  <div className="cond-inner">
-    {assignmentSource === "Bank" && (
-      <div className="row-3">
-        <div className={"field" + (requiredErrors.assigningBank && !assigningBank.text.trim() ? " invalid" : "")}>
-          <label>Bank / NBFC Name<span className="req">*</span></label>
-          <input
-            type="text"
-            placeholder="e.g. HDFC Bank Ltd."
-            value={assigningBank.text}
-            onChange={(e) => {
-              const v = e.target.value;
-              setAssigningBank((prev) => ({ ...prev, text: v, code: v }));
-              markDirty();
-            }}
-          />
-          <div className="error-msg">Please enter the bank / NBFC name.</div>
-        </div>
-
-        <div className="field">
-          <label>Bank Address</label>
-          <input
-            type="text"
-            placeholder="Branch address"
-            value={assigningBank.address || ""}
-            onChange={(e) => {
-              const v = e.target.value;
-              setAssigningBank((prev) => ({ ...prev, address: v }));
-              markDirty();
-            }}
-          />
-        </div>
-
-        <div className="field">
-          <label>IFSC Code</label>
-          <input
-            type="text"
-            className="mono-input"
-            placeholder="e.g. HDFC0001234"
-            value={assigningBank.ifsc || ""}
-            onChange={(e) => {
-              const v = e.target.value.toUpperCase();
-              setAssigningBank((prev) => ({ ...prev, ifsc: v }));
-              markDirty();
-            }}
-          />
-        </div>
-      </div>
-    )}
-  </div>
-</div>
-        </div>
-
-        <YesNoSwitch
-          label="Hypothecation"
-          checked={hypothecation}
-          onChange={(v) => { setHypothecation(v); markDirty(); }}
-          style={{ marginTop: 14 }}
-        />
-
-        <div className={"cond" + (hypothecation ? " open" : "")}>
-          <div className="cond-inner">
-            {showSameBankRow && (
-              <label className="same-bank">
-                <input
-                  type="checkbox"
-                  checked={sameAsAssigningBank}
-                  onChange={(e) => { setSameAsAssigningBank(e.target.checked); markDirty(); }}
+          {/* DATE & TIME OF ASSIGNMENT */}
+          <div className="datetime-strip">
+            <span className="icon"><IconCalendar /></span>
+            <div style={{ flex: 1 }}>
+              <div className="dt-label">Date &amp; Time of Assignment<span className="req">*</span></div>
+              <div className="dt-fields">
+                <DateField
+                  value={assignmentDateDisplay}
+                  status={requiredErrors.assignmentDate ? "invalid" : assignmentDateStatus}
+                  onChange={(disp) => { setAssignmentDateDisplay(disp); setAssignmentDateStatus(null); }}
+                  onBlurValidate={(disp) => {
+                    if (disp === "") { setAssignmentDateStatus(null); return; }
+                    if (!isValidDisplayDate(disp)) { setAssignmentDateStatus("invalid"); return; }
+                    setAssignmentDateStatus("valid");
+                    markDirty();
+                  }}
+                  maxISO={nowParts().date}
                 />
-                Hypothecating bank is the same as the assigning bank
-              </label>
-            )}
-            <ComboBox
-              label="Hypothecating Bank / NBFC"
-              required
-              items={banks}
-              combo={hpaBank}
-              disabled={banksLoading || linked}
-              invalid={!!requiredErrors.hpaBank}
-              errorMsg="Please select the hypothecating bank / NBFC."
-              placeholder={linked ? "Same as assigning bank" : banksLoading ? "Loading banks…" : "e.g. SBI, HDFC…"}
-              onTextChange={(t) => setHpaBank({ text: t, code: "" })}
-              onSelect={(it) => { setHpaBank({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); markDirty(); }}
-            />
-            {(assignmentSource === "Bank" || assignmentSource === "Insurer") && (
-              <p className="hint">The financing bank can differ from the assigning bank — both are captured separately.</p>
-            )}
+                <input
+                  type="time"
+                  className="mono-input"
+                  value={assignmentTime}
+                  onChange={(e) => { setAssignmentTime(e.target.value); markDirty(); }}
+                />
+              </div>
+            </div>
+            <div className="live-clock">
+              <span>{clock.display}</span>
+              <b>{clock.clock}</b>
+            </div>
           </div>
-        </div>
 
-      </div>
+          {/* SECTION 1: CASE & ASSIGNMENT */}
+          <div className="card" id="sec-case" ref={secCaseRef}>
+            <h2 className="accent-primary"><IconCase />Case &amp; Assignment<span className="num">01</span></h2>
 
-      {/* SECTION 2: OWNER DETAILS */}
-      <div className="card" id="sec-owner" ref={secOwnerRef}>
-        <h2 className="accent-magenta"><IconUser />Owner Details<span className="num">02</span></h2>
+            <div className="row-2">
+              <div className="field">
+                <label>Case Type<span className="req">*</span></label>
+                <Segmented options={["Pre-Inspection", "Valuation"]} value={caseType} onChange={(v) => { setCaseType(v as CaseType); markDirty(); }} />
+              </div>
+              <div className="field">
+                <label>Assignment Source<span className="req">*</span></label>
+                <Segmented
+                  options={["Insurer", "Owner", "Bank"]}
+                  value={assignmentSource}
+                  onChange={(v) => { setAssignmentSource(v as AssignmentSource); markDirty(); }}
+                />
+              </div>
+            </div>
 
-        <div className="row-name-phone">
-          <div className={"field" + (requiredErrors.ownerName || ownerNameStatus === "invalid" ? " invalid" : ownerNameStatus === "valid" ? " valid" : "")}>
-            <label>Registered Owner Name<span className="req">*</span></label>
-            <input
-              ref={ownerNameInputRef}
-              type="text"
-              placeholder="As per RC / registration certificate"
-              value={ownerName}
-              onChange={(e) => { setOwnerName(e.target.value); markDirty(); }}
-              onBlur={() => setOwnerNameStatus(ownerName.trim().length > 0 ? "valid" : "invalid")}
-            />
-            <div className="error-msg">Enter the owner's name.</div>
-          </div>
-          <div className={"field" + (ownerPhoneStatus === "invalid" ? " invalid" : ownerPhoneStatus === "valid" ? " valid" : "")}>
-            <label>Phone</label>
-            <input
-              type="tel"
-              className="mono-input"
-              maxLength={10}
-              placeholder="10-digit"
-              value={ownerPhone}
-              onChange={(e) => validatePhone(e.target.value)}
-            />
-            <div className="error-msg">Enter a valid 10-digit number.</div>
-          </div>
-          <div className="field">
-            <label>Address</label>
-            <textarea
-              placeholder="Full postal address"
-              rows={2}
-              value={ownerAddress}
-              onChange={(e) => { setOwnerAddress(e.target.value); markDirty(); }}
-            />
-          </div>
-        </div>
-
-      </div>
-
-      {/* SECTION 3: VAHAN SEARCH */}
-   <div className="card" id="sec-reg" ref={secRegRef}>
-  <h2 className="accent-cyan">
-      Registration Details
-    <span className="num">03</span>
-  </h2>
-
-  <div className="row-3">
-
-    {/* Registration Number */}
-    <div
-      className={
-        "field" +
-        (requiredErrors.regNo || regNoStatus === "invalid"
-          ? " invalid"
-          : regNoStatus === "valid"
-          ? " valid"
-          : "")
-      }
-    >
-      <label>
-        Registration Number<span className="req">*</span>
-      </label>
-
-      <input
-        type="text"
-        className="mono-input"
-        maxLength={13}
-        placeholder="e.g. UP14AB1234"
-        autoComplete="off"
-        value={regNo}
-       onChange={(e) => {
-    setRegNo(e.target.value.toUpperCase());
-    markDirty();
-  }}
-      />
-    </div>
-
-    {/* Temporary Registration Number */}
-    <div className="field">
-      <label>Temp. Registration Number</label>
-
-      <input
-        type="text"
-        className="mono-input"
-        placeholder="e.g. T1122AB1234"
-        value={tempRegNo}
-        onChange={(e) => {
-          setTempRegNo(e.target.value);
-          markDirty();
-        }}
-      />
-    </div>
-
-    {/* Registration Date */}
-    <div
-      className={
-        "field" +
-        (requiredErrors.regDate || regDateStatus === "invalid"
-          ? " invalid"
-          : regDateStatus === "valid"
-          ? " valid"
-          : "")
-      }
-    >
-      <label>
-        Registration Date<span className="req">*</span>
-      </label>
-
-      <DateField
-        value={regDateDisplay}
-        status={requiredErrors.regDate ? "invalid" : regDateStatus}
-        onChange={(disp) => {
-          setRegDateDisplay(disp);
-          setRegDateStatus(null);
-        }}
-        onBlurValidate={(disp) => {
-          if (disp === "") {
-            setRegDateStatus(null);
-            return;
-          }
-
-          if (!isValidDisplayDate(disp)) {
-            setRegDateStatus("invalid");
-            return;
-          }
-
-          setRegDateStatus("valid");
-          markDirty();
-        }}
-        maxISO={nowParts().date}
-      />
-    </div>
-
-  </div>
-</div>
-
-      {/* SECTION 4: VEHICLE SPECIFICATIONS */}
-      <div className="card" id="sec-vehicle" ref={secVehicleRef}>
-        <h2 className="accent-amber"><IconCar />Vehicle Specifications<span className="num">04</span></h2>
-
-        <div className={"field" + (requiredErrors.chassisNo || chassisStatus === "invalid" ? " invalid" : chassisStatus === "valid" ? " valid" : "")}>
-          <label>Chassis Number (VIN)<span className="req">*</span></label>
-          <input
-            type="text"
-            className="mono-input"
-            maxLength={17}
-            placeholder="17 characters — no I, O, Q"
-            value={chassisNo}
-            onChange={(e) => validateChassis(e.target.value)}
-          />
-          <div className="error-msg">VIN must be exactly 17 characters (no I, O, Q).</div>
-        </div>
-
-        <div className="row-2">
-          <div className={"field" + (requiredErrors.engineNo || engineStatus === "invalid" ? " invalid" : engineStatus === "valid" ? " valid" : "")}>
-            <label>Engine / Motor No.<span className="req">*</span></label>
-            <input
-              type="text"
-              className="mono-input"
-              placeholder="As stamped on engine block"
-              value={engineNo}
-              onChange={(e) => validateEngine(e.target.value)}
-            />
-            <div className="error-msg">Enter a valid engine number (no I, O, Q).</div>
-          </div>
-          <div className={"field" + (requiredErrors.odometer ? " invalid" : "")}>
-            <label>Odometer Reading<span className="req">*</span></label>
-            <div className="suffix-field">
-              <input
-                type="number"
-                className="mono-input"
-                placeholder="e.g. 21452"
-                value={odometer}
-                onChange={(e) => { setOdometer(e.target.value); markDirty(); }}
+            <div className="field">
+              <label>Vehicle Category<span className="req">*</span></label>
+              <Segmented
+                options={categories}
+                value={vehicleCategory}
+                loading={categoriesLoading}
+                loadingLabel="Loading categories from database…"
+                onChange={(v) => { setVehicleCategory(v); markDirty(); }}
               />
-              <span className="suffix-label">Km</span>
-            </div>
-            <div className="error-msg">This field is required.</div>
-          </div>
-        </div>
 
-        <div className="row-make-model-variant-year">
-          <ComboBox
-            label="Make"
-            required
-            items={makes}
-            combo={make}
-            disabled={makesLoading}
-            invalid={!!requiredErrors.make}
-            errorMsg="Please select from the list."
-            placeholder={makesLoading ? "Loading makes…" : "Search…"}
-            onTextChange={(t) => setMake({ text: t, code: "" })}
-            onSelect={handleSelectMake}
-          />
-          <ComboBox
-            label="Model"
-            required
-            items={models}
-            combo={model}
-            disabled={modelsLoading || !make.code}
-            invalid={!!requiredErrors.model}
-            errorMsg="Please select from the list."
-            placeholder={!make.code ? "Pick a make first" : modelsLoading ? "Loading models…" : "Search…"}
-            onTextChange={(t) => setModel({ text: t, code: "" })}
-            onSelect={handleSelectModel}
-          />
-          <ComboBox
-            label="Variant"
-            items={variants}
-            combo={variant}
-            disabled={variantsLoading || !model.code}
-            placeholder={!model.code ? "Pick a model first" : variantsLoading ? "Loading variants…" : "Search…"}
-            onTextChange={(t) => setVariant({ text: t, code: "" })}
-            onSelect={handleSelectVariant}
-          />
-          <div className={"field" + (requiredErrors.manufYear || manufYearStatus === "invalid" ? " invalid" : manufYearStatus === "valid" ? " valid" : "")}>
-            <label>Year<span className="req">*</span></label>
-            <input
-              type="number"
-              className="mono-input"
-              value={manufYear}
-              onChange={(e) => validateYear(e.target.value)}
-            />
-            <div className="error-msg">Up to current year.</div>
-          </div>
-        </div>
-
-        <div className="row-3">
-          {showBodyType && (
-            <div className={"field" + (requiredErrors.bodyType ? " invalid" : "")}>
-              <label>Body Type<span className="req">*</span></label>
-              <select value={bodyType} onChange={(e) => { setBodyType(e.target.value); markDirty(); }}>
-                <option value="">Select…</option>
-                {BODY_TYPES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <div className="error-msg">This field is required.</div>
-            </div>
-          )}
-          <div className={"field" + (requiredErrors.fuelType ? " invalid" : "")}>
-            <label>Fuel Type<span className="req">*</span></label>
-            <select value={fuelType} onChange={(e) => { setFuelType(e.target.value); markDirty(); }}>
-              <option value="">Select…</option>
-              {FUEL_TYPES.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-            <div className="error-msg">This field is required.</div>
-          </div>
-          <div className={"field" + (requiredErrors.colour ? " invalid" : "")}>
-            <label>Colour<span className="req">*</span></label>
-            <select value={colour} onChange={(e) => { setColour(e.target.value); markDirty(); }}>
-              <option value="">Select…</option>
-              {COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <div className="error-msg">This field is required.</div>
-          </div>
-        </div>
-      </div>
-
-      <p className="required-note">Fields marked <span className="req">*</span> are required before changes can be saved.</p>
-
-      </div>{/* /main-col */}
-
-      {/* RIGHT SIDEBAR */}
-      <aside className="sidebar-col">
-        <div className="side-card">
-          <div className={"field" + (requiredErrors.branch && !branchName ? " invalid" : "")}>
-            <label>Branch<span className="req">*</span></label>
-            <select
-              className="select-branch"
-              value={branchName}
-              onChange={(e) => handleBranchChange(e.target.value)}
-            >
-              <option value="">Select Branch</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.name}>{b.name}</option>
-              ))}
-            </select>
-            {requiredErrors.branch && !branchName && <div className="error-msg">Branch selection is required.</div>}
-          </div>
-
-          <div className={"field" + (requiredErrors.surveyor && !surveyorName ? " invalid" : "")}>
-            <label>Surveyor Name<span className="req">*</span></label>
-            <select
-              className="select-teal"
-              value={surveyorName}
-              onChange={(e) => handleSurveyorChange(e.target.value)}
-              disabled={!selectedBranchId || surveyorsLoading}
-            >
-              <option value="">
-                {surveyorsLoading ? "Loading surveyors…" : !selectedBranchId ? "Select branch first" : "Select Surveyor"}
-              </option>
-              {surveyorOptions.map((s) => (
-                <option key={s.regId} value={s.fullName}>{s.fullName}</option>
-              ))}
-            </select>
-            {requiredErrors.surveyor && !surveyorName && <div className="error-msg">Surveyor selection is required.</div>}
-          </div>
-
-          <div className="field">
-            <label>Surveyor Mobile</label>
-            <input type="text" className="readonly-field" value={surveyorMobile} readOnly placeholder="e.g. 9876543210" />
-          </div>
-
-          <div className="field">
-            <label>Surveyor Email</label>
-            <input type="email" className="readonly-field" value={surveyorEmail} readOnly placeholder="Auto-populated when surveyor is selected" />
-          </div>
-
-          <div className={"field" + (requiredErrors.backOfficer && !backOfficerName ? " invalid" : "")}>
-            <label>Back Officer<span className="req">*</span></label>
-            <select
-              className="select-teal"
-              value={backOfficerName}
-              onChange={(e) => handleBackOfficerChange(e.target.value)}
-              disabled={!selectedBranchId || backOfficersLoading}
-            >
-              <option value="">
-                {backOfficersLoading ? "Loading officers…" : !selectedBranchId ? "Select branch first" : "Select Back Officer"}
-              </option>
-              {backOfficerOptions.map((o) => (
-                <option key={o.regId} value={o.fullName}>{o.fullName}</option>
-              ))}
-            </select>
-            {requiredErrors.backOfficer && !backOfficerName && <div className="error-msg">Back Officer selection is required.</div>}
-          </div>
-
-          <div className="field">
-            <label>Back Officer Mobile</label>
-            <input type="text" className="readonly-field" value={backOfficerMobile} readOnly placeholder="e.g. 9988776655" />
-          </div>
-
-          <div className="field">
-            <label>Back Officer Email</label>
-            <input type="email" className="readonly-field" value={backOfficerEmail} readOnly placeholder="Auto-populated when back officer is selected" />
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-side-edit"
-            onClick={() => { setSidebarEditMode((v) => !v); markDirty(); }}
-          >
-            {sidebarEditMode ? (<><IconSave />Save</>) : (<><IconEdit />Edit</>)}
-          </button>
-        </div>
-
-        <div className="side-card">
-          <div className="side-card-head">
-            <h3>Comments &amp; Notes</h3>
-            <span className="note-count">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>
-          </div>
-
-          <div className="note-compose">
-            <textarea
-              className="note-textarea"
-              placeholder="Add important notes, observations, or follow-up actions here…"
-              value={newNoteText}
-              maxLength={500}
-              onChange={(e) => setNewNoteText(e.target.value)}
-              rows={4}
-            />
-            <div className="note-charcount">{newNoteText.length}/500</div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-add-note"
-            disabled={!newNoteText.trim()}
-            onClick={handleAddNote}
-          >
-            Add Note
-          </button>
-
-          {notes.length > 0 ? (
-            <div className="note-list">
-              {notes.map((n) => (
-                <div key={n.id} className="note-item">
-                  <div className="note-item-head">
-                    <span className="note-tag">Note</span>
-                    <div className="note-item-meta">
-                      <span>{n.timestamp}</span>
-                      <button type="button" className="note-remove" onClick={() => handleRemoveNote(n.id)} title="Remove this note">
-                        <IconClose />
+              {/* Insurer path */}
+              <div className={"cond" + (assignmentSource === "Insurer" ? " open" : "")}>
+                <div className="cond-inner">
+                  <div className="row-insurer-toggle">
+                    {assignmentSource === "Insurer" && (
+                      <ComboBox
+                        label="Insurance Company"
+                        required
+                        items={insurers}
+                        combo={insuranceCompany}
+                        disabled={insurersLoading}
+                        invalid={!!requiredErrors.insuranceCompany}
+                        errorMsg="Please select an insurer."
+                        placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
+                        onTextChange={(t) => setInsuranceCompany({ text: t, code: "", address: "" })}
+                        onSelect={(it) => { setInsuranceCompany({ text: `${it.code} — ${it.name}`, code: it.code || it.name, address: it.address || "" }); markDirty(); }}
+                      />
+                    )}
+                    <div className="field yn-row" style={{ paddingBottom: 8 }}>
+                      <label style={{ fontSize: 10.5 }}>Prev. insured?</label>
+                      <button
+                        type="button"
+                        className="switch"
+                        aria-checked={previouslyInsured}
+                        onClick={() => { setPreviouslyInsured((v) => !v); markDirty(); }}
+                      >
+                        <span className="switch-track"><span className="switch-thumb" /></span>
+                        <span className="switch-label">{previouslyInsured ? "Yes" : "No"}</span>
                       </button>
                     </div>
                   </div>
-                  <p>{n.text}</p>
+
+                  <div className={"cond" + (previouslyInsured ? " open" : "")}>
+                    <div className="cond-inner">
+                      <ComboBox
+                        label="Previous Insurer"
+                        items={insurers}
+                        combo={previousInsurer}
+                        disabled={insurersLoading}
+                        placeholder={insurersLoading ? "Loading insurers…" : "e.g. NIC, NIA…"}
+                        onTextChange={(t) => setPreviousInsurer({ text: t, code: "" })}
+                        onSelect={(it) => { setPreviousInsurer({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); markDirty(); }}
+                      />
+                    </div>
+                  </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Bank path */}
+              <div className={"cond" + (assignmentSource === "Bank" ? " open" : "")}>
+                <div className="cond-inner">
+                  {assignmentSource === "Bank" && (
+                    <div className="row-3">
+                      <div className={"field" + (requiredErrors.assigningBank && !assigningBank.text.trim() ? " invalid" : "")}>
+                        <label>Bank / NBFC Name<span className="req">*</span></label>
+                        <input
+                          type="text"
+                          placeholder="e.g. HDFC Bank Ltd."
+                          value={assigningBank.text}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setAssigningBank((prev) => ({ ...prev, text: v, code: v }));
+                            markDirty();
+                          }}
+                        />
+                        <div className="error-msg">Please enter the bank / NBFC name.</div>
+                      </div>
+
+                      <div className="field">
+                        <label>Bank Address</label>
+                        <input
+                          type="text"
+                          placeholder="Branch address"
+                          value={assigningBank.address || ""}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setAssigningBank((prev) => ({ ...prev, address: v }));
+                            markDirty();
+                          }}
+                        />
+                      </div>
+
+                      <div className="field">
+                        <label>IFSC Code</label>
+                        <input
+                          type="text"
+                          className="mono-input"
+                          placeholder="e.g. HDFC0001234"
+                          value={assigningBank.ifsc || ""}
+                          onChange={(e) => {
+                            const v = e.target.value.toUpperCase();
+                            setAssigningBank((prev) => ({ ...prev, ifsc: v }));
+                            markDirty();
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          ) : (
-            <div className="note-empty">
-              <p>No notes added yet</p>
-              <p className="note-empty-sub">Add your first note above</p>
+
+            <YesNoSwitch
+              label="Hypothecation"
+              checked={hypothecation}
+              onChange={(v) => { setHypothecation(v); markDirty(); }}
+              style={{ marginTop: 14 }}
+            />
+
+            <div className={"cond" + (hypothecation ? " open" : "")}>
+              <div className="cond-inner">
+                {showSameBankRow && (
+                  <label className="same-bank">
+                    <input
+                      type="checkbox"
+                      checked={sameAsAssigningBank}
+                      onChange={(e) => { setSameAsAssigningBank(e.target.checked); markDirty(); }}
+                    />
+                    Hypothecating bank is the same as the assigning bank
+                  </label>
+                )}
+                <ComboBox
+                  label="Hypothecating Bank / NBFC"
+                  required
+                  items={banks}
+                  combo={hpaBank}
+                  disabled={banksLoading || linked}
+                  invalid={!!requiredErrors.hpaBank}
+                  errorMsg="Please select the hypothecating bank / NBFC."
+                  placeholder={linked ? "Same as assigning bank" : banksLoading ? "Loading banks…" : "e.g. SBI, HDFC…"}
+                  onTextChange={(t) => setHpaBank({ text: t, code: "" })}
+                  onSelect={(it) => { setHpaBank({ text: `${it.code} — ${it.name}`, code: it.code || it.name }); markDirty(); }}
+                />
+                {(assignmentSource === "Bank" || assignmentSource === "Insurer") && (
+                  <p className="hint">The financing bank can differ from the assigning bank — both are captured separately.</p>
+                )}
+              </div>
             </div>
-          )}
-        </div>
-      </aside>
+
+          </div>
+
+          {/* SECTION 2: OWNER DETAILS */}
+          <div className="card" id="sec-owner" ref={secOwnerRef}>
+            <h2 className="accent-magenta"><IconUser />Owner Details<span className="num">02</span></h2>
+
+            <div className="row-name-phone">
+              <div className={"field" + (requiredErrors.ownerName || ownerNameStatus === "invalid" ? " invalid" : ownerNameStatus === "valid" ? " valid" : "")}>
+                <label>Registered Owner Name<span className="req">*</span></label>
+                <input
+                  ref={ownerNameInputRef}
+                  type="text"
+                  placeholder="As per RC / registration certificate"
+                  value={ownerName}
+                  onChange={(e) => { setOwnerName(e.target.value); markDirty(); }}
+                  onBlur={() => setOwnerNameStatus(ownerName.trim().length > 0 ? "valid" : "invalid")}
+                />
+                <div className="error-msg">Enter the owner's name.</div>
+              </div>
+              <div className={"field" + (ownerPhoneStatus === "invalid" ? " invalid" : ownerPhoneStatus === "valid" ? " valid" : "")}>
+                <label>Phone</label>
+                <input
+                  type="tel"
+                  className="mono-input"
+                  maxLength={10}
+                  placeholder="10-digit"
+                  value={ownerPhone}
+                  onChange={(e) => validatePhone(e.target.value)}
+                />
+                <div className="error-msg">Enter a valid 10-digit number.</div>
+              </div>
+              <div className="field">
+                <label>Address</label>
+                <textarea
+                  placeholder="Full postal address"
+                  rows={2}
+                  value={ownerAddress}
+                  onChange={(e) => { setOwnerAddress(e.target.value); markDirty(); }}
+                />
+              </div>
+            </div>
+
+          </div>
+
+          {/* SECTION 3: VAHAN SEARCH */}
+          <div className="card" id="sec-reg" ref={secRegRef}>
+            <h2 className="accent-cyan">
+              Registration Details
+              <span className="num">03</span>
+            </h2>
+
+            <div className="row-3">
+
+              {/* Registration Number */}
+              <div
+                className={
+                  "field" +
+                  (requiredErrors.regNo || regNoStatus === "invalid"
+                    ? " invalid"
+                    : regNoStatus === "valid"
+                      ? " valid"
+                      : "")
+                }
+              >
+                <label>
+                  Registration Number<span className="req">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  className="mono-input"
+                  maxLength={13}
+                  placeholder="e.g. UP14AB1234"
+                  autoComplete="off"
+                  value={regNo}
+                  onChange={(e) => {
+                    setRegNo(e.target.value.toUpperCase());
+                    markDirty();
+                  }}
+                />
+              </div>
+
+              {/* Temporary Registration Number */}
+              <div className="field">
+                <label>Temp. Registration Number</label>
+
+                <input
+                  type="text"
+                  className="mono-input"
+                  placeholder="e.g. T1122AB1234"
+                  value={tempRegNo}
+                  onChange={(e) => {
+                    setTempRegNo(e.target.value);
+                    markDirty();
+                  }}
+                />
+              </div>
+
+              {/* Registration Date */}
+              <div
+                className={
+                  "field" +
+                  (requiredErrors.regDate || regDateStatus === "invalid"
+                    ? " invalid"
+                    : regDateStatus === "valid"
+                      ? " valid"
+                      : "")
+                }
+              >
+                <label>
+                  Registration Date<span className="req">*</span>
+                </label>
+
+                <DateField
+                  value={regDateDisplay}
+                  status={requiredErrors.regDate ? "invalid" : regDateStatus}
+                  onChange={(disp) => {
+                    setRegDateDisplay(disp);
+                    setRegDateStatus(null);
+                  }}
+                  onBlurValidate={(disp) => {
+                    if (disp === "") {
+                      setRegDateStatus(null);
+                      return;
+                    }
+
+                    if (!isValidDisplayDate(disp)) {
+                      setRegDateStatus("invalid");
+                      return;
+                    }
+
+                    setRegDateStatus("valid");
+                    markDirty();
+                  }}
+                  maxISO={nowParts().date}
+                />
+              </div>
+
+            </div>
+          </div>
+
+          {/* SECTION 4: VEHICLE SPECIFICATIONS */}
+          <div className="card" id="sec-vehicle" ref={secVehicleRef}>
+            <h2 className="accent-amber"><IconCar />Vehicle Specifications<span className="num">04</span></h2>
+
+            <div className={"field" + (requiredErrors.chassisNo || chassisStatus === "invalid" ? " invalid" : chassisStatus === "valid" ? " valid" : "")}>
+              <label>Chassis Number (VIN)<span className="req">*</span></label>
+              <input
+                type="text"
+                className="mono-input"
+                maxLength={17}
+                placeholder="17 characters — no I, O, Q"
+                value={chassisNo}
+                onChange={(e) => validateChassis(e.target.value)}
+              />
+              <div className="error-msg">VIN must be exactly 17 characters (no I, O, Q).</div>
+            </div>
+
+            <div className="row-2">
+              <div className={"field" + (requiredErrors.engineNo || engineStatus === "invalid" ? " invalid" : engineStatus === "valid" ? " valid" : "")}>
+                <label>Engine / Motor No.<span className="req">*</span></label>
+                <input
+                  type="text"
+                  className="mono-input"
+                  placeholder="As stamped on engine block"
+                  value={engineNo}
+                  onChange={(e) => validateEngine(e.target.value)}
+                />
+                <div className="error-msg">Enter a valid engine number (no I, O, Q).</div>
+              </div>
+              <div className={"field" + (requiredErrors.odometer ? " invalid" : "")}>
+                <label>Odometer Reading<span className="req">*</span></label>
+                <div className="suffix-field">
+                  <input
+                    type="number"
+                    className="mono-input"
+                    placeholder="e.g. 21452"
+                    value={odometer}
+                    onChange={(e) => { setOdometer(e.target.value); markDirty(); }}
+                  />
+                  <span className="suffix-label">Km</span>
+                </div>
+                <div className="error-msg">This field is required.</div>
+              </div>
+            </div>
+
+            <div className="row-make-model-variant-year">
+              <ComboBox
+                label="Make"
+                required
+                items={makes}
+                combo={make}
+                disabled={makesLoading}
+                invalid={!!requiredErrors.make}
+                errorMsg="Please select from the list."
+                placeholder={makesLoading ? "Loading makes…" : "Search…"}
+                onTextChange={(t) => setMake({ text: t, code: "" })}
+                onSelect={handleSelectMake}
+              />
+              <ComboBox
+  label="Model"
+  required
+  items={models}
+  combo={model}
+  disabled={modelsLoading}
+  invalid={!!requiredErrors.model}
+  errorMsg="Please enter a model."
+  placeholder={modelsLoading ? "Loading models…" : "Search or type..."}
+  onTextChange={(t) => {
+    setModel({ text: t, code: "" });
+    markDirty();
+  }}
+  onSelect={handleSelectModel}
+/>
+              <ComboBox
+                label="Variant"
+                items={variants}
+                combo={variant}
+                disabled={variantsLoading }
+                placeholder={!model.code ? "Pick a model first" : variantsLoading ? "Loading variants…" : "Search…"}
+                onTextChange={(t) => setVariant({ text: t, code: "" })}
+                onSelect={handleSelectVariant}
+              />
+              <div className={"field" + (requiredErrors.manufYear || manufYearStatus === "invalid" ? " invalid" : manufYearStatus === "valid" ? " valid" : "")}>
+                <label>Year<span className="req">*</span></label>
+                <input
+                  type="number"
+                  className="mono-input"
+                  value={manufYear}
+                  onChange={(e) => validateYear(e.target.value)}
+                />
+                <div className="error-msg">Up to current year.</div>
+              </div>
+            </div>
+
+            <div className="row-3">
+              {showBodyType && (
+               <ComboBox
+  label="Body Type"
+  required
+  items={BODY_TYPES.map((b) => ({ name: b }))}
+  combo={{
+    text: bodyType,
+    code: bodyType,
+  }}
+  invalid={!!requiredErrors.bodyType}
+  errorMsg="Please enter a body type."
+  placeholder="Search or type..."
+  onTextChange={(value) => {
+    setBodyType(value);
+    markDirty();
+  }}
+  onSelect={(item) => {
+    setBodyType(item.name);
+    markDirty();
+  }}
+/>
+              )}
+             <ComboBox
+  label="Fuel Type"
+  required
+  items={FUEL_TYPES.map((f) => ({ name: f }))}
+  combo={{
+    text: fuelType,
+    code: fuelType,
+  }}
+  invalid={!!requiredErrors.fuelType}
+  errorMsg="Please enter a fuel type."
+  placeholder="Search or type..."
+  onTextChange={(value) => {
+    setFuelType(value);
+    markDirty();
+  }}
+  onSelect={(item) => {
+    setFuelType(item.name);
+    markDirty();
+  }}
+/>
+             <ComboBox
+  label="Colour"
+  required
+  items={COLOURS.map((c) => ({ name: c }))}
+  combo={{
+    text: colour,
+    code: colour,
+  }}
+  invalid={!!requiredErrors.colour}
+  errorMsg="Please enter a colour."
+  placeholder="Search or type..."
+  onTextChange={(value) => {
+    setColour(value);
+    markDirty();
+  }}
+  onSelect={(item) => {
+    setColour(item.name);
+    markDirty();
+  }}
+/>
+            </div>
+          </div>
+
+          <p className="required-note">Fields marked <span className="req">*</span> are required before changes can be saved.</p>
+
+        </div>{/* /main-col */}
+
+        {/* RIGHT SIDEBAR */}
+        <aside className="sidebar-col">
+          <div className="side-card">
+            <div className={"field" + (requiredErrors.branch && !branchName ? " invalid" : "")}>
+              <label>Branch<span className="req">*</span></label>
+              <select
+                className="select-branch"
+                value={branchName}
+                onChange={(e) => handleBranchChange(e.target.value)}
+              >
+                <option value="">Select Branch</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+              {requiredErrors.branch && !branchName && <div className="error-msg">Branch selection is required.</div>}
+            </div>
+
+            <div className={"field" + (requiredErrors.surveyor && !surveyorName ? " invalid" : "")}>
+              <label>Surveyor Name<span className="req">*</span></label>
+              <select
+                className="select-teal"
+                value={surveyorName}
+                onChange={(e) => handleSurveyorChange(e.target.value)}
+                disabled={!selectedBranchId || surveyorsLoading}
+              >
+                <option value="">
+                  {surveyorsLoading ? "Loading surveyors…" : !selectedBranchId ? "Select branch first" : "Select Surveyor"}
+                </option>
+                {surveyorOptions.map((s) => (
+                  <option key={s.regId} value={s.fullName}>{s.fullName}</option>
+                ))}
+              </select>
+              {requiredErrors.surveyor && !surveyorName && <div className="error-msg">Surveyor selection is required.</div>}
+            </div>
+
+            <div className="field">
+              <label>Surveyor Mobile</label>
+              <input type="text" className="readonly-field" value={surveyorMobile} readOnly placeholder="e.g. 9876543210" />
+            </div>
+
+            <div className="field">
+              <label>Surveyor Email</label>
+              <input type="email" className="readonly-field" value={surveyorEmail} readOnly placeholder="Auto-populated when surveyor is selected" />
+            </div>
+
+            <div className={"field" + (requiredErrors.backOfficer && !backOfficerName ? " invalid" : "")}>
+              <label>Back Officer<span className="req">*</span></label>
+              <select
+                className="select-teal"
+                value={backOfficerName}
+                onChange={(e) => handleBackOfficerChange(e.target.value)}
+                disabled={!selectedBranchId || backOfficersLoading}
+              >
+                <option value="">
+                  {backOfficersLoading ? "Loading officers…" : !selectedBranchId ? "Select branch first" : "Select Back Officer"}
+                </option>
+                {backOfficerOptions.map((o) => (
+                  <option key={o.regId} value={o.fullName}>{o.fullName}</option>
+                ))}
+              </select>
+              {requiredErrors.backOfficer && !backOfficerName && <div className="error-msg">Back Officer selection is required.</div>}
+            </div>
+
+            <div className="field">
+              <label>Back Officer Mobile</label>
+              <input type="text" className="readonly-field" value={backOfficerMobile} readOnly placeholder="e.g. 9988776655" />
+            </div>
+
+            <div className="field">
+              <label>Back Officer Email</label>
+              <input type="email" className="readonly-field" value={backOfficerEmail} readOnly placeholder="Auto-populated when back officer is selected" />
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-side-edit"
+              onClick={() => { setSidebarEditMode((v) => !v); markDirty(); }}
+            >
+              {sidebarEditMode ? (<><IconSave />Save</>) : (<><IconEdit />Edit</>)}
+            </button>
+          </div>
+
+          <div className="side-card">
+            <div className="side-card-head">
+              <h3>Comments &amp; Notes</h3>
+              <span className="note-count">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>
+            </div>
+
+            <div className="note-compose">
+              <textarea
+                className="note-textarea"
+                placeholder="Add important notes, observations, or follow-up actions here…"
+                value={newNoteText}
+                maxLength={500}
+                onChange={(e) => setNewNoteText(e.target.value)}
+                rows={4}
+              />
+              <div className="note-charcount">{newNoteText.length}/500</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-add-note"
+              disabled={!newNoteText.trim()}
+              onClick={handleAddNote}
+            >
+              Add Note
+            </button>
+
+            {notes.length > 0 ? (
+              <div className="note-list">
+                {notes.map((n) => (
+                  <div key={n.id} className="note-item">
+                    <div className="note-item-head">
+                      <span className="note-tag">Note</span>
+                      <div className="note-item-meta">
+                        <span>{n.timestamp}</span>
+                        <button type="button" className="note-remove" onClick={() => handleRemoveNote(n.id)} title="Remove this note">
+                          <IconClose />
+                        </button>
+                      </div>
+                    </div>
+                    <p>{n.text}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="note-empty">
+                <p>No notes added yet</p>
+                <p className="note-empty-sub">Add your first note above</p>
+              </div>
+            )}
+          </div>
+        </aside>
 
       </div>{/* /layout-grid */}
 
@@ -2090,7 +2180,7 @@ console.log("Payload inspectionGenId =",inspectionGenId);
         </div>
       </div>
 
-    
+
 
       <div className={"toast" + (toastMsg ? " show" : "")}>{toastMsg}</div>
     </div>

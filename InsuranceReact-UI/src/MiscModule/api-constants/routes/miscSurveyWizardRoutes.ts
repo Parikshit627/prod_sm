@@ -175,6 +175,8 @@ export const miscSurveyWizardRoutes = {
   Get_Marine_Assessment_Sheet: 'marine/getMarineAssessmentSheet',
 
   Replicate_Marine_Request: "/marine/replicateRequest",
+  Replicate_Engineering_Request: "/engineering/replicateEngineeringRequest",
+   Replicate_Fire_Request: "/fire/replicateFireRequest",
 
   // Create Temporary Reference
   Create_Temp_Marine_Replica: "/marine/createTempReplica",

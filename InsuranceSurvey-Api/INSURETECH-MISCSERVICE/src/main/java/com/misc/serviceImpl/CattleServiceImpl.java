@@ -652,6 +652,7 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 				additionalEntity.setPurposeOfLivestock(additionalModel.getPurposeOfLivestock());
 				additionalEntity.setNumberOfLivestock(additionalModel.getNumberOfLivestock());
 
+
 				cattleAdditionalDetailsRepo.save(additionalEntity);
 			}
 

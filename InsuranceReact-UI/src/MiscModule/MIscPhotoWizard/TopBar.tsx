@@ -20,6 +20,7 @@ interface TopBarProps {
   onShare?: () => void;
   onSettings?: () => void;
   onUpload?: () => void;
+  onSaveAndProceed?: () => void;
   profileName?: string;
   profileSuffix?: string;
   isApiConnected?: boolean; // NEW: Indicates if SURVEYMASTER API is connected
@@ -41,6 +42,7 @@ export function TopBar({
   onShare,
   onSettings,
   onUpload,
+  onSaveAndProceed,
   profileName,
   profileSuffix,
   isApiConnected,
@@ -176,24 +178,22 @@ export function TopBar({
         )}
 
         {/* Upload Button */}
-        <button
+        {/* <button
           onClick={onUpload}
           className="flex items-center gap-1.5 bg-white/15 text-white px-3 py-1.5 rounded hover:bg-white/25 transition-all text-sm backdrop-blur-sm"
           title="Upload Photos/Documents"
         >
           <Upload className="w-4 h-4" />
           <span className="">Upload</span>
-        </button>
+        </button> */}
 
         {/* Save Button */}
-        {/* <button
-          onClick={handleSave}
-          className="flex items-center gap-1.5 bg-white/15 text-white px-3 py-1.5 rounded hover:bg-white/25 transition-all text-sm backdrop-blur-sm"
-          title="Save Progress"
+        <button
+          onClick={onSaveAndProceed}
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors duration-200"
         >
-          <Save className="w-4 h-4" />
-          Save
-        </button> */}
+          Save & Proceed
+        </button>
 
         {/* Share Button - Green */}
         {/* {onShare && (

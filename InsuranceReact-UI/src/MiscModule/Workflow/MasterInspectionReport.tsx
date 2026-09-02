@@ -913,7 +913,6 @@ export default function MasterInspectionReport({
             showToast={showToast}
             inspectionGenId={inspectionGenId}
             referenceNo={referenceNo}
-            vehicleInfo={vehicleInfo}
             isSaving={isSaving}
             isDirty={isDirty}
           />

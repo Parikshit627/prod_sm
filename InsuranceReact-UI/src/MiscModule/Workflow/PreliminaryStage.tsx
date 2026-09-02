@@ -1,64 +1,116 @@
-import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { Save, Printer } from 'lucide-react';
-import { Button } from '../../components/ui/button';
-import { toast } from 'sonner';
-import printJS from 'print-js';
-import { useSelector, useDispatch } from 'react-redux';
-import { selectIntimationData, selectFormData } from '../../store/selectors/incidentDetailSelectors';
-import { updateFileBase64 } from '../../store/slices/fileInfoSlice';
-import { incrementStatusRefreshTrigger } from '../../store/slices/miscIntimationSlice';
-import { selectFileByPageAndTab, selectIsFileGenerated } from '../../store/selectors/fileInfoSelectors';
-import { updateCoordinates } from '../../store/slices/mapSnapshotSlice';
-import { setActualTimeOfLoss, setLossRevealedDate, setLossData } from '../../store/slices/actualTimeOfLossSlice';
-import type { RootState } from '../../store/store';
-import { useSearchParams } from 'react-router-dom';
-import NavigationTabs from '../survey/NavigationTabs';
-import RichTextToolbar from '../survey/RichTextToolbar';
-import AboutClaimPage, { AboutClaimPageRef } from '../PreliminaryStageTabs/AboutClaimPage';
-import AboutPolicyPageNew, { AboutPolicyPageRef } from '../PreliminaryStageTabs/AboutPolicyPageNew';
-import AboutLossPageNew, { AboutLossPageRef } from '../PreliminaryStageTabs/AboutLossPageNew';
-import CommunicationPage, { CommunicationPageRef } from '../PreliminaryStageTabs/CommunicationPage';
-import MapPageNew from '../PreliminaryStageTabs/MapPageNew';
-import { useRichTextEditor } from '../hooks/useRichTextEditor';
-import { useCSVManager } from '../hooks/useCSVManager';
-import { miscPreliminaryService } from '../services/misc-preliminary-service';
-import type { SaveCattleAboutPolicyRequest } from '../services/misc-preliminary-service';
-import { miscSurveyWizardService } from '../services/misc-survey-wizard-service';
-import { miscReportService } from '../services/misc-report-service';
-import type { SaveCattleReportRequest } from '../services/misc-report-service';
-import { shortcutSwapper } from '../helperFunction/shortcutSwapper';
-import type { SaveAboutLossRequest, SaveAboutClaimRequest } from '../services/misc-survey-wizard-service';
-import { miscPhotoWizardService } from '../services/misc-photo-wizard-service';
-import { generateAboutClaimFullPdf } from '../../Experiments/aboutClaimFullPdfGenerator';
-import { generateAboutPolicyFullPdf } from '../../Experiments/aboutPolicyFullPdfGenerator';
-import { generateAboutLossPdf } from '../../Experiments/aboutLossPdfGenerator';
+import React, {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useMemo,
+} from "react";
+import { Save, Printer } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { toast } from "sonner";
+import printJS from "print-js";
+import { useSelector, useDispatch } from "react-redux";
+import {
+  selectIntimationData,
+  selectFormData,
+} from "../../store/selectors/incidentDetailSelectors";
+import { updateFileBase64 } from "../../store/slices/fileInfoSlice";
+import { incrementStatusRefreshTrigger } from "../../store/slices/miscIntimationSlice";
+import {
+  selectFileByPageAndTab,
+  selectIsFileGenerated,
+} from "../../store/selectors/fileInfoSelectors";
+import { updateCoordinates } from "../../store/slices/mapSnapshotSlice";
+import {
+  setActualTimeOfLoss,
+  setLossRevealedDate,
+  setLossData,
+} from "../../store/slices/actualTimeOfLossSlice";
+import type { RootState } from "../../store/store";
+import { useSearchParams } from "react-router-dom";
+import NavigationTabs from "../survey/NavigationTabs";
+import RichTextToolbar from "../survey/RichTextToolbar";
+import AboutClaimPage, {
+  AboutClaimPageRef,
+} from "../PreliminaryStageTabs/AboutClaimPage";
+import EngineeringAboutClaimPage from "../PreliminaryStageTabs/EngineeringAboutClaimPage";
+import AboutPolicyPageNew, {
+  AboutPolicyPageRef,
+} from "../PreliminaryStageTabs/AboutPolicyPageNew";
+import AboutPolicyEngineeringPage, {
+  AboutPolicyEngineeringPageRef,
+} from "../PreliminaryStageTabs/AboutPolicyEngineeringPage";
+import AboutLossPageNew, {
+  AboutLossPageRef,
+} from "../PreliminaryStageTabs/AboutLossPageNew";
+import CommunicationPage, {
+  CommunicationPageRef,
+} from "../PreliminaryStageTabs/CommunicationPage";
+import MapPageNew from "../PreliminaryStageTabs/MapPageNew";
+import { useRichTextEditor } from "../hooks/useRichTextEditor";
+import { useCSVManager } from "../hooks/useCSVManager";
+import { miscPreliminaryService } from "../services/misc-preliminary-service";
+import type { SaveCattleAboutPolicyRequest } from "../services/misc-preliminary-service";
+import { miscSurveyWizardService } from "../services/misc-survey-wizard-service";
+import { miscReportService } from "../services/misc-report-service";
+import type { SaveCattleReportRequest } from "../services/misc-report-service";
+import { shortcutSwapper } from "../helperFunction/shortcutSwapper";
+import type {
+  SaveAboutLossRequest,
+  SaveAboutClaimRequest,
+} from "../services/misc-survey-wizard-service";
+import { miscPhotoWizardService } from "../services/misc-photo-wizard-service";
+import { generateAboutClaimFullPdf } from "../../Experiments/aboutClaimFullPdfGenerator";
+import { generateAboutPolicyFullPdf } from "../../Experiments/aboutPolicyFullPdfGenerator";
+import { generateAboutLossPdf } from "../../Experiments/aboutLossPdfGenerator";
 import {
   transformAboutPolicyApiResponseToFieldData,
   buildAboutPolicySaveRequest,
   transformAboutClaimApiResponseToFieldData,
-  transformMarineAboutPolicyApiResponseToFieldData
-} from '../helperFunction/preliminaryStageHelpers';
-import { downloadPdfFromBase64, createPdfBackendPayload } from '../helperFunction/pdfGenerator';
-import { downloadHtmlWithInlineStyles, generateHtmlWithInlineStyles } from '../helperFunction/htmlDownloader';
-import { initialSurveyData, tabsConfig } from '../../MISC_DUMMY_DATA/SurveyFieldData';
-import type { SurveyFieldData } from '../../MISC_DUMMY_DATA/SurveyFieldData';
-import AboutPolicyMarinePage, { AboutPolicyMarinePageRef } from '../PreliminaryStageTabs/AboutPolicyMarinePage';
-import MarineAboutLoss, { MarineAboutLossRef }
-  from '../PreliminaryStageTabs/MarineAboutLoss';
-import MarineCommunication, { MarineCommunicationFormData, MarineCommunicationPageRef } from '../PreliminaryStageTabs/MarineCommunication';
-import { miscIntimationService } from '../services/misc-intimation-service';
-const CURRENT_REPORT_ID = 'preliminary-stage-001';
+  transformMarineAboutPolicyApiResponseToFieldData,
+  transformEngineeringAboutPolicyApiResponseToFieldData,
+} from "../helperFunction/preliminaryStageHelpers";
+import {
+  downloadPdfFromBase64,
+  createPdfBackendPayload,
+} from "../helperFunction/pdfGenerator";
+import {
+  downloadHtmlWithInlineStyles,
+  generateHtmlWithInlineStyles,
+} from "../helperFunction/htmlDownloader";
+import {
+  initialSurveyData,
+  tabsConfig,
+} from "../../MISC_DUMMY_DATA/SurveyFieldData";
+import type { SurveyFieldData } from "../../MISC_DUMMY_DATA/SurveyFieldData";
+import AboutPolicyMarinePage, {
+  AboutPolicyMarinePageRef,
+} from "../PreliminaryStageTabs/AboutPolicyMarinePage";
+import MarineAboutLoss, {
+  MarineAboutLossRef,
+} from "../PreliminaryStageTabs/MarineAboutLoss";
+import MarineCommunication, {
+  MarineCommunicationFormData,
+  MarineCommunicationPageRef,
+} from "../PreliminaryStageTabs/MarineCommunication";
+import EngineeringCommunication, {
+  EngineeringCommunicationFormData,
+  EngineeringCommunicationPageRef,
+} from "../PreliminaryStageTabs/EngineeringCommunication";
+import { miscIntimationService } from "../services/misc-intimation-service";
+const CURRENT_REPORT_ID = "preliminary-stage-001";
 
 export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const [searchParams] = useSearchParams();
   const readOnly = searchParams.get("readOnly") === "true";
-  const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
-  const companyGenId = localStorage.getItem('companyGenId');
+  const cattleIntimationGenId = searchParams.get("cattleIntimationGenId");
+  const companyGenId = localStorage.getItem("companyGenId");
   const dispatch = useDispatch();
   const intimationData = useSelector(selectIntimationData);
   const formData = useSelector(selectFormData);
-  const [activeTab, setActiveTab] = useState('about-claim');
-  const [fieldData, setFieldData] = useState<SurveyFieldData>(initialSurveyData);
+  const [activeTab, setActiveTab] = useState("about-claim");
+  const [fieldData, setFieldData] =
+    useState<SurveyFieldData>(initialSurveyData);
   const [showMap, setShowMap] = useState(false);
   const [aboutPolicyData, setAboutPolicyData] = useState<any>(null);
   const [isLoadingPolicyData, setIsLoadingPolicyData] = useState(false);
@@ -72,63 +124,115 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const aboutLossPageRef = useRef<AboutLossPageRef>(null);
   const aboutPolicyPageRef = useRef<AboutPolicyPageRef>(null);
+  const aboutPolicyEngineeringPageRef =
+    useRef<AboutPolicyEngineeringPageRef>(null);
   const aboutClaimPageRef = useRef<AboutClaimPageRef>(null);
   const communicationPageRef = useRef<MarineCommunicationPageRef>(null);
+  const engineeringCommunicationPageRef =
+    useRef<EngineeringCommunicationPageRef>(null);
+
   const printContentRef = useRef<HTMLDivElement>(null);
-  const nonMotorType = useSelector((state: any) => state.miscIntimation.nonMotorType);
+  const nonMotorType = useSelector(
+    (state: any) => state.miscIntimation.nonMotorType,
+  );
+  const activeType = useSelector(
+    (state: any) => state.miscIntimation.activeType,
+  );
   const aboutPolicyMarinePageRef = useRef<AboutPolicyMarinePageRef>(null);
 
   const marineAboutLossRef = useRef<MarineAboutLossRef>(null);
-  const [signatureBase64, setSignatureBase64] = useState('');
+  const [signatureBase64, setSignatureBase64] = useState("");
   const cattleIntimationDetails = useSelector(
-    (state: RootState) => state.miscIntimation.cattleIntimationDetails
+    (state: RootState) => state.miscIntimation.cattleIntimationDetails,
   );
-  const isMarine = nonMotorType?.toLowerCase() === 'marine';
+  const isMarine = nonMotorType?.toLowerCase() === "marine";
+  const isMarineOrLiability = ["marine", "liability"].includes(
+    nonMotorType?.toLowerCase() || "",
+  );
   const type = nonMotorType?.toLowerCase();
 
-const showCommunication =
-  type === 'marine' || type === 'liability';
-  const [surveyorName, setSurveyorName] = useState('');
+  const showCommunication = type === "marine" || type === "liability";
+  const [surveyorName, setSurveyorName] = useState("");
 
   const computedTabs = useMemo(() => {
-  if (showCommunication) {
-    return [...tabsConfig, { id: 'communication', label: 'Communication' }];
-  }
-  return tabsConfig;
-}, [showCommunication]);
+    if (showCommunication) {
+      return [...tabsConfig, { id: "communication", label: "Communication" }];
+    }
+    return tabsConfig;
+  }, [showCommunication]);
 
-  const handleMapImageUpdate = (image: string, uuid?: string, lat?: number, lng?: number) => {
-    setRefreshAboutPolicy((prev: number) => prev + 1);
+  // const handleMapImageUpdate = (
+  //   image: string,
+  //   uuid?: string,
+  //   lat?: number,
+  //   lng?: number,
+  // ) => {
+  //   // Refresh About Policy component after map capture
+  //   setRefreshAboutPolicy((prev) => prev + 1);
+
+  //   // Force About Policy to reload after localStorage has been updated
+  //   setTimeout(() => {
+  //     setRefreshAboutPolicy((prev) => prev + 1);
+  //   }, 300);
+  // };
+  const handleMapImageUpdate = (
+    image: string,
+    imageUuid?: string,
+    lat?: number,
+    lng?: number,
+    address?: string,
+  ) => {
+    console.log("[PreliminaryStage] ===== MAP EXPORTED =====");
+    console.log("[PreliminaryStage] image exists:", !!image);
+    console.log("[PreliminaryStage] image length:", image?.length);
+    console.log("[PreliminaryStage] imageUuid:", imageUuid);
+    console.log("[PreliminaryStage] latitude:", lat);
+    console.log("[PreliminaryStage] longitude:", lng);
+    console.log("[PreliminaryStage] address:", address);
+
+    setFieldData((prev) => ({
+      ...prev,
+      mapImageBase64: image || prev.mapImageBase64 || "",
+      latitude: lat !== undefined ? lat.toFixed(6) : prev.latitude || "",
+      longitude: lng !== undefined ? lng.toFixed(6) : prev.longitude || "",
+      "property-address":
+        address !== undefined ? address : prev["property-address"] || "",
+    }));
+
+    console.log("[PreliminaryStage] Field data updated");
   };
   const {
     currentFocusedElement,
     activeFormats,
     setCurrentFocusedElement,
     execCommand,
-    updateFormatStates
+    updateFormatStates,
   } = useRichTextEditor();
   const { downloadCSV, uploadCSV } = useCSVManager({
     fieldData,
-    onDataImport: setFieldData
+    onDataImport: setFieldData,
   });
   const handleFieldChange = useCallback((fieldId: string, value: string) => {
-    setFieldData(prev => ({
+    setFieldData((prev) => ({
       ...prev,
-      [fieldId]: value
+      [fieldId]: value,
     }));
   }, []);
-  const handleImageUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !currentFocusedElement) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      document.execCommand('insertImage', false, result);
-      currentFocusedElement.focus();
-    };
-    reader.readAsDataURL(file);
-    event.target.value = '';
-  }, [currentFocusedElement]);
+  const handleImageUpload = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file || !currentFocusedElement) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        document.execCommand("insertImage", false, result);
+        currentFocusedElement.focus();
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    },
+    [currentFocusedElement],
+  );
   const printDocument = useCallback(async () => {
     if (!cattleIntimationGenId) {
       return;
@@ -139,99 +243,182 @@ const showCommunication =
     try {
       setIsPrinting(true);
       try {
-        let filename = 'preliminary-stage.html';
-        let pageTitle = 'Preliminary Stage Report';
-        let docName = 'Preliminary_stage_report';
+        let filename = "preliminary-stage.html";
+        let pageTitle = "Preliminary Stage Report";
+        let docName = "Preliminary_stage_report";
         switch (activeTab) {
-          case 'about-claim':
-            filename = 'about-claim.html';
-            pageTitle = 'About Claim Report';
-            docName = 'About_claim_report';
+          case "about-claim":
+            filename = "about-claim.html";
+            pageTitle = "About Claim Report";
+            docName = "About_claim_report";
             break;
-          case 'about-policy':
-            filename = 'about-policy.html';
-            pageTitle = 'About Policy Report';
-            docName = 'About_policy_report';
+          case "about-policy":
+            filename = "about-policy.html";
+            pageTitle = "About Policy Report";
+            docName = "About_policy_report";
             break;
-          case 'about-loss':
-            filename = 'about-loss.html';
-            pageTitle = 'About Loss Report';
-            docName = 'About_loss_report';
+          case "about-loss":
+            filename = "about-loss.html";
+            pageTitle = "About Loss Report";
+            docName = "About_loss_report";
             break;
-          case 'communication':
-            filename = 'communication.html';
-            pageTitle = 'Communication Report';
-            docName = 'Communication_report';
+          case "communication":
+            filename = "communication.html";
+            pageTitle = "Communication Report";
+            docName = "Communication_report";
             break;
           default:
         }
         await downloadHtmlWithInlineStyles(
           printContentRef.current,
           filename,
-          pageTitle
+          pageTitle,
         );
-        toast.success(`HTML file downloaded locally: ${filename}`, { duration: 3000 });
+        toast.success(`HTML file downloaded locally: ${filename}`, {
+          duration: 3000,
+        });
       } catch (htmlError) {
-        toast.error('Failed to download HTML file locally');
+        toast.error("Failed to download HTML file locally");
       }
-      let docName = 'Preliminary_stage_report';
-      let pageTitle = 'Preliminary Stage Report';
+      let docName = "Preliminary_stage_report";
+      let pageTitle = "Preliminary Stage Report";
       switch (activeTab) {
-        case 'about-claim':
-          docName = 'About_claim_report';
-          pageTitle = 'About Claim Report';
+        case "about-claim":
+          docName = "About_claim_report";
+          pageTitle = "About Claim Report";
           break;
-        case 'about-policy':
-          docName = 'About_policy_report';
-          pageTitle = 'About Policy Report';
+        case "about-policy":
+          docName = "About_policy_report";
+          pageTitle = "About Policy Report";
           break;
-        case 'about-loss':
-          docName = 'About_loss_report';
-          pageTitle = 'About Loss Report';
+        case "about-loss":
+          docName = "About_loss_report";
+          pageTitle = "About Loss Report";
           break;
-        case 'communication':
-          docName = 'Communication_report';
-          pageTitle = 'Communication Report';
+        case "communication":
+          docName = "Communication_report";
+          pageTitle = "Communication Report";
           break;
         default:
       }
-      const completeHtml = await generateHtmlWithInlineStyles(
-        printContentRef.current,
-        pageTitle
-      );
-      const htmlBlob = new Blob([completeHtml], { type: 'text/html' });
-      toast.info('Uploading HTML to server...', { duration: 2000 });
+      let completeHtml = await generateHtmlWithInlineStyles(
+    printContentRef.current,
+    pageTitle,
+);
+
+// ======================================================
+// PDF ONLY - FIX ENGINEERING LOR TABLE WIDTH
+// ======================================================
+if (
+    activeTab === "communication" &&
+    (type === "liability" || nonMotorType?.toLowerCase() === "marine")
+) {
+    const pdfLorCss = `
+        <style>
+            table[data-pdf-lor="true"] {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                table-layout: fixed !important;
+                box-sizing: border-box !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+
+            table[data-pdf-lor="true"] td:nth-child(1) {
+                width: 4% !important;
+                max-width: 4% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            table[data-pdf-lor="true"] td:nth-child(2) {
+                width: 46% !important;
+                max-width: 46% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            table[data-pdf-lor="true"] td:nth-child(3) {
+                width: 4% !important;
+                max-width: 4% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            table[data-pdf-lor="true"] td:nth-child(4) {
+                width: 46% !important;
+                max-width: 46% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            table[data-pdf-lor="true"] td {
+                overflow: hidden !important;
+                word-break: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+
+            table[data-pdf-lor="true"] td > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+                overflow-wrap: break-word !important;
+                word-break: break-word !important;
+            }
+        </style>
+    `;
+
+    if (completeHtml.includes("</head>")) {
+        completeHtml = completeHtml.replace(
+            "</head>",
+            `${pdfLorCss}</head>`
+        );
+    } else {
+        completeHtml = `${pdfLorCss}${completeHtml}`;
+    }
+}
+// ======================================================
+
+const htmlBlob = new Blob([completeHtml], {
+    type: "text/html"
+});
+      toast.info("Uploading HTML to server...", { duration: 2000 });
       const reportRequest: SaveCattleReportRequest = {
         file: htmlBlob,
         cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
-        docName: docName
+        docName: docName,
       };
       const response = await miscReportService.saveCattleReport(reportRequest);
-      toast.success(`Report uploaded to server! Document ID: ${response.data.documentId}`, { duration: 5000 });
+      toast.success(
+        `Report uploaded to server! Document ID: ${response.data.documentId}`,
+        { duration: 5000 },
+      );
       try {
         const docUuid = response.data.docUuid;
         const referenceNo = response.data.referenceNo;
-        toast.info('Fetching PDF from server...', { duration: 2000 });
+        toast.info("Fetching PDF from server...", { duration: 2000 });
         const pdfResponse = await miscReportService.getFileByReferenceNoAndUid({
           uuid: docUuid,
           referenceNo: referenceNo,
-          uploadType: 'report'
+          uploadType: "report",
         });
         const base64Data = pdfResponse.data.base64Data;
         if (base64Data) {
-          let pdfFilename = 'preliminary-stage-report.pdf';
+          let pdfFilename = "preliminary-stage-report.pdf";
           switch (activeTab) {
-            case 'about-claim':
-              pdfFilename = 'about-claim-report.pdf';
+            case "about-claim":
+              pdfFilename = "about-claim-report.pdf";
               break;
-            case 'about-policy':
-              pdfFilename = 'about-policy-report.pdf';
+            case "about-policy":
+              pdfFilename = "about-policy-report.pdf";
               break;
-            case 'about-loss':
-              pdfFilename = 'about-loss-report.pdf';
+            case "about-loss":
+              pdfFilename = "about-loss-report.pdf";
               break;
-            case 'communication':
-              pdfFilename = 'communication-report.pdf';
+            case "communication":
+              pdfFilename = "communication-report.pdf";
               break;
           }
           const base64WithPrefix = `data:application/pdf;base64,${base64Data}`;
@@ -239,42 +426,46 @@ const showCommunication =
           toast.success(`PDF downloaded: ${pdfFilename}`, { duration: 3000 });
           const fileSizeBytes = (base64Data.length * 3) / 4;
           const fileSizeKB = (fileSizeBytes / 1024).toFixed(2);
-          let reduxTab = 'About Claim';
+          let reduxTab = "About Claim";
           switch (activeTab) {
-            case 'about-claim':
-              reduxTab = 'About Claim';
+            case "about-claim":
+              reduxTab = "About Claim";
               break;
-            case 'about-policy':
-              reduxTab = 'About Policy';
+            case "about-policy":
+              reduxTab = "About Policy";
               break;
-            case 'about-loss':
-              reduxTab = 'About Loss';
+            case "about-loss":
+              reduxTab = "About Loss";
               break;
-            case 'communication':
-              reduxTab = 'Communication';
+            case "communication":
+              reduxTab = "Communication";
               break;
           }
-          dispatch(updateFileBase64({
-            page: 'Preliminary Stage',
-            tab: reduxTab,
-            fileBase64: base64WithPrefix,
-            fileSizeKB: fileSizeKB
-          }));
+          dispatch(
+            updateFileBase64({
+              page: "Preliminary Stage",
+              tab: reduxTab,
+              fileBase64: base64WithPrefix,
+              fileSizeKB: fileSizeKB,
+            }),
+          );
         } else {
-          toast.warning('PDF fetched but no data available');
+          toast.warning("PDF fetched but no data available");
         }
       } catch (pdfFetchError) {
         if (pdfFetchError instanceof Error) {
-          toast.warning(`Report uploaded but PDF download failed: ${pdfFetchError.message}`);
+          toast.warning(
+            `Report uploaded but PDF download failed: ${pdfFetchError.message}`,
+          );
         } else {
-          toast.warning('Report uploaded but PDF download failed');
+          toast.warning("Report uploaded but PDF download failed");
         }
       }
     } catch (error) {
       if (error instanceof Error) {
         toast.error(`Failed to process report: ${error.message}`);
       } else {
-        toast.error('Failed to process report. Please try again.');
+        toast.error("Failed to process report. Please try again.");
       }
     } finally {
       setIsPrinting(false);
@@ -282,83 +473,94 @@ const showCommunication =
   }, [activeTab, cattleIntimationGenId]);
 
   const handleSave = useCallback(() => {
-    if (activeTab === 'about-claim') {
+    if (activeTab === "about-claim") {
       if (!cattleIntimationGenId) {
-        toast.error('Unable to save - Missing cattleIntimationGenId in URL');
+        toast.error("Unable to save - Missing cattleIntimationGenId in URL");
         return;
       }
       if (!companyGenId) {
-        toast.error('Unable to save - Missing companyGenId. Please log in again.');
+        toast.error(
+          "Unable to save - Missing companyGenId. Please log in again.",
+        );
         return;
       }
       const apiPayload: SaveAboutClaimRequest = {
         reportHeader: {
-          reportTitle: fieldData['report-title'] || '',
-          reportNumber: fieldData['report-number'] || '',
-          reportDate: fieldData['report-date'] || new Date().toISOString(),
+          reportTitle: fieldData["report-title"] || "",
+          reportNumber: fieldData["report-number"] || "",
+          reportDate: fieldData["report-date"] || new Date().toISOString(),
         },
         policyInformation: {
-          policyNo: fieldData['policy-no'] || '',
-          claimNo: fieldData['claim-no'] || '',
-          period: fieldData['period'] || '',
-          sumInsured: fieldData['sum-insured'] || '',
-          endorsement: fieldData['endorsement'] || '',
-          relevantSumInsured: fieldData['relevant-si'] || '',
+          policyNo: fieldData["policy-no"] || "",
+          claimNo: fieldData["claim-no"] || "",
+          period: fieldData["period"] || "",
+          sumInsured: fieldData["sum-insured"] || "",
+          endorsement: fieldData["endorsement"] || "",
+          relevantSumInsured: fieldData["relevant-si"] || "",
+          proposalAssetSrNo: fieldData["proposal-asset-sr-no"] || "",
         },
         insuranceDetails: {
-          deputingOffice: fieldData['deputing-office'] || '',
-          deputingOfficeAddress: fieldData['deputing-office-address'] || '',
-          underwritingOffice: fieldData['underwriting-office'] || '',
-          policyHolder: fieldData['policy-holder'] || '',
-          policyHolderAddress: fieldData['policy-holder-address'] || '',
-          policyType: fieldData['policy-type'] || '',
-          finance: fieldData['finance'] || '',
-          subjectMatter: fieldData['subject-matter'] || '',
-          claimant: fieldData['claimant'] || '',
+          deputingOffice: fieldData["deputing-office"] || "",
+          deputingOfficeAddress: fieldData["deputing-office-address"] || "",
+          underwritingOffice: fieldData["underwriting-office"] || "",
+          policyHolder: fieldData["policy-holder"] || "",
+          policyHolderAddress: fieldData["policy-holder-address"] || "",
+          policyType: fieldData["policy-type"] || "",
+          finance: fieldData["finance"] || "",
+          subjectMatter: fieldData["subject-matter"] || "",
+          claimant: fieldData["claimant"] || "",
         },
         additionalInformation: {
-          additionalBox1: fieldData['additional-box-1'] || '',
+          additionalBox1: fieldData["additional-box-1"] || "",
         },
         lossAndSurveyDetails: {
-          lossRevealedDate: fieldData['loss-revealed-date'] || '',
-          actualTimeLoss: fieldData['actual-time-loss'] || '',
-          placeLoss: fieldData['place-loss'] || '',
-          personLoss: fieldData['person-loss'] || '',
-          intimationReceived: fieldData['intimation-received'] || '',
-          surveyConducted: fieldData['survey-conducted'] || '',
-          representativeSurvey: fieldData['representative-survey'] || '',
-          locationLoss: fieldData['location-loss'] || '',
-          natureLoss: fieldData['nature-loss'] || '',
+          lossRevealedDate: fieldData["loss-revealed-date"] || "",
+          actualTimeLoss: fieldData["actual-time-loss"] || "",
+          placeLoss: fieldData["place-loss"] || "",
+          personLoss: fieldData["person-loss"] || "",
+          intimationReceived: fieldData["intimation-received"] || "",
+          surveyConducted: fieldData["survey-conducted"] || "",
+          representativeSurvey: fieldData["representative-survey"] || "",
+          locationLoss: fieldData["location-loss"] || "",
+          natureLoss: fieldData["nature-loss"] || "",
+          deputation: fieldData["deputation"] || "",
+          locationSurvey: fieldData["location-survey"] || "",
         },
         notes: {
-          notesBox1: fieldData['notes-box-1'] || '',
+          notesBox1: fieldData["notes-box-1"] || "",
         },
         metaData: {
           companyGenId: companyGenId,
           cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
-        }
+        },
       };
-      toast.info('Saving about claim data...', { duration: 2000 });
-      miscSurveyWizardService.saveAboutClaim(apiPayload)
-        .then(response => {
-          const lossDataPayload: { actualTimeOfLoss?: string; lossRevealedDate?: string } = {};
-          if (fieldData['actual-time-loss']) {
-            lossDataPayload.actualTimeOfLoss = fieldData['actual-time-loss'];
+      toast.info("Saving about claim data...", { duration: 2000 });
+      miscSurveyWizardService
+        .saveAboutClaim(apiPayload)
+        .then((response) => {
+          const lossDataPayload: {
+            actualTimeOfLoss?: string;
+            lossRevealedDate?: string;
+          } = {};
+          if (fieldData["actual-time-loss"]) {
+            lossDataPayload.actualTimeOfLoss = fieldData["actual-time-loss"];
           }
-          if (fieldData['loss-revealed-date']) {
-            lossDataPayload.lossRevealedDate = fieldData['loss-revealed-date'];
+          if (fieldData["loss-revealed-date"]) {
+            lossDataPayload.lossRevealedDate = fieldData["loss-revealed-date"];
           }
           if (Object.keys(lossDataPayload).length > 0) {
             dispatch(setLossData(lossDataPayload));
           }
-          toast.success('About claim data saved successfully to backend!', { duration: 3000 });
+          toast.success("About claim data saved successfully to backend!", {
+            duration: 3000,
+          });
           dispatch(incrementStatusRefreshTrigger());
         })
-        .catch(error => {
+        .catch((error) => {
           if (error instanceof Error) {
             toast.error(`Failed to save about claim: ${error.message}`);
           } else {
-            toast.error('Failed to save about claim data. Please try again.');
+            toast.error("Failed to save about claim data. Please try again.");
           }
         })
         .finally(() => {
@@ -366,200 +568,286 @@ const showCommunication =
         });
       return;
     }
-    if (activeTab === 'about-policy') {
+    if (activeTab === "about-policy") {
       if (!cattleIntimationGenId) {
-        toast.error('Missing intimation ID. Cannot save policy details.');
+        toast.error("Missing intimation ID. Cannot save policy details.");
         return;
       }
       if (!companyGenId) {
-        toast.error('Missing company ID. Please log in again.');
+        toast.error("Missing company ID. Please log in again.");
         return;
       }
 
       // ====================================================================
       // BRANCH A: MARINE-CARGO POLICY PERSISTENCE
       // ====================================================================
-      if (nonMotorType === 'marine' && aboutPolicyMarinePageRef.current) {
-        const marinePolicyApiPayload = aboutPolicyMarinePageRef.current.getFormData();
+      if (nonMotorType === "marine" && aboutPolicyMarinePageRef.current) {
+        const marinePolicyApiPayload =
+          aboutPolicyMarinePageRef.current.getFormData();
+
+        console.log(
+          "[PreliminaryStage] MARINE About Policy payload BEFORE SAVE:",
+          JSON.stringify(marinePolicyApiPayload, null, 2),
+        );
+
+        console.log(
+          "[PreliminaryStage] MARINE propertyAddress:",
+          marinePolicyApiPayload.data?.locationOfProperty?.propertyAddress,
+        );
 
         const saveMarineRequest = {
           data: marinePolicyApiPayload.data,
           metadata: {
             // formVersion: '1.0',
             companyGenId: companyGenId,
-            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-          }
+            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+          },
         };
 
-        toast.info('Saving Marine Cargo policy details...', { duration: 2000 });
+        toast.info("Saving Marine Cargo policy details...", { duration: 2000 });
         setIsSaving(true);
 
-        miscPreliminaryService.saveMarineAboutPolicy(saveMarineRequest)
-          .then(response => {
-            toast.success('Marine policy details saved successfully!');
+        
+        miscPreliminaryService
+          .saveMarineAboutPolicy(saveMarineRequest)
+          .then((response) => {
+            toast.success("Marine policy details saved successfully!");
             dispatch(incrementStatusRefreshTrigger());
           })
-          .catch(error => {
-            console.error('[PreliminaryStage] Marine policy save failure:', error);
-            toast.error('Failed to save Marine policy details. Please try again.');
+          .catch((error) => {
+            console.error(
+              "[PreliminaryStage] Marine policy save failure:",
+              error,
+            );
+            toast.error(
+              "Failed to save Marine policy details. Please try again.",
+            );
           })
           .finally(() => {
             setIsSaving(false);
           });
       }
 
+      // ====================================================================
+      // BRANCH B: ENGINEERING / LIABILITY POLICY PERSISTENCE
+      // ====================================================================
+      else if (
+        nonMotorType === "liability" &&
+        aboutPolicyEngineeringPageRef.current
+      ) {
+        const engineeringPolicyApiPayload =
+          aboutPolicyEngineeringPageRef.current.getFormData();
+
+        console.log(
+          "[PreliminaryStage] ENGINEERING About Policy payload BEFORE SAVE:",
+          JSON.stringify(engineeringPolicyApiPayload, null, 2),
+        );
+
+        toast.info("Saving Engineering About Policy details...", {
+          duration: 2000,
+        });
+
+        setIsSaving(true);
+
+        miscPreliminaryService
+          .saveMarineAboutPolicy(engineeringPolicyApiPayload)
+          .then((response) => {
+            console.log(
+              "[PreliminaryStage] ENGINEERING About Policy SAVE RESPONSE:",
+              response,
+            );
+
+            if (response?.httpStatus === "OK") {
+              toast.success(
+                "Engineering About Policy details saved successfully!",
+              );
+              dispatch(incrementStatusRefreshTrigger());
+            } else {
+              toast.error(
+                response?.message ||
+                  "Failed to save Engineering About Policy details",
+              );
+            }
+          })
+          .catch((error) => {
+            console.error(
+              "[PreliminaryStage] ENGINEERING About Policy SAVE ERROR:",
+              error,
+            );
+
+            toast.error(
+              "Failed to save Engineering About Policy details. Please try again.",
+            );
+          })
+          .finally(() => {
+            setIsSaving(false);
+          });
+      }
       // ====================================================================
       // BRANCH B: CATTLE POLICY PERSISTENCE (Pristine Fallback)
       // ====================================================================
       else if (aboutPolicyPageRef.current) {
         const aboutPolicyApiPayload = aboutPolicyPageRef.current.getFormData();
 
-        const saveRequest: SaveCattleAboutPolicyRequest = buildAboutPolicySaveRequest(
-          aboutPolicyApiPayload,
-          companyGenId,
-          parseInt(cattleIntimationGenId, 10)
+        console.log(
+          "[PreliminaryStage] CATTLE About Policy payload BEFORE SAVE:",
+          JSON.stringify(aboutPolicyApiPayload, null, 2),
         );
 
-        toast.info('Saving Cattle policy details...', { duration: 2000 });
+        console.log(
+          "[PreliminaryStage] CATTLE propertyAddress:",
+          aboutPolicyApiPayload.data?.locationOfProperty?.propertyAddress,
+        );
+
+        const saveRequest: SaveCattleAboutPolicyRequest =
+          buildAboutPolicySaveRequest(
+            aboutPolicyApiPayload,
+            companyGenId,
+            parseInt(cattleIntimationGenId, 10),
+          );
+
+        toast.info("Saving Cattle policy details...", { duration: 2000 });
         setIsSaving(true);
 
-        miscPreliminaryService.saveCattleAboutPolicy(saveRequest)
-          .then(response => {
-            toast.success('Policy details saved successfully!');
+        miscPreliminaryService
+          .saveCattleAboutPolicy(saveRequest)
+          .then((response) => {
+            toast.success("Policy details saved successfully!");
             dispatch(incrementStatusRefreshTrigger());
           })
-          .catch(error => {
-            toast.error('Failed to save policy details. Please try again.');
+          .catch((error) => {
+            toast.error("Failed to save policy details. Please try again.");
           })
           .finally(() => {
             setIsSaving(false);
           });
       }
     }
-    const lossRef =
-      nonMotorType?.toLowerCase() === 'marine'
-        ? marineAboutLossRef
-        : aboutLossPageRef;
+    const lossRef = isMarineOrLiability ? marineAboutLossRef : aboutLossPageRef;
 
-    if (activeTab === 'about-loss' && lossRef.current) {
+    if (activeTab === "about-loss" && lossRef.current) {
       const shortcutValues: Record<string, string> = {
-        department: intimationData.department || '',
-        nonMotorType: intimationData.nonMotorType || '',
-        surveyType: intimationData.surveyType || '',
-        dateOfIntimation: intimationData.dateOfIntimation || '',
-        dateOfLoss: intimationData.dateOfLoss || '',
-        placeOfLoss: intimationData.placeOfLoss || '',
-        assetDetail: intimationData.assetDetail || '',
-        insurerName: intimationData.insurerName || '',
-        insuredName: intimationData.insuredName || '',
-        mobileNo: intimationData.mobileNo || '',
-        estimatedLossAmount: intimationData.estimatedLossAmount || '',
-        provisionalAmount: intimationData.provisionalAmount || '',
-        reinstatementWith: intimationData.reinstatementWith || '',
-        reinstatementMobile: intimationData.reinstatementMobile || '',
-        reinstatementEmail: intimationData.reinstatementEmail || '',
-        financeBank: formData.financeBank || '',
-        policyType: formData.policyType || '',
-        subjectMatterAsset: formData.subjectMatter || '',
-        endorsement: formData.endorsement || '',
-        totalSumInsured: formData.totalSumInsured || '',
-        relevantSumInsured: formData.relevantSumInsured || '',
-        lossRevealedDate: formData.lossRevealedDate || '',
-        personAtLoss: formData.personAtLoss || '',
-        witnessAtLoss: formData.witnessAtLoss || '',
-        surveyLocation: formData.surveyLocation || '',
-        representativeAtSurvey: formData.representativeAtSurvey || '',
-        firStatus: formData.firStatus || '',
-        otherAuthority: formData.otherAuthority || '',
-        purposeOfLivestock: formData.purposeOfLivestock || '',
-        numberOfLivestock: formData.numberOfLivestock || '',
-        healthCertificateDate: formData.healthCertificateDate || '',
-        healthCertificateNo: formData.healthCertificateNo || '',
-        valueInHealthCert: formData.valueInHealthCertificate || '',
-        treatmentByDoctor: formData.treatmentByDoctor || '',
-        diseaseStartDate: formData.diseaseStartOn || '',
-        treatmentDetails: formData.treatmentDetails || '',
-        postMortemHeldBy: formData.postMortemHeldBy || '',
-        dateTimeDeath: formData.dateTimeDeath || '',
-        postMortemHeld: formData.postMortemHeld || '',
-        identificationTagNo: formData.identificationTagNo || '',
-        tagIntact: formData.identificationTagIntact || '',
-        breed: formData.breed || '',
-        age: formData.age || '',
-        colour: formData.colour || '',
-        horns: formData.horns || '',
-        marks: formData.marks || '',
-        condition: formData.condition || '',
-        milkAtStart: formData.milkAtStart || '',
-        milk2MonthBefore: formData.milk2MonthBefore || '',
-        milkAtDeath: formData.milkAtDeath || '',
-        valuationByDoctor: formData.valuationByDoctor || '',
-        marketValueAtLoss: formData.marketValueAtLoss || '',
-        disposalMethod: formData.disposalMethod || '',
-        causeOfLossByDoctor: formData.causeOfLossByDoctor || '',
+        department: intimationData.department || "",
+        nonMotorType: intimationData.nonMotorType || "",
+        surveyType: intimationData.surveyType || "",
+        dateOfIntimation: intimationData.dateOfIntimation || "",
+        dateOfLoss: intimationData.dateOfLoss || "",
+        placeOfLoss: intimationData.placeOfLoss || "",
+        assetDetail: intimationData.assetDetail || "",
+        insurerName: intimationData.insurerName || "",
+        insuredName: intimationData.insuredName || "",
+        mobileNo: intimationData.mobileNo || "",
+        estimatedLossAmount: intimationData.estimatedLossAmount || "",
+        provisionalAmount: intimationData.provisionalAmount || "",
+        reinstatementWith: intimationData.reinstatementWith || "",
+        reinstatementMobile: intimationData.reinstatementMobile || "",
+        reinstatementEmail: intimationData.reinstatementEmail || "",
+        financeBank: formData.financeBank || "",
+        policyType: formData.policyType || "",
+        subjectMatterAsset: formData.subjectMatter || "",
+        endorsement: formData.endorsement || "",
+        totalSumInsured: formData.totalSumInsured || "",
+        relevantSumInsured: formData.relevantSumInsured || "",
+        lossRevealedDate: formData.lossRevealedDate || "",
+        personAtLoss: formData.personAtLoss || "",
+        witnessAtLoss: formData.witnessAtLoss || "",
+        surveyLocation: formData.surveyLocation || "",
+        representativeAtSurvey: formData.representativeAtSurvey || "",
+        firStatus: formData.firStatus || "",
+        otherAuthority: formData.otherAuthority || "",
+        purposeOfLivestock: formData.purposeOfLivestock || "",
+        numberOfLivestock: formData.numberOfLivestock || "",
+        healthCertificateDate: formData.healthCertificateDate || "",
+        healthCertificateNo: formData.healthCertificateNo || "",
+        valueInHealthCert: formData.valueInHealthCertificate || "",
+        treatmentByDoctor: formData.treatmentByDoctor || "",
+        diseaseStartDate: formData.diseaseStartOn || "",
+        treatmentDetails: formData.treatmentDetails || "",
+        postMortemHeldBy: formData.postMortemHeldBy || "",
+        dateTimeDeath: formData.dateTimeDeath || "",
+        postMortemHeld: formData.postMortemHeld || "",
+        identificationTagNo: formData.identificationTagNo || "",
+        tagIntact: formData.identificationTagIntact || "",
+        breed: formData.breed || "",
+        age: formData.age || "",
+        colour: formData.colour || "",
+        horns: formData.horns || "",
+        marks: formData.marks || "",
+        condition: formData.condition || "",
+        milkAtStart: formData.milkAtStart || "",
+        milk2MonthBefore: formData.milk2MonthBefore || "",
+        milkAtDeath: formData.milkAtDeath || "",
+        valuationByDoctor: formData.valuationByDoctor || "",
+        marketValueAtLoss: formData.marketValueAtLoss || "",
+        disposalMethod: formData.disposalMethod || "",
+        causeOfLossByDoctor: formData.causeOfLossByDoctor || "",
       };
       lossRef.current.replaceShortcuts(shortcutValues);
       setTimeout(() => {
         const aboutLossData = lossRef.current!.getFormData();
-        const isMarineLoss = nonMotorType?.toLowerCase() === 'marine';
+        const isMarineLoss = isMarineOrLiability;
         const stripHtml = (html: string): string => {
-          const tmp = document.createElement('div');
+          const tmp = document.createElement("div");
           tmp.innerHTML = html;
-          return tmp.textContent || tmp.innerText || '';
+          return tmp.textContent || tmp.innerText || "";
         };
         const aboutLossApiPayload = {
           reportId: CURRENT_REPORT_ID,
-          reportType: 'preliminary-stage',
-          pageSection: 'about-loss',
+          reportType: "preliminary-stage",
+          pageSection: "about-loss",
           data: {
             initialInformationHTML: aboutLossData.initialInformation,
             assetDescriptionHTML: aboutLossData.assetDescription,
-            lorRequirements: aboutLossData.lorRequirements.map((req, index) => ({
-              id: index + 1,
-              serialNumberLeft: index * 2 + 1,
-              requirementLeftHTML: req.left,
-              serialNumberRight: index * 2 + 2,
-              requirementRightHTML: req.right,
-            })),
-            imageBase64: lossRef.current?.getUploadedImage() || ''
+            lorRequirements: aboutLossData.lorRequirements.map(
+              (req, index) => ({
+                id: index + 1,
+                serialNumberLeft: index * 2 + 1,
+                requirementLeftHTML: req.left,
+                serialNumberRight: index * 2 + 2,
+                requirementRightHTML: req.right,
+              }),
+            ),
+            imageBase64: lossRef.current?.getUploadedImage() || "",
           },
           metadata: {
             savedAt: new Date().toISOString(),
-            version: '1.0',
+            version: "1.0",
             totalLorItems: aboutLossData.lorRequirements.length * 2,
-          }
+          },
         };
         const aboutLossTextOnlyPayload = {
           reportId: CURRENT_REPORT_ID,
-          reportType: 'preliminary-stage',
-          pageSection: 'about-loss',
+          reportType: "preliminary-stage",
+          pageSection: "about-loss",
           data: {
             initialInformationText: stripHtml(aboutLossData.initialInformation),
             assetDescriptionText: stripHtml(aboutLossData.assetDescription),
-            lorRequirements: aboutLossData.lorRequirements.map((req, index) => ({
-              id: index + 1,
-              serialNumberLeft: index * 2 + 1,
-              requirementLeftText: stripHtml(req.left),
-              serialNumberRight: index * 2 + 2,
-              requirementRightText: stripHtml(req.right),
-            })),
+            lorRequirements: aboutLossData.lorRequirements.map(
+              (req, index) => ({
+                id: index + 1,
+                serialNumberLeft: index * 2 + 1,
+                requirementLeftText: stripHtml(req.left),
+                serialNumberRight: index * 2 + 2,
+                requirementRightText: stripHtml(req.right),
+              }),
+            ),
           },
           metadata: {
             savedAt: new Date().toISOString(),
-            version: '1.0',
+            version: "1.0",
             totalLorItems: aboutLossData.lorRequirements.length * 2,
-          }
+          },
         };
-        aboutLossData.lorRequirements.forEach((req, index) => {
-        });
-        aboutLossData.lorRequirements.forEach((req, index) => {
-        });
+        aboutLossData.lorRequirements.forEach((req, index) => {});
+        aboutLossData.lorRequirements.forEach((req, index) => {});
         if (!cattleIntimationGenId) {
-          toast.error('Unable to save - Missing cattleIntimationGenId in URL');
+          toast.error("Unable to save - Missing cattleIntimationGenId in URL");
           return;
         }
         if (!companyGenId) {
-          toast.error('Unable to save - Missing companyGenId. Please log in again.');
+          toast.error(
+            "Unable to save - Missing companyGenId. Please log in again.",
+          );
           return;
         }
         const saveAboutLossPayload: SaveAboutLossRequest = {
@@ -569,45 +857,54 @@ const showCommunication =
             lorRequirements: isMarineLoss
               ? []
               : aboutLossData.lorRequirements.map((req, index) => ({
-                id: index + 1,
-                serialNumberLeft: index * 2 + 1,
-                requirementLeftHTML: req.left,
-                serialNumberRight: index * 2 + 2,
-                requirementRightHTML: req.right,
-              }))
-
+                  id: index + 1,
+                  serialNumberLeft: index * 2 + 1,
+                  requirementLeftHTML: req.left,
+                  serialNumberRight: index * 2 + 2,
+                  requirementRightHTML: req.right,
+                })),
           },
           metaData: {
-            formVersion: '2.0',
+            formVersion: "2.0",
             companyGenId: companyGenId,
-            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-          }
+            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+          },
         };
-        toast.info('Saving about loss data...', { duration: 2000 });
-        miscSurveyWizardService.saveAboutLoss(saveAboutLossPayload)
-          .then(response => {
-            toast.success('About loss data saved successfully to backend!', { duration: 3000 });
+        toast.info("Saving about loss data...", { duration: 2000 });
+        miscSurveyWizardService
+          .saveAboutLoss(saveAboutLossPayload)
+          .then((response) => {
+            toast.success("About loss data saved successfully to backend!", {
+              duration: 3000,
+            });
             dispatch(incrementStatusRefreshTrigger());
           })
-          .catch(error => {
+          .catch((error) => {
             if (error instanceof Error) {
               toast.error(`Failed to save about loss: ${error.message}`);
             } else {
-              toast.error('Failed to save about loss data. Please try again.');
+              toast.error("Failed to save about loss data. Please try again.");
             }
           })
           .finally(() => {
             setIsSaving(false);
           });
-
       }, 100);
     }
 
-    if (activeTab === 'communication' && communicationPageRef.current) {
-
+    if (
+      activeTab === "communication" &&
+      (communicationPageRef.current || engineeringCommunicationPageRef.current)
+    ) {
       const communicationData =
-        communicationPageRef.current.getFormData();
+        nonMotorType === "liability"
+          ? engineeringCommunicationPageRef.current?.getFormData()
+          : communicationPageRef.current?.getFormData();
 
+      if (!communicationData) {
+        toast.error("Communication data not found");
+        return;
+      }
       const payload = {
         data: {
           lorRequirements: communicationData.lorRequirements.map(
@@ -616,8 +913,8 @@ const showCommunication =
               serialNumberLeft: index + 1,
               requirementLeftHTML: item.left,
               serialNumberRight: index + 6,
-              requirementRightHTML: item.right
-            })
+              requirementRightHTML: item.right,
+            }),
           ),
           lorRemark: communicationData.lorRemark,
           communicationInsurer: communicationData.communicationInsurer,
@@ -625,14 +922,13 @@ const showCommunication =
           preservationRemark: communicationData.preservationRemark,
           segregationContent: communicationData.segregationContent,
           segregationSteps: communicationData.segregationSteps,
-          proximateCause: communicationData.proximateCause
+          proximateCause: communicationData.proximateCause,
         },
         metaData: {
-          formVersion: '1.0',
+          formVersion: "1.0",
           companyGenId,
-          cattleIntimationGenId:
-            parseInt(cattleIntimationGenId!, 10)
-        }
+          cattleIntimationGenId: parseInt(cattleIntimationGenId!, 10),
+        },
       };
 
       setIsSaving(true);
@@ -640,9 +936,7 @@ const showCommunication =
       miscSurveyWizardService
         .saveMarineCommunication(payload)
         .then(() => {
-          toast.success(
-            'Marine Communication saved successfully'
-          );
+          toast.success("Marine Communication saved successfully");
 
           dispatch(incrementStatusRefreshTrigger());
         })
@@ -655,88 +949,105 @@ const showCommunication =
 
       return;
     }
-  }, [fieldData, activeTab, intimationData, formData, cattleIntimationGenId, companyGenId, dispatch]);
-
+  }, [
+    fieldData,
+    activeTab,
+    intimationData,
+    formData,
+    cattleIntimationGenId,
+    companyGenId,
+    dispatch,
+  ]);
 
   const handleGeneratePdfTest = useCallback(async () => {
     let pageRef: any = null;
-    let tabName = '';
+    let tabName = "";
     switch (activeTab) {
-      case 'about-claim':
+      case "about-claim":
         pageRef = aboutClaimPageRef;
-        tabName = 'About Claim';
+        tabName = "About Claim";
         break;
-      case 'about-policy':
+      case "about-policy":
         pageRef = aboutPolicyPageRef;
-        tabName = 'About Policy';
+        tabName = "About Policy";
         break;
-      case 'about-loss':
-        pageRef =
-          nonMotorType?.toLowerCase() === 'marine'
-            ? marineAboutLossRef
-            : aboutLossPageRef;
-        tabName = 'About Loss';
+      case "about-loss":
+        pageRef = isMarineOrLiability ? marineAboutLossRef : aboutLossPageRef;
+        tabName = "About Loss";
         break;
-      case 'communication':
+      case "communication":
         pageRef = communicationPageRef;
-        tabName = 'Communication';
+        tabName = "Communication";
         break;
       default:
-        toast.error('Cannot generate PDF for unknown tab');
+        toast.error("Cannot generate PDF for unknown tab");
         return;
     }
     if (!pageRef.current) {
-      toast.error(`Unable to generate PDF - ${tabName} page reference not found`);
+      toast.error(
+        `Unable to generate PDF - ${tabName} page reference not found`,
+      );
       return;
     }
     try {
-      toast.info('Generating PDF... Please wait', { duration: 2000 });
+      toast.info("Generating PDF... Please wait", { duration: 2000 });
       const pdfBase64 = await pageRef.current.generatePdfBase64();
       const backendPayload = createPdfBackendPayload(pdfBase64, {
         reportId: CURRENT_REPORT_ID,
-        reportType: 'preliminary-stage',
-        section: activeTab
+        reportType: "preliminary-stage",
+        section: activeTab,
       });
-      const base64Length = pdfBase64.split(',')[1]?.length || 0;
+      const base64Length = pdfBase64.split(",")[1]?.length || 0;
       const fileSizeBytes = (base64Length * 3) / 4;
       const fileSizeKB = (fileSizeBytes / 1024).toFixed(2);
-      dispatch(updateFileBase64({
-        page: 'Preliminary Stage',
-        tab: tabName,
-        fileBase64: pdfBase64,
-        fileSizeKB: fileSizeKB
-      }));
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const filename = `${activeTab}-${timestamp}.pdf`
+      dispatch(
+        updateFileBase64({
+          page: "Preliminary Stage",
+          tab: tabName,
+          fileBase64: pdfBase64,
+          fileSizeKB: fileSizeKB,
+        }),
+      );
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const filename = `${activeTab}-${timestamp}.pdf`;
       downloadPdfFromBase64(pdfBase64, filename, true);
-      toast.success(`PDF generated and saved as ${filename}`, { duration: 5000 });
+      toast.success(`PDF generated and saved as ${filename}`, {
+        duration: 5000,
+      });
     } catch (error) {
-      toast.error('Failed to generate PDF. Check console for details');
+      toast.error("Failed to generate PDF. Check console for details");
     }
   }, [activeTab, dispatch]);
 
   const handleExperimentalPrint = useCallback(async () => {
-    if (activeTab !== 'about-claim' && activeTab !== 'about-policy' && activeTab !== 'about-loss') {
-      toast.warning('Experimental PDF is currently only available for About Claim, About Policy, and About Loss tabs');
+    if (
+      activeTab !== "about-claim" &&
+      activeTab !== "about-policy" &&
+      activeTab !== "about-loss"
+    ) {
+      toast.warning(
+        "Experimental PDF is currently only available for About Claim, About Policy, and About Loss tabs",
+      );
       return;
     }
     try {
-      toast.info('Generating PDF... Please wait', { duration: 2000 });
-      if (activeTab === 'about-claim') {
+      toast.info("Generating PDF... Please wait", { duration: 2000 });
+      if (activeTab === "about-claim") {
         await generateAboutClaimFullPdf();
-        toast.success('About Claim PDF downloaded successfully!');
-      } else if (activeTab === 'about-policy') {
+        toast.success("About Claim PDF downloaded successfully!");
+      } else if (activeTab === "about-policy") {
         await generateAboutPolicyFullPdf();
-        toast.success('About Policy PDF downloaded successfully!');
-      } else if (activeTab === 'about-loss') {
+        toast.success("About Policy PDF downloaded successfully!");
+      } else if (activeTab === "about-loss") {
         await generateAboutLossPdf();
-        toast.success('About Loss PDF downloaded successfully!');
+        toast.success("About Loss PDF downloaded successfully!");
       }
     } catch (error) {
-      toast.error('Failed to generate PDF. Please check the console for details.');
+      toast.error(
+        "Failed to generate PDF. Please check the console for details.",
+      );
     }
   }, [activeTab]);
-
 
   const fetchCoordinates = async () => {
     if (!cattleIntimationGenId) return;
@@ -744,166 +1055,279 @@ const showCommunication =
     try {
       const coordinatesResponse =
         await miscPhotoWizardService.getCattleCoordinates({
-          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
         });
+
+      console.log(
+        "[PreliminaryStage] Engineering/Cattle coordinates response:",
+        coordinatesResponse,
+      );
 
       if (coordinatesResponse) {
         const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
+
         const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
-        const address = coordinatesResponse.address || '';
 
-        dispatch(updateCoordinates({
-          uuid: cattleIntimationGenId.toString(),
-          lat: parseFloat(latestLat),
-          lng: parseFloat(latestLng)
-        }));
+        const address = coordinatesResponse.address || "";
 
-        setFieldData(prev => ({
+        console.log("[PreliminaryStage] Coordinates address:", address);
+
+        dispatch(
+          updateCoordinates({
+            uuid: cattleIntimationGenId.toString(),
+            lat: parseFloat(latestLat),
+            lng: parseFloat(latestLng),
+          }),
+        );
+
+        setFieldData((prev) => ({
           ...prev,
           latitude: latestLat,
           longitude: latestLng,
-          'property-address': address
+          ...(address ? { "property-address": address } : {}),
         }));
       }
     } catch (error) {
-      console.error('Failed to fetch coordinates', error);
+      console.error("[PreliminaryStage] Failed to fetch coordinates:", error);
     }
   };
   useEffect(() => {
-    if (activeTab === 'about-policy') {
+    if (activeTab === "about-policy") {
       if (!cattleIntimationGenId) {
         return;
       }
       setIsLoadingPolicyData(true);
       //const request = {cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)};
-      const request = nonMotorType === "marine" ? { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) } : { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) };
+      const request =
+        nonMotorType === "marine"
+          ? { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) }
+          : { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) };
       console.log("nonMotorType =", nonMotorType);
-      const apiCall = nonMotorType === "marine" ? miscPreliminaryService.getMarineAboutPolicy(request) : miscPreliminaryService.getCattleAboutPolicy(request);
-      apiCall.then(async response => {
-        let cattleCoordinatesData = null;
-        try {
-          const coordinatesResponse = await miscPhotoWizardService.getCattleCoordinates({
-            cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-          });
-          if (coordinatesResponse) {
-            const latestLat = parseFloat(coordinatesResponse.latitude).toFixed(6);
-            const latestLng = parseFloat(coordinatesResponse.longitude).toFixed(6);
-            const address = coordinatesResponse.address || '';
-            cattleCoordinatesData = {
-              lat: latestLat,
-              lng: latestLng,
-              address: address
-            };
-            dispatch(updateCoordinates({
-              uuid: cattleIntimationGenId.toString(),
-              lat: parseFloat(latestLat),
-              lng: parseFloat(latestLng)
-            }));
-          }
-        } catch (error) {
-        }
-        if (response.httpStatus === 'OK' && response.data && response.data.data) {
-          const apiData = response.data.data;
-          console.log("Marine GET API", apiData);
-          const transformedData = nonMotorType === "marine" ? transformMarineAboutPolicyApiResponseToFieldData(apiData) : transformAboutPolicyApiResponseToFieldData(apiData);
-          console.log("Transformed Marine Data", transformedData);
-          if (cattleCoordinatesData) {
-            transformedData['latitude'] = cattleCoordinatesData.lat;
-            transformedData['longitude'] = cattleCoordinatesData.lng;
-            transformedData['property-address'] = cattleCoordinatesData.address;
-          }
-          setAboutPolicyData(transformedData);
-          setFieldData(prev => ({
-            ...prev,
-            ...transformedData,
-            // Preserve the latest map image fetched from Photo Wizard.
-            // The Marine GET API currently returns a stale mapImageBase64,
-            // so do not overwrite the latest image with the older API value.
-            //mapImageBase64: prev.mapImageBase64,
-            mapImageBase64: prev.mapImageBase64 || transformedData.mapImageBase64,
-          }));
-        } else {
-          setAboutPolicyData(null);
-          if (cattleCoordinatesData) {
-            setFieldData(prev => ({
+      const apiCall =
+        nonMotorType === "marine" || nonMotorType === "liability"
+          ? miscPreliminaryService.getMarineAboutPolicy(request)
+          : miscPreliminaryService.getCattleAboutPolicy(request);
+      apiCall
+        .then(async (response) => {
+          let cattleCoordinatesData = null;
+          try {
+            const coordinatesResponse =
+              await miscPhotoWizardService.getCattleCoordinates({
+                cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+              });
+            if (coordinatesResponse) {
+              const latestLat = parseFloat(
+                coordinatesResponse.latitude,
+              ).toFixed(6);
+              const latestLng = parseFloat(
+                coordinatesResponse.longitude,
+              ).toFixed(6);
+              const address = coordinatesResponse.address || "";
+              cattleCoordinatesData = {
+                lat: latestLat,
+                lng: latestLng,
+                address: address,
+              };
+              dispatch(
+                updateCoordinates({
+                  uuid: cattleIntimationGenId.toString(),
+                  lat: parseFloat(latestLat),
+                  lng: parseFloat(latestLng),
+                }),
+              );
+            }
+          } catch (error) {}
+          if (
+            response.httpStatus === "OK" &&
+            response.data &&
+            response.data.data
+          ) {
+            const apiData = response.data.data;
+            console.log(
+              `[PreliminaryStage] ${nonMotorType} GET API response:`,
+              apiData,
+            );
+            const transformedData =
+              nonMotorType?.toLowerCase() === "marine"
+                ? transformMarineAboutPolicyApiResponseToFieldData(apiData)
+                : nonMotorType?.toLowerCase() === "liability"
+                  ? transformEngineeringAboutPolicyApiResponseToFieldData(
+                      apiData,
+                    )
+                  : transformAboutPolicyApiResponseToFieldData(apiData);
+            console.log(
+              `[PreliminaryStage] ${nonMotorType} Transformed Field Data:`,
+              transformedData,
+            );
+            if (cattleCoordinatesData) {
+              transformedData["latitude"] = cattleCoordinatesData.lat;
+              transformedData["longitude"] = cattleCoordinatesData.lng;
+
+              // Only overwrite the saved address if the coordinates API
+              // actually returned an address.
+              if (cattleCoordinatesData.address) {
+                transformedData["property-address"] =
+                  cattleCoordinatesData.address;
+              }
+            }
+            setAboutPolicyData(transformedData);
+            setFieldData((prev) => ({
               ...prev,
-              latitude: cattleCoordinatesData.lat,
-              longitude: cattleCoordinatesData.lng,
-              'property-address': cattleCoordinatesData.address
+              ...transformedData,
+              // Preserve the latest map image fetched from Photo Wizard.
+              // The Marine GET API currently returns a stale mapImageBase64,
+              // so do not overwrite the latest image with the older API value.
+              //mapImageBase64: prev.mapImageBase64,
+              mapImageBase64:
+                prev.mapImageBase64 || transformedData.mapImageBase64,
             }));
+          } else {
+            setAboutPolicyData(null);
+            if (cattleCoordinatesData) {
+              setFieldData((prev) => ({
+                ...prev,
+                latitude: cattleCoordinatesData.lat,
+                longitude: cattleCoordinatesData.lng,
+                ...(cattleCoordinatesData.address
+                  ? { "property-address": cattleCoordinatesData.address }
+                  : {}),
+              }));
+            }
           }
-        }
-        setIsLoadingPolicyData(false);
-      })
-        .catch(error => {
+          setIsLoadingPolicyData(false);
+        })
+        .catch((error) => {
           setAboutPolicyData(null);
           setIsLoadingPolicyData(false);
         });
     }
-  }, [activeTab, cattleIntimationGenId, , refreshAboutPolicy, nonMotorType]);
+  }, [activeTab, cattleIntimationGenId, refreshAboutPolicy, nonMotorType]);
 
   useEffect(() => {
-    if (activeTab === 'about-loss') {
+    if (activeTab === "about-loss") {
       if (!cattleIntimationGenId) {
         return;
       }
       setIsLoadingAboutLoss(true);
-      miscSurveyWizardService.getAboutLossDetails({
-        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-      })
-        .then(response => {
-          if (response.httpStatus === 'OK' && response.data && response.data.data) {
+      miscIntimationService
+    .getCattleIntimationDetails({
+      cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+    })
+    .then((response) => {
+      console.log(
+        "[PreliminaryStage] Liability Intimation Details:",
+        response.data
+      );
+
+      setSurveyorName(response.data?.surveyor || "");
+    })
+    .catch((error) => {
+      console.error(
+        "[PreliminaryStage] Failed to fetch Liability intimation details:",
+        error
+      );
+    })
+
+      miscSurveyWizardService
+        .getAboutLossDetails({
+          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+        })
+        .then((response) => {
+          if (
+            response.httpStatus === "OK" &&
+            response.data &&
+            response.data.data
+          ) {
             const apiData = response.data.data;
             const transformedData = {
-              initialInformation: apiData.initialInformationHTML || '',
-              assetDescription: apiData.assetDescriptionHTML || '',
-              lorRequirements: apiData.lorRequirements?.map((req: any) => ({
-                left: req.requirementLeftHTML || '',
-                right: req.requirementRightHTML || ''
-              })) || []
+              initialInformation: apiData.initialInformationHTML || "",
+              assetDescription: apiData.assetDescriptionHTML || "",
+              lorRequirements:
+                apiData.lorRequirements?.map((req: any) => ({
+                  left: req.requirementLeftHTML || "",
+                  right: req.requirementRightHTML || "",
+                })) || [],
             };
             setTimeout(() => {
-              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              const lossRef = isMarineOrLiability
+                ? marineAboutLossRef
+                : aboutLossPageRef;
               if (lossRef.current) {
                 lossRef.current.setFormData(transformedData);
               } else {
               }
             }, 100);
-          } else if (response.httpStatus === 'NO_CONTENT' || !response.data || !response.data.data) {
-            const templateInitialInfo = initialSurveyData['initial-info']; console.log('[PreliminaryStage] Original template (before swap):', templateInitialInfo);
+          } else if (
+            response.httpStatus === "NO_CONTENT" ||
+            !response.data ||
+            !response.data.data
+          ) {
+            const templateInitialInfo = initialSurveyData["initial-info"];
+            console.log(
+              "[PreliminaryStage] Original template (before swap):",
+              templateInitialInfo,
+            );
             const processedInitialInfo = shortcutSwapper(templateInitialInfo);
             const transformedData = {
               initialInformation: processedInitialInfo,
-              assetDescription: initialSurveyData['asset-description'],
+              assetDescription: initialSurveyData["asset-description"],
               lorRequirements: [
-                { left: "Policy with the list of the Insured Items.", right: "Health-Certificate at policy commencement." },
-                { left: "Pre-Inspection if any?", right: "Claim-form mentioning brief details of loss." },
-                { left: "Post Mortem Report by the qualified doctor.", right: "Valuation Report by the qualified doctor." },
-                { left: "Witness (5) for Panchama", right: "Any other documents relevant" }
-              ]
+                {
+                  left: "Policy with the list of the Insured Items.",
+                  right: "Health-Certificate at policy commencement.",
+                },
+                {
+                  left: "Pre-Inspection if any?",
+                  right: "Claim-form mentioning brief details of loss.",
+                },
+                {
+                  left: "Post Mortem Report by the qualified doctor.",
+                  right: "Valuation Report by the qualified doctor.",
+                },
+                {
+                  left: "Witness (5) for Panchama",
+                  right: "Any other documents relevant",
+                },
+              ],
             };
             setTimeout(() => {
-              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              const lossRef = isMarineOrLiability
+                ? marineAboutLossRef
+                : aboutLossPageRef;
               if (lossRef.current) {
                 lossRef.current.setFormData(transformedData);
               } else {
               }
             }, 100);
           } else {
-            const templateInitialInfo = initialSurveyData['initial-info'];
+            const templateInitialInfo = initialSurveyData["initial-info"];
             const processedInitialInfo = shortcutSwapper(templateInitialInfo);
             const transformedData = {
               initialInformation: processedInitialInfo,
-              assetDescription: initialSurveyData['asset-description'],
+              assetDescription: initialSurveyData["asset-description"],
               lorRequirements: [
-                { left: "Policy with the list of the Insured Items.", right: "Health-Certificate at policy commencement." },
-                { left: "Pre-Inspection if any?", right: "Claim-form mentioning brief details of loss." },
-                { left: "Post Mortem Report by the qualified doctor.", right: "Valuation Report by the qualified doctor." },
-                { left: "Witness (5) for Panchama", right: "Any other documents relevant" }
-              ]
+                {
+                  left: "Policy with the list of the Insured Items.",
+                  right: "Health-Certificate at policy commencement.",
+                },
+                {
+                  left: "Pre-Inspection if any?",
+                  right: "Claim-form mentioning brief details of loss.",
+                },
+                {
+                  left: "Post Mortem Report by the qualified doctor.",
+                  right: "Valuation Report by the qualified doctor.",
+                },
+                {
+                  left: "Witness (5) for Panchama",
+                  right: "Any other documents relevant",
+                },
+              ],
             };
             setTimeout(() => {
-              const lossRef = nonMotorType?.toLowerCase() === 'marine' ? marineAboutLossRef : aboutLossPageRef;
+              const lossRef = isMarineOrLiability
+                ? marineAboutLossRef
+                : aboutLossPageRef;
               if (lossRef.current) {
                 lossRef.current.setFormData(transformedData);
               } else {
@@ -911,7 +1335,7 @@ const showCommunication =
             }, 100);
           }
         })
-        .catch(error => {
+        .catch((error) => {
           if (error instanceof Error) {
           }
         })
@@ -921,37 +1345,43 @@ const showCommunication =
     }
   }, [activeTab, cattleIntimationGenId]);
   useEffect(() => {
-    if (activeTab === 'about-claim') {
+    if (activeTab === "about-claim") {
       if (!cattleIntimationGenId) {
         return;
       }
       setIsLoadingAboutClaim(true);
-      miscSurveyWizardService.getAboutClaim({
-        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
-      })
-        .then(response => {
-          if (response.httpStatus === 'OK' && response.data) {
-            const transformedFieldData = transformAboutClaimApiResponseToFieldData(response.data);
-            setFieldData(prev => ({
+      miscSurveyWizardService
+        .getAboutClaim({
+          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+        })
+        .then((response) => {
+          if (response.httpStatus === "OK" && response.data) {
+            const transformedFieldData =
+              transformAboutClaimApiResponseToFieldData(response.data);
+            setFieldData((prev) => ({
               ...prev,
-              ...transformedFieldData
+              ...transformedFieldData,
             }));
-            const lossDataPayload: { actualTimeOfLoss?: string; lossRevealedDate?: string } = {};
-            if (transformedFieldData['actual-time-loss']) {
-              lossDataPayload.actualTimeOfLoss = transformedFieldData['actual-time-loss'];
+            const lossDataPayload: {
+              actualTimeOfLoss?: string;
+              lossRevealedDate?: string;
+            } = {};
+            if (transformedFieldData["actual-time-loss"]) {
+              lossDataPayload.actualTimeOfLoss =
+                transformedFieldData["actual-time-loss"];
             }
-            if (transformedFieldData['loss-revealed-date']) {
-              lossDataPayload.lossRevealedDate = transformedFieldData['loss-revealed-date'];
+            if (transformedFieldData["loss-revealed-date"]) {
+              lossDataPayload.lossRevealedDate =
+                transformedFieldData["loss-revealed-date"];
             }
             if (Object.keys(lossDataPayload).length > 0) {
-
               dispatch(setLossData(lossDataPayload));
             }
-          } else if (response.httpStatus === 'NO_CONTENT' || !response.data) {
+          } else if (response.httpStatus === "NO_CONTENT" || !response.data) {
           } else {
           }
         })
-        .catch(error => {
+        .catch((error) => {
           if (error instanceof Error) {
           }
         })
@@ -962,8 +1392,8 @@ const showCommunication =
   }, [activeTab, cattleIntimationGenId]);
 
   useEffect(() => {
-    if (!showCommunication && activeTab === 'communication') {
-      setActiveTab('about-claim');
+    if (!showCommunication && activeTab === "communication") {
+      setActiveTab("about-claim");
     }
   }, [showCommunication, activeTab]);
 
@@ -975,17 +1405,16 @@ const showCommunication =
       if (!surveyorSignUUID || !regAbbreviation) return;
 
       try {
-        const response =
-          await miscReportService.getFileByRegAbbreviationAndUid({
+        const response = await miscReportService.getFileByRegAbbreviationAndUid(
+          {
             uuid: surveyorSignUUID,
             regAbbreviation,
             uploadType: "sign",
-          });
+          },
+        );
 
         if (response.base64Data) {
-          setSignatureBase64(
-            `data:image/png;base64,${response.base64Data}`
-          );
+          setSignatureBase64(`data:image/png;base64,${response.base64Data}`);
         }
       } catch (e) {
         console.error("Signature fetch failed", e);
@@ -996,59 +1425,50 @@ const showCommunication =
   }, [cattleIntimationDetails]);
 
   useEffect(() => {
-
-    if (activeTab !== 'communication') return;
+    if (activeTab !== "communication") return;
 
     if (!cattleIntimationGenId) return;
 
     setIsLoadingCommunication(true);
 
     miscSurveyWizardService
-      .getMarineCommunication(
-        parseInt(cattleIntimationGenId, 10)
-      )
+      .getMarineCommunication(parseInt(cattleIntimationGenId, 10))
       .then((response) => {
-
-        if (
-          response.httpStatus === 'OK' &&
-          response.data
-        ) {
-
+        if (response.httpStatus === "OK" && response.data) {
           const apiData = response.data.data;
 
           const transformedData = {
             lorRequirements:
               apiData.lorRequirements?.map((item: any) => ({
-                left: item.requirementLeftHTML || '',
-                right: item.requirementRightHTML || ''
+                left: item.requirementLeftHTML || "",
+                right: item.requirementRightHTML || "",
               })) || [],
 
-            lorRemark:
-              apiData.lorRemark || '',
+            lorRemark: apiData.lorRemark || "",
 
-            communicationInsurer:
-              apiData.communicationInsurer || '',
+            communicationInsurer: apiData.communicationInsurer || "",
 
-            preservationContent:
-              apiData.preservationContent || '',
+            preservationContent: apiData.preservationContent || "",
 
-            preservationRemark:
-              apiData.preservationRemark || '',
+            preservationRemark: apiData.preservationRemark || "",
 
-            segregationContent:
-              apiData.segregationContent || '',
+            segregationContent: apiData.segregationContent || "",
 
-            segregationSteps:
-              apiData.segregationSteps || '',
+            segregationSteps: apiData.segregationSteps || "",
 
-            proximateCause:
-              apiData.proximateCause || ''
+            proximateCause: apiData.proximateCause || "",
           };
 
           setTimeout(() => {
-            communicationPageRef.current?.setFormData(
-              transformedData
-            );
+            if (type === "liability") {
+              engineeringCommunicationPageRef.current?.setFormData(
+                transformedData as EngineeringCommunicationFormData,
+              );
+            } else {
+              communicationPageRef.current?.setFormData(
+                transformedData as MarineCommunicationFormData,
+              );
+            }
           }, 100);
         }
       })
@@ -1056,13 +1476,12 @@ const showCommunication =
         setIsLoadingCommunication(false);
       });
 
-
     miscIntimationService
       .getCattleIntimationDetails({
-        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10)
+        cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
       })
       .then((response) => {
-        setSurveyorName(response.data?.surveyor || '');
+        setSurveyorName(response.data?.surveyor || "");
       })
       .catch(console.error)
       .finally(() => {
@@ -1074,72 +1493,174 @@ const showCommunication =
       {isLoadingAboutClaim && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-            <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-blue-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
-            <span className="text-lg font-semibold text-gray-700">Loading about claim data...</span>
+            <span className="text-lg font-semibold text-gray-700">
+              Loading about claim data...
+            </span>
           </div>
         </div>
       )}
       {isLoadingPolicyData && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-            <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-blue-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
-            <span className="text-lg font-semibold text-gray-700">Loading about policy data...</span>
+            <span className="text-lg font-semibold text-gray-700">
+              Loading about policy data...
+            </span>
           </div>
         </div>
       )}
       {isLoadingAboutLoss && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-            <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-blue-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
-            <span className="text-lg font-semibold text-gray-700">Loading about loss data...</span>
+            <span className="text-lg font-semibold text-gray-700">
+              Loading about loss data...
+            </span>
           </div>
         </div>
       )}
       {isLoadingCommunication && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-            <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-blue-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
-            <span className="text-lg font-semibold text-gray-700">Loading communication data...</span>
+            <span className="text-lg font-semibold text-gray-700">
+              Loading communication data...
+            </span>
           </div>
         </div>
       )}
       {isSaving && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-            <svg className="animate-spin h-12 w-12 text-green-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-green-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
             <span className="text-lg font-semibold text-gray-700">
-              {activeTab === 'about-claim' && 'Saving about claim data...'}
-              {activeTab === 'about-policy' && 'Saving about policy data...'}
-              {activeTab === 'about-loss' && 'Saving about loss data...'}
-              {activeTab === 'communication' && 'Saving communication data...'}
+              {activeTab === "about-claim" && "Saving about claim data..."}
+              {activeTab === "about-policy" && "Saving about policy data..."}
+              {activeTab === "about-loss" && "Saving about loss data..."}
+              {activeTab === "communication" && "Saving communication data..."}
             </span>
-            <span className="text-sm text-gray-500">Please wait while we save your work</span>
+            <span className="text-sm text-gray-500">
+              Please wait while we save your work
+            </span>
           </div>
         </div>
       )}
       {isPrinting && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl max-w-md">
-            <svg className="animate-spin h-12 w-12 text-purple-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="animate-spin h-12 w-12 text-purple-600"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
-            <span className="text-lg font-semibold text-gray-700">Processing print request...</span>
+            <span className="text-lg font-semibold text-gray-700">
+              Processing print request...
+            </span>
             <div className="text-sm text-gray-500 text-center">
               <p>Uploading to server</p>
               <p>Generating PDF</p>
@@ -1168,7 +1689,7 @@ const showCommunication =
           onDownloadCSV={downloadCSV}
           onUploadCSV={() => fileInputRef.current?.click()}
           onOpenMap={() => {
-            if (activeTab === 'about-policy') setShowMap(true);
+            if (activeTab === "about-policy") setShowMap(true);
           }}
         />
         <input
@@ -1200,29 +1721,59 @@ const showCommunication =
         <div className="w-[210mm] h-[297mm] mx-auto bg-white shadow-lg relative overflow-hidden print:shadow-none print:mx-0">
           <div className="absolute inset-0 border-2 border-red-500 pointer-events-none z-20 print:hidden" />
           <div className="absolute top-[4mm] left-[4mm] right-[4mm] bottom-[4mm] border-2 border-magenta-500 pointer-events-none z-20 print:hidden" />
-          <div ref={printContentRef} className="absolute top-[4mm] left-[17mm] w-[176mm] h-[240mm] overflow-auto">
-            {activeTab === 'about-claim' && (
-              <AboutClaimPage
-                fieldData={fieldData}
-                currentFocusedElement={currentFocusedElement}
-                onFocus={setCurrentFocusedElement}
-                onFieldChange={handleFieldChange}
-                onFormatUpdate={updateFormatStates}
-                surveyId={surveyId}
-                ref={aboutClaimPageRef}
-                readOnly={readOnly}
-              />
-            )}
-            {activeTab === 'about-policy' && (
-              nonMotorType === 'marine' ? (
+          <div
+            ref={printContentRef}
+            className="absolute top-[4mm] left-[17mm] w-[176mm] h-[240mm] overflow-auto"
+          >
+            {activeTab === "about-claim" &&
+              (nonMotorType?.toLowerCase() === "liability" ? (
+                <EngineeringAboutClaimPage
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  surveyId={surveyId}
+                  ref={aboutClaimPageRef}
+                  readOnly={readOnly}
+                />
+              ) : (
+                <AboutClaimPage
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  surveyId={surveyId}
+                  ref={aboutClaimPageRef}
+                  readOnly={readOnly}
+                />
+              ))}
+            {activeTab === "about-policy" &&
+              (nonMotorType?.toLowerCase() === "marine" ? (
                 <AboutPolicyMarinePage
                   cattleintimationgenid={Number(cattleIntimationGenId)}
-                  tagNo={fieldData['asset-in-proposal']}
+                  tagNo={fieldData["asset-in-proposal"]}
                   refreshTrigger={refreshAboutPolicy}
                   fieldData={fieldData}
                   onFieldChange={handleFieldChange}
                   referenceNo={surveyId}
                   ref={aboutPolicyMarinePageRef}
+                  readOnly={readOnly}
+                />
+              ) : nonMotorType?.toLowerCase() === "liability" ? (
+                <AboutPolicyEngineeringPage
+                  uuid={surveyId}
+                  fieldData={fieldData as any}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  refreshTrigger={refreshAboutPolicy}
+                  cattleintimationgenid={Number(cattleIntimationGenId)}
+                  tagNo={fieldData["asset-in-proposal"] || ""}
+                  ref={aboutPolicyEngineeringPageRef}
                   readOnly={readOnly}
                 />
               ) : (
@@ -1237,8 +1788,7 @@ const showCommunication =
                   refreshTrigger={refreshAboutPolicy}
                   ref={aboutPolicyPageRef}
                 />
-              )
-            )}
+              ))}
             {/* {activeTab === 'about-loss' && (
               <AboutLossPageNew
                 fieldData={fieldData}
@@ -1251,8 +1801,9 @@ const showCommunication =
                 ref={aboutLossPageRef}
               />
             )} */}
-            {activeTab === 'about-loss' && (
-              nonMotorType?.toLowerCase() === 'marine' ? (
+            {activeTab === "about-loss" &&
+              (nonMotorType?.toLowerCase() === "marine" ||
+              nonMotorType?.toLowerCase() === "liability" ? (
                 <MarineAboutLoss
                   fieldData={fieldData}
                   currentFocusedElement={currentFocusedElement}
@@ -1275,21 +1826,33 @@ const showCommunication =
                   cattleintimationgenid={cattleIntimationGenId}
                   ref={aboutLossPageRef}
                 />
-              )
-            )}
-            {activeTab === 'communication' && (
-              <MarineCommunication
-                fieldData={fieldData}
-                currentFocusedElement={currentFocusedElement}
-                onFocus={setCurrentFocusedElement}
-                onFieldChange={handleFieldChange}
-                onFormatUpdate={updateFormatStates}
-                ref={communicationPageRef}
-                surveyorName={surveyorName}
-                signatureBase64={signatureBase64}
-                readOnly={readOnly}
-              />
-            )}
+              ))}
+            {activeTab === "communication" &&
+              (type === "liability" ? (
+                <EngineeringCommunication
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  ref={engineeringCommunicationPageRef}
+                  surveyorName={surveyorName}
+                  signatureBase64={signatureBase64}
+                  readOnly={readOnly}
+                />
+              ) : (
+                <MarineCommunication
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  ref={communicationPageRef}
+                  surveyorName={surveyorName}
+                  signatureBase64={signatureBase64}
+                  readOnly={readOnly}
+                />
+              ))}
           </div>
         </div>
         <div className="w-[210mm] mx-auto mt-4 flex justify-end items-center gap-2 print:hidden">
@@ -1310,15 +1873,18 @@ const showCommunication =
           </Button> */}
           {!showCommunication && (
             <Button
-              onClick={showCommunication ? handleGeneratePdfTest : printDocument}
+              onClick={
+                showCommunication ? handleGeneratePdfTest : printDocument
+              }
               className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
               Print
             </Button>
           )}
-          <style dangerouslySetInnerHTML={{
-            __html: `
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
           @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Condensed:wght@300;400;700&display=swap');
           
           .font-roboto {
@@ -1359,7 +1925,9 @@ const showCommunication =
               background: transparent !important;
             }
           }
-        `}} />
+        `,
+            }}
+          />
         </div>
       </div>
     </div>

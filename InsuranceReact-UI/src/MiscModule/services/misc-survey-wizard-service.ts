@@ -393,6 +393,7 @@ export interface PolicyInformation {
   sumInsured: string;
   endorsement: string;
   relevantSumInsured: string;
+  proposalAssetSrNo: string;
 }
 
 /**
@@ -430,6 +431,8 @@ export interface LossAndSurveyDetails {
   representativeSurvey: string;
   locationLoss: string;
   natureLoss: string;
+  deputation: string;
+  locationSurvey: string;
 }
 
 /**
@@ -1007,7 +1010,11 @@ class MiscSurveyWizardService {
     
     const response: AxiosResponse<GetIncidentDetailsResponse> = await this.apiService.get(fullUrl);
     console.log('[MiscSurveyWizardService] Incident details response:', response.data);
+
+    
     return response.data;
+
+    
   }
 
   /**
@@ -1319,6 +1326,22 @@ class MiscSurveyWizardService {
     const response =await this.apiService.post(url, request);
     return response.data;
   }
+
+  async replicateEngineeringRequest(request: ReplicateMarineRequest): Promise<ReplicateMarineResponse> {
+  console.log("[MiscSurveyWizardService] Replicating Engineering Request", request);
+  const route = miscSurveyWizardRoutes.Replicate_Engineering_Request;
+  const url = buildMainApiUrl(route);
+  const response = await this.apiService.post(url, request);
+  return response.data;
+}
+
+ async replicateFireRequest(request: ReplicateMarineRequest): Promise<ReplicateMarineResponse> {
+  console.log("[MiscSurveyWizardService] Replicating Fire Request", request);
+  const route = miscSurveyWizardRoutes.Replicate_Fire_Request;
+  const url = buildMainApiUrl(route);
+  const response = await this.apiService.post(url, request);
+  return response.data;
+}
 
   async createTempMarineReplica(request: CreateTempMarineReplicaRequest): Promise<CreateTempMarineReplicaApiResponse> {
     console.log("[MiscSurveyWizardService] Creating Temporary Marine Replica",request);

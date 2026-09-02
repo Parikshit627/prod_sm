@@ -26,6 +26,8 @@ public class AboutClaimModel {
     	private String sumInsured; 
     	private String endorsement; 
     	private String relevantSumInsured; 
+    ////abhijeet chnges
+		private String proposalAssetSrNo;
     	}
     @Data 
     public static class InsuranceDetails { 
@@ -53,6 +55,10 @@ public class AboutClaimModel {
     	private String representativeSurvey; 
     	private String locationLoss; 
     	private String natureLoss; 
+    ////abhijeet chnges
+    	 private String deputation;
+    	 private String locationSurvey;
+    	     
     	}
     @Data 
     public static class Notes { 

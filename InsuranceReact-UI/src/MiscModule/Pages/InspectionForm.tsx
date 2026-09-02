@@ -475,7 +475,88 @@ function ComboBox({
     </div>
   );
 }
+function EditableComboBox({
+  label,
+  required,
+  items,
+  value,
+  placeholder,
+  invalid,
+  errorMsg,
+  onChange,
+}: {
+  label: string;
+  required?: boolean;
+  items: string[];
+  value: string;
+  placeholder?: string;
+  invalid?: boolean;
+  errorMsg?: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
 
+  const filtered = useMemo(() => {
+    const q = value.toLowerCase().trim();
+
+    if (!q) return items.slice(0, 40);
+
+    return items
+      .filter((item) => item.toLowerCase().includes(q))
+      .slice(0, 40);
+  }, [items, value]);
+
+  return (
+    <div className={"field combo" + (invalid ? " invalid" : "")}>
+      <label>
+        {label}
+        {required && <span className="req">*</span>}
+      </label>
+
+      <input
+        type="text"
+        className="combo-input"
+        autoComplete="off"
+        placeholder={placeholder || "Select or type..."}
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onBlur={() => {
+          setTimeout(() => setOpen(false), 120);
+        }}
+      />
+
+      <div className={"combo-list" + (open ? " open" : "")}>
+        {filtered.length === 0 ? (
+          <div className="combo-empty">
+            No matches — you can type your own value.
+          </div>
+        ) : (
+          filtered.map((item, index) => (
+            <div
+              key={index}
+              className="combo-opt"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange(item);
+                setOpen(false);
+              }}
+            >
+              {item}
+            </div>
+          ))
+        )}
+      </div>
+
+      {invalid && errorMsg && (
+        <div className="error-msg">{errorMsg}</div>
+      )}
+    </div>
+  );
+}
 function DateField({
   value, onChange, status, onBlurValidate, maxISO,
 }: {
@@ -1196,7 +1277,91 @@ if (assignmentSource === "Insurer") {
     setVariant({ text: item.name, code: item.name });
     flashDraftSaved();
   };
+const handleMakeTextChange = (text: string) => {
+  // User manually typing make
+  setMake({
+    text,
+    code: "",
+  });
 
+  // Previous model/variant clear
+  setModel({
+    text: "",
+    code: "",
+  });
+
+  setVariant({
+    text: "",
+    code: "",
+  });
+
+  // Check whether typed make exists in master
+  const matchedMake = MAKES.find(
+    (m) => m.toLowerCase() === text.trim().toLowerCase()
+  );
+
+  if (matchedMake) {
+    setModelsLoading(true);
+
+    simulateFetch(
+      (MODELS_BY_MAKE[matchedMake] || []).map((m) => ({
+        name: m,
+      }))
+    ).then((list) => {
+      setModels(list);
+      setModelsLoading(false);
+    });
+  } else {
+    // Unknown/manual make → no dropdown options,
+    // but Model will remain enabled
+    setModels([]);
+    setModelsLoading(false);
+  }
+
+  setVariants([]);
+  setVariantsLoading(false);
+
+  flashDraftSaved();
+};
+
+
+const handleModelTextChange = (text: string) => {
+  // User manually typing model
+  setModel({
+    text,
+    code: "",
+  });
+
+  // Clear old variant
+  setVariant({
+    text: "",
+    code: "",
+  });
+
+  const matchedModel = Object.keys(VARIANTS_BY_MODEL).find(
+    (m) => m.toLowerCase() === text.trim().toLowerCase()
+  );
+
+  if (matchedModel) {
+    setVariantsLoading(true);
+
+    simulateFetch(
+      (VARIANTS_BY_MODEL[matchedModel] || GENERIC_VARIANTS).map((v) => ({
+        name: v,
+      }))
+    ).then((list) => {
+      setVariants(list);
+      setVariantsLoading(false);
+    });
+  } else {
+    // Unknown/manual model → no dropdown options,
+    // but Variant will remain enabled
+    setVariants([]);
+    setVariantsLoading(false);
+  }
+
+  flashDraftSaved();
+};
   /* ---- assigning bank <-> hpa bank sync ---- */
  const linked = (assignmentSource === "Bank" || assignmentSource === "Insurer") && hypothecation && sameAsAssigningBank;
  useEffect(() => {
@@ -1395,8 +1560,8 @@ if (assignmentSource === "Insurer") {
     if (!colour) errs.colour = true;
     if (!odometer.trim()) errs.odometer = true;
     if (showBodyType && !bodyType) errs.bodyType = true;
-    if (!make.code) errs.make = true;
-    if (!model.code) errs.model = true;
+    if (!make.text.trim()) errs.make = true;
+if (!model.text.trim()) errs.model = true;
 
     if (assignmentDateDisplay && !isValidDisplayDate(assignmentDateDisplay)) { errs.assignmentDate = true; setAssignmentDateStatus("invalid"); }
     if (regDateDisplay && !isValidDisplayDate(regDateDisplay)) { errs.regDate = true; setRegDateStatus("invalid"); }
@@ -2046,7 +2211,7 @@ if (assignmentSource === "Insurer") {
             invalid={!!requiredErrors.make}
             errorMsg="Please select from the list."
             placeholder={makesLoading ? "Loading makes…" : "Search…"}
-            onTextChange={(t) => setMake({ text: t, code: "" })}
+onTextChange={handleMakeTextChange}
             onSelect={handleSelectMake}
           />
           <ComboBox
@@ -2054,21 +2219,30 @@ if (assignmentSource === "Insurer") {
             required
             items={models}
             combo={model}
-            disabled={modelsLoading || !make.code}
+            disabled={modelsLoading}
             invalid={!!requiredErrors.model}
             errorMsg="Please select from the list."
             placeholder={!make.code ? "Pick a make first" : modelsLoading ? "Loading models…" : "Search…"}
-            onTextChange={(t) => setModel({ text: t, code: "" })}
+            onTextChange={handleModelTextChange}
             onSelect={handleSelectModel}
           />
           <ComboBox
             label="Variant"
             items={variants}
             combo={variant}
-            disabled={variantsLoading || !model.code}
-            placeholder={!model.code ? "Pick a model first" : variantsLoading ? "Loading variants…" : "Search…"}
-            onTextChange={(t) => setVariant({ text: t, code: "" })}
-            onSelect={handleSelectVariant}
+disabled={variantsLoading}  
+          placeholder={
+  variantsLoading
+    ? "Loading variants…"
+    : "Search or type variant..."
+}
+onTextChange={(t) => {
+  setVariant({
+    text: t,
+    code: "",
+  });
+  flashDraftSaved();
+}}            onSelect={handleSelectVariant}
           />
           <div className={"field" + (requiredErrors.manufYear || manufYearStatus === "invalid" ? " invalid" : manufYearStatus === "valid" ? " valid" : "")}>
             <label>Year<span className="req">*</span></label>
@@ -2083,32 +2257,47 @@ if (assignmentSource === "Insurer") {
         </div>
 
         <div className="row-3">
-          {showBodyType && (
-            <div className={"field" + (requiredErrors.bodyType ? " invalid" : "")}>
-              <label>Body Type<span className="req">*</span></label>
-              <select value={bodyType} onChange={(e) => { setBodyType(e.target.value); flashDraftSaved(); }}>
-                <option value="">Select…</option>
-                {BODY_TYPES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <div className="error-msg">This field is required.</div>
-            </div>
-          )}
-          <div className={"field" + (requiredErrors.fuelType ? " invalid" : "")}>
-            <label>Fuel Type<span className="req">*</span></label>
-            <select value={fuelType} onChange={(e) => { setFuelType(e.target.value); flashDraftSaved(); }}>
-              <option value="">Select…</option>
-              {FUEL_TYPES.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-            <div className="error-msg">This field is required.</div>
-          </div>
-          <div className={"field" + (requiredErrors.colour ? " invalid" : "")}>
-            <label>Colour<span className="req">*</span></label>
-            <select value={colour} onChange={(e) => { setColour(e.target.value); flashDraftSaved(); }}>
-              <option value="">Select…</option>
-              {COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <div className="error-msg">This field is required.</div>
-          </div>
+         {showBodyType && (
+  <EditableComboBox
+    label="Body Type"
+    required
+    items={BODY_TYPES}
+    value={bodyType}
+    placeholder="Select or type..."
+    invalid={!!requiredErrors.bodyType}
+    errorMsg="This field is required."
+    onChange={(value) => {
+      setBodyType(value);
+      flashDraftSaved();
+    }}
+  />
+)}
+          <EditableComboBox
+  label="Fuel Type"
+  required
+  items={FUEL_TYPES}
+  value={fuelType}
+  placeholder="Select or type..."
+  invalid={!!requiredErrors.fuelType}
+  errorMsg="This field is required."
+  onChange={(value) => {
+    setFuelType(value);
+    flashDraftSaved();
+  }}
+/>
+          <EditableComboBox
+  label="Colour"
+  required
+  items={COLOURS}
+  value={colour}
+  placeholder="Select or type..."
+  invalid={!!requiredErrors.colour}
+  errorMsg="This field is required."
+  onChange={(value) => {
+    setColour(value);
+    flashDraftSaved();
+  }}
+/>
         </div>
       </div>
 

@@ -69,6 +69,8 @@ public class CattleAdditionalDetails {
     @Column(name = "number_of_livestock", length = 100)
     private String numberOfLivestock;
 
+   
+
 	private Timestamp createdDtm = new Timestamp(System.currentTimeMillis());
 	private Timestamp updatedDtm;
 

@@ -32,6 +32,37 @@ export default function PDFPreviewModal({ file, onClose }: PDFPreviewModalProps)
     });
   };
 
+  const [pdfUrl, setPdfUrl] = React.useState<string>('');
+  React.useEffect(() => {
+  if (!file.fileBase64) return;
+
+  try {
+    const base64 = file.fileBase64.includes(',')
+      ? file.fileBase64.split(',')[1]
+      : file.fileBase64;
+
+    const binaryString = atob(base64);
+    const bytes = new Uint8Array(binaryString.length);
+
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    const blob = new Blob([bytes], {
+      type: 'application/pdf'
+    });
+
+    const url = URL.createObjectURL(blob);
+    setPdfUrl(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  } catch (error) {
+    console.error('[PDFPreviewModal] Failed to create PDF preview:', error);
+  }
+}, [file.fileBase64]);
+
   // Handle download
   const handleDownload = () => {
     console.log('[PDFPreviewModal] Download clicked for:', file.page, '-', file.tab);
@@ -113,7 +144,7 @@ export default function PDFPreviewModal({ file, onClose }: PDFPreviewModalProps)
         {/* PDF Viewer */}
         <div className="flex-1 overflow-hidden bg-gray-100">
           <iframe
-            src={file.fileBase64}
+            src={pdfUrl}
             className="w-full h-full border-0"
             title={`Preview: ${file.page} - ${file.tab}`}
           />

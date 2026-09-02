@@ -210,7 +210,7 @@ export function Header({
               || (services.includes(APP_CONSTANTS.featureCode.eng) && item.id === "engineering")
               || (services.includes(APP_CONSTANTS.featureCode.fire) && item.id === "fire")
               || (services.includes(APP_CONSTANTS.featureCode.marine) && item.id === "marine")
-
+              || (services.includes(APP_CONSTANTS.featureCode.cattle) && item.id === "misc")
             )
 
             && <button

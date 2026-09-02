@@ -34,6 +34,7 @@ export interface FormData {
   endorsement: string;
   totalSumInsured: string;
   relevantSumInsured: string;
+  proposalAssetSrNo: string;
   lossRevealedDate: string;
   personAtLoss: string;
   witnessAtLoss: string;
@@ -134,6 +135,7 @@ const initialState: IncidentDetailState = {
     endorsement: '',
     totalSumInsured: '',
     relevantSumInsured: '',
+    proposalAssetSrNo: '',
     lossRevealedDate: '',
     personAtLoss: '',
     witnessAtLoss: '',

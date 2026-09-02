@@ -90,14 +90,15 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
                 .findById(intimationId)
                 .orElseThrow(() -> new RuntimeException("Invalid cattleIntimationGenId"));
 
-        if (intimation.getCurrentStatus() < CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED) {
+        if (intimation.getCurrentStatus() != null 
+        	    && intimation.getCurrentStatus() < CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED
+        	    && intimation.getCurrentStatus() != CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED) {
 
-            intimation.setCurrentStatus(CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED);
-            intimation.setUpdatedBy(actor);
-            intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-
-            cattleIntimationDetailsRepo.save(intimation);
-        }
+        	    intimation.setCurrentStatus(CommonConstants.STATUS_CATTLE_INCIDENT_UPLOADED);
+        	    intimation.setUpdatedBy(actor);
+        	    intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+        	    cattleIntimationDetailsRepo.save(intimation);
+        	}
 
         // SAVE INCIDENT
         MarineIncidentDetails entity = marineIncidentRepo
@@ -255,12 +256,15 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
                     .orElseThrow(() -> new RuntimeException("Invalid context error: cattleIntimationGenId token not found."));
 
             // Advance workflow master lifecycle status dynamically if needed
-            if (intimation.getCurrentStatus() < CommonConstants.POLICY_DETAILS_FILLED) {
-                intimation.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
-                intimation.setUpdatedBy(actor);
-                intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-                cattleIntimationDetailsRepo.save(intimation);
-            }
+            if (intimation.getCurrentStatus() != null 
+            	    && intimation.getCurrentStatus() < CommonConstants.POLICY_DETAILS_FILLED
+            	    && intimation.getCurrentStatus() != CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED) {
+
+            	    intimation.setCurrentStatus(CommonConstants.POLICY_DETAILS_FILLED);
+            	    intimation.setUpdatedBy(actor);
+            	    intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+            	    cattleIntimationDetailsRepo.save(intimation);
+            	}
 
             
             MarineAboutPolicy entity = marineAboutPolicyRepo.findByCattleIntimationGenId(marineIntimationId)
@@ -437,12 +441,15 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
                     .orElseThrow(() -> new RuntimeException("Validation Exception: Target intimation mapping token does not exist."));
 
          // Progresses status to 36 naturally if it's coming from 35 or lower
-            if (intimation.getCurrentStatus() < CommonConstants.STATUS_MARINE_JIR_UPLOADED) {
-                intimation.setCurrentStatus(CommonConstants.STATUS_MARINE_JIR_UPLOADED);
-                intimation.setUpdatedBy(actor);
-                intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-                cattleIntimationDetailsRepo.save(intimation);
-            }
+            if (intimation.getCurrentStatus() != null 
+            	    && intimation.getCurrentStatus() < CommonConstants.STATUS_MARINE_JIR_UPLOADED
+            	    && intimation.getCurrentStatus() != CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED) {
+
+            	    intimation.setCurrentStatus(CommonConstants.STATUS_MARINE_JIR_UPLOADED);
+            	    intimation.setUpdatedBy(actor);
+            	    intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+            	    cattleIntimationDetailsRepo.save(intimation);
+            	}
 
             // Upsert Master JIR Document details record
             MarineJirDetails entity = marineJirDetailsRepo.findByCattleIntimationGenId(intimationId)
@@ -1323,12 +1330,15 @@ private MarineAssessmentModel buildModel(MarineAssessment entity) {
 			CattleIntimationDetails intimation = cattleIntimationDetailsRepo.findById(intimationId)
 					.orElseThrow(() -> new RuntimeException("Validation Exception: Target intimation mapping token does not exist."));
 
-			if (intimation.getCurrentStatus() < CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED) {
-				intimation.setCurrentStatus(CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
-				intimation.setUpdatedBy(actor);
-				intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-				cattleIntimationDetailsRepo.save(intimation);
-			}
+			if (intimation.getCurrentStatus() != null 
+				    && intimation.getCurrentStatus() < CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED
+				    && intimation.getCurrentStatus() != CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED) {
+
+				    intimation.setCurrentStatus(CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
+				    intimation.setUpdatedBy(actor);
+				    intimation.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+				    cattleIntimationDetailsRepo.save(intimation);
+				}
 			// ── STATUS KISHORE END  ──
 		
 			response.setData(savedMarineAssessmentSheet);

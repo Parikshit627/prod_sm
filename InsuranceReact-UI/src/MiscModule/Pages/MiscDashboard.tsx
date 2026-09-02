@@ -22,10 +22,7 @@ import { ShareWizard } from "../../components/ShareWizardComponent/ShareWizard";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
 import { AgGridReact } from "ag-grid-react";
-import {
-  ModuleRegistry,
-  AllCommunityModule,
-} from "ag-grid-community";
+import { ModuleRegistry, AllCommunityModule } from "ag-grid-community";
 import { Chart, registerables } from "chart.js";
 import { useAppDispatch } from "../../store/hooks";
 import { resetAll as resetIncidentDetail } from "../../store/slices/incidentDetailSlice";
@@ -96,25 +93,18 @@ export function MiscDashboard({
   onNavigateToSurveyWizard,
   onAddNewCase,
 }: MiscDashboardProps) {
-  console.log(
-    "[MiscDashboard] Component rendered, isDark:",
-    isDark,
-  );
+  console.log("[MiscDashboard] Component rendered, isDark:", isDark);
 
   // Redux dispatch
   const dispatch = useAppDispatch();
 
   const [showCharts, setShowCharts] = useState(true);
   const [rowData, setRowData] = useState<CaseData[]>([]);
-  const [filteredData, setFilteredData] = useState<CaseData[]>(
-    [],
-  );
-  const [showHiddenColumns, setShowHiddenColumns] =
-    useState(false);
+  const [filteredData, setFilteredData] = useState<CaseData[]>([]);
+  const [showHiddenColumns, setShowHiddenColumns] = useState(false);
   const [globalFilter, setGlobalFilter] = useState("");
   const [shareWizardOpen, setShareWizardOpen] = useState(false);
-  const [shareWizardCase, setShareWizardCase] =
-    useState<any>(null);
+  const [shareWizardCase, setShareWizardCase] = useState<any>(null);
   const [selectedCase, setSelectedCase] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const gridRef = useRef<any>(null);
@@ -138,10 +128,8 @@ export function MiscDashboard({
   const [yearFilter, setYearFilter] = useState("2025-2026");
   const regCode = localStorage.getItem("regCode") || "";
 
-  const userSurveyorLoginId =
-    localStorage.getItem("userName") || "";
-  const companyGenId =
-    localStorage.getItem("companyGenId") || "";
+  const userSurveyorLoginId = localStorage.getItem("userName") || "";
+  const companyGenId = localStorage.getItem("companyGenId") || "";
   const roleId = localStorage.getItem("roleId") || "";
   const page = 0;
   const size = 100;
@@ -160,7 +148,6 @@ export function MiscDashboard({
 
   const title = titles[type] || "CATTLE DASHBOARD";
 
-
   // Reset incidentDetailSlice when component mounts
   useEffect(() => {
     console.log("[MiscDashboard] Resetting incidentDetailSlice Redux state");
@@ -174,7 +161,7 @@ export function MiscDashboard({
 
     const typeMapping: Record<string, string[]> = {
       marine: ["marine"],
-      fire: ["burglary", "shopkeeper", "property"],
+      fire: ["fire"],
       engineering: ["liability"],
       misc: ["cattle"],
     };
@@ -193,34 +180,27 @@ export function MiscDashboard({
       try {
         setLoading(true);
 
-        const response =
-          await miscDashboardService.getCattleDashboardData({
-            userSurveyorLoginId,
-            companyRegGenId: companyGenId,
-            roleId,
-            page,
-            size,
-            nonMotorType: selectedTypes, // ✅ for future backend support
-          });
+        const response = await miscDashboardService.getCattleDashboardData({
+          userSurveyorLoginId,
+          companyRegGenId: companyGenId,
+          roleId,
+          page,
+          size,
+          nonMotorType: selectedTypes, // ✅ for future backend support
+        });
 
         if (response.data && response.data.requests) {
-          console.log(
-            "[MiscDashboard] Raw API Data:",
-            response.data.requests
-          );
+          console.log("[MiscDashboard] Raw API Data:", response.data.requests);
 
           const apiData = response.data.requests;
 
           const filteredRequests = apiData;
 
-          console.log(
-            "[MiscDashboard] Filtered Data:",
-            filteredRequests
-          );
+          console.log("[MiscDashboard] Filtered Data:", filteredRequests);
 
           // ✅ Transform data
-          const transformedData: CaseData[] =
-            filteredRequests.map((item: any) => {
+          const transformedData: CaseData[] = filteredRequests.map(
+            (item: any, index: number) => {
               const formatDate = (isoDate: string) => {
                 if (!isoDate) return "";
                 const date = new Date(isoDate);
@@ -244,10 +224,10 @@ export function MiscDashboard({
               };
 
               return {
+                sNo: index + 1,
                 createdDtm: formatDate(item.createdDtm),
                 tatdays: calculateTatDays(item.createdDtm),
-                cattleIntimationGenId:
-                  item.cattleIntimationGenId,
+                cattleIntimationGenId: item.cattleIntimationGenId,
                 intimationOn: formatDate(item.dateIntimation),
                 refNo: item.referenceNo,
                 insurer: item.insurer?.toUpperCase(),
@@ -258,8 +238,7 @@ export function MiscDashboard({
                 placeLoss: item.placeLoss || "-",
                 assetDetail: item.assetDetail || "-",
                 estimatedAmount: item.estimatedAmount || 0,
-                provisionalAmount:
-                  item.provisionalAmount || 0,
+                provisionalAmount: item.provisionalAmount || 0,
                 branch: item.branch || "-",
                 surveyor: item.surveyor || "select",
                 staff: item.backOfficer || "select",
@@ -278,84 +257,60 @@ export function MiscDashboard({
                 destination: item.destination || "-",
                 netAssessment: item.netAssessment || 0,
               };
-            });
-
-          console.log(
-            "[MiscDashboard] Final Data:",
-            transformedData
+            },
           );
+
+          console.log("[MiscDashboard] Final Data:", transformedData);
 
           setRowData(transformedData);
           setFilteredData(transformedData);
           setGlobalFilter("");
         } else {
-          console.warn(
-            "[MiscDashboard] No data in API response"
-          );
+          console.warn("[MiscDashboard] No data in API response");
           setRowData([]);
           setFilteredData([]);
         }
       } catch (error) {
-        console.error(
-          "[MiscDashboard] Error fetching data:",
-          error
-        );
+        console.error("[MiscDashboard] Error fetching data:", error);
         setRowData([]);
         setFilteredData([]);
       } finally {
         setLoading(false);
-        console.log(
-          "[MiscDashboard] Data fetch completed"
-        );
+        console.log("[MiscDashboard] Data fetch completed");
       }
     };
 
     fetchCattleDashboardData();
-  }, [
-    userSurveyorLoginId,
-    companyGenId,
-    roleId,
-    page,
-    size,
-    type,
-  ]);
-
-
+  }, [userSurveyorLoginId, companyGenId, roleId, page, size, type]);
 
   useEffect(() => {
-    const typeFromUrl =
-      (query.get("type") ?? "misc");
+    const typeFromUrl = query.get("type") ?? "misc";
 
-    console.log('[MiscDashboard] Setting active type:', typeFromUrl);
+    console.log("[MiscDashboard] Setting active type:", typeFromUrl);
 
     dispatch(setActiveType(typeFromUrl));
   }, [location.search]);
 
   useEffect(() => {
     if (initialData && initialData.length > 0) {
-      console.log(
-        "[MiscDashboard] Using initialData prop:",
-        initialData,
-      );
+      console.log("[MiscDashboard] Using initialData prop:", initialData);
       setRowData(initialData);
       setFilteredData(initialData);
     }
   }, [initialData]);
 
   useEffect(() => {
-  if (!globalFilter.trim()) {
-    setFilteredData(rowData);
-    return;
-  }
+    if (!globalFilter.trim()) {
+      setFilteredData(rowData);
+      return;
+    }
 
-  const filtered = rowData.filter((item) =>
-    item.refNo
-      ?.toLowerCase()
-      .includes(globalFilter.toLowerCase())
-  );
+    const filtered = rowData.filter((item) =>
+      item.refNo?.toLowerCase().includes(globalFilter.toLowerCase()),
+    );
 
-  setFilteredData(filtered);
-}, [globalFilter, rowData]);
+    setFilteredData(filtered);
+  }, [globalFilter, rowData]);
 
   const StatusCellRenderer = (props: any) => {
     const status = props.value;
@@ -374,8 +329,11 @@ export function MiscDashboard({
 
   const RefNoCellRenderer = (props: any) => {
     const handleRefNoClick = () => {
-      console.log('[MiscDashboard] Reference number clicked:', props.data.refNo);
-      console.log('[MiscDashboard] Complete case data:', props.data);
+      console.log(
+        "[MiscDashboard] Reference number clicked:",
+        props.data.refNo,
+      );
+      console.log("[MiscDashboard] Complete case data:", props.data);
 
       // Save complete case data to Redux
       const selectedCaseData: SelectedCaseData = {
@@ -412,7 +370,10 @@ export function MiscDashboard({
         staff: props.data.staff,
       };
 
-      console.log('[MiscDashboard] Dispatching selected case to Redux:', selectedCaseData);
+      console.log(
+        "[MiscDashboard] Dispatching selected case to Redux:",
+        selectedCaseData,
+      );
       dispatch(setReduxSelectedCase(selectedCaseData));
 
       // Call the callback if provided
@@ -435,7 +396,7 @@ export function MiscDashboard({
   const ActionCellRenderer = (props: any) => {
     const handleShareClick = (e: React.MouseEvent) => {
       e.stopPropagation();
-      console.log('[MiscDashboard] Share icon clicked for case:', props.data);
+      console.log("[MiscDashboard] Share icon clicked for case:", props.data);
 
       // Save complete case data to Redux
       const selectedCaseData: SelectedCaseData = {
@@ -472,7 +433,10 @@ export function MiscDashboard({
         staff: props.data.staff,
       };
 
-      console.log('[MiscDashboard] Dispatching selected case to Redux:', selectedCaseData);
+      console.log(
+        "[MiscDashboard] Dispatching selected case to Redux:",
+        selectedCaseData,
+      );
       dispatch(setReduxSelectedCase(selectedCaseData));
 
       // Pass the entire case data to ShareWizard
@@ -507,7 +471,6 @@ export function MiscDashboard({
   };
 
   const columnDefs = [
-
     {
       headerName: "Created On",
       field: "createdDtm",
@@ -577,29 +540,29 @@ export function MiscDashboard({
       cellClass: "text-[#ff9800]",
     },
     ...(type === "marine"
-  ? [
-      {
-        headerName: "Origin",
-        field: "origin",
-        width: 180,
-        filter: "agTextColumnFilter",
-      },
-      {
-        headerName: "Destination",
-        field: "destination",
-        width: 180,
-        filter: "agTextColumnFilter",
-      },
-      {
-        headerName: "Net Assessment",
-        field: "netAssessment",
-        width: 180,
-        filter: "agNumberColumnFilter",
-        cellClass: "text-right",
-        valueFormatter: AmountFormatter,
-      },
-    ]
-  : []),
+      ? [
+          {
+            headerName: "Origin",
+            field: "origin",
+            width: 180,
+            filter: "agTextColumnFilter",
+          },
+          {
+            headerName: "Destination",
+            field: "destination",
+            width: 180,
+            filter: "agTextColumnFilter",
+          },
+          {
+            headerName: "Net Assessment",
+            field: "netAssessment",
+            width: 180,
+            filter: "agNumberColumnFilter",
+            cellClass: "text-right",
+            valueFormatter: AmountFormatter,
+          },
+        ]
+      : []),
 
     {
       headerName: "Estimated Amount",
@@ -681,21 +644,13 @@ export function MiscDashboard({
     // Apply identity filter
     if (identityFilter !== "all" && identityValue !== "all") {
       if (identityFilter === "insurer") {
-        filtered = filtered.filter(
-          (item) => item.insurer === identityValue,
-        );
+        filtered = filtered.filter((item) => item.insurer === identityValue);
       } else if (identityFilter === "branch") {
-        filtered = filtered.filter(
-          (item) => item.branch === identityValue,
-        );
+        filtered = filtered.filter((item) => item.branch === identityValue);
       } else if (identityFilter === "surveyor") {
-        filtered = filtered.filter(
-          (item) => item.surveyor === identityValue,
-        );
+        filtered = filtered.filter((item) => item.surveyor === identityValue);
       } else if (identityFilter === "backOfficer") {
-        filtered = filtered.filter(
-          (item) => item.staff === identityValue,
-        );
+        filtered = filtered.filter((item) => item.staff === identityValue);
       }
     }
 
@@ -725,9 +680,7 @@ export function MiscDashboard({
         const itemDate = new Date(
           item.intimationOn.split("/").reverse().join("-"),
         );
-        return (
-          itemDate >= startYearDate && itemDate <= endYearDate
-        );
+        return itemDate >= startYearDate && itemDate <= endYearDate;
       });
     }
 
@@ -770,14 +723,11 @@ export function MiscDashboard({
   // Calculate case statistics for charts
   const calculateCaseStats = (data: CaseData[]) => {
     const totalCases = data.length;
-    const closedCases = data.filter(
-      (item) => item.status === "Closed",
-    ).length;
+    const closedCases = data.filter((item) => item.status === "Closed").length;
     const cancelledCases = data.filter(
       (item) => item.status === "Cancelled",
     ).length;
-    const pendingCases =
-      totalCases - closedCases - cancelledCases;
+    const pendingCases = totalCases - closedCases - cancelledCases;
 
     return {
       total: totalCases,
@@ -804,23 +754,11 @@ export function MiscDashboard({
         pieChartInstance.current = new Chart(ctx, {
           type: "pie",
           data: {
-            labels: [
-              "Complete Cases",
-              "Pending Cases",
-              "Cancelled",
-            ],
+            labels: ["Complete Cases", "Pending Cases", "Cancelled"],
             datasets: [
               {
-                data: [
-                  stats.closed,
-                  stats.pending,
-                  stats.cancelled,
-                ],
-                backgroundColor: [
-                  "#4CAF50",
-                  "#FF9800",
-                  "#F44336",
-                ],
+                data: [stats.closed, stats.pending, stats.cancelled],
+                backgroundColor: ["#4CAF50", "#FF9800", "#F44336"],
                 borderColor: "#fff",
                 borderWidth: 2,
               },
@@ -836,9 +774,10 @@ export function MiscDashboard({
                   label: function (context) {
                     const label = context.label || "";
                     const value = context.raw || 0;
-                    const total = (
-                      context.dataset.data as number[]
-                    ).reduce((a, b) => a + b, 0);
+                    const total = (context.dataset.data as number[]).reduce(
+                      (a, b) => a + b,
+                      0,
+                    );
                     const percentage = Math.round(
                       (Number(value) / total) * 100,
                     );
@@ -878,12 +817,7 @@ export function MiscDashboard({
                   stats.closed,
                   stats.cancelled,
                 ],
-                backgroundColor: [
-                  "#2196F3",
-                  "#FF9800",
-                  "#4CAF50",
-                  "#F44336",
-                ],
+                backgroundColor: ["#2196F3", "#FF9800", "#4CAF50", "#F44336"],
                 borderColor: "#fff",
                 borderWidth: 1,
               },
@@ -921,8 +855,6 @@ export function MiscDashboard({
     };
   }, [filteredData, showCharts]);
 
-
-
   return (
     <div className="min-h-screen bg-[#fffef7]">
       {/* Top Nav Bar (Black) - Removed dark mode toggle */}
@@ -934,9 +866,7 @@ export function MiscDashboard({
       <div className="bg-[#ff9800] text-[#333] px-5 py-2 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shadow-sm">
         <div className="flex items-center gap-2">
           <LayoutList size={24} />
-          <span className="text-lg">
-            {title}
-          </span>
+          <span className="text-lg">{title}</span>
         </div>
         <div className="flex items-center gap-3">
           <Button
@@ -954,9 +884,7 @@ export function MiscDashboard({
         <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="bg-card rounded-lg p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[#f57c00]">
-                Case Distribution
-              </span>
+              <span className="text-[#f57c00]">Case Distribution</span>
             </div>
             <div className="relative h-[300px] lg:h-[250px]">
               <canvas ref={pieChartRef}></canvas>
@@ -965,22 +893,19 @@ export function MiscDashboard({
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#4CAF50]"></div>
                 <span>
-                  Complete (
-                  {calculateCaseStats(filteredData).closed})
+                  Complete ({calculateCaseStats(filteredData).closed})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#FF9800]"></div>
                 <span>
-                  Pending (
-                  {calculateCaseStats(filteredData).pending})
+                  Pending ({calculateCaseStats(filteredData).pending})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#F44336]"></div>
                 <span>
-                  Cancelled (
-                  {calculateCaseStats(filteredData).cancelled})
+                  Cancelled ({calculateCaseStats(filteredData).cancelled})
                 </span>
               </div>
             </div>
@@ -988,9 +913,7 @@ export function MiscDashboard({
 
           <div className="bg-card rounded-lg p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[#f57c00]">
-                Case Trends
-              </span>
+              <span className="text-[#f57c00]">Case Trends</span>
             </div>
             <div className="relative h-[300px] lg:h-[250px]">
               <canvas ref={barChartRef}></canvas>
@@ -999,29 +922,25 @@ export function MiscDashboard({
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#2196F3]"></div>
                 <span>
-                  Total Cases (
-                  {calculateCaseStats(filteredData).total})
+                  Total Cases ({calculateCaseStats(filteredData).total})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#FF9800]"></div>
                 <span>
-                  Pending Cases (
-                  {calculateCaseStats(filteredData).pending})
+                  Pending Cases ({calculateCaseStats(filteredData).pending})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#4CAF50]"></div>
                 <span>
-                  Complete Cases (
-                  {calculateCaseStats(filteredData).closed})
+                  Complete Cases ({calculateCaseStats(filteredData).closed})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 <div className="w-3 h-3 rounded-full bg-[#F44336]"></div>
                 <span>
-                  Cancelled Cases (
-                  {calculateCaseStats(filteredData).cancelled})
+                  Cancelled Cases ({calculateCaseStats(filteredData).cancelled})
                 </span>
               </div>
             </div>
@@ -1045,17 +964,11 @@ export function MiscDashboard({
                 <SelectValue placeholder="All Identities" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">
-                  All Identities
-                </SelectItem>
+                <SelectItem value="all">All Identities</SelectItem>
                 <SelectItem value="insurer">Insurer</SelectItem>
                 <SelectItem value="branch">Branch</SelectItem>
-                <SelectItem value="surveyor">
-                  Surveyor
-                </SelectItem>
-                <SelectItem value="backOfficer">
-                  Back Officer
-                </SelectItem>
+                <SelectItem value="surveyor">Surveyor</SelectItem>
+                <SelectItem value="backOfficer">Back Officer</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1063,10 +976,7 @@ export function MiscDashboard({
           {identityFilter !== "all" && (
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs">Value</Label>
-              <Select
-                value={identityValue}
-                onValueChange={setIdentityValue}
-              >
+              <Select value={identityValue} onValueChange={setIdentityValue}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
@@ -1084,22 +994,15 @@ export function MiscDashboard({
 
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Time Range</Label>
-            <Select
-              value={timeFilter}
-              onValueChange={setTimeFilter}
-            >
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="All Time" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Time</SelectItem>
-                <SelectItem value="range">
-                  Date Range
-                </SelectItem>
+                <SelectItem value="range">Date Range</SelectItem>
                 <SelectItem value="month">Month</SelectItem>
-                <SelectItem value="year">
-                  Financial Year
-                </SelectItem>
+                <SelectItem value="year">Financial Year</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1127,10 +1030,7 @@ export function MiscDashboard({
           {timeFilter === "month" && (
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs">Month</Label>
-              <Select
-                value={monthFilter}
-                onValueChange={setMonthFilter}
-              >
+              <Select value={monthFilter} onValueChange={setMonthFilter}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue />
                 </SelectTrigger>
@@ -1155,23 +1055,14 @@ export function MiscDashboard({
           {timeFilter === "year" && (
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs">Financial Year</Label>
-              <Select
-                value={yearFilter}
-                onValueChange={setYearFilter}
-              >
+              <Select value={yearFilter} onValueChange={setYearFilter}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="2025-2026">
-                    2025-2026
-                  </SelectItem>
-                  <SelectItem value="2024-2025">
-                    2024-2025
-                  </SelectItem>
-                  <SelectItem value="2023-2024">
-                    2023-2024
-                  </SelectItem>
+                  <SelectItem value="2025-2026">2025-2026</SelectItem>
+                  <SelectItem value="2024-2025">2024-2025</SelectItem>
+                  <SelectItem value="2023-2024">2023-2024</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1201,15 +1092,11 @@ export function MiscDashboard({
         </div>
         <div className="flex gap-2">
           <Button
-            onClick={() =>
-              setShowHiddenColumns(!showHiddenColumns)
-            }
+            onClick={() => setShowHiddenColumns(!showHiddenColumns)}
             className={`bg-[#ff9800] hover:bg-[#ffb74d] text-[#333] border-2 border-transparent ${showHiddenColumns ? "border-[#f57c00]" : ""}`}
           >
             <Columns size={16} className="mr-2" />
-            {showHiddenColumns
-              ? "Hide Columns"
-              : "Show Hidden Columns"}
+            {showHiddenColumns ? "Hide Columns" : "Show Hidden Columns"}
           </Button>
           <Button onClick={exportData} variant="secondary">
             <Download size={16} className="mr-2" />
@@ -1224,7 +1111,6 @@ export function MiscDashboard({
           </Button>
         </div>
       </div>
-
 
       {/* AG Grid */}
       <div className="mx-5 mb-5 flex">
@@ -1243,10 +1129,7 @@ export function MiscDashboard({
           </div>
           <div id="serialColumn">
             {filteredData
-              .slice(
-                currentPage * pageSize,
-                (currentPage + 1) * pageSize
-              )
+              .slice(currentPage * pageSize, (currentPage + 1) * pageSize)
               .map((_, index) => (
                 <div
                   key={index}
@@ -1264,26 +1147,24 @@ export function MiscDashboard({
         <div
           className="flex-1 ag-theme-alpine rounded-r-lg  shadow-md"
           id="gridContainer"
-          style={{
-            "--ag-header-background-color": "#ff9800",
-            "--ag-header-foreground-color": "#333",
-            "--ag-border-color": "#e0e0e0",
-            "--ag-row-border-color": "#e0e0e0",
-            "--ag-background-color": "#ffffff",
-            "--ag-foreground-color": "#333",
-            "--ag-row-hover-color": "rgba(255, 152, 0, 0.1)",
-            "--ag-odd-row-background-color": "#ffffff",
-          } as any}
+          style={
+            {
+              "--ag-header-background-color": "#ff9800",
+              "--ag-header-foreground-color": "#333",
+              "--ag-border-color": "#e0e0e0",
+              "--ag-row-border-color": "#e0e0e0",
+              "--ag-background-color": "#ffffff",
+              "--ag-foreground-color": "#333",
+              "--ag-row-hover-color": "rgba(255, 152, 0, 0.1)",
+              "--ag-odd-row-background-color": "#ffffff",
+            } as any
+          }
         >
           <AgGridReact
             onPaginationChanged={() => {
               if (gridRef.current?.api) {
-                setCurrentPage(
-                  gridRef.current.api.paginationGetCurrentPage()
-                );
-                setPageSize(
-                  gridRef.current.api.paginationGetPageSize()
-                );
+                setCurrentPage(gridRef.current.api.paginationGetCurrentPage());
+                setPageSize(gridRef.current.api.paginationGetPageSize());
               }
             }}
             ref={gridRef}
@@ -1297,7 +1178,6 @@ export function MiscDashboard({
             //quickFilterText={globalFilter}
             theme="legacy"
             domLayout="autoHeight"
-
           />
         </div>
       </div>

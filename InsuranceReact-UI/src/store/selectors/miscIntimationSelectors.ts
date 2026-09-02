@@ -164,7 +164,7 @@ export const selectFormattedDateOfLoss = (state: RootState): string => {
     hours = hours ? hours : 12; // 0 should be 12
     const formattedHours = String(hours).padStart(2, '0');
 
-    const formattedDateTime = `${day}/${month}/${year} at ${formattedHours}:${minutes} ${ampm}`;
+    const formattedDateTime = `${day}/${month}/${year}`;
 
     console.log('[miscIntimationSelectors] Date of Loss:', cattleIntimationDetails.dateLoss, '→', formattedDateTime);
 

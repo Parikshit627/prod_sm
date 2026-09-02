@@ -20,7 +20,8 @@ function AppContent() {
   // Check if current route is photo wizard or photowizardView
   const isPhotoWizardRoute = location.pathname.startsWith('/misc/photo-wizard');
   const isPhotoWizardViewRoute = location.pathname.startsWith('/misc/photowizardView');
-  const shouldHideHeader = isPhotoWizardRoute || isPhotoWizardViewRoute;
+  const isAuthRoute = ['/login', '/forgot-password', '/register-company'].includes(location.pathname);
+  const shouldHideHeader = isPhotoWizardRoute || isPhotoWizardViewRoute || isAuthRoute;
   
   console.log('[App.tsx] Current pathname:', location.pathname);
   console.log('[App.tsx] Is photo wizard route:', isPhotoWizardRoute);

@@ -222,9 +222,7 @@ export const backOfficers: string[] = [
  */
 export const nonMotorTypes = [
   { value: 'cattle', label: '🐄 Cattle', emoji: '🐄' },
-  { value: 'shopkeeper', label: '🏪 Shopkeeper', emoji: '🏪' },
-  { value: 'burglary', label: '🔐 Burglary', emoji: '🔐' },
-  { value: 'property', label: '🏠 Property', emoji: '🏠' },
+  { value: 'fire', label: '🔥 Fire', emoji: '🔥' },
   { value: 'liability', label: '⚖️ Liability', emoji: '⚖️' },
   { value: 'marine', label: '🚢 Marine', emoji: '🚢' },
 ];

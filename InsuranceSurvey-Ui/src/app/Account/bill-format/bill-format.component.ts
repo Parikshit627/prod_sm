@@ -451,6 +451,139 @@ export class BillFormatComponent implements OnInit {
 
   //   this.updateSummary();
   // }
+  private async loadExistingInvoiceOfficeData(): Promise<void> {
+  try {
+    const referenceNumber =
+      this.invoiceForm.get('referenceNumber')?.value ||
+      this.refrenceNo ||
+      this.referenceNumber;
+
+    if (!referenceNumber) {
+      console.warn('Reference number not available for existing invoice');
+      return;
+    }
+
+    // SAME API used by NEW INVOICE
+    const queryParams =
+      `referenceNumber=${encodeURIComponent(referenceNumber)}` +
+      `&subjectMatter=` +
+      `&companyRegGenId=${this.companyGenId}`;
+
+    const res: any = await this.service
+      .getService(
+        this.apiConstant.Report_Search_Refrence_Subject_Matter,
+        queryParams
+      )
+      .toPromise();
+
+    console.log(
+      'Existing Invoice - Reference API Response:',
+      res
+    );
+
+    if (res?.httpStatus !== 'OK' || !res?.data) {
+      console.warn(
+        'Reference data not found for existing invoice'
+      );
+      return;
+    }
+
+    // Get BOTH office codes from the SAME reference API
+    this.deputingOfficCode =
+      res.data.deputingOfficeCode || '';
+
+    this.underwritingOfficeCode =
+      res.data.underwritingOfficeCode || '';
+
+    // -----------------------------------------
+    // SAME API used by NEW INVOICE
+    // Deputing Office
+    // -----------------------------------------
+    if (this.deputingOfficCode) {
+      const deputeRes: any = await this.service
+        .getService(
+          this.apiConstant.Basic_Office_Code,
+          this.deputingOfficCode
+        )
+        .toPromise();
+
+      console.log(
+        'Existing Invoice - Deputing Office API:',
+        deputeRes
+      );
+
+      if (
+        deputeRes?.httpStatus === 'OK' &&
+        deputeRes?.data?.length
+      ) {
+        const data = deputeRes.data[0];
+
+        this.claimProcessdata = {
+          office_name: data.office_name || '',
+          office_code: data.office_code || '',
+          address: data.address || '',
+          city: data.city || '',
+          state: data.state || '',
+          pincode: data.pincode || '',
+          gstn: data.gstn || '',
+          state_code: data.state_code || ''
+        };
+      }
+    }
+
+    // -----------------------------------------
+    // SAME API used by NEW INVOICE
+    // Underwriting Office
+    // -----------------------------------------
+    if (this.underwritingOfficeCode) {
+      const underRes: any = await this.service
+        .getService(
+          this.apiConstant.Basic_Underwritting_Office_Code,
+          this.underwritingOfficeCode
+        )
+        .toPromise();
+
+      console.log(
+        'Existing Invoice - Underwriting Office API:',
+        underRes
+      );
+
+      if (
+        underRes?.httpStatus === 'OK' &&
+        underRes?.data?.length
+      ) {
+        const data = underRes.data[0];
+
+        this.underWrittingData = {
+          office_name: data.office_name || '',
+          office_code: data.office_code || '',
+          address: data.address || '',
+          city: data.city || '',
+          state: data.state || '',
+          pincode: data.pincode || '',
+          gstn: data.gstn || '',
+          state_code: data.state_code || ''
+        };
+      }
+    }
+
+    console.log(
+      'Existing Invoice - Final Deputing Data:',
+      this.claimProcessdata
+    );
+
+    console.log(
+      'Existing Invoice - Final Underwriting Data:',
+      this.underWrittingData
+    );
+
+  } catch (error) {
+    console.error(
+      'Error loading office data for existing invoice:',
+      error
+    );
+  }
+}
   findIgst(): void {
     const consignerStateCode = String(this.companyData.stateCode || '').padStart(2, '0');
     let receiverStateCode: string;
@@ -784,26 +917,31 @@ export class BillFormatComponent implements OnInit {
           gstin: invoiceData.consignee.gstn || '',
           stateCode: invoiceData.consignee.stateCode || this.getStateCodeFromAddress(invoiceData.consignee.address)
         };
-        this.claimProcessdata = {
-          office_name: invoiceData.receiver.officeName || '',
-          office_code: invoiceData.receiver.officeCode || '',
-          address: invoiceData.receiver.address || '',
-          city: invoiceData.receiver.address?.split(', ')[1] || '',
-          state: invoiceData.receiver.state || '',
-          pincode: invoiceData.receiver.address?.split(', ').pop() || '',
-          gstn: invoiceData.receiver.gstn || '',
-          state_code: Number(invoiceData.receiver.stateCode) || ''
-        };
-        this.underWrittingData = {
-          office_name: invoiceData.consignee.officeName || '',
-          office_code: invoiceData.consignee.officeCode || '',
-          address: invoiceData.consignee.address || '',
-          city: invoiceData.consignee.address?.split(', ')[1] || '',
-          state: invoiceData.consignee.state || '',
-          pincode: invoiceData.consignee.address?.split(', ').pop() || '',
-          gstn: invoiceData.consignee.gstn || '',
-          state_code: Number(invoiceData.consignee.stateCode) || 9
-        };
+        // this.claimProcessdata = {
+        //   office_name: invoiceData.receiver.officeName || '',
+        //   office_code: invoiceData.receiver.officeCode || '',
+        //   address: invoiceData.receiver.address || '',
+        //   city: invoiceData.receiver.address?.split(', ')[1] || '',
+        //   state: invoiceData.receiver.state || '',
+        //   pincode: invoiceData.receiver.address?.split(', ').pop() || '',
+        //   gstn: invoiceData.receiver.gstn || '',
+        //   state_code: Number(invoiceData.receiver.stateCode) || ''
+        // };
+        // this.underWrittingData = {
+        //   office_name: invoiceData.consignee.officeName || '',
+        //   office_code: invoiceData.consignee.officeCode || '',
+        //   address: invoiceData.consignee.address || '',
+        //   city: invoiceData.consignee.address?.split(', ')[1] || '',
+        //   state: invoiceData.consignee.state || '',
+        //   pincode: invoiceData.consignee.address?.split(', ').pop() || '',
+        //   gstn: invoiceData.consignee.gstn || '',
+        //   state_code: Number(invoiceData.consignee.stateCode) || 9
+        // };
+        this.billToOption =
+  invoiceData.billToOption || 'Deputing-office';
+
+this.shippedToOption =
+  invoiceData.shippedToOption || 'Deputing-office';
         this.idvAmount = invoiceData.idvAmount || '';
         this.vehicleType = invoiceData.vehicleType || '';
         this.assessedAmount = invoiceData.assessedAmount || '';
@@ -884,6 +1022,7 @@ export class BillFormatComponent implements OnInit {
           shippedToOption: this.shippedToOption
         });
         this.showInvoiceBox = this.selectedLetterType === 'Bill Invoice';
+        await this.loadExistingInvoiceOfficeData();
         this.updateSummary();
         this.findIgst();
         this.applyZeroGstIfNoConsignerGst();

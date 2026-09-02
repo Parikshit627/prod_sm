@@ -20,6 +20,11 @@ import com.misc.repo.CattleScheduleRepo;
 import com.misc.repo.CommunicationMasterRepo;
 import com.misc.repo.ConclusionMasterRepo;
 import com.misc.repo.EfficiencyRepo;
+import com.misc.repo.EngineeringAssessmentDetailsRepository;
+import com.misc.repo.EngineeringAssessmentSheetRepository;
+import com.misc.repo.EngineeringEsrDetailsRepo;
+import com.misc.repo.EngineeringEsrItemRepo;
+import com.misc.repo.EngineeringFieldSurveyDetailsRepo;
 import com.misc.repo.FinalDocumentSubmissionRepo;
 import com.misc.repo.InspectionCommentsRepo;
 import com.misc.repo.InspectionEvaluationRepo;
@@ -365,4 +370,19 @@ abstract class AbstractMasterRepository {
 	
 	@Autowired
 	ReferenceCattleIntimationDetailsRepo referenceCattleIntimationDetailsRepo;
+	
+	@Autowired  
+	EngineeringEsrDetailsRepo engineeringEsrDetailsRepo;
+	
+	@Autowired  
+	EngineeringEsrItemRepo engineeringEsrItemRepo;
+	
+	@Autowired
+    EngineeringAssessmentDetailsRepository engineeringAssessmentDetailsRepo;
+
+    @Autowired
+    EngineeringAssessmentSheetRepository engineeringAssessmentSheetRepo;
+    
+    @Autowired
+    EngineeringFieldSurveyDetailsRepo engineeringFieldSurveyDetailsRepo;
 }

@@ -1,0 +1,243 @@
+/* ═══ SURVEYMASTER — Authoritative Print Stylesheet v4 ═══ */
+/* ═══════════════════════════════════════════════════════════════════════════════
+   SURVEYMASTER · Authoritative Print Stylesheet v4
+   Single source of truth — placed last in <head> so it wins every cascade battle.
+
+   Senior UX principle: A printed ESR is a legal document. Every grid line must
+   be closed into a complete box, every cell must be readable, background fills
+   must print, and the A4 landscape layout must be pixel-perfect.
+
+   PROBLEMS FIXED IN THIS BLOCK:
+   ① .jir-header-block/.jir-footer-block had overflow:hidden → orphan line stubs
+   ② .pct-loss-overlay had overflow:hidden → text content was clipped
+   ③ .dyn-field had overflow:hidden → field content clipped on wrap
+   ④ .pct-loss-fill had border-left only → bare vertical strokes in last column
+   ⑤ syncPctLossOverlay used zoom-transformed offsets → overlay mispositioned
+   ⑥ prepareSampleDataForPrint cleared table-cell values → rows 1-4 blank
+   ⑦ print-color-adjust not set on background/border elements → backgrounds stripped
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 0. PAGE GEOMETRY ─────────────────────────────────────────────────────── */
+/* @page lives here for browsers that respect it in media="print" <style> */
+@page          { size: A4 landscape; margin: 0; }
+@page :first   { margin: 0; }
+/* page 2+ gets a 10 mm top gutter so repeating thead doesn't collide with
+   the browser's own page-header or bleed off the top edge */
+@page :not(:first) { margin-top: 10mm; }
+
+/* ── 1. UI CHROME: strip everything that must never reach print ──────────── */
+/* ── 1. UI CHROME: strip everything that must never reach print ── */
+@media print {
+  .toolbar, .draft-banner, .corner-mark, .safe-zone,
+  .row-del-btn, .table-icon-btn,
+  #toast-stack, #signatureModal, #shareModal, #tipPortal,
+  #mobileControlDock, #dockFab, #mobileSubmitBtn, #submitChecklist,
+  #floatingFieldCard, #rotateOverlay, .dropdown-panel,
+  .dock-fab, .mobile-control-dock {
+    display: none !important;
+  }
+}
+
+/* ── 2. WORKSPACE RESET ──────────────────────────────────────────────────── */
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #fff !important;
+}
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #fff !important;
+}
+.zoom-wrapper {
+  width: auto !important;
+  height: auto !important;
+  display: block !important;
+}
+.a4-page {
+  width: 297mm !important;
+  min-height: 210mm !important;
+  height: 210mm !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* ── 3. OVERFLOW: THE #1 ROOT CAUSE OF ORPHAN LINES ─────────────────────── */
+/* Every ancestor of absolutely-positioned box-drawing elements must allow
+   children to bleed up to their border edges without clipping. */
+html, body, .workspace, .zoom-wrapper, .a4-page, .page-content,
+.jir-mount, .jir-header-block, .jir-footer-block, .jir-table-outer,
+/* Also fix overflow:hidden on field/overlay elements that clip their own text */
+.dyn-field, .pct-loss-overlay, .fx-lbl, .fx-lbl span { overflow: visible !important; }
+
+/* ── 4. COLOUR-EXACT: force every coloured pixel to print faithfully ─────── */
+* { -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important; }
+
+/* ── 5. GRID ELEMENTS: visible, grey borders ─────────────────────────────── */
+/* All structural border-drawing divs in header and footer sections */
+.jir-header-block .el,
+.jir-footer-block .el {
+  display: block !important;
+  visibility: visible !important;
+  border-color: #aaa !important;   /* unified professional grey */
+}
+/* Horizontal and vertical line divs */
+.jir-header-block .el.ln,
+.jir-footer-block .el.ln { border-color: #bbb !important; }
+
+/* Background fill divs — keep their hue but ensure they print */
+.bg-fill { display: block !important; visibility: visible !important; }
+
+/* ── 6. TABLE: complete, consistent grey grid ────────────────────────────── */
+table.jir-table { border-collapse: collapse !important; width: 100% !important; }
+
+table.jir-table thead th {
+  border: 0.75px solid #999 !important;
+  border-bottom: 1.5px solid #777 !important;
+  background: #e2ffbe !important;
+  color: #14210f !important;
+  font-size: 7.6pt !important;
+}
+table.jir-table tbody td { border: 0.75px solid #ccc !important; }
+table.jir-table tfoot td { border: 0.75px solid #999 !important; background: #f0f0f0 !important; }
+table.jir-table tfoot .total-row td { background: #e8e8e8 !important; }
+table.jir-table tbody tr:nth-child(odd) td { background: rgba(5,30,80,.03) !important; }
+
+/* The Cost & Remarks last column: complete four-sided border */
+.pct-loss-fill {
+  border: 0.75px solid #ccc !important;
+  border-left: 1px solid #999 !important;  /* stronger left divider */
+}
+/* Ensure last row's pct-loss-fill also closes its bottom */
+table.jir-table tbody tr:last-child .pct-loss-fill {
+  border-bottom: 0.75px solid #ccc !important;
+}
+
+/* ── 7. COST & REMARKS OVERLAY: CSS column-anchor ──────────────────────── */
+/* The JS-computed pixel offsets (from syncPctLossOverlay) were calculated
+   against the zoom-transformed layout. Print CSS removes the transform, so
+   those pixel values were wrong. Right:0 + explicit column width = always correct. */
+#pctLossTextarea {
+  position: absolute !important;
+  right: 0 !important;
+  width: 75.73pt !important;
+  left: auto !important;              /* discard wrong JS-computed left */
+  overflow: visible !important;       /* was overflow:hidden → text clipped */
+  display: flex !important;
+  align-items: flex-start !important;
+  padding: 2pt 1pt 2pt 4.25pt !important;
+  border: none !important;
+  outline: none !important;
+  resize: none !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  font-family: Georgia, 'Times New Roman', serif !important;
+  font-size: 8.8pt !important;
+  font-style: italic !important;
+  font-weight: 700 !important;
+  color: #720000 !important;
+  line-height: 1.28 !important;
+}
+
+/* ── 8. FORM FIELDS: clean, no browser chrome ────────────────────────────── */
+.dyn-field  { border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+.cell-input { border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+.dyn-field:focus, .cell-input:focus { box-shadow: none !important; }
+.cell-input.invalid-num { background: transparent !important; outline: none !important; }
+
+/* Sample-data rows: always visible in print; prepareSampleDataForPrint()
+   no longer clears .cell-input.is-sample-data values (see JS fix) */
+.cell-input.is-sample-data  { opacity: 1 !important; font-style: normal !important; }
+.dyn-field.is-sample-data   { opacity: 1 !important; font-style: normal !important; }
+.pct-loss-overlay.is-sample-data { opacity: 1 !important; }
+
+/* Coloured highlight fields */
+.dyn-field[data-key="invoiceNo"],
+.dyn-field[data-key="invoiceDate"],
+.dyn-field[data-key="invoiceValue"] { background: #d0efff !important; }
+
+/* Bold-red classification fields */
+.dyn-field[data-key="bolCnGr"],
+.dyn-field[data-key="ewayBill"] { font-weight: 700 !important; color: #600909 !important; }
+
+/* ── 9. CHECKBOXES: always rendered, print-safe ─────────────────────────── */
+.chk {
+  border: 1.2pt solid #999 !important;
+  display: block !important;
+  visibility: visible !important;
+  position: absolute !important;   /* keep absolute positioning intact */
+}
+.chk .mark  { position: absolute !important; inset: 0 !important; }
+.cross      { display: block !important; color: #c0392b !important; }
+.tick       { display: none !important;  color: #2e3192 !important; }
+.chk.checked .cross { display: none !important;  }
+.chk.checked .tick  { display: block !important; }
+
+/* Checkbox pairs: keep flex layout */
+.chk-pair     { display: inline-flex !important; visibility: visible !important; }
+.chk-pair .chk { position: relative !important; left: auto !important; top: auto !important; }
+
+/* ── 10. STAMPS ──────────────────────────────────────────────────────────── */
+.stamp-box { display: flex !important; visibility: visible !important; }
+.stamp-box.not-approved { border: 1.8pt dashed #c0392b !important; }
+.stamp-box.approved     { border: 1.8pt dashed #1a7a3c !important; }
+.stamp-box.not-approved .stamp-line1,
+.stamp-box.not-approved .stamp-line2 { color: #c0392b !important; }
+.stamp-box.approved .stamp-line1,
+.stamp-box.approved .stamp-line2     { color: #1a7a3c !important; }
+
+/* ── 11. SIGNATURES & PHOTO BOXES ───────────────────────────────────────── */
+.sig-box   { display: flex !important; visibility: visible !important; background: transparent !important; }
+.sig-box::before { display: none !important; }
+.photo-box { display: flex !important; visibility: visible !important; }
+
+/* ── 12. LABELS AND CONTENT ELEMENTS ────────────────────────────────────── */
+.lbl    { display: block !important; visibility: visible !important; position: absolute !important; }
+.fx-lbl { display: flex !important;  visibility: visible !important; position: absolute !important; }
+.note-box { display: block !important; color: #333 !important; }
+
+/* ── 13. TABLE ROW / TFOOT CONTROLS ─────────────────────────────────────── */
+@media print {
+  table.jir-table thead {
+    display: table-header-group !important;
+  }
+
+  table.jir-table tfoot {
+    display: table-row-group !important;
+  }
+
+  table.jir-table tbody tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .tfoot-inner .table-icon-btn {
+    display: none !important;
+  }
+
+  .total-text {
+    font-weight: 700 !important;
+    color: #16335c !important;
+  }
+}
+
+/* ── 14. PAGE BREAK RULES ────────────────────────────────────────────────── */
+.jir-header-block, .jir-footer-block,
+.stamp-box, .sig-box, .photo-box,
+.jir-footer-block .el { break-inside: avoid-page !important; page-break-inside: avoid !important; }
+.print-page-number    { break-inside: avoid-page !important; page-break-inside: avoid !important; }
+
+/* ── 15. SR BADGE ────────────────────────────────────────────────────────── */
+.sr-badge { display: inline-block !important; background: #e2ffbe !important; color: #142a6e !important; }
+.sr-badge-wrap { position: relative !important; display: flex !important;
+                 align-items: center !important; justify-content: center !important; }
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SURVEYMASTER — Exact Print Stylesheet
+   Locks print output exclusively to the A4 Landscape ESR document
+   ═══════════════════════════════════════════════════════════════════════ */

@@ -86,5 +86,13 @@ public class AboutClaim {
 	private Timestamp createdDtm = new Timestamp(System.currentTimeMillis());
 	@Column(name = "updated_dtm")
 	private Timestamp updatedDtm;
+	
+	 @Column(name = "proposal_asset_sr_no", length = 100)
+	 private String proposalAssetSrNo;
+
+	 @Column(name = "deputation", length = 255)
+	 private String deputation;
+	 @Column(name = "location_survey", length = 255)
+	 private String locationSurvey;
 
 }

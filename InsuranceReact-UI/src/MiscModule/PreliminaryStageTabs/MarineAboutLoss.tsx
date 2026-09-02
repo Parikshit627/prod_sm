@@ -138,6 +138,7 @@ const assetDescLastValid = useRef<string>('');
     const [claimantContact, setClaimantContact] = useState('');
     const [firAny, setFirAny] = useState('');
     const [placeOfLoss, setPlaceOfLoss] = useState('');
+    
 
     console.log(assetDetail);
     const companyGenId = useSelector(
@@ -350,30 +351,110 @@ const assetDescLastValid = useRef<string>('');
                 : '     FIR was not lodged by the claimant regarding the said incident.')
             .replace(/ORIGIN/g, origin || '________')
             .replace(/DESTINATION/g, destination || '________')
-            .replace(/PLACE_OF_LOSS/g, placeOfLoss || '________');
+            .replace(/PLACE_OF_LOSS/g, placeOfLoss || '________')
+            .replace(/LOSSPLACE/g, placeOfLoss || '________');
     };
 
     const fetchIncidentDetails = async () => {
-        try {
-            const response = await miscSurveyWizardService.getMarineIncidentDetails(
-                cattleintimationgenid
+    try {
+        const type = nonMotorType?.toLowerCase();
+
+        let data: any = null;
+
+        if (type === "marine") {
+            const response =
+                await miscSurveyWizardService.getMarineIncidentDetails(
+                    cattleintimationgenid
+                );
+
+            if (
+                (response.httpStatus === "OK" || response.status === 200) &&
+                response.data
+            ) {
+                data = response.data;
+            }
+        } else if (type === "liability") {
+            const response = await axios.get(
+                `${API_BASE_URL}/engineering/getFieldSurveyDetails`,
+                {
+                    params: {
+                        cattleIntimationGenId: cattleintimationgenid,
+                    },
+                }
+            );
+
+            console.log(
+                "[AboutLoss] Engineering Field Survey API Response:",
+                response.data
             );
 
             if (
-                (response.httpStatus === 'OK' || response.status === 200) &&
-                response.data
+                response.status === 200 &&
+                response.data?.data
             ) {
-                setOrigin(response.data.origin || '');
-                setDestination(response.data.destination || '');
-                setClaimantRepresentative(response.data.claimantRepresentative || '');
-                setClaimantContact(response.data.claimantContact || '');
-                setFirAny(response.data.firAny || '');
-                setPlaceOfLoss(response.data.placeOfLoss || '');
+                data = response.data.data;
             }
-        } catch (error) {
-            console.error('Failed to fetch incident details', error);
         }
-    };
+
+        if (!data) return;
+
+        // Marine fields
+        if (type === "marine") {
+            setOrigin(data.origin || "");
+            setDestination(data.destination || "");
+            setClaimantRepresentative(
+                data.claimantRepresentative || ""
+            );
+            setClaimantContact(
+                data.claimantContact || ""
+            );
+            setFirAny(
+                data.firAny || ""
+            );
+            setPlaceOfLoss(
+                data.placeOfLoss || ""
+            );
+        }
+
+        // Liability / Engineering fields
+        if (type === "liability") {
+            setClaimantRepresentative(
+                data.nameOfPersonOperating || ""
+            );
+
+            setClaimantContact(
+                data.contactDetailsOperator || ""
+            );
+
+            setPlaceOfLoss(
+                data.exactPlaceOfLoss || ""
+            );
+
+            setFirAny(
+                data.reportNumberIssued || ""
+            );
+
+            // Optional values for placeholders
+            setOrigin("");
+            setDestination("");
+
+            console.log("[AboutLoss] Liability mapped data:", {
+                claimantRepresentative: data.nameOfPersonOperating,
+                claimantContact: data.contactDetailsOperator,
+                placeOfLoss: data.exactPlaceOfLoss,
+                reportNumber: data.reportNumberIssued,
+                dateOfLoss: data.dateOfLoss,
+                estimatedLoss: data.estimatedLossAmountRs,
+            });
+        }
+
+    } catch (error) {
+        console.error(
+            "[AboutLoss] Failed to fetch incident/field survey details:",
+            error
+        );
+    }
+};
 
     const fetchAboutLossByType = async () => {
         try {
@@ -548,7 +629,7 @@ const assetDescLastValid = useRef<string>('');
             const name = uuid.substring(0, uuid.lastIndexOf("."));
             const ext = uuid.substring(uuid.lastIndexOf("."));
             const payload = {
-                vehicleNumber: tagNo,
+                vehicleNumber: assetDetail,
                 insurenceGenId: Number(cattleintimationgenid),
                 referenceNo: referenceNo,
                 companyGenId: companyGenId,
@@ -667,7 +748,7 @@ const formatTime = (time: string | null | undefined) => {
             const name = uuid.substring(0, uuid.lastIndexOf("."));
             const ext = uuid.substring(uuid.lastIndexOf("."));
             const payload = {
-                vehicleNumber: tagNo,
+                vehicleNumber: assetDetail,
                 insurenceGenId: Number(cattleintimationgenid),
                 referenceNo: referenceNo,
                 companyGenId: companyGenId,
