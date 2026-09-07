@@ -531,7 +531,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
         await handleImageUploadFlow(file);
       };
-      const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
+       const FINAL_DOCUMENT_COMPANY_ID = companyGenId || localStorage.getItem("companyGenId") || "";
       const submitFinalDocument = async (uuid: string, fileType: string) => {
         try {
           const urlParams = new URLSearchParams(window.location.search);
@@ -556,7 +556,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
             insurenceGenId: Number(insuranceGenId),
             referenceNo,
             companyGenId: FINAL_DOCUMENT_COMPANY_ID,
-            applicationType: "cattle",
+            applicationType: nonMotorType || "cattle",
             images: [
               {
                 imgUuid: uuid,
