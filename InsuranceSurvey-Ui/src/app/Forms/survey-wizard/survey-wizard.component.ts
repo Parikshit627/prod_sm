@@ -35,6 +35,7 @@ import { PhotoViewerComponent } from '../../Pages/photo-viewer/photo-viewer.comp
 //import { TransportVerificationDialogComponent } from '../pages/transport-verification-dialog/transport-verification-dialog.component';
 // Note: Verify the file path and Class Name match your project
 
+import { PDFDocument } from 'pdf-lib';
 @Component({
   selector: 'app-survey-wizard',
   templateUrl: './survey-wizard.component.html',
@@ -5910,6 +5911,9 @@ export class SurveyWizardComponent implements OnInit {
   }
 
 
+  
+  
+  
   generateReport(reportType: String, event?: Event): Promise<String> {
     // 1. Stop Event Bubbling (Prevents parent elements from detecting the click)
     if (event) {
@@ -5989,7 +5993,228 @@ export class SurveyWizardComponent implements OnInit {
     this.labourPaintTotal = totalParts + paint25 + labour75 + accidental;
     this.finalTotalEstimate = other + towing;
   }
+///////chnge start by aayush 11/9/2026
+getReportDocument(docName: string): Promise<any> {
+  const request =
+    `${this.companyGenId}&insurenceGenId=${this.insurenceGenId}&docName=${docName}`;
 
+  return new Promise((resolve) => {
+    this.service.getService(
+      this.apiConstant.Get_Documents,
+      request
+    ).subscribe({
+      next: (res: any) => {
+
+        if (res?.data?.docUuid) {
+          resolve(res.data);
+        } else {
+          resolve(null);
+        }
+
+      },
+
+      error: (error: any) => {
+        console.error(`Error fetching ${docName}:`, error);
+        resolve(null);
+      }
+    });
+  });
+}
+async generateMergeReport(): Promise<void> {
+
+  if (this.isGenerating) {
+    return;
+  }
+
+  this.isGenerating = true;
+
+  try {
+    
+    const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" :       this.vehicleForm.get('vehicleType')?.value;
+
+    // 1. Existing Spot/Final Report
+    const spotReportName = `${this.surveyType}_report`;
+
+    const spotReport = await this.getReportDocument(spotReportName);
+
+    // 2. Existing Annexure
+    let annexureReport = await this.getReportDocument('assessment_report');
+
+    if(type === 'Commercial') {
+        annexureReport = await this.getReportDocument('commercial_assessment_report');
+    }
+
+  
+
+    // 3. Check both reports exist
+    if (!spotReport?.docUuid || !annexureReport?.docUuid) {
+
+      this.snackBar.open(
+        'Please generate Spot/Final Report and Annexure first.',
+        'Close',
+        {
+          duration: 4000,
+          horizontalPosition: 'right',
+          verticalPosition: 'bottom'
+        }
+      );
+
+      return;
+    }
+
+    console.log('Spot Report UUID:', spotReport.docUuid);
+    console.log('Annexure UUID:', annexureReport.docUuid);
+
+    // 4. Get both PDFs
+    const spotPdf = await this.getPdfBlob(spotReport.docUuid);
+    const annexurePdf = await this.getPdfBlob(annexureReport.docUuid);
+
+    if (!spotPdf || !annexurePdf) {
+
+      this.snackBar.open(
+        'Unable to fetch Spot/Final Report or Annexure PDF.',
+        'Close',
+        {
+          duration: 4000
+        }
+      );
+
+      return;
+    }
+
+    // 5. Merge PDFs
+    const mergedPdf = await PDFDocument.create();
+
+    const spotDocument = await PDFDocument.load(
+      await spotPdf.arrayBuffer()
+    );
+
+    const annexureDocument = await PDFDocument.load(
+      await annexurePdf.arrayBuffer()
+    );
+
+    // Add Spot/Final Report first
+    const spotPages = await mergedPdf.copyPages(
+      spotDocument,
+      spotDocument.getPageIndices()
+    );
+
+    spotPages.forEach(page => {
+      mergedPdf.addPage(page);
+    });
+
+    // Add Annexure second
+    const annexurePages = await mergedPdf.copyPages(
+      annexureDocument,
+      annexureDocument.getPageIndices()
+    );
+
+    annexurePages.forEach(page => {
+      mergedPdf.addPage(page);
+    });
+
+    // 6. Generate final merged PDF
+    const mergedBytes = await mergedPdf.save();
+
+    const mergedBlob = new Blob(
+      [mergedBytes],
+      { type: 'application/pdf' }
+    );
+
+    // 7. Preview merged PDF
+    const mergedUrl = window.URL.createObjectURL(mergedBlob);
+
+    window.open(mergedUrl, '_blank');
+
+    this.snackBar.open(
+      'Spot/Final Report and Annexure merged successfully.',
+      'Close',
+      {
+        duration: 3000,
+        horizontalPosition: 'right',
+        verticalPosition: 'bottom'
+      }
+    );
+
+  } catch (error) {
+
+    console.error('Merge Report Error:', error);
+
+    this.snackBar.open(
+      'Unable to merge reports.',
+      'Close',
+      {
+        duration: 4000
+      }
+    );
+
+  } finally {
+
+    this.isGenerating = false;
+
+  }
+}
+getPdfBlob(docUuid: string): Promise<Blob | null> {
+
+  return new Promise((resolve) => {
+
+    const request =
+      `${docUuid}&referenceNo=${this.referenceNo}&uploadType=report`;
+
+    this.service.getService(
+      this.apiConstant.Get_File_System_Data_By_RefNo,
+      request
+    ).subscribe({
+
+      next: (response: any) => {
+
+        if (response?.data?.base64Data) {
+
+          const base64Data = response.data.base64Data;
+
+          const byteCharacters = atob(base64Data);
+          const byteNumbers = new Array(byteCharacters.length);
+
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] =
+              byteCharacters.charCodeAt(i);
+          }
+
+          const byteArray =
+            new Uint8Array(byteNumbers);
+
+          const blob = new Blob(
+            [byteArray],
+            { type: 'application/pdf' }
+          );
+
+          resolve(blob);
+
+        } else {
+
+          resolve(null);
+
+        }
+
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error fetching PDF:',
+          docUuid,
+          error
+        );
+
+        resolve(null);
+
+      }
+
+    });
+
+  });
+}
+///////chnge end by aayush 11/9/2026
   restrictAlphaInput(event: KeyboardEvent): void {
     const input = event.target as HTMLInputElement;
 
