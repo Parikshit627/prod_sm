@@ -86,6 +86,42 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     List<Map<String, Object>>  getScrutinySheetBeanData(@Param("insurenceGenId") Long insurenceGenId,
                                                         @Param("companyGenId") String companyGenId);
     
+    @Query(value =
+    	    "SELECT p.claim_no, p.hpa, p.insured_name, p.policy_no, p.policy_from, p.policy_to, " +
+    	    "p.nil_dep AS policy_type, p.idv, p.deputation_date, p.insurer, " +
+    	    "v.reg_no, v.make_variant, v.cubic_cap, v.company, v.mfg_year, v.model, " +
+    	    "l.date_of_loss, l.address AS loss_place, l.spot_survey, l.workshop, " +
+    	    "l.painting_labour75percent, l.total_labour_amount, l.gst_summary_allowed_part, " +
+    	    "l.gst_summary_dep_part, l.towing_amount, l.dep50percent, l.gst_summary_gst_part,l.cashless, " +
+    	    "b.date_of_intimation, b.created_date, b.surveyor, b.current_status, b.reference_no,b.account_no,b.ifsc_code,b.bank_name,b.pan_no,b.aadhar_no,b.insurer_abbreviation," +
+    	    "m.glass_allowed, m.glass_dep, m.metal_allowed, m.metal_dep, m.plastic_allowed, " +
+    	    "m.plastic_dep, m.ii_hand_allowed, m.ii_hand_dep, m.others_allowed, m.others_dep, " +
+    	    "m.metalgst, m.plasticgst, m.glassgst, m.othersgst, m.ii_handgst, " +
+    	    "cp.total_metal_parts, cp.total_metal_gst, cp.total_plastic_parts, cp.total_plastic_gst, " +
+    	    "cp.total_glass_parts, cp.total_glass_gst, cp.total_second_hand, cp.total_second_hand_gst, " +
+    	    "cp.total_other_parts, cp.total_other_gst, " +
+    	    "cc.accidental_labour_actual_allowed, cc.accidental_labourgst, " +
+    	    "cc.paint_material25actual_allowed, cc.paint_material25gst, " +
+    	    "cc.paint_labour75actual_allowed, cc.paint_labour75gst, cc.towing_charges_final, " +
+    	    "cc.imt23deduction, cc.salvage_charges, cc.sub_total, cc.average_clause, " +
+    	    "cc.compulsory_excess, cc.voluntary_imposed_excess, cc.net_loss_assessed,cc.gross_loss_assesed_depreciation, " +
+    	    "r.signuuid,r.phone_no, c.full_name " +
+
+    	    "FROM insuredb.user_surveyor_basic_details b " +
+    	    "LEFT JOIN insuredb.policy_details p ON b.insurance_claim_id = p.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.vehicle_details v ON b.insurance_claim_id = v.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.loss_details l ON b.insurance_claim_id = l.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.metal_calculation m ON b.insurance_claim_id = m.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.calculation_part_assessment_pro cp ON b.insurance_claim_id = cp.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.conclusion_assessment_pro cc ON b.insurance_claim_id = cc.insurence_gen_id " +
+    	    "LEFT JOIN insuredb.registered r ON b.surveyor_email = r.email_id " +
+    	    "LEFT JOIN insuredb.company_registered c ON b.company_gen_id = c.company_gen_id " +
+
+    	    "WHERE b.insurance_claim_id = :insurenceGenId " +
+    	    "AND b.company_gen_id = :companyGenId",
+    	    nativeQuery = true)
+    	List<Map<String, Object>> getComScrutinySheetBeanData(@Param("insurenceGenId") Long insurenceGenId,@Param("companyGenId") String companyGenId);
+    
     @Query(value="select i.id,i.invoice_no,i.date,i.estimate,i.remark,i.assessment,i.payment_info,i.subtotal,i.sgst,i.cgst,i.igst,i.total_value,i.roundoff,i.total_value_words,i.subject_matter,\r\n"
     		+ "    		cr.name as consigner_name,cr.address as consigner_address,cr.email as consigner_email,cr.phone as consigner_phone,cr.contact as consigner_contact,cr.gstin as consigner_gstin,cr.state as consigner_state,cr.state_code as consigner_state_code,\r\n"
     		+ "    		r.insurer_name as receiver_insurer_name,r.office_name as receiver_office_name,r.office_code as receiver_office_code,r.state as receiver_state,r.address as receiver_address,r.pan as receiver_pan,r.gstn as receiver_gstn,r.state_code as receiver_state_code,\r\n"
@@ -128,6 +164,8 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     		+ "where b.insurance_claim_id =:insurenceGenId and b.company_gen_id=:companyGenId ",nativeQuery=true)
     List<Map<String, Object>>  getAssessmentData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId);
+    
+    
     
 //    @Query(value="select ap.order_sr,ap.assembly_name,ap.part_type,ap.bill_sr,ap.remarks ,ap.estimated,ap.gst,ap.allowed,\r\n"
 //    		+ "lb.loabor_estimated,lb.replace,lb.repair \r\n"

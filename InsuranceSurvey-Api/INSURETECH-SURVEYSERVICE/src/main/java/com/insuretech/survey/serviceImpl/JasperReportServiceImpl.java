@@ -83,6 +83,9 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 
 	@Value("${SCRUTINY_SHEET}")
 	private String scrutinySheet;
+	
+	@Value("${COM_SCRUTINY_SHEET}")
+	private String comScrutinySheet;
 
 	@Value("${BILL_REPORT}")
 	private String bill_report;
@@ -1428,6 +1431,102 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 		}
 		return responseModel;
 
+	}
+
+	@Override
+	public ResponseModel generateComScrutinySheetReport(Long insurenceGenId, String companyGenId) {
+		String methodName = "generateComScrutinySheetReport";
+		ResponseModel responseModel = new ResponseModel();
+		InputStream signInputStream = null;
+		try {
+			log.info("Request : Finding  All Details By companyGenId , insurenceGenId " + "companyGenId : "
+					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
+			List<Map<String, Object>> mapListBean = jasperDataRepo.getComScrutinySheetBeanData(insurenceGenId,
+					companyGenId);
+			log.info("mapListBean : {}", mapListBean.toString());
+
+			// Load jrxml file
+			InputStream inputStreamReport = getClass().getResourceAsStream(comScrutinySheet);
+
+			if (inputStreamReport == null) {
+				throw new FileNotFoundException("Jasper report template file not found");
+			}
+
+			try {
+				if (mapListBean.get(0).get("signuuid") != null
+						&& !mapListBean.get(0).get("signuuid").toString().trim().equals("")) {
+					String aab = mapListBean.get(0).get("reference_no").toString().split("/")[1];
+					ResponseEntity<ApacheModel> dmsResponse = fileSystem.getFileDMS(
+							mapListBean.get(0).get("signuuid").toString(), aab, CommonConstants.DOC_TYPE_FOLDER_SIGN);
+					if (dmsResponse != null) {
+						log.info("Respond :successfully fetch sign byteStream from DMS" + " Method Name" + methodName
+								+ " Class : " + this.getClass());
+						ApacheModel apacheModel = (ApacheModel) dmsResponse.getBody();
+
+						byte[] decodedBytes = Base64.getDecoder().decode(apacheModel.getBase64Data());
+						signInputStream = new ByteArrayInputStream(decodedBytes);
+					}
+				}
+
+			} catch (Exception e) {
+				log.info("Respond :unsuccessfully fecth sign byteStream form DMS" + " Method Name" + methodName
+						+ " Class : " + this.getClass());
+			}
+			// Compile to .jasper
+			JasperReport jasperReport = JasperCompileManager.compileReport(inputStreamReport);
+
+			Map<String, Object> parameters = new HashMap<>();
+			parameters.put("sign", signInputStream);
+
+			JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(mapListBean);
+			JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
+
+			byte[] pdfData = JasperExportManager.exportReportToPdf(jasperPrint);
+			ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(pdfData,
+					mapListBean.get(0).get("reference_no").toString(), "report");
+			if (dmsResponse != null) {
+				log.info("Respond : Report saved in DMS successfully " + " Method Name" + methodName + " Class : "
+						+ this.getClass());
+				ApacheModel apacheModel = (ApacheModel) dmsResponse.getBody();
+				List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo
+						.findByCompanyGenIdAndAndInsurenceGenIdAndDocName(companyGenId, insurenceGenId,
+								"scrutiny_sheet_report");
+				FinalDocumentSubmission doc = new FinalDocumentSubmission();
+				if (docList == null || docList.isEmpty()) {
+					doc = new FinalDocumentSubmission();
+				} else {
+					doc = docList.get(0);
+//					fileSystem.deleteFileByReferenceNoAndUid(doc.getDocUuid(),doc.getReferenceNo(),CommonConstants.DOC_TYPE_FOLDER_REPORT);
+				}
+				doc.setDocName("com_scrutiny_sheet_report");
+				doc.setDocType("pdf");
+				doc.setDocUuid(apacheModel.getUuid());
+				doc.setDocUploadTime(new Timestamp(System.currentTimeMillis()));
+//				doc.setVehicleNumber(mapListBean.get(0).get("Reg_no").toString());
+				doc.setCompanyGenId(companyGenId);
+				doc.setInsurenceGenId(insurenceGenId);
+				doc.setReferenceNo(mapListBean.get(0).get("reference_no").toString());
+				doc.setUploadType(CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+				FinalDocumentSubmission savedDoc = finalDocumentSubmissionRepo.saveAndFlush(doc);
+				log.info("Respond : report doc info saved in db successfully " + " Method Name" + methodName
+						+ " Class : " + this.getClass());
+
+				responseModel.setHttpStatus(HttpStatus.OK);
+				responseModel.setMessage("Report Generated successfully");
+				responseModel.setData(savedDoc);
+			} else {
+				log.info("Respond : Report saved in DMS unsuccessfully " + " Method Name" + methodName + " Class : "
+						+ this.getClass());
+			}
+		} catch (Exception e) {
+			log.error("Respond : An error occurred while generating the Scrutiny Sheet report: ", e);
+			responseModel.setHttpStatus(HttpStatus.BAD_REQUEST);
+			responseModel.setMessage("An error occurred while generating the Jasper report: " + " Method Name"
+					+ methodName + " Class : " + this.getClass() + e.getMessage());
+		}
+		return responseModel;
+	
 	}
 
 }

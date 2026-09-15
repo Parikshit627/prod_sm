@@ -5941,6 +5941,8 @@ export class SurveyWizardComponent implements OnInit {
       }
     } else if (reportType == 'ri_report') {
       url = this.apiConstant.Generate_RI_Report;
+    } else if (reportType == 'scrutiny_sheet_report' && type === 'Commercial') {
+      url = this.apiConstant.Generate_Com_Scrutiny_Sheet_Report;
     } else if (reportType == 'scrutiny_sheet_report') {
       url = this.apiConstant.Generate_Scrutiny_Sheet_Report;
     } else if (reportType == 'bill_report') {

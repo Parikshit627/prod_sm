@@ -70,6 +70,7 @@ export const API_PATH = {
   Generate_Spot_Final_Report: `${api}/report/generatesSpotOrFinalReport?insurenceGenId=`,
   Generate_RI_Report: `${api}/report/generateRiReport?insurenceGenId=`,
   Generate_Scrutiny_Sheet_Report: `${api}/report/generateScrutinySheetReport?insurenceGenId=`,
+  Generate_Com_Scrutiny_Sheet_Report: `${api}/report/generateComScrutinySheetReport?insurenceGenId=`,
   Generate_Bill_Report: `${api}/report/generateBillReport?insurenceGenId=`,
   Upload_Media_File: `${api}/surveyWizad/finalDocumentSubmission`,
   Delete_Media_file: `${api}/surveyWizad/deleteDocument/`,

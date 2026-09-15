@@ -133,4 +133,20 @@ public class JasperReportController {
    			return null;
    		}
    	}
+    
+    @PostMapping("/generateComScrutinySheetReport")
+   	public ResponseModel generateComScrutinySheetReport(@RequestParam Long insurenceGenId,
+                                             @RequestParam String companyGenId) {
+   		String methodName = "generateComScrutinySheetReport";
+   		try {
+               log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
+                                       + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
+                                       + this.getClass());
+   			return jasperReportService.generateComScrutinySheetReport(insurenceGenId, companyGenId);
+
+   		} catch (Exception e) {
+   			log.error("An error occurred while generating the Jasper report: ", e);
+   			return null;
+   		}
+   	}
 }
