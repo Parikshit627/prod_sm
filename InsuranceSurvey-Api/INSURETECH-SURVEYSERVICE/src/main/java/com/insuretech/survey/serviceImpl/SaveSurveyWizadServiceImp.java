@@ -2708,6 +2708,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 		entity.setLabourGSTEnabled(model.getLabourGSTEnabled());
 		entity.setLabourGSTType(model.getLabourGSTType());
 		entity.setIsSyncPartToLabour(model.getIsSyncPartToLabour());
+		entity.setPaintBifurcationEnabled(model.getPaintBifurcationEnabled());
 	}
 
 	@Override
@@ -3083,6 +3084,9 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				calculationLabourAssessmentPro.setTotal75LabourPannel(pannelCal.getTotal75LabourPannel());
 				calculationLabourAssessmentPro.setTotalDepPannel(pannelCal.getTotalDepPannel());
 				calculationLabourAssessmentPro.setTotalTotalPaint(pannelCal.getTotalTotalPaint());
+				
+				//toogle kishhore
+				calculationLabourAssessmentPro.setPaintBifurcationEnabled(pannelCal.getPaintBifurcationEnabled());
 
 				CalculationLabourAssessmentPro savedCalculationLabourAssessmentPro = calculationLabourAssessmentProRepo
 						.save(calculationLabourAssessmentPro);

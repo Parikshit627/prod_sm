@@ -1512,7 +1512,9 @@
           <span>Parts & Labour</span>
         </ng-template>
 
-        <app-com-component></app-com-component>
+        <app-com-component
+  (paintBifurcationChange)="onPaintBifurcationChange($event)">
+</app-com-component>
       </mat-tab>
 
       <!-- <mat-tab
@@ -4851,6 +4853,7 @@
           [insurenceGenId]="insurenceGenId"
           [vehicleType]="'Commercial'"
           [lossAssessmentSaved]="isLossAssessmentSaved"
+          [paintBifurcationEnabled]="isPaintBifurcationEnabled"
         ></app-assessment-sm>
       </mat-tab>
 

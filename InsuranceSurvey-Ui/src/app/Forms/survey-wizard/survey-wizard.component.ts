@@ -1,7 +1,8 @@
 ////////////////////latest code
 import { HttpClient } from '@angular/common/http';
 
-import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
+//import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, ViewChild, Input } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { MatTabChangeEvent, MatTabGroup } from '@angular/material/tabs';
@@ -42,7 +43,7 @@ import { PDFDocument } from 'pdf-lib';
   styleUrls: ['./survey-wizard.component.scss']
 })
 export class SurveyWizardComponent implements OnInit {
-
+  isPaintBifurcationEnabled: boolean = false;
   isGenerating: boolean = false;
   @ViewChild('commercialConclusionRef') commercialConclusion!: AssesmentConclusionComponent;
   @ViewChildren('tableInput') tableInputs!: QueryList<ElementRef>;
@@ -734,6 +735,10 @@ export class SurveyWizardComponent implements OnInit {
       this.observations.removeAt(index);
     }
   }
+
+  onPaintBifurcationChange(enabled: boolean): void {
+  this.isPaintBifurcationEnabled = enabled;
+}
 
   // Methods to manage Notes
   addNote(): void {

@@ -18,6 +18,9 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
   @Input() metalData: any;
   @Input() labourData: any;
   @Input() lossAssessmentSaved: boolean = false;
+  // kishore change  
+  @Input() paintBifurcationEnabled: boolean = false;
+  
 
   // FIX 1: Rename Inputs so they don't auto-overwrite local variables
   @Input('partsList') inputPartsList: any[] = [];
@@ -174,10 +177,34 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
     const hasData = this.partsList.length > 0 || this.labourList.length > 0;
 
     // Check if any relevant input changed
-    const inputsChanged = changes['inputPartsList'] || changes['inputLabourList'] || changes['vehicleType'];
+    //const inputsChanged = changes['inputPartsList'] || changes['inputLabourList'] || changes['vehicleType'];
+    // kishore change  
+    const inputsChanged =changes['inputPartsList'] ||changes['inputLabourList'] ||changes['vehicleType'] ||changes['paintBifurcationEnabled'];
 
     // Only recalculate if inputs changed AND we aren't currently loading API data
     // (Because the API call will trigger its own calculation when done)
+    if (changes['paintBifurcationEnabled'] && this.isApiDataLoaded) {
+      if (this.paintBifurcationEnabled) {
+      this.labourAssessmentData.totalPaint75Labour =
+       Number(this.labourAssessmentData.totalAllowed) || 0;
+
+      this.labourAssessmentData.totalGstPaint75Labour =
+        Number(this.labourAssessmentData.totalAllowedPaintGst) || 0;
+
+      this.labourAssessmentData.totalPaint25Part = 0;
+      this.labourAssessmentData.totalGstPaint25Part = 0;
+      } else {
+         this.labourAssessmentData.totalPaint75Labour =
+        (Number(this.labourAssessmentData.totalPaintEstimate) || 0) * 0.75;
+
+        this.labourAssessmentData.totalGstPaint75Labour =
+        (Number(this.labourAssessmentData.totalPaintEstimateGst) || 0) * 0.75;
+      }
+
+      this.calculateAllIMTDeductions();
+      this.cdr.detectChanges();
+      }
+      // kishore change  end
     if (inputsChanged && hasData && !this.isApiDataLoaded) {
       this.calculateAllIMTDeductions();
       this.updateSalvageCharges();
@@ -213,6 +240,7 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
               remarks: apiRow.remarks || ''
             }));
 
+
             // FIX 3: Lock Data
             this.isApiDataLoaded = true;
 
@@ -227,7 +255,11 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
                 totalAllowedLabourT: res.data.totals.totalAllowedLabourT,
                 totalLabourGstT: res.data.totals.totalLabourGstT,
                 totalPaintEstimate: res.data.totals.totalPaintEstimate,
+                totalAllowed: res.data.totals.totalAllowed,
+                // kishore change  
+                totalAllowedPaintGst: res.data.totals.totalAllowedPaintGst,
                 totalPaintEstimateGst: res.data.totals.totalPaintEstimateGst,
+                // kishore change  
                 totalPaint75Labour: res.data.totals.totalPaint75Labour,
                 totalGstPaint75Labour: res.data.totals.totalGstPaint75Labour,
                 totalPaint25Part: res.data.totals.totalPaint25Part,
@@ -237,6 +269,17 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
                 accidentalLabourActualAllowed: res.data.totals.accidentalLabourActualAllowed,
                 paintMaterial25Depreciation: this.totalAssessmentData?.policyType === 'Normal' ? (res.data.totals.totalPaint25Part * 0.5) : 0
               };
+              // kishore change  start
+              if (this.paintBifurcationEnabled) {
+                this.labourAssessmentData.totalPaint75Labour =
+                Number(res.data.totals.totalAllowed) || 0;
+                this.labourAssessmentData.totalGstPaint75Labour =
+                 Number(res.data.totals.totalAllowedPaintGst) || 0;
+                this.labourAssessmentData.totalPaint25Part = 0;
+                this.labourAssessmentData.totalGstPaint25Part = 0;
+              }
+              // kishore change  end
+
 
               if (this.totalAssessmentData?.policyType === 'Normal') {
                 this.labourAssessmentData.paintMaterial25ActualAllowed = this.labourAssessmentData.totalPaint25Part - this.labourAssessmentData.paintMaterial25Depreciation;
@@ -409,7 +452,24 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
       this.cdr.detectChanges();
     });
   }
+  // kishore change  
 
+  private getPaintAllowed100(): number {
+  return this.labourList
+    .filter(row => Number(row.paintEstimate) > 0)
+    .reduce((total, row) => total + (Number(row.allowed) || 0), 0);
+}
+
+private getPaintAllowed100Gst(): number {
+  return this.labourList
+    .filter(row => Number(row.paintEstimate) > 0)
+    .reduce((total, row) => {
+      const allowed = Number(row.allowed) || 0;
+      const gstRate = Number(row.labGst) || 18;
+      return total + (allowed * gstRate / 100);
+    }, 0);
+}
+// kishore change  
   calculateAllIMTDeductions(): void {
     console.log('--- Calculating IMT Deductions ---');
 
@@ -695,7 +755,10 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
     const paintMaterial25 = ((this.labourAssessmentData?.totalPaintEstimate || 0) + (this.labourAssessmentData?.totalPaintEstimateGst || 0)) * 25 / 100;
     // const paintMaterial25 = (this.labourAssessmentData?.totalPaint25Part );
     const accidentalLabour = (this.labourAssessmentData?.totalEstimated || 0) + (this.labourAssessmentData?.totalEstimateGst || 0);
-    const paintLabour75 = ((this.labourAssessmentData?.totalPaintEstimate || 0) + (this.labourAssessmentData?.totalPaintEstimateGst || 0)) * 75 / 100;
+    // kishore change   
+    //const paintLabour75 = ((this.labourAssessmentData?.totalPaintEstimate || 0) + (this.labourAssessmentData?.totalPaintEstimateGst || 0)) * 75 / 100;
+    const paintLabour75 = this.paintBifurcationEnabled? ((this.labourAssessmentData?.totalPaintEstimate || 0) + (this.labourAssessmentData?.totalPaintEstimateGst || 0)): ((this.labourAssessmentData?.totalPaintEstimate || 0) +(this.labourAssessmentData?.totalPaintEstimateGst || 0)) * 75 / 100;
+    // kishore change  
     const totalEstimate = totalEstParts + paintMaterial25 + accidentalLabour + paintLabour75;
 
     const paintMaterial25Depreciation = this.totalAssessmentData?.policyType === 'Normal' ? (this.labourAssessmentData?.totalPaint25Part || 0) / 2 : 0;

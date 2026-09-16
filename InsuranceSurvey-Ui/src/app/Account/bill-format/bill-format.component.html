@@ -191,9 +191,32 @@
     </div>
 
     <div class="invoice-date">
-      <strong>Date :</strong>
-      {{ invoiceData.date }}
-    </div>
+  <strong>Date :</strong>
+
+  <!-- VIEW mode: show date + edit icon -->
+  <ng-container *ngIf="!isEditingDate">
+    <span class="date-display">{{ invoiceData.date }}</span>
+    <mat-icon
+  *ngIf="!isPrinting && services.includes(appConstant.featureCode.invoice_date)"
+  class="edit-date-icon"
+  title="Change invoice date"
+  (click)="startEditingDate()">
+  edit
+</mat-icon>
+  </ng-container>
+
+  <!-- EDIT mode: native date picker (max = today, no future dates allowed) -->
+  <ng-container *ngIf="isEditingDate">
+    <input
+      type="date"
+      class="date-input-picker"
+      [value]="invoiceDateForInput"
+      [max]="todayStr"
+      (change)="onDateChange($event)"
+      (blur)="isEditingDate = false"
+      autofocus />
+  </ng-container>
+</div>
 
   </div>
 

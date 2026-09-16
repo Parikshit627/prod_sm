@@ -1,6 +1,7 @@
 package com.insuretech.survey.model;
 
 
+import jakarta.persistence.Column;
 import lombok.Data;
 
 @Data
@@ -13,5 +14,6 @@ public class Consigner {
 	    private String gstin;
 	    private String state;
 	    private String stateCode;
+	   
 
 }

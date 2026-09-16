@@ -165,19 +165,34 @@
               </div>
 
               <div class="right grid-controls">
-                <div *ngIf="currentTable === 'labour'" class="labour-toolbar">
-
-              <div class="sync-toggle">
-                <label class="switch" title="Show/Hide Breakdown Columns">
-                  <input
+                <!-- kishore change start -->
+                <!-- NEW TOGGLE - OUTSIDE labour-toolbar -->
+                <div *ngIf="currentTable === 'labour'" class="bifurcation-toggle">
+                  <label class="switch" title="Enable/Disable Paint 75% / 25% Bifurcation">
+                    <input
                     type="checkbox"
-                    [(ngModel)]="isSyncPartToLabour"
-                    (click)="toggleSyncPartToLabour()">
-                  <span class="slider"></span>
-                </label>
+                    [(ngModel)]="isPaintBifurcationEnabled"
+                    (change)="togglePaintBifurcation()">
+                    <span class="slider"></span>
+                  </label>
 
-                <span class="toggle-label">Sync Parts to Labour</span>
-              </div>
+                  <span class="toggle-label">75% / 25% Bifurcation</span>
+                </div>
+                <!-- Sync Parts to Labour - KEEP OUTER BOX -->
+                <div *ngIf="currentTable === 'labour'" class="labour-toolbar">
+                  <div class="sync-toggle">
+                    <label class="switch" title="Show/Hide Breakdown Columns">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="isSyncPartToLabour"
+                        (click)="toggleSyncPartToLabour()">
+                         <span class="slider"></span>
+                    </label>
+                    <span class="toggle-label">Sync Parts to Labour</span>
+
+                  </div>
+                  <!-- kishore change end -->
+
             </div>
             <button
                 id="toggleBreakdownCols"
@@ -280,7 +295,8 @@
     panelType="labour" 
   [tableData]="liveTotals" [gstOnEstimate]="gstOnEstimate" 
     [accidentalLabour]="accidentalLabour" 
-    [paintLabour]="paintLabour">
+    [paintLabour]="paintLabour"
+    [paintBifurcationEnabled]="isPaintBifurcationEnabled">
   </app-statuspannel>
               </div>
           </div>

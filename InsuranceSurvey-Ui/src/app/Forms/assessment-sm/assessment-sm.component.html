@@ -86,14 +86,57 @@
         <td>{{labourAssessmentData?.totalLabourGstT | number:'1.2-2'}}</td>
         <td>{{(labourAssessmentData?.totalAllowedLabourT + labourAssessmentData?.totalLabourGstT) | number:'1.2-2'}}</td>
       </tr>
+      <!-- kishore change start -->
       <tr>
-        <td>Paint Labour (75%)</td>
-        <td>{{labourAssessmentData?.totalPaint75Labour | number:'1.2-2'}}</td>
-        <td>{{0 | number:'1.2-2'}}</td>
-        <td>{{labourAssessmentData?.totalPaint75Labour | number:'1.2-2'}}</td>
-        <td>{{labourAssessmentData?.totalGstPaint75Labour | number:'1.2-2'}}</td>
-        <td>{{(labourAssessmentData?.totalPaint75Labour + labourAssessmentData?.totalGstPaint75Labour) | number:'1.2-2'}}</td>
+        <td>
+          Paint Labour {{ paintBifurcationEnabled ? '(100%)' : '(75%)' }}
+        </td>
+        <td>
+          {{
+          paintBifurcationEnabled
+          ? labourAssessmentData?.totalAllowed
+          : labourAssessmentData?.totalPaint75Labour
+          | number:'1.2-2'
+         }}
+        </td>
+        <td>
+          {{ 0 | number:'1.2-2' }}
+        </td>
+
+        <td>
+          {{
+          paintBifurcationEnabled
+          ? labourAssessmentData?.totalAllowed
+          : labourAssessmentData?.totalPaint75Labour
+          | number:'1.2-2'
+         }}
+        </td>
+
+        <td>
+         {{
+         paintBifurcationEnabled
+          ? labourAssessmentData?.totalAllowedPaintGst
+         : labourAssessmentData?.totalGstPaint75Labour
+        | number:'1.2-2'
+        }}
+        </td>
+
+        <td>
+          {{
+          paintBifurcationEnabled
+          ? (
+            (labourAssessmentData?.totalAllowed || 0) +
+            (labourAssessmentData?.totalAllowedPaintGst || 0)
+           )
+          : (
+            (labourAssessmentData?.totalPaint75Labour || 0) +
+            (labourAssessmentData?.totalGstPaint75Labour || 0)
+          )
+          | number:'1.2-2'
+         }}
+        </td>
       </tr>
+      <!-- kishore change end -->
       <tr class="total-estimate">
         <td>Gross loss Assessed</td>
         <td>₹ {{((totalAssessmentData?.totalAllowed || 0) + (labourAssessmentData?.totalPaint25Part || 0) + (labourAssessmentData?.totalAllowedLabourT || 0) + (labourAssessmentData?.totalPaint75Labour || 0)) | number:'1.2-2'}}</td>

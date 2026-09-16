@@ -21,6 +21,8 @@ export class BillFormatComponent implements OnInit {
   appConstant = APP_CONSTANTS;
   services: string[] = [];
   today: Date = new Date();
+todayStr: string = new Date().toISOString().split('T')[0]; // 'YYYY-MM-DD' for max attr
+isEditingDate: boolean = false;
   invoiceForm!: FormGroup;
   showInvoiceBox: boolean = true;
   referenceNumber: string = '';
@@ -1174,6 +1176,43 @@ this.shippedToOption =
     this.invoiceData.date = `${day}/${month}/${year}`;
   }
 
+  /** Called when user clicks the pencil icon to open the date picker */
+startEditingDate(): void {
+  this.isEditingDate = true;
+}
+
+/**
+ * Called on (change) of the date <input type="date">.
+ * Converts YYYY-MM-DD → DD/MM/YYYY stored in invoiceData.date.
+ * Rejects any future date (browser max attr already blocks it, but guarded here too).
+ */
+onDateChange(event: Event): void {
+  const value = (event.target as HTMLInputElement).value; // 'YYYY-MM-DD'
+  if (!value) {
+    this.isEditingDate = false;
+    return;
+  }
+  const selected = new Date(value);
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+  if (selected > today) {
+    return; // Future date — ignore silently
+  }
+  const [year, month, day] = value.split('-');
+  this.invoiceData.date = `${day}/${month}/${year}`;
+  this.isEditingDate = false;
+}
+
+/**
+ * Converts stored DD/MM/YYYY → YYYY-MM-DD so the native date input
+ * pre-populates correctly when opened (works for new & existing invoices).
+ */
+get invoiceDateForInput(): string {
+  if (!this.invoiceData.date) return '';
+  const parts = this.invoiceData.date.split('/');
+  if (parts.length !== 3) return '';
+  return `${parts[2]}-${parts[1]}-${parts[0]}`; // YYYY-MM-DD
+}
   saveInvoice(): void {
     // this.generateInvoiceNumber();
   }

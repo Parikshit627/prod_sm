@@ -80,5 +80,7 @@ public class CalculationLabourAssessmentProModel {
 	private Boolean labourGSTEnabled;
 	private String labourGSTType;
 	private Boolean isSyncPartToLabour;
+	//kishore change
+	private Boolean paintBifurcationEnabled;
 
 }

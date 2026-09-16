@@ -18,6 +18,7 @@ export const APP_CONSTANTS = {
         "invoice_number_edit": "10016",
         "pi_valuation": "10017",
         "old_analytics": "10018",
-        "invoice_heading": "10019"
+        "invoice_heading": "10019",
+        "invoice_date": "10020",
     }
 }

@@ -21,6 +21,7 @@ export class StatuspannelComponent implements OnInit {
   gstOnLabourEstimate: boolean = true;
   @Input() accidentalLabour: boolean = false;
   @Input() paintLabour: boolean = false;
+  @Input() paintBifurcationEnabled: boolean = false;
   
   isPanelOpen: boolean = false;
   partsData: any;
@@ -173,29 +174,48 @@ export class StatuspannelComponent implements OnInit {
     return this.toNum(this.LabourData?.totalEstimated) + estimateGst;
   }
 
-  get labourPaintTotal(): number {
+  //get labourPaintTotal(): number {
     // const paintGst = this.paintLabour ? 0 : this.toNum(this.LabourData?.totalPaintEstimateGst);
     // return (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75) + (paintGst * 0.75);
     // return (this.toNum(this.LabourData?.totalAllowed) * 0.75) + (this.toNum(this.LabourData?.totalGstPaint75Labour));
-    return (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75)  + (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75);
+   // return (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75)  + (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75);
      
+  //}
+
+  get labourPaintTotal(): number {
+  const paintEstimate = this.toNum(this.LabourData?.totalPaintEstimate);
+  const paintEstimateGst = this.toNum(this.LabourData?.totalPaintEstimateGst);
+
+  if (this.paintBifurcationEnabled) {
+    return paintEstimate + paintEstimateGst;
   }
+  return (paintEstimate * 0.75) + (paintEstimateGst * 0.75);}
 
   get labourTotalEstimated(): number { return this.labourAccTotal + this.labourPaintTotal; }
   
-  get netAllowed(): number {
-    return (
+ // get netAllowed(): number {
+ //   return (
       // this.toNum(this.LabourData?.totalRepair) +
       // this.toNum(this.LabourData?.totalReplace) +
       // this.labourAccTotal +
       // this.toNum(this.LabourData?.totalPaintEstimate) * 0.75
 
-      this.totalLabourAllowed + (this.toNum(this.LabourData?.totalAllowed) * 0.75)
-    );
-  }
+    //  this.totalLabourAllowed + (this.toNum(this.LabourData?.totalAllowed) * 0.75)
+   // );
+  //}
 
-  get netAllowedGst(): number {
-    return (
+  get netAllowed(): number {
+  const paintAllowed = this.toNum(this.LabourData?.totalAllowed);
+
+  return (
+    this.totalLabourAllowed +
+    (this.paintBifurcationEnabled
+      ? paintAllowed
+      : paintAllowed * 0.75)
+  );}
+
+  //get netAllowedGst(): number {
+   // return (
       // this.toNum(this.LabourData?.totalRepairGst) +
       // this.toNum(this.LabourData?.totalReplaceGst) +
       // this.toNum(this.LabourData?.totalEstimateGst) +
@@ -203,10 +223,23 @@ export class StatuspannelComponent implements OnInit {
 
       // this.totalLabourGst + (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75)
       // this.LabourData?.totalRepairGst + this.LabourData?.totalReplaceGst + this.totalLabourGst + (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75)
-      this.LabourData?.totalRepairGst + this.LabourData?.totalReplaceGst + this.toNum(this.LabourData?.totalGstPaint75Labour)
+     // this.LabourData?.totalRepairGst + this.LabourData?.totalReplaceGst + this.toNum(this.LabourData?.totalGstPaint75Labour)
 
-    );
-  }
+   // );
+  //}
+  //kishore calculation change.
+  get netAllowedGst(): number {
+  const paintGst = this.toNum(
+    this.LabourData?.totalAllowedPaintGst
+  );
+
+  return (
+    this.toNum(this.LabourData?.totalRepairGst) +
+    this.toNum(this.LabourData?.totalReplaceGst) +
+    (this.paintBifurcationEnabled
+      ? paintGst
+      : this.toNum(this.LabourData?.totalGstPaint75Labour))
+  );}
 
   get totalLabourAllowed(): number { return this.toNum(this.LabourData?.totalRepair) + this.toNum(this.LabourData?.totalReplace); }
   get totalLabourGst(): number { return this.toNum(this.LabourData?.totalRepairGst) + this.toNum(this.LabourData?.totalReplaceGst); }
@@ -263,28 +296,78 @@ export class StatuspannelComponent implements OnInit {
   }
 
    saveLabourPanel(): void {  
+    const totalAllowed = this.toNum(this.LabourData?.totalAllowed);
+
+  const totalAllowedPaintGst = this.toNum(
+    this.LabourData?.totalAllowedPaintGst
+  );
+
+  const allowed75Labour = this.paintBifurcationEnabled
+    ? totalAllowed
+    : totalAllowed * 0.75;
+
+  const allowed25Part = this.paintBifurcationEnabled
+    ? 0
+    : totalAllowed * 0.25;
+
+  const gst75Labour = this.paintBifurcationEnabled
+    ? totalAllowedPaintGst
+    : this.toNum(this.LabourData?.totalGstPaint75Labour);
+
+  const gst25Part = this.paintBifurcationEnabled
+    ? 0
+    : this.toNum(this.LabourData?.totalGstPaint25Part);
+
+  const allowedDep = this.paintBifurcationEnabled
+    ? 0
+    : allowed25Part * 0.5;
+
+  const gstDep = this.paintBifurcationEnabled
+    ? 0
+    : gst25Part * 0.5;
     const payload = {
       companyGenId: this.companyGenId,
       insurenceGenId: this.insurenceGenId,
+      paintBifurcationEnabled: this.paintBifurcationEnabled,
       labourAccTotal: this.labourAccTotal,
-      paintingLabourPanel: (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75).toFixed(2),
-       paintingLabourGstPanel: (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75).toFixed(2),
+      //paintingLabourPanel: (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75).toFixed(2),
+      // paintingLabourGstPanel: (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75).toFixed(2),
       labourPaintTotal: this.labourPaintTotal,
+      paintingLabourPanel: this.paintBifurcationEnabled
+  ? this.toNum(this.LabourData?.totalPaintEstimate).toFixed(2)
+  : (this.toNum(this.LabourData?.totalPaintEstimate) * 0.75).toFixed(2),
+
+paintingLabourGstPanel: this.paintBifurcationEnabled
+  ? this.toNum(this.LabourData?.totalPaintEstimateGst).toFixed(2)
+  : (this.toNum(this.LabourData?.totalPaintEstimateGst) * 0.75).toFixed(2),
+
+paintingMaterialPanel: this.paintBifurcationEnabled
+  ? '0.00'
+  : (this.toNum(this.labourPaintTotal) * (1 / 3)).toFixed(2),
       labourTotalEstimated: this.labourTotalEstimated,
-      paintingMaterialPanel: (this.toNum(this.labourPaintTotal * (1/3))).toFixed(2),
+      //paintingMaterialPanel: (this.toNum(this.labourPaintTotal * (1/3))).toFixed(2),
       netAllowed: this.netAllowed,
       netAllowedGst: this.netAllowedGst,
-      allowed75LabourPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.75).toFixed(2),
-      allowed25PartPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.25).toFixed(2),
-      allowedDepPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.25 * 0.5).toFixed(2),
-      gstDepPannel: (this.toNum(this.LabourData?.totalGstPaint25Part) * 0.5).toFixed(2),
-      totalTotalPaint: (this.toNum(this.LabourData?.totalAllowed) + this.toNum(this.LabourData?.totalAllowedPaintGst)).toFixed(2),
-      total75LabourPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.75) + this.toNum(this.LabourData?.totalGstPaint75Labour)).toFixed(2),
-      total25PartPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.25) + (this.toNum(this.LabourData?.totalGstPaint25Part))).toFixed(2),
-      totalDepPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.25 * 0.5) + (this.toNum(this.LabourData?.totalGstPaint25Part) * 0.5)).toFixed(2),
+      allowed75LabourPannel: allowed75Labour.toFixed(2),
+      allowed25PartPannel: allowed25Part.toFixed(2),
+      allowedDepPannel: allowedDep.toFixed(2),
+      gstDepPannel: gstDep.toFixed(2),
+      totalTotalPaint: (totalAllowed + totalAllowedPaintGst).toFixed(2),
+      total75LabourPannel: (allowed75Labour + gst75Labour).toFixed(2),
+      total25PartPannel: (allowed25Part + gst25Part).toFixed(2),
+      totalDepPannel: (allowedDep + gstDep).toFixed(2),
+      //allowed75LabourPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.75).toFixed(2),
+      //allowed25PartPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.25).toFixed(2),
+      //allowedDepPannel: (this.toNum(this.LabourData?.totalAllowed) * 0.25 * 0.5).toFixed(2),
+      //gstDepPannel: (this.toNum(this.LabourData?.totalGstPaint25Part) * 0.5).toFixed(2),
+      //totalTotalPaint: (this.toNum(this.LabourData?.totalAllowed) + this.toNum(this.LabourData?.totalAllowedPaintGst)).toFixed(2),
+      //total75LabourPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.75) + this.toNum(this.LabourData?.totalGstPaint75Labour)).toFixed(2),
+      //total25PartPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.25) + (this.toNum(this.LabourData?.totalGstPaint25Part))).toFixed(2),
+      //totalDepPannel: ((this.toNum(this.LabourData?.totalAllowed) * 0.25 * 0.5) + (this.toNum(this.LabourData?.totalGstPaint25Part) * 0.5)).toFixed(2),
       allowedTotalAccLabourPannel: this.totalLabourAllowed,
       gstTotalAccLabourPannel: this.totalLabourGst,
-      allowedPaintLabourPanel: (this.toNum(this.LabourData?.totalAllowed) * 0.75).toFixed(2),
+      allowedPaintLabourPanel: allowed75Labour.toFixed(2),
+      //allowedPaintLabourPanel: (this.toNum(this.LabourData?.totalAllowed) * 0.75).toFixed(2),
       allowedNetAllowedPanel: this.netAllowed,
       gstNetAllowedPanel: this.netAllowedGst,
     };

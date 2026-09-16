@@ -101,7 +101,7 @@ public class Invoice {
 
     @Column(name = "updated_dtm")
     private Timestamp updatedDtm;
-
+    
     @Column(name = "user_company_code")
     private String userCompanyCode;
 }

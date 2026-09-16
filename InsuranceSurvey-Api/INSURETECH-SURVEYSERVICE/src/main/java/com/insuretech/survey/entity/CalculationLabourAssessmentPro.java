@@ -90,5 +90,8 @@ public class CalculationLabourAssessmentPro {
 	private Boolean labourGSTEnabled;
 	private String labourGSTType;
 	private Boolean isSyncPartToLabour;
+	
+	//kishore chnage
+	private Boolean paintBifurcationEnabled;
 
 }

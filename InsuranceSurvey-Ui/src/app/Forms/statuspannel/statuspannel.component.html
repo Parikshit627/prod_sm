@@ -180,14 +180,14 @@
                 <td>Est. Acc. Labour Total</td>
                 <td><strong class="txt-blue">{{ labourAccTotal | currency:'INR':'symbol':'1.2-2' }}</strong></td>
               </tr>
-              <tr>
-                <td>Painting Labour (75%)</td>
-                <td>{{ (toNum(LabourData?.totalPaintEstimate) * 0.75) | currency:'INR':'symbol':'1.2-2' }}</td>
-              </tr>
-              <tr>
-                <td>Paint Labour GST (75%)</td>
-                <td>{{ (toNum(LabourData?.totalPaintEstimateGst) * 0.75) | currency:'INR':'symbol':'1.2-2' }}</td>
-              </tr>
+             <tr>
+              <td>Painting Labour {{ paintBifurcationEnabled ? '(100%)' : '(75%)' }}</td>
+              <td>{{( paintBifurcationEnabled   ? toNum(LabourData?.totalPaintEstimate)   : toNum(LabourData?.totalPaintEstimate) * 0.75) | currency:'INR':'symbol':'1.2-2'}}</td>
+             </tr>
+             <tr>
+              <td>Paint Labour GST {{ paintBifurcationEnabled ? '(100%)' : '(75%)' }}</td>
+              <td>{{(paintBifurcationEnabled ? toNum(LabourData?.totalPaintEstimateGst): toNum(LabourData?.totalPaintEstimateGst) * 0.75) | currency:'INR':'symbol':'1.2-2'}}</td>
+             </tr>
               <tr>
                 <td>Est. Paint Labour Total</td>
                 <td><strong class="txt-blue">{{ labourPaintTotal | currency:'INR':'symbol':'1.2-2' }}</strong></td>
@@ -197,8 +197,8 @@
                 <td><strong>{{ labourTotalEstimated | currency:'INR':'symbol':'1.2-2' }}</strong></td>
               </tr>
               <tr>
-                <td>Painting Material (25%)</td>
-                <td>{{ labourPaintTotal * (1/3) | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td>Painting Material {{ paintBifurcationEnabled ? '(0%)' : '(25%)' }}</td>
+                <td>{{paintBifurcationEnabled ? '' : (labourPaintTotal * (1 / 3) | currency:'INR':'symbol':'1.2-2')}}</td>
               </tr>
             </tbody>
           </table>
@@ -212,8 +212,12 @@
               <tr>
                 <th></th>
                 <th>Total Paint</th>
-                <th>75% Labour</th>
-                <th>25% Part</th>
+                <!-- <th>75% Labour</th>
+                <th>25% Part</th> -->
+                <!-- kishore change start -->
+                <th>{{ paintBifurcationEnabled ? '100% Labour' : '75% Labour' }}</th>
+                <th>{{ paintBifurcationEnabled ? '0% Part' : '25% Part' }}</th>
+                <!-- kishore change end -->
                 <th>Dep &#64;50%</th>
               </tr>
             </thead>
@@ -221,16 +225,26 @@
               <tr>
                 <td>Allowed</td>
                 <td>{{ LabourData?.totalAllowed | currency:'':'':'1.2-2' }}</td>
-                <td>{{ (toNum(LabourData?.totalAllowed) * 0.75) | currency:'':'':'1.2-2' }}</td>
+                <!-- <td>{{ (toNum(LabourData?.totalAllowed) * 0.75) | currency:'':'':'1.2-2' }}</td>
                 <td>{{ (toNum(LabourData?.totalAllowed) * 0.25) | currency:'':'':'1.2-2' }}</td>
-                <td>{{ (toNum(LabourData?.totalAllowed) * 0.25 * 0.5) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalAllowed) * 0.25 * 0.5) | currency:'':'':'1.2-2' }}</td> -->
+                <!-- kishore change start -->
+                <td>{{(paintBifurcationEnabled? toNum(LabourData?.totalAllowed): toNum(LabourData?.totalAllowed) * 0.75)| currency:'':'':'1.2-2'}}</td>
+                <td>{{(paintBifurcationEnabled? 0: toNum(LabourData?.totalAllowed) * 0.25)| currency:'':'':'1.2-2'}}</td>
+                <td>{{(paintBifurcationEnabled ? 0: toNum(LabourData?.totalAllowed) * 0.25 * 0.5)| currency:'':'':'1.2-2'}}</td>
+                <!-- kishore change end -->
               </tr>
               <tr>
                 <td>GST</td>
                 <td>{{ LabourData?.totalAllowedPaintGst | currency:'':'':'1.2-2' }}</td>
-                <td>{{ (toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</td>
+                <!-- <td>{{ (toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</td>
                 <td>{{ (toNum(LabourData?.totalGstPaint25Part)) | currency:'':'':'1.2-2' }}</td>
-                <td>{{ (toNum(LabourData?.totalGstPaint25Part) * 0.5) | currency:'':'':'1.2-2' }}</td>
+                <td>{{ (toNum(LabourData?.totalGstPaint25Part) * 0.5) | currency:'':'':'1.2-2' }}</td> -->
+                <!-- kishore change start -->
+                <td>{{(paintBifurcationEnabled? toNum(LabourData?.totalAllowedPaintGst): toNum(LabourData?.totalGstPaint75Labour))| currency:'':'':'1.2-2'}}</td>
+                <td>{{(paintBifurcationEnabled ? 0 : toNum(LabourData?.totalGstPaint25Part))| currency:'':'':'1.2-2'}}</td>
+                <td>{{(paintBifurcationEnabled? 0: toNum(LabourData?.totalGstPaint25Part) * 0.5)| currency:'':'':'1.2-2'}}</td>
+                <!-- kishore change end -->
               </tr>
               <tr><td colspan="5">&nbsp;</td></tr>
               <tr><td colspan="5">&nbsp;</td></tr>
@@ -239,9 +253,14 @@
                 <td><strong>Total</strong></td>
                 <td><strong>{{ (toNum(LabourData?.totalAllowed) + toNum(LabourData?.totalAllowedPaintGst)) | currency:'':'':'1.2-2' }}</strong></td>
                 <!-- <td><strong>{{ labourPaintTotal | currency:'':'':'1.2-2' }}</strong></td> -->
-                  <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.75) + toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</strong></td>
+               <!--    <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.75) + toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</strong></td>
                 <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.25) + (toNum(LabourData?.totalGstPaint25Part))) | currency:'':'':'1.2-2' }}</strong></td>
-                <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.25 * 0.5) + (toNum(LabourData?.totalGstPaint25Part) * 0.5)) | currency:'':'':'1.2-2' }}</strong></td>
+                <td><strong>{{ ((toNum(LabourData?.totalAllowed) * 0.25 * 0.5) + (toNum(LabourData?.totalGstPaint25Part) * 0.5)) | currency:'':'':'1.2-2' }}</strong></td> -->
+                <!-- kishore change start -->
+                <td><strong>{{((paintBifurcationEnabled? toNum(LabourData?.totalAllowed): toNum(LabourData?.totalAllowed) * 0.75)+(paintBifurcationEnabled? toNum(LabourData?.totalAllowedPaintGst): toNum(LabourData?.totalGstPaint75Labour))) | currency:'':'':'1.2-2'}}</strong></td>
+                <td><strong>{{( (paintBifurcationEnabled ? 0: toNum(LabourData?.totalAllowed) * 0.25)+(paintBifurcationEnabled? 0: toNum(LabourData?.totalGstPaint25Part))) | currency:'':'':'1.2-2'}}</strong></td>
+                <td><strong>{{(paintBifurcationEnabled? 0: ((toNum(LabourData?.totalAllowed) * 0.25 * 0.5)+(toNum(LabourData?.totalGstPaint25Part) * 0.5))) | currency:'':'':'1.2-2'}}</strong></td>
+                <!-- kishore change end -->
               </tr>
             </tbody>
           </table>
@@ -274,12 +293,18 @@
                 <td><strong class="txt-blue">{{ totalLabourAllowed | currency:'':'':'1.2-2' }}</strong></td>
                 <td><strong class="txt-blue">{{ totalLabourGst | currency:'':'':'1.2-2' }}</strong></td>
               </tr>
-              <tr>
+              <!-- <tr>
                 <td>Paint Labour (75%)</td>
                 <td>{{ (toNum(LabourData?.totalAllowed) * 0.75) | currency:'':'':'1.2-2' }}</td>
                 <td>{{ (toNum(LabourData?.totalGstPaint75Labour)) | currency:'':'':'1.2-2' }}</td>
-              </tr>
+              </tr> -->
+              <!-- // kishore change  --> 
               <tr>
+                <td>Paint Labour {{ paintBifurcationEnabled ? '(100%)' : '(75%)' }}</td>
+                <td>{{(paintBifurcationEnabled? toNum(LabourData?.totalAllowed): toNum(LabourData?.totalAllowed) * 0.75)| currency:'':'':'1.2-2'}}</td>
+                <td>{{(paintBifurcationEnabled? toNum(LabourData?.totalAllowedPaintGst): toNum(LabourData?.totalGstPaint75Labour))| currency:'':'':'1.2-2'}}</td></tr>
+              <tr>
+               <!-- // kishore change  -->
                 <td>&nbsp;</td>
                 <td></td>
                 <td></td>

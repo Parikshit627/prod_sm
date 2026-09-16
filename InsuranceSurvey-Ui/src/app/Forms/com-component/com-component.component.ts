@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -52,6 +52,8 @@ export class ComComponentComponent implements OnInit {
 
   isBreakdownVisible: boolean = false;
   isSyncPartToLabour: boolean = true;
+  isPaintBifurcationEnabled: boolean = false;
+  @Output() paintBifurcationChange = new EventEmitter<boolean>();
   public liveTotals: any = {};
   showPartsPanel: boolean = true;
   showLabourPanel: boolean = false;
@@ -342,6 +344,62 @@ export class ComComponentComponent implements OnInit {
     }
     return { actualPartName: partsName, remark: '' };
   }
+
+/*   togglePaintBifurcation(): void {
+  console.log(
+    '75% / 25% Bifurcation:',
+    this.isPaintBifurcationEnabled ? 'ON' : 'OFF'
+  );
+
+  if (this.currentTable === 'labour' && this.gridApi) {
+    this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
+      if (rowNode && rowNode.data) {
+        this.recalculateRow(rowNode);
+      }
+    });
+
+    this.gridApi.refreshCells({
+      columns: [
+        'paint75Labour',
+        'gstPaint75Labour',
+        'paint25Part',
+        'gstPaint25Part'
+      ],
+      force: true
+    });
+
+    this.updatePinnedBottomRow();
+  }
+} */
+
+  togglePaintBifurcation(): void {
+  console.log(
+    '75% / 25% Bifurcation:',
+    this.isPaintBifurcationEnabled ? 'ON' : 'OFF'
+  );
+
+  this.paintBifurcationChange.emit(this.isPaintBifurcationEnabled);
+
+  if (this.currentTable === 'labour' && this.gridApi) {
+    this.gridApi.forEachNode((rowNode: IRowNode<any>) => {
+      if (rowNode && rowNode.data) {
+        this.recalculateRow(rowNode);
+      }
+    });
+
+    this.gridApi.refreshCells({
+      columns: [
+        'paint75Labour',
+        'gstPaint75Labour',
+        'paint25Part',
+        'gstPaint25Part'
+      ],
+      force: true
+    });
+
+    this.updatePinnedBottomRow();
+  }
+}
 
   buildPartName(actualPartName: string, remark: string) {
     if (!remark || remark.trim() === '') return actualPartName;
@@ -1582,6 +1640,19 @@ export class ComComponentComponent implements OnInit {
     this.service.getService(url, '').subscribe(
       (res: any) => {
         console.log('Labour API Response:', res);
+        console.log(
+  '🔥 SHOW LABOUR API paintBifurcationEnabled =',
+  res.data?.totals?.paintBifurcationEnabled
+);
+
+console.log(
+  '🔥 BEFORE RESTORE =',
+  this.isPaintBifurcationEnabled
+);
+console.log(
+  '🔥 AFTER RESTORE =',
+  this.isPaintBifurcationEnabled
+);
 
         // Set the toggle values from the API response
         if (res.data && typeof res.data.accidentLabour === 'boolean') {
@@ -1598,6 +1669,27 @@ export class ComComponentComponent implements OnInit {
         if (res.data?.totals?.labourGSTType) {
           this.labourGSTType = res.data.totals.labourGSTType;
         }
+        if (
+  res.data?.totals &&
+  typeof res.data.totals.paintBifurcationEnabled === 'boolean'
+) {
+  this.isPaintBifurcationEnabled =
+    res.data.totals.paintBifurcationEnabled;
+
+  console.log(
+    '🔥 RESTORED VALUE =',
+    this.isPaintBifurcationEnabled
+  );
+
+  this.paintBifurcationChange.emit(
+    this.isPaintBifurcationEnabled
+  );
+
+  console.log(
+    '🔥 AFTER RESTORE =',
+    this.isPaintBifurcationEnabled
+  );
+}
         console.log("syncFlag", syncFlag, res.data?.totals?.isSyncPartToLabour);
         if (!syncFlag && res.data?.totals) {
           this.isSyncPartToLabour = res.data.totals.isSyncPartToLabour;
@@ -3658,11 +3750,20 @@ export class ComComponentComponent implements OnInit {
 
     data.allowedPaintGst = Number((allowed * effectiveRate).toFixed(2));
     console.log(" allowed and effectiveRate for paint labour:", { allowed, effectiveRate, allowedPaintGst: data.allowedPaintGst });
-    data.paint75Labour = Number((allowed * 0.75).toFixed(2));
-    data.gstPaint75Labour = Number((data.paint75Labour * effectiveRate).toFixed(2));
-    data.paint25Part = Number((allowed * 0.25).toFixed(2));
-    data.gstPaint25Part = Number((data.paint25Part * effectiveRate).toFixed(2));
-
+    //kishore start
+    if (this.isPaintBifurcationEnabled) {
+      
+      data.paint75Labour = 0;
+      data.gstPaint75Labour = 0;
+      data.paint25Part = 0;
+      data.gstPaint25Part = 0;
+    } else {
+      data.paint75Labour = Number((allowed * 0.75).toFixed(2));
+      data.gstPaint75Labour = Number((data.paint75Labour * effectiveRate).toFixed(2));
+      data.paint25Part = Number((allowed * 0.25).toFixed(2));
+      data.gstPaint25Part = Number((data.paint25Part * effectiveRate).toFixed(2));
+    }
+    //kishore end
     data.companyGenId = this.companyGenId;
     data.insurenceGenId = this.insurenceGenId;
   }
@@ -3950,7 +4051,8 @@ export class ComComponentComponent implements OnInit {
         paintLabour: this.paintLabour,
         labourGSTEnabled: this.labourGSTEnabled,
         labourGSTType: this.labourGSTEnabled ? this.labourGSTType : null,
-        isSyncPartToLabour: this.isSyncPartToLabour
+        isSyncPartToLabour: this.isSyncPartToLabour,
+        paintBifurcationEnabled: this.isPaintBifurcationEnabled
       };
     }
   }
@@ -4149,6 +4251,10 @@ export class ComComponentComponent implements OnInit {
         row.companyGenId = this.companyGenId;
         row.insurenceGenId = this.insurenceGenId;
       });
+      console.log(
+  '🔥 SAVE - paintBifurcationEnabled =',
+  this.isPaintBifurcationEnabled
+);
 
       const payload = {
         labour: filteredLabourData.map(row => ({
@@ -4190,6 +4296,10 @@ export class ComComponentComponent implements OnInit {
       this.service.postService(this.apiConstant.Assesment_Pro_Labour_Save, payload).subscribe(
         (res: any) => {
           if (res.httpStatus === 'OK') {
+            console.log(
+  '🔥 AFTER SAVE BEFORE SHOW LABOUR:',
+  this.isPaintBifurcationEnabled
+);
             this.showLabour();
             if (res.data && Array.isArray(res.data)) {
               this.labourData = this.labourData.map(row => {
