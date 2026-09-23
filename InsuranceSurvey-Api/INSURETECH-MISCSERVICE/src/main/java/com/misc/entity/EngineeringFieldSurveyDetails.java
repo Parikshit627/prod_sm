@@ -194,4 +194,15 @@ public class EngineeringFieldSurveyDetails {
     private Timestamp updatedDtm;
     private String source;
     private String formVersion;
+    
+    
+    private String ramarkAndFindingOne;
+    private String ramarkAndFindingTwo;
+    private String ramarkAndFindingThree;
+    private String ramarkAndFindingFour;
+    private String ramarkAndFindingFive;
+    private String ramarkAndFindingSix;
+    private String ramarkAndFindingSeven;
+    private String ramarkAndFindingEight;
+    private String ramarkAndFindingNine;
 }

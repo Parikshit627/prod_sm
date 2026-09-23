@@ -69,7 +69,7 @@ const EngineeringEsr = forwardRef<EngineeringEsrRef, EngineeringEsrProps>(
     const dataLoadedRef = useRef(false);
     const [saving, setSaving] = useState<boolean>(false);
 
-    const handleExactPrint = () => {
+    const handleExactPrint = async () => {
       const page = rootRef.current;
 
       if (!page) {
@@ -93,6 +93,35 @@ const EngineeringEsr = forwardRef<EngineeringEsrRef, EngineeringEsrProps>(
           zoomWrapper.style.width = "auto";
           zoomWrapper.style.height = "auto";
         }
+
+        // PDF ONLY: expand ESR while capturing
+        page?.style.setProperty("height", "auto");
+        page?.style.setProperty("min-height", "210mm");
+        page?.style.setProperty("overflow", "visible");
+
+        const pageContent = page?.querySelector(
+          "#pageContent",
+        ) as HTMLElement | null;
+
+        const jirMount = page?.querySelector("#jirMount") as HTMLElement | null;
+
+        if (pageContent) {
+          pageContent.style.height = "auto";
+          pageContent.style.minHeight = "0";
+          pageContent.style.overflow = "visible";
+        }
+
+        if (jirMount) {
+          jirMount.style.height = "auto";
+          jirMount.style.minHeight = "0";
+          jirMount.style.overflow = "visible";
+        }
+
+        void page?.offsetHeight;
+
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
 
         // Force browser to recalculate layout before printing
         void page.offsetHeight;
@@ -272,19 +301,19 @@ const EngineeringEsr = forwardRef<EngineeringEsrRef, EngineeringEsrProps>(
       return dateStr;
     };
 
-   const convertToISODate = (dateStr: string): string => {
-  if (!dateStr || dateStr === "-") return "";
+    const convertToISODate = (dateStr: string): string => {
+      if (!dateStr || dateStr === "-") return "";
 
-  if (!dateStr.includes("/")) return dateStr;
+      if (!dateStr.includes("/")) return dateStr;
 
-  const parts = dateStr.split("/");
+      const parts = dateStr.split("/");
 
-  if (parts.length === 3) {
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
-  }
+      if (parts.length === 3) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
 
-  return "";
-};
+      return "";
+    };
     const isValidDateOfLoss = (dateStr: string): boolean => {
       if (!dateStr?.trim()) return true;
 
@@ -442,9 +471,9 @@ const EngineeringEsr = forwardRef<EngineeringEsrRef, EngineeringEsrProps>(
             esrNo:
               d.esrNo || referenceNo || fieldSurvey.metaData?.referenceNo || "",
 
-           insurer: intimation.insurerName || d.insurer || "",
+            insurer: intimation.insurerName || d.insurer || "",
 
-insured: intimation.insuredName || d.insured || "",
+            insured: intimation.insuredName || d.insured || "",
 
             manufacturer:
               d.manufacturer || fieldSurvey.manufacturerDetails || "",
@@ -650,28 +679,54 @@ insured: intimation.insuredName || d.insured || "",
         // Force layout recalculation
         void pageEl.offsetHeight;
 
-    try {
-      // 3. Capture exact layout bounds
-      const rect = pageEl.getBoundingClientRect();
+        try {
+          // 3. Capture exact layout bounds
+          const rect = pageEl.getBoundingClientRect();
 
-const captureW = Math.round(rect.width);
-const captureH = Math.round(rect.height);
+          const captureW = Math.round(rect.width);
+          const captureH = Math.max(
+            Math.round(rect.height),
+            pageEl.scrollHeight,
+            pageEl.offsetHeight,
+          );
 
-      const canvas = await html2canvas(pageEl, {
-        scale: 2,
-  useCORS: true,
-  backgroundColor: "#ffffff",
-  width: captureW,
-  height: captureH,
-  windowWidth: captureW,
-  windowHeight: captureH,
-  scrollX: 0,
-  scrollY: 0,
-  logging: false,
-        onclone: (clonedDoc) => {
-          const clonedPage = clonedDoc.querySelector('#a4Page') as HTMLElement;
-          const clonedContent = clonedDoc.querySelector('#pageContent') as HTMLElement;
-          const clonedJir = clonedDoc.querySelector('#jirMount') as HTMLElement;
+          const canvas = await html2canvas(pageEl, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            width: captureW,
+            height: captureH,
+            windowWidth: captureW,
+            windowHeight: captureH,
+            scrollX: 0,
+            scrollY: 0,
+            logging: false,
+            allowTaint: true,
+            onclone: (clonedDoc) => {
+              const clonedPage = clonedDoc.querySelector(
+                "#a4Page",
+              ) as HTMLElement;
+              const clonedContent = clonedDoc.querySelector(
+                "#pageContent",
+              ) as HTMLElement;
+              const clonedJir = clonedDoc.querySelector(
+                "#jirMount",
+              ) as HTMLElement;
+
+              // ============================================================
+              // PDF ONLY: ALLOW ESR TO GROW WITH TABLE ROWS
+              // ============================================================
+
+              [clonedPage, clonedContent, clonedJir].forEach((el) => {
+                if (!el) return;
+
+                el.style.height = "auto";
+                el.style.maxHeight = "none";
+                el.style.minHeight = el === clonedPage ? "210mm" : "0";
+                el.style.overflow = "visible";
+              });
+
+              void clonedPage?.offsetHeight;
 
               // Remove clipping on all parent wrappers
               [clonedPage, clonedContent, clonedJir].forEach((el) => {
@@ -695,226 +750,780 @@ const captureH = Math.round(rect.height);
                 .forEach((el) => {
                   el.style.overflow = "visible";
                 });
+              // ============================================================
+              // PDF ONLY: ESR TABLE HEADER - PERFECT VERTICAL CENTER
+              // ============================================================
+              const esrTable = clonedDoc.querySelector(
+                ".jir-table",
+              ) as HTMLTableElement | null;
 
-          // // Fix vertical alignment of ESR header values in generated PDF
-clonedDoc
-  .querySelectorAll<HTMLInputElement>(
-    'input.dyn-field, select.dyn-field'
-  )
-  .forEach((field) => {
-    const replacement = clonedDoc.createElement('div');
+              if (esrTable) {
+                const headerRow = esrTable.querySelector(
+                  "thead tr",
+                ) as HTMLTableRowElement | null;
 
-    replacement.className = field.className;
-    replacement.setAttribute(
-      'data-key',
-      field.getAttribute('data-key') || ''
-    );
+                if (headerRow) {
+                  headerRow.style.height = "24px";
+                  headerRow.style.minHeight = "24px";
+                }
 
-    // Preserve original position, size and font
-    replacement.style.cssText = field.style.cssText;
+                headerRow
+                  ?.querySelectorAll<HTMLElement>("th, td")
+                  .forEach((cell) => {
+                    // Keep header row height fixed
+                    cell.style.height = "24px";
+                    cell.style.minHeight = "24px";
 
-    // Render as normal HTML text instead of native input/select
- replacement.style.display = 'flex';
-replacement.style.alignItems = 'center';
-replacement.style.padding = '0 0 4px 0';
-replacement.style.margin = '0';
-replacement.style.lineHeight = '1';
-replacement.style.boxSizing = 'border-box';
-    replacement.style.overflow = 'hidden';
-    replacement.style.background =
-      field.style.background || '#ffffff';
+                    // Remove vertical padding so text doesn't move toward border
+                    cell.style.padding = "0 2px";
+                    cell.style.margin = "0";
 
-    // Preserve text alignment
-    const computed = window.getComputedStyle(field);
+                    cell.style.boxSizing = "border-box";
+                    cell.style.overflow = "visible";
 
-    if (computed.textAlign === 'center') {
-      replacement.style.justifyContent = 'center';
-    } else if (computed.textAlign === 'right') {
-      replacement.style.justifyContent = 'flex-end';
-    } else {
-      replacement.style.justifyContent = 'flex-start';
-    }
+                    // Header text
+                    cell.style.whiteSpace = "nowrap";
+                    cell.style.wordBreak = "normal";
+                    cell.style.overflowWrap = "normal";
 
-    // Get displayed value
-    let value = '';
+                    // EXACT vertical centering
+                    cell.style.lineHeight = "24px";
+                    cell.style.verticalAlign = "middle";
 
-    if (field instanceof HTMLSelectElement) {
-      value =
-        field.options[field.selectedIndex]?.text || '';
-    } else {
-      value = field.value || '';
-    }
+                    // Horizontal centering
+                    cell.style.textAlign = "center";
 
-    replacement.textContent = value;
+                    cell.style.position = "relative";
+                  });
 
-    field.replaceWith(replacement);
-  });
+                // ============================================================
+                // PDF ONLY: Move JIR table HEADER TEXT slightly upward
+                // ============================================================
+                if (headerRow) {
+                  headerRow
+                    .querySelectorAll<HTMLElement>("th")
+                    .forEach((cell) => {
+                      const wrapper = clonedDoc.createElement("span");
 
-    // Fix table cell values in generated PDF
-clonedDoc
-  .querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-    '.jir-table input.cell-input, .jir-table select.cell-input'
-  )
-  .forEach((field) => {
-    const replacement = clonedDoc.createElement('div');
+                      wrapper.style.display = "inline-block";
+                      wrapper.style.transform = "translateY(-5px)";
+                      wrapper.style.whiteSpace = "nowrap";
 
-    replacement.className = field.className;
-    replacement.setAttribute(
-      'data-col',
-      field.getAttribute('data-col') || ''
-    );
+                      while (cell.firstChild) {
+                        wrapper.appendChild(cell.firstChild);
+                      }
 
-    replacement.style.cssText = field.style.cssText;
+                      cell.appendChild(wrapper);
+                    });
+                }
+              }
 
-    replacement.style.display = 'flex';
-    replacement.style.alignItems = 'center';
-    replacement.style.boxSizing = 'border-box';
-    replacement.style.padding = '0 1px 2px 1px';
-    replacement.style.margin = '0';
-    replacement.style.lineHeight = '1';
-    replacement.style.overflow = 'hidden';
+              // // Fix vertical alignment of ESR header values in generated PDF
+              clonedDoc
+                .querySelectorAll<HTMLInputElement>(
+                  "input.dyn-field, select.dyn-field",
+                )
+                .forEach((field) => {
+                  const replacement = clonedDoc.createElement("div");
 
- // ============================================================
-// FIX ONLY ESR FOOTER INSPECTION VALUES IN GENERATED PDF
-// Move these values slightly upward so they sit cleanly
-// inside their respective rows.
-// No other fields are affected.
-// ============================================================
-const inspectionValueOffsets: Record<string, number> = {
-  estRepairCost: -1,
-  temporaryRepair: -1,
-  otherCharges: -1,
-  dateOfInspection: -1,
-  placeOfInspection: -1,
-};
+                  replacement.className = field.className;
+                  replacement.setAttribute(
+                    "data-key",
+                    field.getAttribute("data-key") || "",
+                  );
 
-Object.entries(inspectionValueOffsets).forEach(([key, offset]) => {
-  const valueEl = clonedDoc.querySelector(
-    `.jir-footer-block .dyn-field[data-key="${key}"]`
-  ) as HTMLElement | null;
+                  // Preserve original position, size and font
+                  replacement.style.cssText = field.style.cssText;
 
-  if (valueEl) {
-    const currentTop = parseFloat(valueEl.style.top || '0');
+                  // Render as normal HTML text instead of native input/select
+                  replacement.style.display = "flex";
+                  replacement.style.alignItems = "center";
+                  replacement.style.padding = "0 0 10px 0";
+                  replacement.style.margin = "0";
+                  replacement.style.lineHeight = "1.1";
+                  replacement.style.boxSizing = "border-box";
+                  replacement.style.overflow = "visible";
+                  replacement.style.whiteSpace = "nowrap";
+                  replacement.style.background =
+                    field.style.background || "#ffffff";
 
-    // Move only the PDF clone's value upward.
-    valueEl.style.top = `${currentTop + offset}pt`;
+                  // Preserve text alignment
+                  const computed = window.getComputedStyle(field);
 
-    // Remove the extra vertical padding used by the generic
-    // dyn-field conversion so the text does not fall below the row.
-    valueEl.style.padding = '0';
-    valueEl.style.lineHeight = '1';
-  }
-});
+                  if (computed.textAlign === "center") {
+                    replacement.style.justifyContent = "center";
+                  } else if (computed.textAlign === "right") {
+                    replacement.style.justifyContent = "flex-end";
+                  } else {
+                    replacement.style.justifyContent = "flex-start";
+                  }
 
-    const computed = window.getComputedStyle(field);
+                  // ============================================================
+                  // PDF ONLY: Move ESR basic-info LABELS slightly upward
+                  // Row positions remain unchanged.
+                  // UI remains completely unchanged.
+                  // ============================================================
+                  const basicInfoLabels = [
+                    "Insurer",
+                    "Insured",
+                    "Manufacturer",
+                    "Asset",
+                    "Sum Insured #",
+                    "Policy No.",
+                    "Model:",
+                    "Purchase (₹)?",
+                    "Validity:",
+                  ];
 
-    if (computed.textAlign === 'center') {
-      replacement.style.justifyContent = 'center';
-    } else if (computed.textAlign === 'right') {
-      replacement.style.justifyContent = 'flex-end';
-    } else {
-      replacement.style.justifyContent = 'flex-start';
-    }
+                  clonedDoc
+                    .querySelectorAll<HTMLElement>(".lbl, .fx-lbl")
+                    .forEach((label) => {
+                      const text = label.textContent?.trim() || "";
 
-    let value = '';
+                      if (basicInfoLabels.includes(text)) {
+                        // Only move the text visually upward.
+                        // Do NOT change top/height/row position.
+                        label.style.transform = "translateY(-4.5px)";
+                      }
+                    });
 
-    if (field instanceof HTMLSelectElement) {
-      value = field.options[field.selectedIndex]?.text || '';
-    } else {
-      value = field.value || '';
-    }
+                  // ============================================================
+                  // PDF ONLY: Move "Plate #" label slightly upward
+                  // UI remains unchanged.
+                  // ============================================================
+                  clonedDoc
+                    .querySelectorAll<HTMLElement>(".fx-lbl")
+                    .forEach((label) => {
+                      const text = label.textContent?.trim() || "";
 
-    replacement.textContent = value;
+                      if (text === "Plate #") {
+                        label.style.transform = "translateY(-5px)";
+                      }
+                    });
 
-    field.replaceWith(replacement);
-  });
+                  // ============================================================
+                  // PDF ONLY: Move transport mode labels slightly upward
+                  // UI remains unchanged.
+                  // ============================================================
+                  const transportModeLabels = [
+                    "MB",
+                    "CPM",
+                    "EEI",
+                    "CAR",
+                    "Other",
+                  ];
 
+                  clonedDoc
+                    .querySelectorAll<HTMLElement>(".lbl")
+                    .forEach((label) => {
+                      const text = label.textContent?.trim() || "";
 
-          // Keep signatures inside their container
-          // clonedDoc.querySelectorAll<HTMLElement>('.sig-box img, img[alt="Signature"], #signatureImg').forEach((img) => {
-          //   // img.style.position = 'static';
-          //   // img.style.maxWidth = '100px';
-          //   // img.style.maxHeight = '50px';
-          //   img.style.objectFit = 'contain';
+                      if (transportModeLabels.includes(text)) {
+                        label.style.transform = "translateY(-8px)";
+                      }
+                    });
 
-          //   img.style.display = 'block';
-          //   img.style.margin = '0 auto';
-          // });
+                  // ============================================================
+                  // PDF ONLY: Move invoice-section labels slightly upward
+                  // UI remains completely unchanged.
+                  // ============================================================
+                  const invoiceSectionLabelTops = new Set([
+                    218.2, 218.5, 219.2, 217.4,
+                  ]); //invoice No:,Invoice Date:,Invoice Value (₹):,Multiple Invoice?:
 
- // Fix ONLY right-side representative signature in generated PDF.
-// Do not modify the left surveyor signature.
-// Fix ONLY right-side representative signature in generated PDF.
-// Do not modify the left surveyor signature.
-const rightSignatureBox = clonedDoc.querySelector(
-  '.jir-footer-block .sig-box[data-key="representativeSignature"]'
-) as HTMLElement | null;
+                  clonedDoc
+                    .querySelectorAll<HTMLElement>(".fx-lbl")
+                    .forEach((label) => {
+                      const currentTop = parseFloat(label.style.top || "");
 
-if (rightSignatureBox) {
-  const img = rightSignatureBox.querySelector('img') as HTMLImageElement | null;
+                      if (invoiceSectionLabelTops.has(currentTop)) {
+                        label.style.top = `${currentTop - 4}pt`;
+                      }
+                    });
 
-  if (img) {
-    // IMPORTANT:
-    // Keep the original absolute position from JirFooter.
-    // Do NOT use relative positioning here.
-    rightSignatureBox.style.position = 'absolute';
-    rightSignatureBox.style.overflow = 'hidden';
+                  // Get displayed value
+                  let value = "";
 
-    // Keep the signature completely inside its existing box.
-    img.style.position = 'absolute';
-    img.style.left = '50%';
-    img.style.top = '50%';
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.maxWidth = '100%';
-    img.style.maxHeight = '100%';
-    img.style.objectFit = 'contain';
-    img.style.objectPosition = 'center center';
-    img.style.transform = 'translate(-50%, -50%)';
-    img.style.margin = '0';
-  }
-}
-        },
-      });
+                  if (field instanceof HTMLSelectElement) {
+                    value = field.options[field.selectedIndex]?.text || "";
+                  } else {
+                    value = field.value || "";
+                  }
 
-          // Restore zoom wrapper on screen UI
-          if (zoomWrapper) {
-            zoomWrapper.style.transform = prevTransform;
-            zoomWrapper.style.width = prevWidth;
-            zoomWrapper.style.height = prevHeight;
-          }
+                  replacement.textContent = value;
+
+                  field.replaceWith(replacement);
+                });
+
+              // ============================================================
+              // PDF ONLY: Move right-side inspection LABELS upward
+              // UI remains completely unchanged.
+              // ============================================================
+              const rightSideInspectionLabels = new Set([
+                "PI Conducted",
+                "Critical Machine",
+                "Installed on",
+                "Any Spot",
+                "In Operation",
+                "Witness",
+                "Intimated On",
+                "Any Delay",
+                "Reinstatement",
+                "Date of Loss",
+              ]);
+
+              clonedDoc
+                .querySelectorAll<HTMLElement>(".fx-lbl")
+                .forEach((label) => {
+                  const normalizedText = (label.textContent || "")
+                    .replace(/\s+/g, " ")
+                    .replace(/\s*\?\s*:?\s*$/, "")
+                    .trim();
+
+                  if (rightSideInspectionLabels.has(normalizedText)) {
+                    label.style.setProperty(
+                      "transform",
+                      "translateY(-3.5px)",
+                      "important",
+                    );
+                  }
+                });
+
+              // ============================================================
+              // PDF ONLY: Align Documents # labels with their checkboxes
+              // UI remains completely unchanged.
+              // ============================================================
+              clonedDoc
+                .querySelectorAll<HTMLElement>(
+                  ".jir-footer-block .chk-pair .chk-pair-label",
+                ) //invoiceDoc:,farDoc:,enggReportDoc:,amcServiceDoc:,logDoc:,firDoc:,oemReportDoc:,repairEstDoc:,testReportDoc:
+                .forEach((label) => {
+                  label.style.setProperty("position", "relative", "important");
+                  label.style.setProperty("top", "-8px", "important");
+                  label.style.setProperty("display", "block", "important");
+                  label.style.setProperty("margin", "0", "important");
+                  label.style.setProperty("padding", "0", "important");
+                  label.style.setProperty("line-height", "12pt", "important");
+                  label.style.setProperty("height", "12pt", "important");
+                  label.style.setProperty("white-space", "nowrap", "important");
+                });
+
+              // ============================================================
+              // PDF ONLY: Move ESR footer inspection LABELS slightly upward
+              // UI remains completely unchanged.
+              // Existing horizontal positioning is preserved.
+              // ============================================================
+              const inspectionLabelTops = new Set([
+                65.925, 82.925, 97.925, 113.925, 128.925,
+              ]); //Est. Repair Cost ():,Temporary Repair?:,Other Charges?:,Date of Inspection:,Place of Inspection:
+
+              clonedDoc
+                .querySelectorAll<HTMLElement>(".jir-footer-block .lbl")
+                .forEach((label) => {
+                  const currentTop = parseFloat(label.style.top || "");
+
+                  if (inspectionLabelTops.has(currentTop)) {
+                    // Move only the label upward.
+                    // Keep existing translateX(-100%) untouched.
+                    label.style.top = `${currentTop - 4}pt`;
+                  }
+                });
+
+              // Fix table cell values in generated PDF
+              clonedDoc
+                .querySelectorAll<
+                  HTMLInputElement | HTMLSelectElement
+                >(".jir-table input.cell-input, .jir-table select.cell-input")
+                .forEach((field) => {
+                  const replacement = clonedDoc.createElement("div");
+
+                  replacement.className = field.className;
+                  replacement.setAttribute(
+                    "data-col",
+                    field.getAttribute("data-col") || "",
+                  );
+
+                  replacement.style.cssText = field.style.cssText;
+
+                  replacement.style.display = "flex";
+                  replacement.style.alignItems = "center";
+                  replacement.style.boxSizing = "border-box";
+                  replacement.style.padding = "0 1px 2px 1px";
+                  replacement.style.margin = "0";
+                  replacement.style.lineHeight = "1.1";
+                  replacement.style.overflow = "visible";
+                  replacement.style.whiteSpace = "nowrap";
+                  // PDF ONLY: move ONLY table-row values upward
+                  // Does not affect UI or other dyn-fields.
+                  const tableValue = clonedDoc.createElement("span");
+
+                  tableValue.style.display = "inline-block";
+                  tableValue.style.transform = "translateY(-4px)";
+                  tableValue.style.whiteSpace = "nowrap";
+
+                  // ============================================================
+                  // FIX ONLY ESR FOOTER INSPECTION VALUES IN GENERATED PDF
+                  // Move these values slightly upward so they sit cleanly
+                  // inside their respective rows.
+                  // No other fields are affected.
+                  // ============================================================
+
+                  const computed = window.getComputedStyle(field);
+
+                  if (computed.textAlign === "center") {
+                    replacement.style.justifyContent = "center";
+                  } else if (computed.textAlign === "right") {
+                    replacement.style.justifyContent = "flex-end";
+                  } else {
+                    replacement.style.justifyContent = "flex-start";
+                  }
+
+                  let value = "";
+
+                  if (field instanceof HTMLSelectElement) {
+                    value = field.options[field.selectedIndex]?.text || "";
+                  } else {
+                    value = field.value || "";
+                  }
+
+                  // ============================================================
+                  // PDF ONLY: Move TOTAL row content slightly upward
+                  // Dynamic values supported.
+                  // UI remains completely unchanged.
+                  // IMPORTANT: Do not move the <td> or <tr> itself.
+                  // ============================================================
+                  const totalRow = clonedDoc.querySelector<HTMLElement>(
+                    ".jir-table tfoot tr.total-row",
+                  );
+
+                  if (totalRow) {
+                    // ----------------------------------------------------------
+                    // 1. + / - / Export / Import icons
+                    // ----------------------------------------------------------
+                    totalRow
+                      .querySelectorAll<HTMLElement>(".table-icon-btn")
+                      .forEach((icon) => {
+                        icon.style.position = "relative";
+                        icon.style.top = "-1px";
+                      });
+
+                    // ----------------------------------------------------------
+                    // 2. "Total" text
+                    // ----------------------------------------------------------
+                    const totalText =
+                      totalRow.querySelector<HTMLElement>(".total-text");
+
+                    if (totalText) {
+                      totalText.style.position = "relative";
+                      totalText.style.top = "-4px";
+                    }
+
+                    // ----------------------------------------------------------
+                    // 3. Dynamic total values
+                    //    No hard-coded 3 / 250000 / 5000
+                    // ----------------------------------------------------------
+                    [
+                      "#totalQtyDispatchCell",
+                      "#totalQtyReceivedCell",
+                      "#totalShortCell",
+                    ].forEach((selector) => {
+                      const cell =
+                        totalRow.querySelector<HTMLElement>(selector);
+
+                      if (!cell) return;
+
+                      // Cell itself is NOT moved.
+                      // Only wrap its text content.
+                      const text = cell.textContent?.trim() || "";
+
+                      if (!text) return;
+
+                      const span = clonedDoc.createElement("span");
+
+                      span.textContent = text;
+                      span.style.display = "inline-block";
+                      span.style.position = "relative";
+                      span.style.top = "-4px";
+                      span.style.whiteSpace = "nowrap";
+
+                      cell.textContent = "";
+                      cell.appendChild(span);
+                    });
+                  }
+
+                  tableValue.textContent = value;
+                  replacement.appendChild(tableValue);
+
+                  field.replaceWith(replacement);
+                });
+
+              // ============================================================
+              // PDF ONLY: Fix footer inspection values
+              // Apply offset ONLY ONCE.
+              // ============================================================
+              const inspectionValueOffsets: Record<string, number> = {
+                estRepairCost: -4,
+                temporaryRepair: -4,
+                otherCharges: -4,
+                dateOfInspection: -4,
+                placeOfInspection: -7,
+              };
+
+              Object.entries(inspectionValueOffsets).forEach(
+                ([key, offset]) => {
+                  const valueEl = clonedDoc.querySelector(
+                    `.jir-footer-block .dyn-field[data-key="${key}"]`,
+                  ) as HTMLElement | null;
+
+                  if (valueEl) {
+                    const currentTop = parseFloat(valueEl.style.top || "0");
+
+                    valueEl.style.top = `${currentTop + offset}pt`;
+                    valueEl.style.padding = "0";
+                    valueEl.style.lineHeight = "1.1";
+                    valueEl.style.overflow = "visible";
+                    valueEl.style.whiteSpace = "nowrap";
+                  }
+                },
+              );
+
+              // ============================================================
+              // PDF ONLY: Fix long ESR header content
+              // ============================================================
+              clonedDoc
+                .querySelectorAll<HTMLElement>(
+                  '.dyn-field[data-key="peril"], .dyn-field[data-key="natureOfDamage"], .dyn-field[data-key="recoveryRight"]',
+                )
+                .forEach((el) => {
+                  el.style.display = "block";
+                  el.style.overflow = "visible";
+                  el.style.whiteSpace = "normal";
+                  el.style.wordBreak = "break-word";
+                  el.style.overflowWrap = "anywhere";
+                  el.style.textOverflow = "clip";
+                  el.style.lineHeight = "1.1";
+                });
+
+              // ============================================================
+              // PDF ONLY: Fix long ESR text fields
+              // Keep UI exactly unchanged.
+              // ============================================================
+              clonedDoc
+                .querySelectorAll<HTMLTextAreaElement>("textarea")
+                .forEach((field) => {
+                  const replacement = clonedDoc.createElement("div");
+
+                  replacement.className = field.className;
+                  replacement.setAttribute(
+                    "data-key",
+                    field.getAttribute("data-key") || "",
+                  );
+
+                  // Preserve original field styling
+                  replacement.style.cssText = field.style.cssText;
+
+                  const computed = window.getComputedStyle(field);
+
+                  replacement.style.display = "block";
+                  replacement.style.boxSizing = "border-box";
+                  replacement.style.margin = "0";
+                  replacement.style.padding = computed.padding;
+                  replacement.style.font = computed.font;
+                  replacement.style.color = computed.color;
+                  replacement.style.background = computed.background;
+                  replacement.style.lineHeight = computed.lineHeight;
+
+                  // IMPORTANT: don't clip PDF text
+                  replacement.style.overflow = "visible";
+                  replacement.style.whiteSpace = "pre-wrap";
+                  replacement.style.wordBreak = "break-word";
+                  replacement.style.overflowWrap = "anywhere";
+                  replacement.style.textOverflow = "clip";
+
+                  // Preserve exact UI dimensions
+                  const rect = field.getBoundingClientRect();
+
+                  if (rect.height > 0) {
+                    replacement.style.height = `${rect.height}px`;
+                  }
+
+                  if (rect.width > 0) {
+                    replacement.style.width = `${rect.width}px`;
+                  }
+
+                  replacement.textContent = field.value || "";
+
+                  field.replaceWith(replacement);
+                });
+
+              // Fix long ESR comments/remarks in PDF clone only
+              clonedDoc
+                .querySelectorAll<HTMLElement>(
+                  '[data-key="damageComment"], [data-key="surveyorComment"], [data-key="overallRemarks"]',
+                )
+                .forEach((el) => {
+                  el.style.overflow = "visible";
+                  el.style.whiteSpace = "pre-wrap";
+                  el.style.wordBreak = "break-word";
+                  el.style.overflowWrap = "anywhere";
+                  el.style.textOverflow = "clip";
+                });
+
+              // Keep signatures inside their container
+              // clonedDoc.querySelectorAll<HTMLElement>('.sig-box img, img[alt="Signature"], #signatureImg').forEach((img) => {
+              //   // img.style.position = 'static';
+              //   // img.style.maxWidth = '100px';
+              //   // img.style.maxHeight = '50px';
+              //   img.style.objectFit = 'contain';
+
+              //   img.style.display = 'block';
+              //   img.style.margin = '0 auto';
+              // });
+
+              // Fix ONLY right-side representative signature in generated PDF.
+              // Do not modify the left surveyor signature.
+              // Fix ONLY right-side representative signature in generated PDF.
+              // Do not modify the left surveyor signature.
+              const rightSignatureBox = clonedDoc.querySelector(
+                '.jir-footer-block .sig-box[data-key="representativeSignature"]',
+              ) as HTMLElement | null;
+
+              if (rightSignatureBox) {
+                // Remove unwanted dotted vertical line
+                rightSignatureBox.style.borderLeft = "none";
+                rightSignatureBox.style.borderLeftStyle = "none";
+                rightSignatureBox.style.borderLeftWidth = "0";
+                // Remove unwanted dotted RIGHT vertical line
+                rightSignatureBox.style.borderRight = "none";
+                rightSignatureBox.style.borderRightStyle = "none";
+                rightSignatureBox.style.borderRightWidth = "0";
+
+                const img = rightSignatureBox.querySelector(
+                  "img",
+                ) as HTMLImageElement | null;
+
+                if (img) {
+                  // IMPORTANT:
+                  // Keep the original absolute position from JirFooter.
+                  // Do NOT use relative positioning here.
+                  rightSignatureBox.style.position = "absolute";
+                  rightSignatureBox.style.overflow = "hidden";
+
+                  // Keep the signature completely inside its existing box.
+                  img.style.position = "absolute";
+                  img.style.left = "50%";
+                  img.style.top = "50%";
+                  img.style.width = "100%";
+                  img.style.height = "100%";
+                  img.style.maxWidth = "100%";
+                  img.style.maxHeight = "100%";
+                  img.style.objectFit = "contain";
+                  img.style.objectPosition = "center center";
+                  img.style.transform = "translate(-50%, -50%)";
+                  img.style.margin = "0";
+                }
+              }
+            },
+          });
 
           // 4. Uniformly scale and center on A4 Landscape (297 x 210 mm)
+          // ============================================================
+          // PDF: MULTI-PAGE ESR
+          // Keep original size/readability.
+          // Split ONLY at complete table-row boundaries.
+          // ============================================================
+
           const pdf = new jsPDF({
             orientation: "landscape",
             unit: "mm",
             format: "a4",
           });
 
-      const maxW = 297;
-const maxH = 210;
+          // ============================================================
+          // ESR PDF PAGINATION
+          // 1 PAGE WHEN REPORT CAN REASONABLY FIT
+          // 2+ PAGES ONLY WHEN REALLY REQUIRED
+          // NEVER CUT A TABLE ROW
+          // ============================================================
 
-          const imgW = canvas.width;
-          const imgH = canvas.height;
-          const ratio = Math.min(maxW / imgW, maxH / imgH);
+          const pageRect = pageEl.getBoundingClientRect();
 
-          const renderW = imgW * ratio;
-          const renderH = imgH * ratio;
+          const A4_W = 297;
+          const A4_H = 210;
 
-          const posX = (297 - renderW) / 2;
-          const posY = (210 - renderH) / 2;
+          // Canvas pixels -> CSS pixels
+          const canvasScaleY = canvas.height / captureH;
 
-          pdf.addImage(
-            canvas.toDataURL("image/jpeg", 0.98),
-            "JPEG",
-            posX,
-            posY,
-            renderW,
-            renderH,
+          // A4 height in CSS pixels
+          const a4PageCssHeight = pageRect.width * (A4_H / A4_W);
+
+          // ------------------------------------------------------------
+          // Get COMPLETE ESR table rows
+          // ------------------------------------------------------------
+
+          const pdfRows = Array.from(
+            pageEl.querySelectorAll(".jir-table tbody tr"),
+          ) as HTMLElement[];
+
+          const rowBounds = pdfRows
+            .map((row) => {
+              const r = row.getBoundingClientRect();
+
+              return {
+                top: r.top - pageRect.top,
+
+                bottom: r.bottom - pageRect.top,
+              };
+            })
+            .filter((r) => r.bottom > r.top && r.top >= 0);
+
+          // ------------------------------------------------------------
+          // IMPORTANT:
+          // Allow small overall scaling so 5 / 6 rows don't get
+          // unnecessarily pushed to Page 2.
+          //
+          // 0.85 = minimum readable scale.
+          // ------------------------------------------------------------
+
+          const MIN_READABLE_SCALE = 0.85;
+
+          // Maximum source height which can fit on A4
+          // after reasonable scaling.
+          const maxSourceHeight = a4PageCssHeight / MIN_READABLE_SCALE;
+
+          // ------------------------------------------------------------
+          // CASE 1:
+          // COMPLETE REPORT FITS ON ONE PAGE
+          // ------------------------------------------------------------
+
+          const fullReportHeight = Math.max(
+            pageRect.height,
+            pageEl.scrollHeight,
+            pageEl.offsetHeight,
           );
+
+          let slices: {
+            startY: number;
+            endY: number;
+          }[];
+
+          // If complete report fits after reasonable scaling,
+          // KEEP EVERYTHING ON PAGE 1.
+          if (rowBounds.length <= 12) {
+            // 13 tak = existing 1 page
+            slices = [
+              {
+                startY: 0,
+                endY: canvas.height,
+              },
+            ];
+          } else {
+            // 13+ rows
+            // Page 1 = 1 to 12
+            // Page 2 = 13 onwards
+            const row13 = rowBounds[13] ?? rowBounds[12];
+
+            // SAME boundary for Page 1 and Page 2
+            const splitY = Math.round(row13.top * canvasScaleY) - 30;
+
+            slices = [
+              {
+                // PAGE 1 = Sr. No. 1-12
+                startY: 0,
+                endY: splitY,
+              },
+              {
+                // PAGE 2 = Sr. No. 13 onwards
+                startY: splitY,
+                endY: canvas.height,
+              },
+            ];
+          }
+
+          // ============================================================
+          // RENDER ONLY TWO PDF PAGES
+          // ============================================================
+
+          slices.forEach(({ startY, endY }, index) => {
+            const sourceHeight = endY - startY;
+
+            if (sourceHeight <= 0) {
+              return;
+            }
+
+            const pageCanvas = document.createElement("canvas");
+
+            pageCanvas.width = canvas.width;
+
+            pageCanvas.height = sourceHeight;
+
+            const ctx = pageCanvas.getContext("2d");
+
+            if (!ctx) {
+              return;
+            }
+
+            ctx.fillStyle = "#ffffff";
+
+            ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+
+            ctx.drawImage(
+              canvas,
+              0,
+              startY,
+              canvas.width,
+              sourceHeight,
+              0,
+              0,
+              canvas.width,
+              sourceHeight,
+            );
+
+            // Page 2 only
+            if (index === 1) {
+              pdf.addPage("a4", "landscape");
+            }
+
+            const renderWidth = 297;
+
+            const renderHeight = (sourceHeight / canvas.width) * renderWidth;
+
+            const scale = Math.min(1, 210 / renderHeight);
+
+            const finalWidth = renderWidth * scale;
+
+            const finalHeight = renderHeight * scale;
+
+            const x = (297 - finalWidth) / 2;
+
+            const y =
+              rowBounds.length > 12 && index === 0
+                ? Math.max(0, (210 - finalHeight) / 2 - 12)
+                : rowBounds.length > 12 && index === 1
+                  ? Math.max(0, (210 - finalHeight) / 2 - 30)
+                  : (210 - finalHeight) / 2;
+
+            pdf.addImage(
+              pageCanvas.toDataURL("image/jpeg", 0.98),
+              "JPEG",
+              x,
+              y,
+              finalWidth,
+              finalHeight,
+            );
+          });
+
+          // Restore zoom wrapper ONLY after PDF coordinates are calculated
+          if (zoomWrapper) {
+            zoomWrapper.style.transform = prevTransform;
+            zoomWrapper.style.width = prevWidth;
+            zoomWrapper.style.height = prevHeight;
+          }
 
           return pdf.output("datauristring");
         } catch (err) {
           console.error("[EngineeringEsr] PDF Generation Error:", err);
+
           if (zoomWrapper) {
             zoomWrapper.style.transform = prevTransform;
             zoomWrapper.style.width = prevWidth;
@@ -1008,7 +1617,7 @@ const maxH = 210;
           reinstatement: formData.reinstatement,
 
           damageComment: formData.damageComment,
-         invoiceNo:formData.invoiceNo === "-" ? "" : formData.invoiceNo,
+          invoiceNo: formData.invoiceNo === "-" ? "" : formData.invoiceNo,
           invoiceDate: convertToISODate(formData.invoiceDate),
           invoiceValue:
             Number(formData.invoiceValue?.toString().replace(/[^0-9.]/g, "")) ||
@@ -1127,21 +1736,29 @@ const maxH = 210;
         </fieldset>
 
         {/* 🎯 Action Bar: Placed directly under the form workspace */}
-        <div
+        <div //abhi
           className="print:hidden"
           style={{
             display: "flex",
             justifyContent: "flex-end",
             alignItems: "center",
             gap: 12,
+
             marginTop: 18,
             marginBottom: 24,
             paddingTop: 14,
-            borderTop: "1px solid #cbd5e1",
+
             width: "100%",
-            maxWidth: "813.543pt", // Matches exact A4 sheet width
-            margin: "18px auto 24px auto",
-          }}
+            maxWidth: "813.543pt",
+            marginLeft: "auto",
+            marginRight: "auto",
+
+            backgroundColor: "#e2e8f0",
+            borderTop: "1px solid #cbd5e1",
+
+            position: "relative",
+            zIndex: 10,
+          }} //abhi
         >
           {/* Print / PDF Button */}
           {!readOnly && (

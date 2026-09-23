@@ -98,6 +98,14 @@ import EngineeringCommunication, {
   EngineeringCommunicationPageRef,
 } from "../PreliminaryStageTabs/EngineeringCommunication";
 import { miscIntimationService } from "../services/misc-intimation-service";
+import FireAboutClaimPage from "../PreliminaryStageTabs/FireAboutClaimPage"; //abhi
+import FireAboutPolicyPage, {
+  FireAboutPolicyPageRef,
+} from "../PreliminaryStageTabs/FireAboutPolicyPage"; //abhi
+import FireAboutLossPage, {
+  FireAboutLossPageRef,
+} from "../PreliminaryStageTabs/FireAboutLossPage"; //abhi
+
 const CURRENT_REPORT_ID = "preliminary-stage-001";
 
 export function PreliminaryStage({ surveyId }: { surveyId: string }) {
@@ -123,9 +131,11 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const aboutLossPageRef = useRef<AboutLossPageRef>(null);
+  const fireAboutLossPageRef = useRef<FireAboutLossPageRef>(null); //abhi
   const aboutPolicyPageRef = useRef<AboutPolicyPageRef>(null);
   const aboutPolicyEngineeringPageRef =
     useRef<AboutPolicyEngineeringPageRef>(null);
+  const fireAboutPolicyPageRef = useRef<FireAboutPolicyPageRef>(null); //abhi
   const aboutClaimPageRef = useRef<AboutClaimPageRef>(null);
   const communicationPageRef = useRef<MarineCommunicationPageRef>(null);
   const engineeringCommunicationPageRef =
@@ -302,18 +312,18 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         default:
       }
       let completeHtml = await generateHtmlWithInlineStyles(
-    printContentRef.current,
-    pageTitle,
-);
+        printContentRef.current,
+        pageTitle,
+      );
 
-// ======================================================
-// PDF ONLY - FIX ENGINEERING LOR TABLE WIDTH
-// ======================================================
-if (
-    activeTab === "communication" &&
-    (type === "liability" || nonMotorType?.toLowerCase() === "marine")
-) {
-    const pdfLorCss = `
+      // ======================================================
+      // PDF ONLY - FIX ENGINEERING LOR TABLE WIDTH
+      // ======================================================
+      if (
+        activeTab === "communication" &&
+        (type === "liability" || nonMotorType?.toLowerCase() === "marine")
+      ) {
+        const pdfLorCss = `
         <style>
             table[data-pdf-lor="true"] {
                 width: 100% !important;
@@ -370,20 +380,17 @@ if (
         </style>
     `;
 
-    if (completeHtml.includes("</head>")) {
-        completeHtml = completeHtml.replace(
-            "</head>",
-            `${pdfLorCss}</head>`
-        );
-    } else {
-        completeHtml = `${pdfLorCss}${completeHtml}`;
-    }
-}
-// ======================================================
+        if (completeHtml.includes("</head>")) {
+          completeHtml = completeHtml.replace("</head>", `${pdfLorCss}</head>`);
+        } else {
+          completeHtml = `${pdfLorCss}${completeHtml}`;
+        }
+      }
+      // ======================================================
 
-const htmlBlob = new Blob([completeHtml], {
-    type: "text/html"
-});
+      const htmlBlob = new Blob([completeHtml], {
+        type: "text/html",
+      });
       toast.info("Uploading HTML to server...", { duration: 2000 });
       const reportRequest: SaveCattleReportRequest = {
         file: htmlBlob,
@@ -607,7 +614,6 @@ const htmlBlob = new Blob([completeHtml], {
         toast.info("Saving Marine Cargo policy details...", { duration: 2000 });
         setIsSaving(true);
 
-        
         miscPreliminaryService
           .saveMarineAboutPolicy(saveMarineRequest)
           .then((response) => {
@@ -1210,23 +1216,23 @@ const htmlBlob = new Blob([completeHtml], {
       }
       setIsLoadingAboutLoss(true);
       miscIntimationService
-    .getCattleIntimationDetails({
-      cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
-    })
-    .then((response) => {
-      console.log(
-        "[PreliminaryStage] Liability Intimation Details:",
-        response.data
-      );
+        .getCattleIntimationDetails({
+          cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+        })
+        .then((response) => {
+          console.log(
+            "[PreliminaryStage] Liability Intimation Details:",
+            response.data,
+          );
 
-      setSurveyorName(response.data?.surveyor || "");
-    })
-    .catch((error) => {
-      console.error(
-        "[PreliminaryStage] Failed to fetch Liability intimation details:",
-        error
-      );
-    })
+          setSurveyorName(response.data?.surveyor || "");
+        })
+        .catch((error) => {
+          console.error(
+            "[PreliminaryStage] Failed to fetch Liability intimation details:",
+            error,
+          );
+        });
 
       miscSurveyWizardService
         .getAboutLossDetails({
@@ -1737,6 +1743,17 @@ const htmlBlob = new Blob([completeHtml], {
                   ref={aboutClaimPageRef}
                   readOnly={readOnly}
                 />
+              ) : nonMotorType?.toLowerCase() === "fire" ? ( //abhi
+                <FireAboutClaimPage
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  surveyId={surveyId}
+                  ref={aboutClaimPageRef}
+                  readOnly={readOnly}
+                />
               ) : (
                 <AboutClaimPage
                   fieldData={fieldData}
@@ -1776,6 +1793,21 @@ const htmlBlob = new Blob([completeHtml], {
                   ref={aboutPolicyEngineeringPageRef}
                   readOnly={readOnly}
                 />
+              ) : nonMotorType?.toLowerCase() === "fire" ? ( //abhi
+                <FireAboutPolicyPage
+                  uuid={surveyId}
+                  fieldData={fieldData as any}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  refreshTrigger={refreshAboutPolicy}
+                  cattleintimationgenid={Number(cattleIntimationGenId)}
+                  tagNo={fieldData["asset-in-proposal"] || ""}
+                  ref={fireAboutPolicyPageRef}
+                  readOnly={readOnly}
+                />
               ) : (
                 <AboutPolicyPageNew
                   cattleintimationgenid={cattleIntimationGenId}
@@ -1802,8 +1834,21 @@ const htmlBlob = new Blob([completeHtml], {
               />
             )} */}
             {activeTab === "about-loss" &&
-              (nonMotorType?.toLowerCase() === "marine" ||
-              nonMotorType?.toLowerCase() === "liability" ? (
+              (nonMotorType?.toLowerCase() === "fire" ? (
+                <FireAboutLossPage
+                  fieldData={fieldData}
+                  currentFocusedElement={currentFocusedElement}
+                  onFocus={setCurrentFocusedElement}
+                  onFieldChange={handleFieldChange}
+                  onFormatUpdate={updateFormatStates}
+                  referenceNo={surveyId}
+                  cattleintimationgenid={Number(cattleIntimationGenId)}
+                  tagNo={fieldData["asset-in-proposal"] || ""}
+                  ref={fireAboutLossPageRef}
+                  readOnly={readOnly}
+                />
+              ) : nonMotorType?.toLowerCase() === "marine" ||
+                nonMotorType?.toLowerCase() === "liability" ? (
                 <MarineAboutLoss
                   fieldData={fieldData}
                   currentFocusedElement={currentFocusedElement}

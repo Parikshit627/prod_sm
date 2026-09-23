@@ -26,6 +26,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String mfgGuaranteeWarranty;
     private String operatorCompetenceConfirmed;
     private String priorRepairHistory;
+    private String ramarkAndFindingOne;
 
     // 2. Incident & Loss Narrative
     private String dateOfLoss;
@@ -44,6 +45,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String nameOfAuthority;
     private String reportNumberIssued;
     private String dateOfReport;
+    private String ramarkAndFindingTwo;
 
     // 3. Repair Execution & Cost
     private String repairInvoiceNoDateAmountTaxTotal;
@@ -58,6 +60,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String temporaryRepairStabilization;
     private String salvageItemsIdentified;
     private String debrisClearanceDetails;
+    private String ramarkAndFindingThree;
 
     // 4. Affected Equipment Profile
     private String descriptionOfMachineEquipment;
@@ -65,6 +68,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String yearOfManufacturing;
     private String machineSerialNo;
     private String dateOfLastMaintenance;
+    private String ramarkAndFindingFour;
 
     // 5. Historical Repairs & Losses
     private String priorRepairDate;
@@ -75,6 +79,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String previousLossDescription;
     private String previousLossValue;
     private String previousLossInsurerName;
+    private String ramarkAndFindingFive;
 
     // 6. Ownership, Interests & Disclosures
     private String willingToDiscloseOtherInterest;
@@ -84,6 +89,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String addressMobileInterestedParty;
     private String willingToProvideOtherInfo;
     private String specificsOfOtherInformation;
+    private String ramarkAndFindingSix;
 
     // 7. Technical Data & Measurements
     private String commissioningDateDrawings;
@@ -95,7 +101,8 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String electricalMeasurements;
     private String fluidOilAnalysisResults;
     private String nonDestructiveTestResults;
-
+    private String ramarkAndFindingSeven;
+    
     // 8. Liability & Evidence Chain
     private String thirdPartyDetailsContact;
     private String thirdPartyWitnessStatement;
@@ -103,6 +110,7 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String subrogationIntentRecoveryAmount;
     private String indexedChecklistOfDocuments;
     private String chainOfCustodyLogForSamples;
+    private String ramarkAndFindingEight;
 
     // 9. Cost Analysis, Fraud & Lab Tests
     private String repairCostBreakdown;
@@ -123,4 +131,5 @@ public class EngineeringFieldSurveyFullRequestModel {
     private String electricalDiagnosticsHipot;
     private String vibrationSpectrum;
     private String accelerantResidueTest;
+    private String ramarkAndFindingNine;
 }

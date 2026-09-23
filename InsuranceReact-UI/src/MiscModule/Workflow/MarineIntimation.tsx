@@ -69,6 +69,7 @@ import {
   convertDateToISO,
   convertISOToDateString,
 } from "../helperFunction/intimationHelper";
+import { incrementStatusRefreshTrigger } from "../../store/slices/miscIntimationSlice"; //
 
 interface IntimationMiscProps {
   /** Initial form data - defaults to sample cattle data if not provided */
@@ -1353,7 +1354,6 @@ export function MarineIntimation({
             duration: 4000,
           });
         }
-        
 
         // Update Redux state with the saved data
         console.log(
@@ -1380,6 +1380,7 @@ export function MarineIntimation({
         };
 
         dispatch(setCattleIntimationDetails(updatedData));
+        dispatch(incrementStatusRefreshTrigger()); //abhi
         console.log(
           "[IntimationMisc] Step 7a: Redux state updated successfully with saved data",
         );

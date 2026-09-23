@@ -156,6 +156,19 @@ const EngineeringAboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(
           clone.style.height = "100%";
           clone.style.backgroundColor = "transparent";
 
+          // Fix disclaimer wrapping in PDF
+          const disclaimer = clone.querySelector<HTMLElement>(
+            '[data-pdf-disclaimer="true"]',
+          );
+
+          if (disclaimer) {
+            disclaimer.style.fontSize = "9pt";
+            disclaimer.style.lineHeight = "1.15";
+            disclaimer.style.whiteSpace = "nowrap";
+            disclaimer.style.overflow = "visible";
+            disclaimer.style.width = "100%";
+            disclaimer.style.boxSizing = "border-box";
+          }
           wrapper.appendChild(clone);
           document.body.appendChild(wrapper);
 
@@ -988,7 +1001,7 @@ const EngineeringAboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(
         shopkeeper: "Misc.(ShopKeeper) SURVEY REPORT",
         burglary: "Misc.(Burglary) SURVEY REPORT",
         property: "Misc.(Property) SURVEY REPORT",
-        liability: "Misc.(Engineering) SURVEY REPORT",
+        liability: "ENGINEERING SURVEY REPORT",
         marine: "Misc.(Marine) SURVEY REPORT",
       };
 
@@ -1122,7 +1135,10 @@ const EngineeringAboutClaimPage: React.FC<AboutClaimPageProps> = React.memo(
               </div>
 
               {/* Confidential Box */}
-              <div className="border border-gray-400 py-1 px-2 text-[10pt] mb-2 text-right leading-tight font-roboto-condensed">
+              <div
+                data-pdf-disclaimer="true"
+                className="border border-gray-400 py-1 px-2 text-[10pt] mb-2 text-right leading-tight font-roboto-condensed"
+              >
                 <span className="font-semibold">
                   [Strictly Confidential & privileged for the use of concerned
                   insurer & their legal advisors only]

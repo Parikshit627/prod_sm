@@ -133,7 +133,7 @@ export default function JirHeader({ formData, setFormData, readOnly = false, }: 
       <div className="bg-fill" style={{ left: '14.173pt', top: 0, width: '813.543pt', height: '233pt' }} />
       {/* Colour fills */}
       <div className="el" style={{ left: '14.173pt', top: '15pt', width: '41.925pt', height: '25pt', background: '#093a7d' }} />
-      <div className="el" style={{ left: '14.173pt', top: '160pt', width: '56pt', height: '22pt', background: '#093a7d', borderRadius: '1pt' }} />
+      <div className="el" style={{ left: '14.173pt', top: '160.7pt', width: '56pt', height: '21.3pt', background: '#093a7d', borderRadius: '1pt' }} />
       <div className="el" style={{ left: '278.2pt', top: '15pt', width: '227.592pt', height: '23pt', background: '#a5dff4', borderRadius: '3pt' }} />
       <div className="el" style={{ left: '14.173pt', top: '217pt', width: '813.543pt', height: '16pt', background: '#eef4fb' }} />
       <div className="el" style={{ left: '673.493pt', top: '61.5pt', width: '154.723pt', height: '17.3pt', background: '#fff0f0' }} />
@@ -196,10 +196,10 @@ export default function JirHeader({ formData, setFormData, readOnly = false, }: 
       <div className="fx-lbl" style={{ left: '341.188pt', top: '219.2pt', width: '32.642pt', height: '11.3pt', justifyContent: 'flex-start', fontSize: '8pt', fontWeight: 400, color: '#1a2a5a' }}><span>Invoice Value</span></div>
       <div className="fx-lbl" style={{ left: '730.291pt', top: '217.4pt', width: '82.652pt', height: '14.2pt', justifyContent: 'flex-start', fontSize: '8pt', fontWeight: 400, color: '#093a7d' }}><span>Multiple Invoice?</span></div>
       <div className="fx-lbl" style={{ left: '27.466pt', top: '64.93pt', width: '71.903pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Insurer</span></div>
-      <div className="fx-lbl" style={{ left: '27.466pt', top: '80.144pt', width: '76.67pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Insured</span></div>
-      <div className="fx-lbl" style={{ left: '28.379pt', top: '95.936pt', width: '69.865pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Manufacturer</span></div>
-      <div className="fx-lbl" style={{ left: '27.724pt', top: '112.954pt', width: '62.501pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Asset</span></div>
-      <div className="fx-lbl" style={{ left: '29.073pt', top: '129.037pt', width: '79.55pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Sum Insured #</span></div>
+      <div className="fx-lbl" style={{ left: '27.466pt', top: '81.144pt', width: '76.67pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Insured</span></div>
+      <div className="fx-lbl" style={{ left: '28.379pt', top: '97.65pt', width: '69.865pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Manufacturer</span></div>
+      <div className="fx-lbl" style={{ left: '28.724pt', top: '112.954pt', width: '62.501pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Asset</span></div>
+      <div className="fx-lbl" style={{ left: '28.073pt', top: '130.037pt', width: '79.55pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Sum Insured #</span></div>
       <div className="fx-lbl" style={{ left: '29.073pt', top: '145.959pt', width: '74.35pt', height: '14pt', justifyContent: 'flex-start', fontSize: '9pt', fontWeight: 700, color: '#1a2a5a' }}><span>Policy No.</span></div>
       <div className="fx-lbl" style={{ left: '230.064pt', top: '113.153pt', width: '40.836pt', height: '14pt', justifyContent: 'flex-end', fontSize: '8.5pt', fontWeight: 600, color: '#222', paddingRight: '14pt' }}><span>Model:</span></div>
       <div className="fx-lbl" style={{ left: '214.157pt', top: '128.905pt', width: '57.328pt', height: '14pt', justifyContent: 'flex-end', fontSize: '8.5pt', fontWeight: 600, color: '#222', paddingRight: '16.5pt' }}><span>Purchase (₹)?</span></div>

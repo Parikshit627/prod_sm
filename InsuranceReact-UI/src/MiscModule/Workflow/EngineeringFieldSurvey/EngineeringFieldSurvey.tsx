@@ -648,6 +648,7 @@ type FieldsMap = Record<string, SectionCfg>;
 interface Point {
   f?: string;
   g?: string[];
+  r?: string;
   label?: string;
   t?: [string, number];
 }
@@ -1599,6 +1600,7 @@ const SECTION_POINTS: PointMap = {
     { f: "B15" },
     { f: "B16" },
     { f: "B17" },
+    { r: "remarks-basic-1", label: "Remarks / Findings" },
   ],
   "basic-2": [
     { f: "B18" },
@@ -1617,6 +1619,7 @@ const SECTION_POINTS: PointMap = {
     { f: "B31" },
     { f: "B32" },
     { f: "B33" },
+    { r: "remarks-basic-2", label: "Remarks / Findings" },
   ],
   "basic-3": [
     {
@@ -1637,6 +1640,7 @@ const SECTION_POINTS: PointMap = {
     },
     { f: "B44" },
     { f: "B45" },
+    { r: "remarks-basic-3", label: "Remarks / Findings" },
   ],
   "basic-4": [
     { f: "B46" },
@@ -1644,6 +1648,7 @@ const SECTION_POINTS: PointMap = {
     { f: "B48" },
     { f: "B49" },
     { f: "B50" },
+    { r: "remarks-basic-4", label: "Remarks / Findings" },
   ],
   "advanced-5": [
     { t: ["A1_A4", 0], label: "Prior Repair — Date" },
@@ -1654,6 +1659,7 @@ const SECTION_POINTS: PointMap = {
     { t: ["A5_A8", 1], label: "Previous Loss — Description" },
     { t: ["A5_A8", 2], label: "Previous Loss — Value (₹)" },
     { t: ["A5_A8", 3], label: "Previous Loss — Insurer Name" },
+    { r: "remarks-advanced-5", label: "Remarks / Findings" },
   ],
   "advanced-6": [
     { f: "A9" },
@@ -1674,6 +1680,7 @@ const SECTION_POINTS: PointMap = {
     { f: "A22" },
     { f: "A23" },
     { f: "A24" },
+    { r: "remarks-advanced-7", label: "Remarks / Findings" },
   ],
   "advanced-8": [
     { f: "A25" },
@@ -1682,6 +1689,7 @@ const SECTION_POINTS: PointMap = {
     { f: "A28" },
     { f: "A29" },
     { f: "A30" },
+    { r: "remarks-advanced-8", label: "Remarks / Findings" },
   ],
   "advanced-9": [
     { f: "A31" },
@@ -1702,6 +1710,7 @@ const SECTION_POINTS: PointMap = {
     { f: "A46" },
     { f: "A47" },
     { f: "A48" },
+    { r: "remarks-advanced-9", label: "Remarks / Findings" },
   ],
 };
 
@@ -2355,16 +2364,7 @@ const EngineeringFieldSurvey = forwardRef<
 >(({ cattleIntimationGenId = 0, referenceNo = "", readOnly = false }, ref) => {
   const dispatch = useDispatch(); //abhi
   /* ---------------- state ---------------- */
-  const [stage, setStage] = useState<"basic" | "advanced">(() => {
-    try {
-      return (
-        (localStorage.getItem("currentStage") as "basic" | "advanced") ||
-        "basic"
-      );
-    } catch (e) {
-      return "basic";
-    }
-  });
+  const [stage, setStage] = useState<"basic" | "advanced">("basic"); //abhi
   const [claimNo, setClaimNo] = useState<string>(() => {
     try {
       return localStorage.getItem("sm_lastClaim") || "";
@@ -2388,6 +2388,8 @@ const EngineeringFieldSurvey = forwardRef<
   const [shareLink, setShareLink] = useState("");
   const [shareQr, setShareQr] = useState("");
   const [shareDraftNotice, setShareDraftNotice] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false); //abhi
+  const reportFrameRef = useRef<HTMLIFrameElement>(null); //abhi
   const [syncStatus, setSyncStatus] = useState<
     "synced" | "pending" | "offline" | null
   >(null);
@@ -2602,6 +2604,11 @@ const EngineeringFieldSurvey = forwardRef<
         priorRepairHistory: values["B17_check"]
           ? `Yes | ${values["B17"] || ""}`
           : "No",
+          ramarkAndFindingOne: values["remarks-basic-1"]?.toString() || "",
+ramarkAndFindingTwo: values["remarks-basic-2"]?.toString() || "",
+ramarkAndFindingThree: values["remarks-basic-3"]?.toString() || "",
+ramarkAndFindingFour: values["remarks-basic-4"]?.toString() || "",
+
         dateOfLoss: values["B18"]?.toString() || "",
         exactPlaceOfLoss: values["B19"]?.toString() || "",
         spotSurveyPhotosTaken: values["B20"]?.toString() || "",
@@ -2708,6 +2715,11 @@ const EngineeringFieldSurvey = forwardRef<
         electricalDiagnosticsHipot: values["A46"]?.toString() || "",
         vibrationSpectrum: values["A47"]?.toString() || "",
         accelerantResidueTest: values["A48"]?.toString() || "",
+        ramarkAndFindingFive: values["remarks-advanced-5"]?.toString() || "",
+ramarkAndFindingSix: values["remarks-advanced-6"]?.toString() || "",
+ramarkAndFindingSeven: values["remarks-advanced-7"]?.toString() || "",
+ramarkAndFindingEight: values["remarks-advanced-8"]?.toString() || "",
+ramarkAndFindingNine: values["remarks-advanced-9"]?.toString() || "",
       };
 
       const response =
@@ -2766,8 +2778,13 @@ const EngineeringFieldSurvey = forwardRef<
   );
 
   const isPointFilled = useCallback(
-    (point: Point): boolean => {
-      if (point.f) {
+  (point: Point): boolean => {
+
+    if (point.r) {
+      return !!String(values[point.r] || "").trim();
+    }
+
+    if (point.f) {
         const def = DEF_BY_ID[point.f];
         return def ? isFieldFilled(def) : false;
       }
@@ -2804,6 +2821,9 @@ const EngineeringFieldSurvey = forwardRef<
   /* ---------------- derived: point value (manifest/excel) ---------------- */
   const pointValue = useCallback(
     (point: Point): string => {
+      if (point.r) {
+  return String(values[point.r] || "");
+}
       if (point.f) {
         const def = DEF_BY_ID[point.f];
         if (!def) return "";
@@ -2853,6 +2873,7 @@ const EngineeringFieldSurvey = forwardRef<
   );
 
   const pointKey = (point: Point): string => {
+    if (point.r) return point.r;
     if (point.f) return point.f;
     if (point.g) return "GRP:" + point.g.join(",");
     if (point.t) return "TBL:" + point.t[0] + ":" + point.t[1];
@@ -3112,6 +3133,10 @@ const EngineeringFieldSurvey = forwardRef<
           ),
           B17_check: (d.priorRepairHistory || "").startsWith("Yes"),
           B17: (d.priorRepairHistory || "").replace(/^Yes\s*\|\s*/, ""),
+          "remarks-basic-1": d.ramarkAndFindingOne || "",
+"remarks-basic-2": d.ramarkAndFindingTwo || "",
+"remarks-basic-3": d.ramarkAndFindingThree || "",
+"remarks-basic-4": d.ramarkAndFindingFour || "",
 
           // Section 2: Incident & Loss Narrative
           B18: d.dateOfLoss || defaultLossDateTime || "",
@@ -3212,6 +3237,12 @@ const EngineeringFieldSurvey = forwardRef<
           A46: d.electricalDiagnosticsHipot || "",
           A47: d.vibrationSpectrum || "",
           A48: d.accelerantResidueTest || "",
+
+"remarks-advanced-5": d.ramarkAndFindingFive || "",
+"remarks-advanced-6": d.ramarkAndFindingSix || "",
+"remarks-advanced-7": d.ramarkAndFindingSeven || "",
+"remarks-advanced-8": d.ramarkAndFindingEight || "",
+"remarks-advanced-9": d.ramarkAndFindingNine || "",
         });
 
         // 4. Rebuild dynamic table rows
@@ -3622,12 +3653,7 @@ const EngineeringFieldSurvey = forwardRef<
 
   const switchStage = useCallback((next: "basic" | "advanced") => {
     setStage(next);
-    try {
-      localStorage.setItem("currentStage", next);
-    } catch (e) {
-      /* ignore */
-    }
-  }, []);
+  }, []); //abhi
 
   /* ---------------- search / jump ---------------- */
   const jumpToField = useCallback(
@@ -4233,7 +4259,7 @@ const EngineeringFieldSurvey = forwardRef<
     }
   }, [shareLink, showToast]);
 
-  /* ---------------- report button ---------------- */
+  /* ---------------- report button ---------------- */ //abhi
   const openReport = useCallback(() => {
     const claim = (claimNoRef.current || claimNo).trim();
 
@@ -4242,36 +4268,57 @@ const EngineeringFieldSurvey = forwardRef<
       return;
     }
 
-    // Make sure the latest survey data is saved under the correct claim
+    // Save latest survey data
     persistDraft(claim);
 
-    const reportWindow = window.open("", "_blank");
-
-    if (reportWindow) {
-      reportWindow.document.open();
-      reportWindow.document.write(generalInfoHtml);
-      reportWindow.document.close();
-
-      // Wait until the injected HTML/script is ready
-      setTimeout(() => {
-        try {
-          const input = reportWindow.document.getElementById(
-            "claimInput",
-          ) as HTMLInputElement | null;
-
-          if (input) {
-            input.value = claim;
-          }
-
-          if (typeof (reportWindow as any).loadClaim === "function") {
-            (reportWindow as any).loadClaim();
-          }
-        } catch (error) {
-          console.error("Failed to load General Information report:", error);
-        }
-      }, 100);
-    }
+    // Open report on the SAME PAGE
+    setReportOpen(true);
   }, [persistDraft, claimNo, showToast]);
+
+  useEffect(() => {
+    if (!reportOpen) return;
+
+    const frame = reportFrameRef.current;
+    const claim = (claimNoRef.current || claimNo).trim();
+
+    if (!frame) return;
+
+    const handleLoad = () => {
+      try {
+        const reportDocument = frame.contentDocument;
+
+        if (!reportDocument) return;
+
+        const input = reportDocument.getElementById(
+          "claimInput",
+        ) as HTMLInputElement | null;
+
+        if (input) {
+          input.value = claim;
+        }
+
+        const reportWindow = frame.contentWindow;
+
+        if (
+          reportWindow &&
+          typeof (reportWindow as any).loadClaim === "function"
+        ) {
+          (reportWindow as any).loadClaim();
+        }
+      } catch (error) {
+        console.error(
+          "[EngineeringFieldSurvey] Failed to load General Information report:",
+          error,
+        );
+      }
+    };
+
+    frame.addEventListener("load", handleLoad);
+
+    return () => {
+      frame.removeEventListener("load", handleLoad);
+    };
+  }, [reportOpen, claimNo]); //abhi
 
   /* ---------------- mount: init ---------------- */
   useEffect(() => {
@@ -4572,7 +4619,49 @@ const EngineeringFieldSurvey = forwardRef<
   const manifestPct = manifestRows.totalAll
     ? Math.round((manifestRows.filledAll / manifestRows.totalAll) * 100)
     : 0;
+  if (reportOpen) {
+    //abhi
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setReportOpen(false)}
+          style={{
+            position: "fixed",
+            top: "70px",
+            left: "15px",
+            zIndex: 100000,
+            padding: "10px 18px",
+            border: "none",
+            borderRadius: "6px",
+            background: "#1f2937",
+            color: "#fff",
+            fontSize: "15px",
+            fontWeight: 600,
+            cursor: "pointer",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
+          }}
+        >
+          ← Back
+        </button>
 
+        <iframe
+          ref={reportFrameRef}
+          title="General Information Report"
+          srcDoc={generalInfoHtml}
+          style={{
+            position: "fixed",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            border: "none",
+            background: "#fff",
+            zIndex: 99999,
+          }}
+        />
+      </>
+    );
+  } //abhi
   return (
     <>
       <style id="engineering-field-survey-styles">{STYLE_CSS}</style>

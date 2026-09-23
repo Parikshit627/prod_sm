@@ -289,6 +289,16 @@ export interface EngineeringFieldSurveyData {
   electricalDiagnosticsHipot?: string;
   vibrationSpectrum?: string;
   accelerantResidueTest?: string;
+
+  ramarkAndFindingOne?: string;
+ramarkAndFindingTwo?: string;
+ramarkAndFindingThree?: string;
+ramarkAndFindingFour?: string;
+ramarkAndFindingFive?: string;
+ramarkAndFindingSix?: string;
+ramarkAndFindingSeven?: string;
+ramarkAndFindingEight?: string;
+ramarkAndFindingNine?: string;
 }
 
 // ============================================================================

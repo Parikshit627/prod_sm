@@ -531,7 +531,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
         await handleImageUploadFlow(file);
       };
-       const FINAL_DOCUMENT_COMPANY_ID = companyGenId || localStorage.getItem("companyGenId") || "";
+      //const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
+      const FINAL_DOCUMENT_COMPANY_ID = companyGenId || localStorage.getItem("companyGenId") || "";
       const submitFinalDocument = async (uuid: string, fileType: string) => {
         try {
           const urlParams = new URLSearchParams(window.location.search);
@@ -810,8 +811,9 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         shopkeeper: "Miscellaneous (ShopKeeper) SURVEY REPORT",
         burglary: "Miscellaneous (Burglary) SURVEY REPORT",
         property: "Miscellaneous (Property) SURVEY REPORT",
-        liability: "Miscellaneous (Liability) SURVEY REPORT",
+        liability: "ENGINEERING SURVEY REPORT",
         marine: "Miscellaneous (Marine) SURVEY REPORT",
+        
       };
 
       return (

@@ -857,195 +857,103 @@ const AboutPolicyEngineeringPage = forwardRef<
       },
     }));
 
-    const toggleCheckbox = (id: string) => {
-      // Look at the current automated state of this row
-      let currentHasValue = false;
+    const getCheckboxStateFromFields = (id: string): CheckboxState => {
+      let hasValue = false;
+
       switch (id) {
         case "A":
-          currentHasValue = !!mergedFieldData["type-of-policy"]?.trim();
+          hasValue = !!mergedFieldData["marine-policy-type"]?.trim();
           break;
 
         case "B":
-          currentHasValue =
+          hasValue =
             !!mergedFieldData["policy-number"]?.trim() ||
-            !!fieldData["policy-period-from"]?.trim();
+            !!mergedFieldData["policy-period-from"]?.trim();
           break;
 
         case "C":
-          currentHasValue = !!mergedFieldData["total-sum-insured"]?.trim();
+          hasValue =
+            !!mergedFieldData["total-sum-insured"]?.trim() ||
+            !!mergedFieldData["relevant-si"]?.trim();
           break;
 
         case "D":
-          currentHasValue = !!fieldData["limit-per-transit"]?.trim();
+          hasValue = !!mergedFieldData["limit-per-transit"]?.trim();
           break;
 
         case "E":
-          currentHasValue = !!fieldData["limit-per-location"]?.trim();
+          hasValue = !!mergedFieldData["limit-per-location"]?.trim();
           break;
 
         case "2.1A":
-          currentHasValue =
+          hasValue =
             !!mergedFieldData["asset"]?.trim() ||
             !!mergedFieldData["asset-in-proposal"]?.trim();
           break;
 
         case "2.1B":
-          currentHasValue = !!mergedFieldData["ins-sr-no"]?.trim();
+          hasValue = !!mergedFieldData["ins-sr-no"]?.trim();
           break;
 
         case "2.1C":
-          currentHasValue = !!mergedFieldData["plate-serial"]?.trim();
+          hasValue = !!mergedFieldData["plate-serial"]?.trim();
           break;
 
         case "2.1D":
-          currentHasValue = !!mergedFieldData["identification-mark"]?.trim();
+          hasValue = !!mergedFieldData["identification-mark"]?.trim();
           break;
 
         case "2.1E":
-          currentHasValue = !!mergedFieldData["other-details"]?.trim();
+          hasValue = !!mergedFieldData["other-details"]?.trim();
           break;
 
         case "2.2A":
-          currentHasValue = !!mergedFieldData["excess-clause"]?.trim();
+          hasValue = !!mergedFieldData["excess-clause"]?.trim();
           break;
 
         case "2.2B":
-          currentHasValue = !!mergedFieldData["policy-coverage"]?.trim();
+          hasValue = !!mergedFieldData["policy-coverage"]?.trim();
           break;
 
         case "2.2C":
-          currentHasValue = !!mergedFieldData["express-clause"]?.trim();
+          hasValue = !!mergedFieldData["express-clause"]?.trim();
           break;
 
         case "2.2D":
-          currentHasValue = !!mergedFieldData["any-other-insurance"]?.trim();
+          hasValue = !!mergedFieldData["any-other-insurance"]?.trim();
           break;
       }
 
-      // Rule 3: If it's currently a Tick, clicking it turns it to a Cross and empties the text!
-      if (currentHasValue) {
-        switch (id) {
-          case "A":
-            onFieldChange("marine-policy-type", "");
-            break;
-          case "B":
-            onFieldChange("policy-number", "");
-            onFieldChange("policy-period-from", "");
-            break;
-          case "C":
-            onFieldChange("total-sum-insured", "");
-            onFieldChange("relevant-si", "");
-            break;
-          case "D":
-            onFieldChange("limit-per-transit", "");
-            break;
-          case "E":
-            onFieldChange("limit-per-location", "");
-            break;
-          case "2.1A":
-            onFieldChange("declaration-doc-details", "");
-            break;
-          case "2.1B":
-            onFieldChange("nature-of-goods", "");
-            break;
-          case "2.1C":
-            onFieldChange("value-of-goods", "");
-            onFieldChange("declaration-value-of-goods", "");
-            break;
-          case "2.1D":
-            onFieldChange("identification-mark", "");
-            onFieldChange("declaration-identification-mark", "");
-            break;
-          case "2.1E":
-            onFieldChange("marine-other-details", "");
-            onFieldChange("declaration-other-details", "");
-            break;
-          case "2.2A":
-            onFieldChange("inland-transit-clauses", "");
-            break;
-          case "2.2B":
-            onFieldChange("international-clauses", "");
-            break;
-          case "2.2C":
-            onFieldChange("warranties-add-ons", "");
-            break;
-          case "2.2D":
-            onFieldChange("marine-excess-clause", "");
-            break;
-        }
-      }
+      return hasValue ? "tick" : "cross";
     };
-    // ── AUTOMATED RE-EVALUATION LOGIC FOR DYNAMIC REPLICATION ──
+
     const renderCheckbox = (id: string) => {
-      let fieldHasValue = false;
-
-      switch (id) {
-        case "A":
-          fieldHasValue = !!fieldData["marine-policy-type"]?.trim();
-          break;
-        case "B":
-          fieldHasValue =
-            !!mergedFieldData["policy-number"]?.trim() ||
-            !!fieldData["policy-period-from"]?.trim();
-          break;
-
-        case "C":
-          fieldHasValue = !!mergedFieldData["total-sum-insured"]?.trim();
-          break;
-
-        case "D":
-          fieldHasValue = !!fieldData["limit-per-transit"]?.trim();
-          break;
-        case "E":
-          fieldHasValue = !!fieldData["limit-per-location"]?.trim();
-          break;
-        case "2.1A":
-          fieldHasValue = !!fieldData["declaration-doc-details"]?.trim();
-          break;
-        case "2.1B":
-          fieldHasValue = !!fieldData["nature-of-goods"]?.trim();
-          break;
-
-        case "2.1C": // Row H
-          fieldHasValue = !!fieldData["value-of-goods"]?.trim();
-          break;
-
-        case "2.1D": // Row I
-          fieldHasValue = !!fieldData["identification-mark"]?.trim();
-          break;
-
-        case "2.1E": // Row J
-          fieldHasValue = !!fieldData["marine-other-details"]?.trim();
-          break;
-
-        case "2.2A":
-          fieldHasValue = !!fieldData["inland-transit-clauses"]?.trim();
-          break;
-        case "2.2B":
-          fieldHasValue = !!fieldData["international-clauses"]?.trim();
-          break;
-        case "2.2C":
-          fieldHasValue = !!fieldData["warranties-add-ons"]?.trim();
-          break;
-        case "2.2D":
-          fieldHasValue = !!fieldData["marine-excess-clause"]?.trim();
-          break;
-        default:
-          fieldHasValue = false;
-      }
+      const checkboxState = getCheckboxStateFromFields(id);
 
       return (
         <div
-          className="inline-block w-4 h-4 text-center leading-[14px] border border-[#888] bg-white select-none cursor-pointer hover:bg-gray-50 transition-colors"
-          style={{ fontSize: "11px", fontWeight: "bold" }}
-          onClick={() => toggleCheckbox(id)}
+          className="inline-flex items-center justify-center w-4 h-4 bg-white cursor-pointer"
+          style={{
+            width: "16px",
+            height: "16px",
+            minWidth: "16px",
+            minHeight: "16px",
+            padding: 0,
+            margin: 0,
+            border: "1px solid #888",
+            borderRadius: 0,
+            backgroundColor: "#fff",
+            fontSize: "11px",
+            fontWeight: "bold",
+            lineHeight: "14px",
+            textAlign: "center",
+            boxSizing: "border-box",
+          }}
         >
-          {fieldHasValue ? (
+          {checkboxState === "tick" ? (
             <span style={{ color: "#006400", fontWeight: "900" }}>✓</span>
           ) : (
-            <span className="text-red-600" style={{ fontWeight: "900" }}>
-              ✗
-            </span>
+            <span style={{ color: "#dc2626", fontWeight: "900" }}>✗</span>
           )}
         </div>
       );
@@ -1093,12 +1001,10 @@ const AboutPolicyEngineeringPage = forwardRef<
       fileInputRef.current?.click();
     };
 
-    const securityText =
-      fieldData["security-arrangement-statement"] ||
-      `1. Security Arrangement: Satisfactory; round-the-clock security personnel deployed at the premises.
+    const securityText = `1. Security Arrangement: Satisfactory; round-the-clock security personnel deployed at the premises.
 2. CCTV Surveillance: Cameras installed at critical locations and found operational during inspection.
 3. Access Control: Entry system in place with access restricted to authorized personnel only.
-4. General Site Condition: Housekeeping found satisfactory for the operation of machinery/equipment.`;
+4. General Site Condition: Housekeeping found satisfactory for the operation of machinery/equipment.`; //abhi
 
     const securityLineCount = securityText.split("\n").length;
 
@@ -1593,7 +1499,7 @@ const AboutPolicyEngineeringPage = forwardRef<
                         lineHeight: "20px",
                       }}
                     >
-                      Limit per Transit
+                      Relevant (SI)
                     </td>
                     <td
                       className="border-r border-[#888] align-top bg-gray-0"
@@ -1657,7 +1563,7 @@ const AboutPolicyEngineeringPage = forwardRef<
                         lineHeight: "20px",
                       }}
                     >
-                      Limit per Location
+                      Current RIV
                     </td>
                     <td
                       className="border-r border-[#888] align-top bg-gray-0"
@@ -1769,12 +1675,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={
-                          mergedFieldData["asset"] ||
-                          mergedFieldData["asset-in-proposal"] ||
-                          ""
-                        }
-                        onChange={(e) => onFieldChange("asset", e.target.value)}
+                        value={fieldData["declaration-doc-details"] || ""}
+onChange={(e) =>
+  onFieldChange("declaration-doc-details", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -1838,11 +1742,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["ins-sr-no"] || ""}
-                        placeholder="35"
-                        onChange={(e) =>
-                          onFieldChange("ins-sr-no", e.target.value)
-                        }
+                       value={fieldData["nature-of-goods"] || ""}
+onChange={(e) =>
+  onFieldChange("nature-of-goods", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -1906,11 +1809,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["plate-serial"] || ""}
-                        placeholder="As per Declaration"
-                        onChange={(e) =>
-                          onFieldChange("plate-serial", e.target.value)
-                        }
+                        value={fieldData["value-of-goods"] || ""}
+onChange={(e) =>
+  onFieldChange("value-of-goods", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2042,11 +1944,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["other-details"] || ""}
-                        placeholder="As per Invoice (As per Declaration)"
-                        onChange={(e) =>
-                          onFieldChange("other-details", e.target.value)
-                        }
+                        value={fieldData["marine-other-details"] || ""}
+onChange={(e) =>
+  onFieldChange("marine-other-details", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2142,11 +2043,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["excess-clause"] || ""}
-                        placeholder="1.00 % of SI or minimum Rs 5000/-"
-                        onChange={(e) =>
-                          onFieldChange("excess-clause", e.target.value)
-                        }
+                       value={fieldData["inland-transit-clauses"] || ""}
+onChange={(e) =>
+  onFieldChange("inland-transit-clauses", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2211,11 +2111,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["policy-coverage"] || ""}
-                        placeholder="Risk Coverage associated with EI Policy."
-                        onChange={(e) =>
-                          onFieldChange("policy-coverage", e.target.value)
-                        }
+                        value={fieldData["international-clauses"] || ""}
+onChange={(e) =>
+  onFieldChange("international-clauses", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2280,11 +2179,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["express-clause"] || ""}
-                        placeholder="As per Annexure (attached)"
-                        onChange={(e) =>
-                          onFieldChange("express-clause", e.target.value)
-                        }
+                        value={fieldData["warranties-add-ons"] || ""}
+onChange={(e) =>
+  onFieldChange("warranties-add-ons", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2349,11 +2247,10 @@ const AboutPolicyEngineeringPage = forwardRef<
                     >
                       <input
                         type="text"
-                        value={mergedFieldData["any-other-insurance"] || ""}
-                        placeholder="None"
-                        onChange={(e) =>
-                          onFieldChange("any-other-insurance", e.target.value)
-                        }
+                        value={fieldData["marine-excess-clause"] || ""}
+onChange={(e) =>
+  onFieldChange("marine-excess-clause", e.target.value)
+}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2639,9 +2536,7 @@ const AboutPolicyEngineeringPage = forwardRef<
                         <div
                           className="w-full relative cursor-pointer"
                           style={{
-                            height: "280px",
-                            minHeight: "280px",
-                            maxHeight: "280px",
+                            aspectRatio: "16 / 9",
                             overflow: "hidden",
                           }}
                           onDragOver={handleDragOver}
@@ -2657,7 +2552,7 @@ const AboutPolicyEngineeringPage = forwardRef<
                             style={{ display: "none" }}
                           />
                           <div
-                            className="w-full h-full flex items-center justify-center text-[#666]"
+                            className="absolute top-0 left-0 w-full h-full flex items-center justify-center text-[#666]"
                             style={{
                               fontSize: "11pt",
                               overflow: "hidden",
@@ -2668,12 +2563,13 @@ const AboutPolicyEngineeringPage = forwardRef<
                               <img
                                 src={mapImage}
                                 alt="Map Location Snapshot"
-                                className="w-full h-full object-contain"
+                                className="w-full h-full"
                                 style={{
                                   display: "block",
                                   width: "100%",
-                                  height: "100%",
-                                  objectFit: "contain",
+                                  height: "105%",
+                                  objectFit: "cover",
+                                  objectPosition: "center",
                                 }}
                               />
                             ) : (

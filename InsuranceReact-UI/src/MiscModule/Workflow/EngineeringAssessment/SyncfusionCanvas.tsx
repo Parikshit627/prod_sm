@@ -8,11 +8,17 @@ import {
 import type { SheetData } from './lib/ceramicTemplate';
 
 // Register Syncfusion license
-registerLicense('IAk8BicRIAEqCzQhAR8kAxMHIgRJXmBXf01yQWhYfUFzdUpPaVVYVHdeSFhqQ3taZiUeUn1ecnJVQGJUUUx0VkZZakt4Un1GYA==');
+registerLicense('Ngo9BigBOggjHTQxAR8/V1JAaF5cX2pCd1p/TH5YfUNzdUVEY1ZUTXxaS1ZhSXxVdkxhWH9fdHVXQWVVU0F9XEY=');
 
 // Syncfusion public service endpoints (used by all Syncfusion demos, publicly available)
-const SF_SAVE_URL = 'https://ej2services.syncfusion.com/production/web-services/api/spreadsheet/save';
-const SF_OPEN_URL = 'https://ej2services.syncfusion.com/production/web-services/api/spreadsheet/open';
+//const SF_SAVE_URL = 'https://ej2services.syncfusion.com/production/web-services/api/spreadsheet/save';
+//const SF_OPEN_URL = 'https://ej2services.syncfusion.com/production/web-services/api/spreadsheet/open';
+
+const SF_OPEN_URL =
+  'https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/open';
+
+const SF_SAVE_URL =
+  'https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/save';
 
 // Inject Syncfusion Material CSS via CDN
 function injectSyncfusionCss() {
@@ -116,6 +122,7 @@ function sheetDataToSyncfusionJson(sheets: SheetData[]): object {
 export interface SyncfusionCanvasHandle {
   exportXlsx: (filename?: string) => void;
   openFromData: (sheets: SheetData[]) => void;
+  openSyncfusionJson: (json: object) => void;
   openBuffer: (buffer: ArrayBuffer, name?: string) => void;
   printSheet: () => void;
   saveAsJson: () => Promise<object | null>;
@@ -124,14 +131,17 @@ export interface SyncfusionCanvasHandle {
 interface Props {
   initialData?: SheetData[] | null;
   initialBuffer?: ArrayBuffer | null;
+  initialJson?: object | null;
   height?: number | string;
+  onNativeExcelLoaded?: (json: object) => void;
 }
 
 const SyncfusionCanvas = forwardRef<SyncfusionCanvasHandle, Props>(function SyncfusionCanvas(
-  { initialData, initialBuffer, height = '100%' },
+  { initialData, initialBuffer, initialJson, height = '100%', onNativeExcelLoaded, },
   ref
 ) {
   const ssRef        = useRef<SpreadsheetComponent>(null);
+  const captureNativeExcelRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady]               = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -156,28 +166,60 @@ const SyncfusionCanvas = forwardRef<SyncfusionCanvasHandle, Props>(function Sync
   }, []);
 
   // Load initial data once spreadsheet is ready
-  useEffect(() => {
-    if (!ready) return;
-    if (initialData && initialData.length > 0 && ssRef.current) {
-      try {
-        const json = sheetDataToSyncfusionJson(initialData);
-        (ssRef.current as any).openFromJson({ file: json });
-      } catch (e: any) {
-        setError('Could not load template data: ' + (e?.message ?? String(e)));
-      }
-    } else if (initialBuffer && ssRef.current) {
-      try {
-        const file = new File([initialBuffer], 'assessment.xlsx', {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        });
-        ssRef.current.open({ file, url: SF_OPEN_URL } as any);
-      } catch (e: any) {
-        setError('Could not open Excel data: ' + (e?.message ?? String(e)));
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+ // Load initial data once spreadsheet is ready
+useEffect(() => {
+  if (!ready || !ssRef.current) return;
 
+  try {
+    // 1. Saved Syncfusion workbook from backend
+    if (initialJson) {
+      console.log("Loading saved Syncfusion JSON:", initialJson);
+
+      (ssRef.current as any).openFromJson({
+        file: initialJson,
+      });
+
+      return;
+    }
+
+    // 2. Custom Grid data transferred to Syncfusion
+    if (initialData && initialData.length > 0) {
+      console.log(
+        "Loading current Custom Grid data into Syncfusion:",
+        initialData
+      );
+
+      const json = sheetDataToSyncfusionJson(initialData);
+
+      (ssRef.current as any).openFromJson({
+        file: json,
+      });
+
+      return;
+    }
+
+    // 3. Excel buffer
+    if (initialBuffer) {
+      const file = new File(
+        [initialBuffer],
+        "assessment.xlsx",
+        {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }
+      );
+
+      ssRef.current.open({
+        file,
+        url: SF_OPEN_URL,
+      } as any);
+    }
+  } catch (e: any) {
+    setError(
+      "Could not load spreadsheet data: " +
+        (e?.message ?? String(e))
+    );
+  }
+}, [ready]);
   const openFromData = useCallback((sheets: SheetData[]) => {
     if (!ssRef.current) return;
     try {
@@ -188,7 +230,7 @@ const SyncfusionCanvas = forwardRef<SyncfusionCanvasHandle, Props>(function Sync
     }
   }, []);
 
-  useImperativeHandle(ref, () => ({
+  /* useImperativeHandle(ref, () => ({
     // Export: send to Syncfusion's public service which returns the xlsx binary
     exportXlsx(filename = 'SurveyMaster_Assessment.xlsx') {
       if (!ssRef.current) return;
@@ -222,8 +264,68 @@ const SyncfusionCanvas = forwardRef<SyncfusionCanvasHandle, Props>(function Sync
         return null;
       }
     },
-  }), [openFromData]);
+  }), [openFromData]); */
+  
+  const openSyncfusionJson = useCallback((json: object) => {
+  if (!ssRef.current) return;
 
+  try {
+    (ssRef.current as any).openFromJson({
+      file: json,
+    });
+  } catch (e: any) {
+    setError(
+      "Could not load saved Syncfusion data: " +
+      (e?.message ?? String(e))
+    );
+  }
+}, []);
+  useImperativeHandle(ref, () => ({
+  exportXlsx(filename = 'SurveyMaster_Assessment.xlsx') {
+    if (!ssRef.current) return;
+
+    (ssRef.current as any).save({
+      url: SF_SAVE_URL,
+      fileName: filename.replace(/\.xlsx$/i, ''),
+      saveType: 'Xlsx',
+    });
+  },
+
+  openFromData,
+
+  openSyncfusionJson,
+
+  openBuffer(buffer: ArrayBuffer, name = 'assessment.xlsx') {
+  if (!ssRef.current) return;
+
+  // Tell openComplete that this is a real Excel upload.
+  captureNativeExcelRef.current = true;
+
+  const file = new File([buffer], name, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+
+  ssRef.current.open({
+    file,
+    url: SF_OPEN_URL,
+  } as any);
+},
+
+  printSheet() {
+    (ssRef.current as any)?.print?.();
+  },
+
+  async saveAsJson(): Promise<object | null> {
+    try {
+      const result =
+        await (ssRef.current as any)?.saveAsJson?.();
+
+      return result ?? null;
+    } catch {
+      return null;
+    }
+  },
+}), [openFromData, openSyncfusionJson]);
   const handleCreated = useCallback(() => {
     setReady(true);
     // Apply A4 landscape page setup after creation
@@ -292,6 +394,30 @@ const SyncfusionCanvas = forwardRef<SyncfusionCanvasHandle, Props>(function Sync
         ref={ssRef}
         height={containerHeight}
         created={handleCreated}
+        openComplete={async () => {
+    if (!captureNativeExcelRef.current) return;
+
+    captureNativeExcelRef.current = false;
+
+    try {
+      const json =
+        await (ssRef.current as any)?.saveAsJson?.();
+
+      if (json) {
+        console.log(
+          "Captured original Syncfusion Excel JSON:",
+          json
+        );
+
+        onNativeExcelLoaded?.(json);
+      }
+    } catch (error) {
+      console.error(
+        "Could not capture original Syncfusion Excel JSON:",
+        error
+      );
+    }
+  }}
         allowOpen={true}
         openUrl={SF_OPEN_URL}
         allowSave={true}

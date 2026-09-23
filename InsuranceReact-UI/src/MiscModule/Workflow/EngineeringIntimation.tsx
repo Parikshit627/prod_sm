@@ -1705,11 +1705,15 @@ export function EngineeringIntimation({
                 <div className="mt-2 flex items-center gap-2 text-sm text-orange-600 dark:text-orange-400">
                   <div className="w-2 h-2 rounded-full animate-pulse bg-orange-500 dark:bg-orange-400"></div>
                   <span>
-                    Active: Non-Motor Department
-                    {watchedValues.nonMotorType
-                      ? ` (${watchedValues.nonMotorType.replace("-", " ").toUpperCase()})`
-                      : ""}
-                  </span>
+  Active: Non-Motor Department
+  {watchedValues.nonMotorType
+    ? ` (${
+        watchedValues.nonMotorType === "liability"
+          ? "Engi."//abhi
+          : watchedValues.nonMotorType.replace("-", " ").toUpperCase()
+      })`
+    : ""}
+</span>
                 </div>
               </div>
               <div className="w-full sm:flex-1"></div>

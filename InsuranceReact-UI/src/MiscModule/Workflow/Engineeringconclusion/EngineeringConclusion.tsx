@@ -822,7 +822,10 @@ function normalizeSpaces(s: unknown): string {
     .replace(/&#x0*a0;/gi, " ")
     .replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g, " ");
 }
-
+function toTwoDecimals(value: unknown): number {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
+}
 function dbnc<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void {
   let h: ReturnType<typeof setTimeout> | null = null;
   return (...args: A) => {
@@ -3046,8 +3049,7 @@ currentValue: Number(
   // LOSS
   // =========================
 
-  grossLoss:
-    Number(assessmentPanel.grossLoss ?? 0),
+grossLoss: toTwoDecimals(assessmentPanel.grossLoss),
 
   depBetterment:
     Number(
@@ -3267,18 +3269,18 @@ Model:
      *
      * Otherwise calculate it from current assessment.
      */
-    const netLoss = Number(
+  const netLoss = Number(
   assessmentPanel.netAssessment ?? 0
 );
 
-    fieldsMap.RepairEstimate =
-      String(repairEstimate);
+fieldsMap.RepairEstimate =
+  repairEstimate.toFixed(2);
 
-    fieldsMap.GrossLoss =
-      String(grossLoss);
+fieldsMap.GrossLoss =
+  grossLoss.toFixed(2);
 
-    fieldsMap.NetLoss =
-      String(netLoss);
+fieldsMap.NetLoss =
+  netLoss.toFixed(2);
 
     // ============================================================
     // 6. REPLACE PLACEHOLDERS IN HTML

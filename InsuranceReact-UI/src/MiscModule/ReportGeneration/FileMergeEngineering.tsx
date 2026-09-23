@@ -43,7 +43,9 @@ import MarineCommunication from "../PreliminaryStageTabs/MarineCommunication";
 import EngineeringFieldSurvey, {
   EngineeringFieldSurveyRef,
 } from "../Workflow/EngineeringFieldSurvey/EngineeringFieldSurvey";
-import EngineeringEsr, { EngineeringEsrRef } from "../Workflow/EngineeringEsr/EngineeringEsr"
+import EngineeringEsr, {
+  EngineeringEsrRef,
+} from "../Workflow/EngineeringEsr/EngineeringEsr";
 import Assessment from "../Workflow/EngineeringAssessment/Assessment";
 import EngineeringConclusion from "../Workflow/Engineeringconclusion/EngineeringConclusion";
 
@@ -336,7 +338,9 @@ export default function FileMergeEngineering() {
       }
 
       setLoadingStep("Rendering engineering components off-screen...");
-      await new Promise((resolve) => setTimeout(resolve, 2200));
+      
+await new Promise((resolve) => requestAnimationFrame(resolve));
+await new Promise((resolve) => requestAnimationFrame(resolve));
 
       const files: FileEntry[] = [...initialFiles];
 
@@ -386,9 +390,64 @@ export default function FileMergeEngineering() {
             ref.current &&
             typeof ref.current.generatePdfBase64 === "function"
           ) {
-            const base64 = await ref.current.generatePdfBase64();
-            if (base64) saveSegmentToRedux(index, pageName, tabName, base64);
-          }
+            const base64 = await ref.current.generatePdfBase64(); //abhi
+
+            if (base64) {
+              // ONLY Engineering > Preliminary Stage > About Claim
+              if (
+                pageName === "Preliminary Stage" &&
+                (tabName === "About Claim" ||
+                  tabName === "Communication" ||
+                  tabName === "About Loss" ||
+                  tabName === "About Policy")
+              ) {
+                try {
+                  const pdfBytes = await fetch(base64).then((res) =>
+                    res.arrayBuffer(),
+                  );
+                  const claimPdf = await PDFDocument.load(pdfBytes);
+
+                  const MM_TO_PT = 72 / 25.4;
+                  const EQUAL_MARGIN_MM = 7;
+                  const marginPt = EQUAL_MARGIN_MM * MM_TO_PT;
+
+                  claimPdf.getPages().forEach((page) => {
+                    const { height } = page.getSize();
+
+                    // Keep left/right exactly same.
+                    // Reduce only vertical content height.
+                    const targetHeight = height - 2 * marginPt;
+
+                    const scaleY = targetHeight / height;
+
+                    // Left/right unchanged
+                    page.scaleContent(1, scaleY);
+
+                    // ONLY Communication: move content downward
+                    const communicationTopGap =
+                      tabName === "Communication" ? -5 * MM_TO_PT : 0;
+
+                    page.translateContent(0, marginPt + communicationTopGap);
+                  });
+                  const shiftedBase64 = await claimPdf.saveAsBase64({
+                    dataUri: true,
+                  });
+
+                  saveSegmentToRedux(index, pageName, tabName, shiftedBase64);
+                } catch (shiftError) {
+                  console.error(
+                    "[FileMergeEngineering] About Claim top gap adjustment failed:",
+                    shiftError,
+                  );
+
+                  saveSegmentToRedux(index, pageName, tabName, base64);
+                }
+              } else {
+                // ALL OTHER MODULES/PAGES remain exactly as they are
+                saveSegmentToRedux(index, pageName, tabName, base64);
+              }
+            }
+          } //abhi
         } catch (err) {
           console.error(
             `[FileMergeEngineering] Failed generating ${name}:`,
@@ -440,7 +499,7 @@ export default function FileMergeEngineering() {
         if (fieldSurveyRef.current) {
           const fsBase64 = await fieldSurveyRef.current.generatePdfBase64();
           if (fsBase64) {
-            saveSegmentToRedux(5, 'Field Survey', 'Field Survey', fsBase64);
+            saveSegmentToRedux(5, "Field Survey", "Field Survey", fsBase64);
           }
         }
       } catch (err) {
@@ -450,20 +509,23 @@ export default function FileMergeEngineering() {
         );
       }
 
-       // 6: ESR Generation in FileMergeEngineering.tsx
-// 6: ESR Generation in FileMergeEngineering.tsx
-// In FileMergeEngineering.tsx inside generateAllPdfs
-setLoadingStep('Generating PDF for Engineering ESR...');
-try {
-  if (esrRef.current && typeof esrRef.current.generatePdfBase64 === 'function') {
-    const esrBase64 = await esrRef.current.generatePdfBase64();
-    if (esrBase64) {
-      saveSegmentToRedux(6, 'ESR', 'ESR', esrBase64);
-    }
-  }
-} catch (err) {
-  console.error('[FileMergeEngineering] ESR PDF generation failed:', err);
-}
+      // 6: ESR Generation in FileMergeEngineering.tsx
+      // 6: ESR Generation in FileMergeEngineering.tsx
+      // In FileMergeEngineering.tsx inside generateAllPdfs
+      setLoadingStep("Generating PDF for Engineering ESR...");
+      try {
+        if (
+          esrRef.current &&
+          typeof esrRef.current.generatePdfBase64 === "function"
+        ) {
+          const esrBase64 = await esrRef.current.generatePdfBase64();
+          if (esrBase64) {
+            saveSegmentToRedux(6, "ESR", "ESR", esrBase64);
+          }
+        }
+      } catch (err) {
+        console.error("[FileMergeEngineering] ESR PDF generation failed:", err);
+      }
       // 7: Assessment (A4 Landscape)
       // ==========================================
       // 7: ASSESSMENT
@@ -478,7 +540,8 @@ try {
         }
 
         // Wait until Assessment is fully rendered
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
 
         const assessmentRoot = assessmentContainerRef.current;
 
@@ -553,7 +616,7 @@ try {
           }
 
           const canvas = await html2canvas(sheetPage, {
-            scale: 2,
+            scale: 1.5,
             useCORS: true,
             logging: false,
             backgroundColor: "#ffffff",
@@ -572,7 +635,7 @@ try {
 
         // Replace lines ~335 to ~388 in FileMergeEngineering.tsx
         const calculationCanvas = await html2canvas(calculationPage, {
-          scale: 2,
+          scale: 1.5,
           useCORS: true,
           logging: false,
           backgroundColor: "#ffffff",
@@ -646,6 +709,10 @@ try {
 
         // Add calculation page WITHOUT cropping
         addCanvasToPdf(calculationCanvas);
+        // PDF ONLY: remove the last Assessment calculation page
+        if (pdf.getNumberOfPages() > 1) {
+          pdf.deletePage(pdf.getNumberOfPages());
+        }
 
         const assessBase64 = pdf.output("datauristring");
 
@@ -1031,23 +1098,23 @@ try {
             surveyId={referenceNo || ""}
           />
           <AboutPolicyEngineeringPage
-  ref={aboutPolicyRef}
-  uuid={cattleIntimationGenId?.toString() || ''}
-  fieldData={aboutPolicyData}
-  currentFocusedElement={null}
-  onFocus={() => {}}
-  onFieldChange={(fieldId, value) => {
-    setAboutPolicyData((prev: any) => ({
-      ...prev,
-      [fieldId]: value
-    }));
-  }}
-  onFormatUpdate={() => {}}
-  referenceNo={referenceNo || ''}
-  refreshTrigger={0}
-  cattleintimationgenid={Number(cattleIntimationGenId || 0)}
-  tagNo={assetDetail || ''}
-/>
+            ref={aboutPolicyRef}
+            uuid={cattleIntimationGenId?.toString() || ""}
+            fieldData={aboutPolicyData}
+            currentFocusedElement={null}
+            onFocus={() => {}}
+            onFieldChange={(fieldId, value) => {
+              setAboutPolicyData((prev: any) => ({
+                ...prev,
+                [fieldId]: value,
+              }));
+            }}
+            onFormatUpdate={() => {}}
+            referenceNo={referenceNo || ""}
+            refreshTrigger={0}
+            cattleintimationgenid={Number(cattleIntimationGenId || 0)}
+            tagNo={assetDetail || ""}
+          />
           <MarineAboutLoss
             ref={aboutLossRef}
             fieldData={initialSurveyData}
@@ -1084,27 +1151,26 @@ try {
             </div>
 
             {/* ESR Fragment */}
-{/* ESR Fragment */}
-{/* In FileMergeEngineering.tsx */}
-<div
-  ref={esrContainerRef}
-  style={{
-    width: '297mm',
-    minWidth: '297mm',
-    minHeight: '210mm',
-    position: 'relative',
-    overflow: 'visible',
-    background: '#ffffff'
-  }}
->
-  <EngineeringEsr
-    ref={esrRef}
-    cattleIntimationGenId={Number(cattleIntimationGenId)}
-    referenceNo={referenceNo || ''}
-    readOnly={false}
-  />
-</div>
-             
+            {/* ESR Fragment */}
+            {/* In FileMergeEngineering.tsx */}
+            <div
+              ref={esrContainerRef}
+              style={{
+                width: "297mm",
+                minWidth: "297mm",
+                minHeight: "210mm",
+                position: "relative",
+                overflow: "visible",
+                background: "#ffffff",
+              }}
+            >
+              <EngineeringEsr
+                ref={esrRef}
+                cattleIntimationGenId={Number(cattleIntimationGenId)}
+                referenceNo={referenceNo || ""}
+                readOnly={false}
+              />
+            </div>
 
             {/* Assessment Fragment (Landscape) */}
             <div

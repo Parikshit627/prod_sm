@@ -1703,6 +1703,8 @@ export default function Assessment({
 
   const [toolMode, setToolMode] = useState<ToolMode>("custom");
   const [sfInitData, setSfInitData] = useState<SheetData[] | null>(null);
+  const [savedSyncfusionJson, setSavedSyncfusionJson] =
+  useState<object | null>(null);
   const sfRef =
     useRef<import("./SyncfusionCanvas").SyncfusionCanvasHandle>(null);
 
@@ -1764,60 +1766,97 @@ export default function Assessment({
           await miscEngineeringService.getEngineeringAssessmentSheet(
             cattleIntimationGenId,
           );
-        console.log("GET Assessment Response:", response);
 
         if (!isMounted) return;
 
-        if (response && response.data) {
-          const apiData = response.data;
+        if (response) {
+           const apiData = response.data ?? response;
+            console.log("FINAL apiData used by Assessment:", apiData);
           if (apiData.companyGenId) {
             setCompanyGenId(apiData.companyGenId);
           }
+// Keep Custom Grid loading exactly as before
+if (
+  apiData.tabData &&
+  Array.isArray(apiData.tabData.sheets) &&
+  apiData.tabData.sheets.length > 0
+) {
+  dispatch({
+    type: "LOAD_SHEETS",
+    sheets: apiData.tabData.sheets,
+  });
+}
 
-          if (
-            apiData.tabData &&
-            Array.isArray(apiData.tabData.sheets) &&
-            apiData.tabData.sheets.length > 0
-          ) {
-            dispatch({ type: "LOAD_SHEETS", sheets: apiData.tabData.sheets });
-          }
+// Load the ORIGINAL Syncfusion workbook if available
+if (
+  apiData.tabData?.syncfusionJson &&
+  typeof apiData.tabData.syncfusionJson === "object"
+) {
+  console.log(
+    "Loaded native Syncfusion JSON from API:",
+    apiData.tabData.syncfusionJson
+  );
 
-          if (apiData.assessmentPanel) {
-            const ap = apiData.assessmentPanel;
+  setSavedSyncfusionJson(apiData.tabData.syncfusionJson);
+}
+          const hasSavedAssessment =
+          apiData.assessmentPanel &&
+          Object.keys(apiData.assessmentPanel).length > 0;
 
-            // MAP DIRECTLY TO 0 FALLBACKS
-            const mappedPanel: EngineeringAssessmentValues = {
+          if (hasSavedAssessment) {
+          // =======================================================
+           // CASE 1: ASSESSMENT ALREADY SAVED
+           // =======================================================
+
+          const ap = apiData.assessmentPanel;
+
+          const mappedPanel: EngineeringAssessmentValues = {
               cost: Number(ap.cost ?? 0),
               insurance: Number(ap.insurance ?? 0),
               freight: Number(ap.freight ?? 0),
               freightOthers: Number(ap.freightOthers ?? 0),
-              excessPercent: Number(ap.excessPercent ?? 0),
+
+               excessPercent: Number(ap.excessPercent ?? 0),
               minimumExcess: Number(ap.minimumExcess ?? 0),
+
               grossLoss: Number(ap.grossLoss ?? 0),
               valuationLossInput: Number(ap.valuationLossInput ?? 0),
               salvage: Number(ap.salvage ?? 0),
               charges: Number(ap.charges ?? 0),
               otherDeductible: Number(ap.otherDeductible ?? 0),
-              lossType: ap.lossTypeSelect || ap.lossType || "Reinstatement",
-              excessBase: (ap.excessBaseSelect || ap.excessBase || "claim") as
-                | "claim"
-                | "si",
-              depMethod: ap.depMethod || "Age Wise",
-              salvageMethod: ap.salvageMethod || "By Quotation",
-              lossMinMethod: ap.lossMinMethod || "Loss Minimisation",
-              averageClauseMode: (ap.averageClauseSelect ||
-                ap.averageClauseMode ||
-                "Applicable") as "Applicable" | "Waived" | "Adequate",
-              otherDeductionType: ap.otherDeductionType || "Substandard",
-              notes: ap.assessmentNotes || ap.notes || "",
-            };
 
-            console.log("Mapped AssessmentPanel State:", mappedPanel);
-            setAssessVals(mappedPanel);
-            setDataIsReal(true);
-          } else {
-            // IF NO ASSESSMENT PANEL RECORD RETURNED FROM API, LOAD CLEAN ZEROS
-            setAssessVals(defaultAssessmentValues);
+              lossType:ap.lossTypeSelect ||ap.lossType ||"Reinstatement",
+              excessBase: (ap.excessBaseSelect ||ap.excessBase ||"claim") as "claim" | "si",
+              depMethod:ap.depMethod ||"Age Wise",
+              salvageMethod:ap.salvageMethod ||"By Quotation",
+              lossMinMethod:ap.lossMinMethod ||"Loss Minimisation",
+              averageClauseMode: (ap.averageClauseSelect ||ap.averageClauseMode ||"Applicable") as "Applicable" | "Waived" | "Adequate",
+              otherDeductionType:ap.otherDeductionType ||"Substandard",
+              notes:ap.assessmentNotes ||ap.notes ||"",};
+              console.log("Assessment already saved. Loading Assessment data:", mappedPanel);
+              setAssessVals(mappedPanel);
+              // This data came from Assessment API
+              setDataIsReal(true);} else {
+                console.log("No saved Assessment found. Loading initial values from Field Survey...");
+                try {
+                  const fieldSurveyResponse =await miscEngineeringService.getEngineeringFieldSurveyDetails(cattleIntimationGenId);
+                  if (!isMounted) return;
+                  const fieldSurveyData = fieldSurveyResponse?.data;
+                  console.log("Field Survey data used for initial Assessment:",fieldSurveyData);
+                  setAssessVals({
+                     ...defaultAssessmentValues,
+                      // Field Survey -> Assessment
+                       cost: Number(String(fieldSurveyData?.sumInsuredPolicy ?? "0").replace(/[₹,\s]/g, "")),
+                       insurance: Number(String(fieldSurveyData?.currentValueItem ?? "0")  .replace(/[₹,\s]/g, "") ),});
+                       // These are valid initial values
+                   setDataIsReal(true);
+                } catch (fieldSurveyError) {
+                    console.warn("Could not load Field Survey for initial Assessment values:",
+                    fieldSurveyError);
+                    // Final fallback
+                  setAssessVals(defaultAssessmentValues);
+                  setDataIsReal(false);
+            }
           }
         }
       } catch (err) {
@@ -2062,14 +2101,35 @@ export default function Assessment({
     const amountInWords = numberToIndianWords(netAssessment) + " Only";
 
     // 2. Build Payload with Exact Backend Property Names
+    let tabData;
+
+if (toolMode === "syncfusion") {
+  const syncfusionResult = await sfRef.current?.saveAsJson();
+
+  console.log("FULL SYNCFUSION JSON:", syncfusionResult);
+
+  const jsonObject = (syncfusionResult as any)?.jsonObject;
+
+  console.log("SYNCFUSION JSON OBJECT:", jsonObject);
+  console.log("SYNCFUSION WORKBOOK:", jsonObject?.Workbook);
+
+  tabData = {
+    sheets: jsonObject?.Workbook?.sheets ?? [],
+    syncfusionJson: jsonObject ?? null,
+  };
+} else {
+  // Normal Custom Grid flow
+  tabData = {
+    sheets: st.sheets,
+  };
+}
     const savePayload = {
       cattleIntimationGenId: cattleIntimationGenId ?? "",
       referenceNo: claimNo || referenceNo || "",
       companyGenId: companyGenId || "",
       tabName: "Assessment",
-      tabData: {
-        sheets: st.sheets,
-      },
+      tabData: tabData,
+      
       assessmentPanel: {
         cost,
         insurance,
@@ -2128,7 +2188,7 @@ export default function Assessment({
     }
   }
 
-  async function handleImportExcel() {
+  /* async function handleImportExcel() {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.accept = ".xlsx,.xls";
@@ -2165,9 +2225,73 @@ export default function Assessment({
       }
     };
     inp.click();
-  }
+  } */
 
-  function handleExportExcel() {
+    async function handleImportExcel() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".xlsx,.xls";
+
+  inp.onchange = async () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+
+    const id = toast.loading("Importing Excel file…");
+
+    try {
+      setImportError(null);
+
+      if (toolMode === "syncfusion") {
+        // Open Excel in Syncfusion
+        const buf = await f.arrayBuffer();
+        sfRef.current?.openBuffer(buf, f.name);
+
+        // Also load the same Excel into Custom Grid state
+        const sheets = await importExcel(f);
+
+        if (sheets.length > 0) {
+          dispatch({
+            type: "LOAD_SHEETS",
+            sheets,
+            sample: f.name.replace(/\.[^.]+$/, ""),
+          });
+        }
+
+        toast.success(
+          "Excel file opened in Syncfusion and loaded into Custom Grid",
+          { id }
+        );
+      } else {
+        const sheets = await importExcel(f);
+
+        if (!sheets.length) {
+          toast.error("No sheets found in the file", { id });
+          return;
+        }
+
+        dispatch({
+          type: "LOAD_SHEETS",
+          sheets,
+          sample: f.name.replace(/\.[^.]+$/, ""),
+        });
+
+        toast.success(
+          `Imported ${sheets.length} sheet(s) with full formatting`,
+          { id }
+        );
+      }
+    } catch (err: any) {
+      const msg =
+        "Import failed: " + (err?.message ?? String(err));
+
+      setImportError(msg);
+      toast.error(msg, { id });
+    }
+  };
+
+  inp.click();
+}
+    function handleExportExcel() {
     if (toolMode === "syncfusion") {
       sfRef.current?.exportXlsx("SurveyMaster_Assessment.xlsx");
       toast.success("Exported from Syncfusion Spreadsheet");
@@ -3551,6 +3675,15 @@ export default function Assessment({
                 <SyncfusionCanvas
                   ref={sfRef}
                   initialData={sfInitData}
+                  initialJson={savedSyncfusionJson}
+                  onNativeExcelLoaded={(json) => {
+    console.log(
+      "Original Excel structure captured:",
+      json
+    );
+
+    //setSavedSyncfusionJson(json);
+  }}
                   height="100%"
                 />
               </div>
