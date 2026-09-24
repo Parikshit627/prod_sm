@@ -399,4 +399,6 @@ public interface UserSurveyorBasicDetailsRepo extends JpaRepository<UserSurveyor
           		List<Map<String, Object>> findStatusAndVehicleTypeByCompanyGenIdAndAssignTo(String companyGenId,String assignTo);
              
              // change --parikshit -- end -09-04-2026
+             
+             boolean existsByReferenceNo(String referenceNo);
 }                   

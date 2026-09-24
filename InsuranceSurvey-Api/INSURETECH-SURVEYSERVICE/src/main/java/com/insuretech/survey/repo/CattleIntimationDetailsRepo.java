@@ -120,6 +120,9 @@ public interface CattleIntimationDetailsRepo extends JpaRepository<CattleIntimat
 	Page<CattleDashboardModel> findCattleDashboard(@Param("companyGenId") String companyGenId,
 		    @Param("nonMotorType") List<String>  nonMotorType, Pageable pageable);
 	boolean existsById(Long id);
+	
+	
+	boolean existsByReferenceNo(String referenceNo);
 
 
 }

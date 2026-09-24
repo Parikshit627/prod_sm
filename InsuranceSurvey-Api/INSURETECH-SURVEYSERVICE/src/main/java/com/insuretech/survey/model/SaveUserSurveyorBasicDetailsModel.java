@@ -72,5 +72,7 @@ public class SaveUserSurveyorBasicDetailsModel {
 	private String surveyLocationGST;
 	private String natureOfLoss;
 	private String expectedDateOfCompletionOfRepair ;
+	
+	private String oldReferenceNo;
 
 }

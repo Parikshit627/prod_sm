@@ -21,6 +21,7 @@ export class BasicDetailsViewComponent implements OnInit {
   claimDetails: any = {};
   companyGenId: any;
   isEditMode = false;
+  oldReferenceNo: string = '';
   updateInsuranceForm!: FormGroup;
   filteredOffices: any[] = [];
   allOffices: any[] = []; // Store all deputing offices for filtering
@@ -140,6 +141,7 @@ export class BasicDetailsViewComponent implements OnInit {
           localStorage.setItem('surveyType', res.data.surveyType);
           this.claimDetails = { ...res.data };
           console.log('Claim Details:', this.claimDetails);
+          this.oldReferenceNo = this.claimDetails.referenceNo;
 
           // ================= PROXIMITY CHECK =================
 
@@ -376,7 +378,7 @@ else if (isDelayIntimation) {
 
   buildForm(): void {
     this.updateInsuranceForm = this.fb.group({
-      referenceNo: [{ value: '', disabled: true }],
+      referenceNo: [''],
       policyNo: [''],
       asset: [''],
       claimNo: [''],
@@ -459,7 +461,12 @@ else if (isDelayIntimation) {
   saveClaimDetails(): void {
     if (this.updateInsuranceForm.valid) {
 
-      const dateFields = ['dateOfloss', 'policyStartDate', 'policyEndDate'];
+      const dateFields = [
+  'dateOfIntimation',
+  'dateOfloss',
+  'policyStartDate',
+  'policyEndDate'
+];
 
       dateFields.forEach(field => {
         const rawValue = this.updateInsuranceForm.get(field)?.value;
@@ -501,7 +508,8 @@ else if (isDelayIntimation) {
       const updateRequest = {
         ...this.updateInsuranceForm.value,
         companyRegGenId: this.companyGenId,
-        referenceNo: this.claimDetails.referenceNo
+       oldReferenceNo: this.oldReferenceNo,
+  referenceNo: this.updateInsuranceForm.get('referenceNo')?.value
       };
       console.log('Form Values:', this.updateInsuranceForm.value);
       console.log('Update Request:', updateRequest);
@@ -509,20 +517,39 @@ else if (isDelayIntimation) {
       const proceedSave = () => {
 
         this.service.postService(this.apiConstant.Update_Basic_Details, updateRequest).subscribe(
-          (response) => {
+  (response: any) => {
 
-            console.log('Update Success:', response);
+    console.log('Update Response:', response);
 
-            this.claimDetails = {
-              ...this.claimDetails,
-              ...this.updateInsuranceForm.value
-            };
+    // ================= BACKEND ERROR RESPONSE =================
+    if (response?.httpStatus !== 'OK') {
 
-            this.openConfirmationPopup(
-              'success',
-              'Data saved successfully.'
-            );
-          },
+      this.openConfirmationPopup(
+        'error',
+        response?.message || 'Something went wrong while updating data.'
+      );
+
+      return;
+    }
+
+    // ================= SUCCESS =================
+
+    console.log('Update Success:', response);
+
+    this.claimDetails = {
+      ...this.claimDetails,
+      ...this.updateInsuranceForm.value
+    };
+
+    // New reference becomes old reference for next update
+    this.oldReferenceNo = this.claimDetails.referenceNo;
+
+    this.openConfirmationPopup(
+      'success',
+      response?.message || 'Data saved successfully.'
+    );
+  },
+
           (error) => {
 
             console.error('Update Error:', error);

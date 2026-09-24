@@ -427,84 +427,228 @@ public class UserSurveyorServiceImpl extends AbstractMasterRepository implements
 	}
     //kishore end
 	@Override
-	public ResponseModel updateBasicDetails(SaveUserSurveyorBasicDetailsModel saveUserSurveyorBasicDetailsModel) {
-		String methodName = "updateBasicDetails";
-		ResponseModel response = new ResponseModel();
+public ResponseModel updateBasicDetails(
+        SaveUserSurveyorBasicDetailsModel saveUserSurveyorBasicDetailsModel) {
 
-		try {
-			log.info("Update user Surveyor basic (initial) details by userSurveyorLoginId: "
-					+ saveUserSurveyorBasicDetailsModel.getCreatedBy() + "  Method Name" + methodName + " Class : "
-					+ this.getClass());
+    String methodName = "updateBasicDetails";
+    ResponseModel response = new ResponseModel();
 
-			UserSurveyorBasicDetails userSurveyorBasicDetails = userSurveyorBasicDetailsRepo
-					.findByReferenceNo(saveUserSurveyorBasicDetailsModel.getReferenceNo());
-			if (userSurveyorBasicDetails != null) {
-				BeanUtils.copyProperties(saveUserSurveyorBasicDetailsModel, userSurveyorBasicDetails,
-						"insuranceClaimId", "companyGenId", "createdBy");
-				userSurveyorBasicDetails.setUpdateDate(new Timestamp(System.currentTimeMillis()));
-				try {
-					VehicleDetails vehicleNo = vehicleDetailsRepo
-							.findByInsurenceGenId(userSurveyorBasicDetails.getInsuranceClaimId());
-					vehicleNo.setRegNo(saveUserSurveyorBasicDetailsModel.getAsset());
-					vehicleDetailsRepo.save(vehicleNo);
-				} catch (Exception e) {
-					// TODO: handle exception
-					response.setMessage("Error : " + e.getLocalizedMessage());
-				}
-				try {
-					PolicyDetails policydetails = policyDetailsRepo.findByInsurenceGenIdAndCompanyGenId(
-							userSurveyorBasicDetails.getInsuranceClaimId(), userSurveyorBasicDetails.getCompanyGenId());
-					SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd"); // or your required format
+    try {
 
-					if (saveUserSurveyorBasicDetailsModel.getPolicyStartDate() != null
-							&& !saveUserSurveyorBasicDetailsModel.getPolicyStartDate().toString().trim().isEmpty()) {
-						policydetails.setPolicyFrom(sdf.format(saveUserSurveyorBasicDetailsModel.getPolicyStartDate()));
-					}
+        log.info("Update user Surveyor basic details by userSurveyorLoginId: "
+                + saveUserSurveyorBasicDetailsModel.getCreatedBy()
+                + " Method Name: " + methodName
+                + " Class: " + this.getClass());
 
-					if (saveUserSurveyorBasicDetailsModel.getPolicyEndDate() != null
-							&& !saveUserSurveyorBasicDetailsModel.getPolicyEndDate().toString().trim().isEmpty()) {
-						policydetails.setPolicyTo(sdf.format(saveUserSurveyorBasicDetailsModel.getPolicyEndDate()));
-					}
-					policydetails.setPolicyNo(saveUserSurveyorBasicDetailsModel.getPolicyNo());
-					policydetails.setClaimNo(saveUserSurveyorBasicDetailsModel.getClaimNo());
-					policydetails.setAddress(saveUserSurveyorBasicDetailsModel.getInsuredAddress());
-					policydetails.setInsuredName(saveUserSurveyorBasicDetailsModel.getInsuredName());
+        // OLD and NEW Reference Number
+        String oldReferenceNo = saveUserSurveyorBasicDetailsModel.getOldReferenceNo();
+        String newReferenceNo = saveUserSurveyorBasicDetailsModel.getReferenceNo();
 
-					policyDetailsRepo.save(policydetails);
-				} catch (Exception e) {
-					response.setMessage("Error : " + e.getLocalizedMessage());
+        if (newReferenceNo == null || newReferenceNo.trim().isEmpty()) {
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Reference Number is required");
+            return response;
+        }
+        newReferenceNo = newReferenceNo.trim();
 
-					// TODO: handle exception
-				}
-				// Change -- Aman -- Start
-				userSurveyorBasicDetails.setAssignTo(saveUserSurveyorBasicDetailsModel.getAssistantEmail());
-				// Change -- Aman -- End
-				userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+        // Sirf tab check karo jab reference number change hua ho
+        if (!newReferenceNo.equals(oldReferenceNo)) {
 
-				response.setData(userSurveyorBasicDetails);
-				response.setHttpStatus(HttpStatus.OK);
-				response.setMessage("Data updated Successfully");
-				log.info(
-						"Respond : data updated successfully for user Surveyor basic (initial) details by userSurveyorLoginId: "
-								+ saveUserSurveyorBasicDetailsModel.getCreatedBy() + "  Method Name" + methodName
-								+ " Class : " + this.getClass());
-			} else {
-				response.setHttpStatus(HttpStatus.OK);
-				response.setMessage("No data found in Db against Insurance Claim Id : "
-						+ saveUserSurveyorBasicDetailsModel.getInsuranceClaimId());
-				log.info("No data found in Db against Insurance Claim Id : "
-						+ saveUserSurveyorBasicDetailsModel.getInsuranceClaimId() + "  Method Name" + methodName
-						+ " Class : " + this.getClass());
-			}
+            boolean existsInMotor = userSurveyorBasicDetailsRepo.existsByReferenceNo(newReferenceNo);
+            boolean existsInCattle = cattleIntimationDetailsRepo.existsByReferenceNo(newReferenceNo);
 
-		} catch (Exception e) {
-			log.error("An error occurred while updating user Surveyor basic (initial) details by userSurveyorLoginId: "
-					+ e.getMessage(), "  Method Name" + methodName + " Class : " + this.getClass());
-			response.setMessage("Error : " + e.getLocalizedMessage());
+            if (existsInMotor || existsInCattle) {
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Reference Number already exists: " + newReferenceNo);
+                return response;
+            }
+        }
+      
 
-		}
-		return response;
-	}
+        UserSurveyorBasicDetails userSurveyorBasicDetails =
+                userSurveyorBasicDetailsRepo
+                        .findByReferenceNo(oldReferenceNo);
+
+        if (userSurveyorBasicDetails != null) {
+
+
+            BeanUtils.copyProperties(
+                    saveUserSurveyorBasicDetailsModel,
+                    userSurveyorBasicDetails,
+                    "insuranceClaimId",
+                    "companyGenId",
+                    "createdBy",
+                    "oldReferenceNo"
+            );
+
+
+            userSurveyorBasicDetails.setReferenceNo(newReferenceNo);
+
+            userSurveyorBasicDetails.setUpdateDate(
+                    new Timestamp(System.currentTimeMillis())
+            );
+
+
+            try {
+
+                VehicleDetails vehicleNo =
+                        vehicleDetailsRepo.findByInsurenceGenId(
+                                userSurveyorBasicDetails.getInsuranceClaimId()
+                        );
+
+                if (vehicleNo != null) {
+
+                    vehicleNo.setRegNo(
+                            saveUserSurveyorBasicDetailsModel.getAsset()
+                    );
+
+                    vehicleDetailsRepo.save(vehicleNo);
+                }
+
+            } catch (Exception e) {
+
+                response.setMessage(
+                        "Vehicle Details Error: "
+                                + e.getLocalizedMessage()
+                );
+            }
+
+
+            try {
+
+                PolicyDetails policydetails =
+                        policyDetailsRepo.findByInsurenceGenIdAndCompanyGenId(
+                                userSurveyorBasicDetails.getInsuranceClaimId(),
+                                userSurveyorBasicDetails.getCompanyGenId()
+                        );
+
+                if (policydetails != null) {
+
+                    SimpleDateFormat sdf =
+                            new SimpleDateFormat("yyyy-MM-dd");
+
+                    if (saveUserSurveyorBasicDetailsModel
+                            .getPolicyStartDate() != null
+                            && !saveUserSurveyorBasicDetailsModel
+                            .getPolicyStartDate()
+                            .toString()
+                            .trim()
+                            .isEmpty()) {
+
+                        policydetails.setPolicyFrom(
+                                sdf.format(
+                                        saveUserSurveyorBasicDetailsModel
+                                                .getPolicyStartDate()
+                                )
+                        );
+                    }
+
+                    if (saveUserSurveyorBasicDetailsModel
+                            .getPolicyEndDate() != null
+                            && !saveUserSurveyorBasicDetailsModel
+                            .getPolicyEndDate()
+                            .toString()
+                            .trim()
+                            .isEmpty()) {
+
+                        policydetails.setPolicyTo(
+                                sdf.format(
+                                        saveUserSurveyorBasicDetailsModel
+                                                .getPolicyEndDate()
+                                )
+                        );
+                    }
+
+                    policydetails.setPolicyNo(
+                            saveUserSurveyorBasicDetailsModel.getPolicyNo()
+                    );
+
+                    policydetails.setClaimNo(
+                            saveUserSurveyorBasicDetailsModel.getClaimNo()
+                    );
+
+                    policydetails.setAddress(
+                            saveUserSurveyorBasicDetailsModel
+                                    .getInsuredAddress()
+                    );
+
+                    policydetails.setInsuredName(
+                            saveUserSurveyorBasicDetailsModel
+                                    .getInsuredName()
+                    );
+
+                    policyDetailsRepo.save(policydetails);
+                }
+
+            } catch (Exception e) {
+
+                response.setMessage(
+                        "Policy Details Error: "
+                                + e.getLocalizedMessage()
+                );
+            }
+
+
+            userSurveyorBasicDetails.setAssignTo(
+                    saveUserSurveyorBasicDetailsModel
+                            .getAssistantEmail()
+            );
+
+
+            userSurveyorBasicDetails =
+                    userSurveyorBasicDetailsRepo.save(
+                            userSurveyorBasicDetails
+                    );
+
+            response.setData(userSurveyorBasicDetails);
+            response.setHttpStatus(HttpStatus.OK);
+            response.setMessage("Data updated Successfully");
+
+            log.info(
+                    "Respond: data updated successfully for user Surveyor basic details"
+                            + " by userSurveyorLoginId: "
+                            + saveUserSurveyorBasicDetailsModel.getCreatedBy()
+                            + " Method Name: "
+                            + methodName
+                            + " Class: "
+                            + this.getClass()
+            );
+
+        } else {
+
+
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+
+            response.setMessage(
+                    "No data found against  Reference Number: "
+                            + oldReferenceNo
+            );
+
+            log.info(
+                    "No data found against Reference Number: "
+                            + oldReferenceNo
+            );
+        }
+
+    } catch (Exception e) {
+
+        log.error(
+                "An error occurred while updating user Surveyor basic details: "
+                        + e.getMessage()
+                        + " Method Name: "
+                        + methodName
+                        + " Class: "
+                        + this.getClass()
+        );
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+                "Error : " + e.getLocalizedMessage()
+        );
+    }
+
+    return response;
+}
 
 	@Override
 	public ResponseModel assignForApproval(AssignApprovalModel assignApprovalModel) {

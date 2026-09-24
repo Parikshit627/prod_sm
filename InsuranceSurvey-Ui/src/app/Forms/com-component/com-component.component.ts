@@ -2228,6 +2228,7 @@ console.log(
 
     if (this.currentTable === 'parts' && params.column.getColId() === 'type') {
       this.onPartTypeChange(params.newValue, params.node);
+      return;
     }
 
     // Mark labGst as manually edited if changed
@@ -4109,6 +4110,23 @@ console.log(
 
       // Sync the Labour table rows with the cleaned parts
       this.syncLabourRow(-1);
+      //kishore start
+      this.partsData.forEach(row => {
+        if (!row.type) {
+          return;
+        }
+      const type = String(row.type).toUpperCase().trim();
+      // Only fill missing depreciation here.
+      // Do NOT overwrite an explicitly updated dep value.
+      if (row.dep === null || row.dep === undefined || String(row.dep).trim() === '') {
+        const dep = this.depMap?.get(type);
+
+        if (dep !== undefined && dep !== null) {
+          row.dep = dep;
+        }
+      }
+      });
+      //kishore end
 
       // 1. Prepare Payload
       const filteredPartsData = this.partsData
@@ -4933,7 +4951,7 @@ console.log(
     saveAs(blob, fileName);
   }
 
-  onPartTypeChange(selectedType: string, rowNode: IRowNode<any>): void {
+  /* onPartTypeChange(selectedType: string, rowNode: IRowNode<any>): void {
     const rowIndex = rowNode.rowIndex;
     if (rowIndex == null) {
       console.error('Row index is null, cannot update row.');
@@ -4971,7 +4989,165 @@ console.log(
         this.openConfirmationPopup('error', 'Failed to fetch material type.');
       }
     );
+  } */
+ //kishore change start
+  onPartTypeChange(selectedType: string, rowNode: IRowNode<any>): void {
+    if (!rowNode || !rowNode.data) {
+    console.error('Invalid row node for type change.');
+    return;}
+
+    const normalizedType = String(selectedType || '').toUpperCase().trim();
+    // Keep stable identity before async API call
+    const rowId = rowNode.data.id;
+    const rowSNo = rowNode.data.sNo;
+
+    // Find the actual row in partsData
+    const partsIndex = this.partsData.findIndex(row => {
+
+    // Prefer DB id when available
+    if (rowId != null && row.id != null) {
+      return row.id === rowId;
+    }
+
+      // Fallback to sNo
+      return row.sNo === rowSNo;
+    });
+
+    if (partsIndex === -1) {
+      console.error('Unable to find row in partsData for type change:',selectedType,rowSNo);
+      return;
+    }
+
+    const applyTypeAndDep = (depValue: any) => {
+
+    const currentRow = this.partsData[partsIndex];
+
+    const updatedRow = {
+      ...currentRow,
+
+      type: normalizedType,
+      dep: depValue,
+
+      companyGenId: this.companyGenId,
+      insurenceGenId: this.insurenceGenId
+    };
+
+    // IMPORTANT:
+    // Update the real source of truth FIRST
+    this.partsData[partsIndex] = updatedRow;
+
+    // currentData should point to the same updated data
+    this.currentData = this.partsData;
+
+    // Recalculate using the NEW depreciation
+    this.recalculateParts(updatedRow);
+
+    // Update grid
+    rowNode.setData(updatedRow);
+
+    this.gridApi?.refreshCells({
+      rowNodes: [rowNode],
+      columns: [
+        'type',
+        'dep',
+        'exDep',
+        'exAllowed',
+        'exTax',
+        'assessed'
+      ],
+      force: true
+    });
+
+    // Sync labour after the part row is completely updated
+    if (updatedRow.partsName && updatedRow.partsName.trim() !== '') {
+      this.syncLabourRow(-1);
+    }
+
+    this.updatePinnedBottomRow();
+
+    console.log('TYPE/DEP UPDATED:', {
+      sNo: updatedRow.sNo,
+      type: updatedRow.type,
+      dep: updatedRow.dep,
+      exDep: updatedRow.exDep,
+      exAllowed: updatedRow.exAllowed,
+      exTax: updatedRow.exTax,
+      assessed: updatedRow.assessed
+    });
+  };
+
+
+  // --------------------------------------------------
+  // 1. Use already loaded depreciation map if available
+  // --------------------------------------------------
+
+  const mappedDep = this.depMap?.get(normalizedType);
+
+  if (mappedDep !== undefined && mappedDep !== null) {
+
+    console.log(
+      'Using cached depreciation:',
+      normalizedType,
+      mappedDep
+    );
+
+    applyTypeAndDep(mappedDep);
+
+    return;
   }
+
+
+  // --------------------------------------------------
+  // 2. Fallback to API
+  // --------------------------------------------------
+
+  const url =
+    `${this.apiConstant.Part_List_Calculation}` +
+    `${normalizedType}` +
+    `&companyGenId=${this.companyGenId}` +
+    `&insurenceGenId=${this.insurenceGenId}`;
+
+  this.service.getService(url, '').subscribe(
+    (res: any) => {
+
+      if (
+        res.httpStatus === 'OK' &&
+        res.data &&
+        res.data.materialType != null
+      ) {
+
+        this.materialType = res.data.materialType;
+
+        applyTypeAndDep(res.data.materialType);
+
+      } else {
+
+        console.error(
+          'No depreciation returned for type:',
+          normalizedType
+        );
+
+        this.openConfirmationPopup(
+          'warning',
+          `No depreciation found for type ${normalizedType}.`
+        );
+      }
+    },
+
+    (error: any) => {
+
+      console.error(
+        'Error fetching material type:',
+        error
+      );
+
+      this.openConfirmationPopup(
+        'error',
+        'Failed to fetch material type.'
+      );
+    }
+  );}
+  //kishore end
   onToggleGST(): void {
     console.log('GST toggle (Parts):', this.gstOnEstimate ? 'ON (Tax Paid)' : 'OFF (Calculate GST)');
 

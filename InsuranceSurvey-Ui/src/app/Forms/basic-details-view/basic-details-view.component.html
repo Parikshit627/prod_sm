@@ -45,12 +45,20 @@
         <div class="grid-container">
           <mat-form-field appearance="outline">
             <mat-label>Reference Number</mat-label>
-            <input matInput [value]="claimDetails.referenceNo" readonly />
+           <input
+  matInput
+  formControlName="referenceNo"
+  [readonly]="!isEditMode"
+/>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Date Of Intimation</mat-label>
-            <input matInput formControlName="dateOfIntimation"
-              [value]="claimDetails.dateOfIntimation | date:'dd/MM/yyyy'" readonly />
+            <input
+  matInput
+  formControlName="dateOfIntimation"
+  [value]="claimDetails.dateOfIntimation | date:'dd/MM/yyyy'"
+  [readonly]="!isEditMode"
+/>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Date Of Loss</mat-label>
