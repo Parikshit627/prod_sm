@@ -702,6 +702,7 @@ export class BasicDetailsComponent implements OnInit {
 
                 dialogRef.afterClosed().subscribe(() => {
                   this.resetForm();
+                   this.route.navigate(['/dashboard']); //Abhi
                 });
 
               } else {

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.TotalLossModel;
 import com.insuretech.survey.service.CalculationService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -164,4 +165,57 @@ public class CalculationController {
 			return null;
 		}
 	}
+	
+	
+	//chnges aayush start 24/9/2026
+		
+	
+	@PostMapping("/saveTotalLoss")
+	public ResponseModel saveTotalLoss(@RequestBody TotalLossModel model) {
+
+	    String methodName = "saveTotalLoss";
+
+	    try {
+
+	        log.info("Request : Saving Total Loss, Method Name: {} Class: {}",
+	                methodName, this.getClass());
+
+	        return calculationService.saveTotalLoss(model);
+
+	    } catch (Exception e) {
+
+	        log.error("Error while saving Total Loss", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while saving Total Loss");
+
+	        return response;
+	    }
+	}
+	
+	@GetMapping("/getTotalLoss")
+	public ResponseModel getTotalLoss(@RequestParam String referenceNo) {
+
+	    String methodName = "getTotalLoss";
+
+	    try {
+
+	        log.info("Request : Getting Total Loss for referenceNo: {}, Method Name: {}",
+	                referenceNo, methodName);
+
+	        return calculationService.getTotalLoss(referenceNo);
+
+	    } catch (Exception e) {
+
+	        log.error("Error while fetching Total Loss", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while fetching Total Loss");
+
+	        return response;
+	    }
+	}
+		//chnges aayush end
 }

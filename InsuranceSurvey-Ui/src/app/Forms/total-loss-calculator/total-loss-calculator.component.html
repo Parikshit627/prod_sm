@@ -1,0 +1,533 @@
+<div class="tl-app" [formGroup]="form">
+
+  <!-- ═══ TOP BAR ═══ -->
+  <div class="bar" id="app-bar">
+    <div class="bar-in">
+      <h1>Total Loss Calculation</h1>
+      <div class="grow"></div>
+      <div class="top-group">
+        <div class="top-field idv-field">
+          <label for="idv">IDV</label>
+          <div class="money"><span class="cur">₹</span>
+            <input class="f" id="idv" formControlName="idv" readonly title="Populated from backend">
+          </div>
+        </div>
+        <div class="top-field">
+          <label for="idv_rti">RTI Amount</label>
+          <div class="money" id="rti-money"><span class="cur">₹</span>
+            <input class="f" id="idv_rti" inputmode="decimal" autocomplete="off"
+                   formControlName="idv_rti" (blur)="onMoneyBlur('idv_rti')">
+          </div>
+          <label class="switch" title="Enable Return to Invoice sections">
+            <input type="checkbox" id="rtiToggle" formControlName="rtiToggle"
+                   aria-label="Enable Return to Invoice sections">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="top-field">
+          <label for="clToggle">Cash-Loss</label>
+          <label class="switch" title="Enable Cash Loss on Repairs section">
+            <input type="checkbox" id="clToggle" formControlName="clToggle"
+                   aria-label="Enable Cash Loss on Repairs section">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CALCULATOR ═══ -->
+  <div id="view-calc">
+    <div class="panel">
+
+      <div class="keybar">
+        <div class="kv">
+          <label for="missing_item">Missing Item</label>
+          <div class="money"><span class="cur">₹</span>
+            <input class="f" id="missing_item" inputmode="decimal" autocomplete="off"
+                   formControlName="missing_item" (blur)="onMoneyBlur('missing_item')">
+          </div>
+        </div>
+        <div class="kv">
+          <label for="wreck_value">Wreck/Salvage <em class="rc-with">(With RC)</em></label>
+          <div class="money"><span class="cur">₹</span>
+            <input class="f" id="wreck_value" inputmode="decimal" autocomplete="off"
+                   formControlName="wreck_value" (blur)="onMoneyBlur('wreck_value')">
+          </div>
+        </div>
+        <div class="kv">
+          <label for="wreck_value_wo_rc">Wreck/Salvage <em class="rc-without">(Without RC)</em></label>
+          <div class="money"><span class="cur">₹</span>
+            <input class="f" id="wreck_value_wo_rc" inputmode="decimal" autocomplete="off"
+                   formControlName="wreck_value_wo_rc" (blur)="onMoneyBlur('wreck_value_wo_rc')">
+          </div>
+        </div>
+      </div>
+
+      <!-- 1 · REPAIRS -->
+      <section class="sec theme-repair">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>REPAIRs Basis</b></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>Assessed Amount on Repairs basis</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="total_repair_basis" inputmode="decimal" autocomplete="off"
+                     aria-label="Assessed Amount on Repairs basis" placeholder="0.00"
+                     formControlName="total_repair_basis" (blur)="onMoneyBlur('total_repair_basis')">
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Deductions</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="trb_deductions" inputmode="decimal" autocomplete="off"
+                     aria-label="Deductions" placeholder="0.00"
+                     formControlName="trb_deductions" (blur)="onMoneyBlur('trb_deductions')">
+            </div>
+          </div>
+          <div class="row calc" id="row-repair">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><b>Total Amount after deductions</b></span>
+            </div>
+            <div class="out" id="trb_less_salvage" aria-live="polite">{{ inr(results.trbNet) }}</div>
+          </div>
+          <div class="remark">
+            <b>Remark:</b> The above Net assessed is <b>without dismantling</b> of the vehicle. The Net assessed Amount may
+            exceed after dismantling of the same as the damages to the <b>Steering system</b>, <b>Front suspension internal parts</b>,
+            <b>Power steering pump</b> etc. cannot be ruled out which may fetch around
+            <div class="remark-line">
+              <div class="money"><span class="cur">₹</span>
+                <input class="f" id="dismantling_est" inputmode="decimal" autocomplete="off"
+                       aria-label="Dismantling estimate" placeholder="0.00"
+                       formControlName="dismantling_est" (blur)="onMoneyBlur('dismantling_est')">
+              </div>
+              <span>/-</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · TOTAL LOSS -->
+      <section class="sec theme-tl">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>TOTAL LOSS Basis</b></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>Sum Insured</b> i.e. <b>IDV</b> of the vehicle</span>
+            </div>
+            <div class="echo from-top" id="echo-idv-2">{{ inr(results.idv) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Missing Items</b></span>
+            </div>
+            <div class="echo" id="echo-missing-2">{{ inr(results.missing) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><span class="less">Less:</span> <b>Policy Excess</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="policyExcess" inputmode="decimal" autocomplete="off"
+                     aria-label="Policy Excess" placeholder="0.00"
+                     formControlName="policyExcess" (blur)="onMoneyBlur('policyExcess')">
+            </div>
+          </div>
+          <div class="row calc" id="row-tl" [class.neg]="isNeg(results.tl)">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Net assessed on TOTAL LOSS Basis</b></span>
+            </div>
+            <div class="out" id="total_tl_basis" aria-live="polite"
+                 [class.neg]="isNeg(results.tl)">{{ inr(results.tl) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · SALVAGE RC -->
+      <section class="sec theme-sal-rc">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>with RC</em></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>Sum Insured</b> i.e. <b>IDV</b> of the vehicle</span>
+            </div>
+            <div class="echo from-top" id="echo-idv-3">{{ inr(results.idv) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Missing Items</b></span>
+            </div>
+            <div class="echo" id="echo-missing-3">{{ inr(results.missing) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><span class="less">Less:</span> <b>Policy Excess</b></span>
+            </div>
+            <div class="echo" id="echo-excess-3">{{ inr(results.policyExcess) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Wreck/Salvage <span class="rc-with">(With RC)</span></b>
+                <span class="hint">As agreed upon by insured</span>
+              </span>
+            </div>
+            <div class="echo" id="echo-wreck-3">{{ inr(results.wreckRC) }}</div>
+          </div>
+          <div class="row calc" id="row-salvage" [class.neg]="isNeg(results.sRC)">
+            <div class="row-l"><span class="tag">5</span>
+              <span class="t"><b>Net assessed on NET OF SALVAGE LOSS Basis</b></span>
+            </div>
+            <div class="out" id="total_salvage_basis" aria-live="polite"
+                 [class.neg]="isNeg(results.sRC)">{{ inr(results.sRC) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · SALVAGE NORC -->
+      <section class="sec theme-sal-norc">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>without RC</em></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>Sum Insured</b> i.e. <b>IDV</b> of the vehicle</span>
+            </div>
+            <div class="echo from-top" id="echo-idv-4">{{ inr(results.idv) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Missing Items</b></span>
+            </div>
+            <div class="echo" id="echo-missing-4">{{ inr(results.missing) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><span class="less">Less:</span> <b>Policy Excess</b></span>
+            </div>
+            <div class="echo" id="echo-excess-4">{{ inr(results.policyExcess) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Wreck/Salvage <span class="rc-without">(Without RC)</span></b>
+                <span class="hint">As agreed upon by insured</span>
+              </span>
+            </div>
+            <div class="echo" id="echo-wreck-4">{{ inr(results.wreckNo) }}</div>
+          </div>
+          <div class="row calc" id="row-salvage-wo" [class.neg]="isNeg(results.sNo)">
+            <div class="row-l"><span class="tag">5</span>
+              <span class="t"><b>Net assessed on NET OF SALVAGE LOSS Basis</b></span>
+            </div>
+            <div class="out" id="total_salvage_basis_wo_rc" aria-live="polite"
+                 [class.neg]="isNeg(results.sNo)">{{ inr(results.sNo) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 · RTI RC -->
+      <section class="sec theme-rti-rc" id="sec-rti-rc">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>Return to Invoice Basis</b> <em>with RC</em></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>RTI Amount</b></span>
+            </div>
+            <div class="echo" id="echo-rti-5">{{ inr(results.rtiAmt) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Policy Excess</b></span>
+            </div>
+            <div class="echo" id="echo-excess-5">{{ inr(results.policyExcess) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><b>Wreck/Salvage <span class="rc-with">(With RC)</span></b>
+                <span class="hint">As agreed upon by insured</span>
+              </span>
+            </div>
+            <div class="echo" id="echo-wreck-5">{{ inr(results.wreckRC) }}</div>
+          </div>
+          <div class="row calc" id="row-rti" [class.neg]="isNeg(results.rtiRC)">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Net assessed on Return to Invoice Basis with RC</b></span>
+            </div>
+            <div class="out" id="total_salvage_basis_rti" aria-live="polite"
+                 [class.neg]="isNeg(results.rtiRC)">{{ inr(results.rtiRC) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 · RTI NORC -->
+      <section class="sec theme-rti-norc" id="sec-rti-norc">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>Return to Invoice Basis</b> <em>without RC</em></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>RTI Amount</b></span>
+            </div>
+            <div class="echo" id="echo-rti-6">{{ inr(results.rtiAmt) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t"><span class="less">Less:</span> <b>Policy Excess</b></span>
+            </div>
+            <div class="echo" id="echo-excess-6">{{ inr(results.policyExcess) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><b>Wreck/Salvage <span class="rc-without">(Without RC)</span></b>
+                <span class="hint">As agreed upon by insured</span>
+              </span>
+            </div>
+            <div class="echo" id="echo-wreck-6">{{ inr(results.wreckNo) }}</div>
+          </div>
+          <div class="row calc" id="row-rti-wo" [class.neg]="isNeg(results.rtiNo)">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Net assessed on Return to Invoice Basis without RC</b></span>
+            </div>
+            <div class="out" id="total_salvage_basis_wo_rc_rti" aria-live="polite"
+                 [class.neg]="isNeg(results.rtiNo)">{{ inr(results.rtiNo) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 · CASH LOSS -->
+      <section class="sec theme-cl" id="sec-cashloss">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2>Assessment on <b>CASH LOSS on Repairs Basis</b></h2>
+        </div>
+        <div class="sec-body">
+          <div class="row">
+            <div class="row-l"><span class="tag">1</span>
+              <span class="t"><b>Cost of NEW PARTS</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="parts_cost" inputmode="decimal" autocomplete="off"
+                     aria-label="Cost of new parts" placeholder="0.00"
+                     formControlName="parts_cost" (blur)="onMoneyBlur('parts_cost')">
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">2</span>
+              <span class="t">Add: <b>Cost of Suspected Damaged parts</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="suspected_parts" inputmode="decimal" autocomplete="off"
+                     aria-label="Cost of suspected damaged parts" placeholder="0.00"
+                     formControlName="suspected_parts" (blur)="onMoneyBlur('suspected_parts')">
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">3</span>
+              <span class="t"><span class="less">Less:</span> <b>Taxes</b> on assessed parts</span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="tax_on_assessed_parts" inputmode="decimal" autocomplete="off"
+                     aria-label="Taxes on assessed parts" placeholder="0.00"
+                     formControlName="tax_on_assessed_parts" (blur)="onMoneyBlur('tax_on_assessed_parts')">
+            </div>
+          </div>
+          <div class="row sub">
+            <div class="row-l"><span class="tag">4</span>
+              <span class="t"><b>Total parts value excluding taxes</b> &nbsp;[1 + 2 − 3]</span>
+            </div>
+            <div class="out" id="total_parts_wo_tax">{{ inr(results.partsNet) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">5</span>
+              <span class="t"><span class="less">Less:</span> <b>Depreciation</b> (if applicable)</span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="dep_amt_wo_tax" inputmode="decimal" autocomplete="off"
+                     aria-label="Depreciation" placeholder="0.00"
+                     formControlName="dep_amt_wo_tax" (blur)="onMoneyBlur('dep_amt_wo_tax')">
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">6</span>
+              <span class="t"><span class="less">Less:</span> <b>Suspected parts Depreciation</b>
+                <span class="hint">On parts worth <b id="suspectedEcho">{{ inr(results.suspectedEcho) }}</b></span>
+              </span>
+            </div>
+            <div class="pct-row">
+              <div class="pct">
+                <input class="f" id="metal_dep_per" inputmode="decimal" autocomplete="off"
+                       aria-label="Suspected parts depreciation percentage" placeholder="0"
+                       formControlName="metal_dep_per" (blur)="onPercentBlur('metal_dep_per')">
+                <span class="sym">%</span>
+              </div>
+              <div class="out" id="dep_on_suspected">{{ inr(results.depSusp) }}</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">7</span>
+              <span class="t">Add: <b>Labour Charges</b> (without taxes)</span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="labour_wo_tax" inputmode="decimal" autocomplete="off"
+                     aria-label="Labour charges without taxes" placeholder="0.00"
+                     formControlName="labour_wo_tax" (blur)="onMoneyBlur('labour_wo_tax')">
+            </div>
+          </div>
+          <div class="row sub">
+            <div class="row-l"><span class="tag">8</span>
+              <span class="t"><b>Sub Total</b> &nbsp;[4 − 5 − 6 + 7]</span>
+            </div>
+            <div class="out" id="sub_total_clb">{{ inr(results.subTotal) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">9</span>
+              <span class="t"><span class="less">Less:</span> <b>Cash Loss Indemnity</b>
+                <span class="hint">On sub-total of <b id="subTotalEcho">{{ inr(results.subTotalEcho) }}</b></span>
+              </span>
+            </div>
+            <div class="pct-row">
+              <div class="pct">
+                <input class="f" id="indeminity_rate" inputmode="decimal" autocomplete="off"
+                       aria-label="Cash Loss Indemnity percentage" placeholder="0"
+                       formControlName="indeminity_rate" (blur)="onPercentBlur('indeminity_rate')">
+                <span class="sym">%</span>
+              </div>
+              <div class="out" id="indeminity_amt">{{ inr(results.indemAmt) }}</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">10</span>
+              <span class="t"><span class="less">Less:</span> <b>Salvage Value</b></span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="salvage" inputmode="decimal" autocomplete="off"
+                     aria-label="Salvage value" placeholder="0.00"
+                     formControlName="salvage" (blur)="onMoneyBlur('salvage')">
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">11</span>
+              <span class="t"><span class="less">Less:</span> <b>Excess Clause</b></span>
+            </div>
+            <div class="echo" id="echo-excess-7">{{ inr(results.excessClause) }}</div>
+          </div>
+          <div class="row">
+            <div class="row-l"><span class="tag">12</span>
+              <span class="t">Add: <b>IMT23 Liability</b> (if applicable)</span>
+            </div>
+            <div class="money"><span class="cur">₹</span>
+              <input class="f" id="imt23_wo_tax" inputmode="decimal" autocomplete="off"
+                     aria-label="IMT23 liability without taxes" placeholder="0.00"
+                     formControlName="imt23_wo_tax" (blur)="onMoneyBlur('imt23_wo_tax')">
+            </div>
+          </div>
+          <div class="row calc" id="row-cl" [class.neg]="isNeg(results.cl)">
+            <div class="row-l"><span class="tag">13</span>
+              <span class="t"><b>Net assessed on CASH LOSS Basis</b> &nbsp;[8 − 9 − 10 − 11 + 12]</span>
+            </div>
+            <div class="out" id="total_cl_basis" aria-live="polite"
+                 [class.neg]="isNeg(results.cl)">{{ inr(results.cl) }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section class="sec theme-sigma">
+        <div class="sec-head"><span class="bullet"></span>
+          <h2><b>Summary of ASSESSMENT</b></h2>
+        </div>
+        <div class="sum theme-repair" id="sum-row-1"
+             [class.has-val]="hasVal(results.trbNet)" [class.neg]="isNeg(results.trbNet)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>Repairs Basis</b></span>
+          <span class="sum-val" id="sum1">{{ inr(results.trbNet) }}</span>
+        </div>
+        <div class="sum theme-tl" id="sum-row-2"
+             [class.has-val]="hasVal(results.tl)" [class.neg]="isNeg(results.tl)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>TOTAL LOSS Basis</b></span>
+          <span class="sum-val" id="sum2">{{ inr(results.tl) }}</span>
+        </div>
+        <div class="sum theme-sal-rc" id="sum-row-3"
+             [class.has-val]="hasVal(results.sRC)" [class.neg]="isNeg(results.sRC)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>NET OF SALVAGE LOSS Basis</b> with RC</span>
+          <span class="sum-val" id="sum3">{{ inr(results.sRC) }}</span>
+        </div>
+        <div class="sum theme-sal-norc" id="sum-row-4"
+             [class.has-val]="hasVal(results.sNo)" [class.neg]="isNeg(results.sNo)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>NET OF SALVAGE LOSS Basis</b> without RC</span>
+          <span class="sum-val" id="sum4">{{ inr(results.sNo) }}</span>
+        </div>
+        <div class="sum theme-rti-rc rti-row" id="sum-row-5"
+             [class.has-val]="hasVal(results.rtiRC)" [class.neg]="isNeg(results.rtiRC)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>Return to Invoice Basis</b> with RC</span>
+          <span class="sum-val" id="sum5">{{ inr(results.rtiRC) }}</span>
+        </div>
+        <div class="sum theme-rti-norc rti-row" id="sum-row-6"
+             [class.has-val]="hasVal(results.rtiNo)" [class.neg]="isNeg(results.rtiNo)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>Return to Invoice Basis</b> without RC</span>
+          <span class="sum-val" id="sum6">{{ inr(results.rtiNo) }}</span>
+        </div>
+        <div class="sum theme-cl cl-row" id="sum-row-7"
+             [class.has-val]="hasVal(results.cl)" [class.neg]="isNeg(results.cl)">
+          <span class="sum-dot"></span>
+          <span class="sum-lbl">Assessment on <b>CASH LOSS on Repairs Basis</b></span>
+          <span class="sum-val" id="sum7">{{ inr(results.cl) }}</span>
+        </div>
+      </section>
+
+      <!-- 8 · INLINE TL/CTL PREVIEW -->
+      <section class="sec theme-sigma" id="sec-tlctl-preview">
+        <div class="sec-head">
+          <span class="bullet"></span>
+          <h2 style="flex:1">
+            <b>Total Loss / CTL Assessment</b>
+            <em id="tlctl-word-count" style="margin-left:6px;font-weight:600;color:var(--muted);">{{ wordCountText }}</em>
+          </h2>
+          <button class="preview-toggle" id="previewToggleBtn" type="button"
+                  [attr.aria-expanded]="previewOpen" aria-controls="previewBody"
+                  (click)="togglePreview()">
+            <span class="toggle-label">{{ previewOpen ? 'Hide' : 'View' }}</span>
+            <svg class="toggle-chevron" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true"><polyline points="4 6 8 10 12 6"/></svg>
+          </button>
+        </div>
+        <div class="sec-body" id="previewBody" [hidden]="!previewOpen">
+          <div class="tlctl-preview" id="tlctlPreviewContent" #previewContent></div>
+        </div>
+      </section>
+
+      <!-- ═══ IN-PANEL ACTION BAR ═══ -->
+      <div class="panel-actions">
+        <button class="btn btn-ghost" id="resetBtn" type="button" (click)="reset()">Reset</button>
+        <button class="btn btn-ghost" id="printBtn" type="button" (click)="print()">Print</button>
+        <div class="grow"></div>
+        <button class="btn btn-primary" id="saveBtn" type="button" aria-live="polite"
+                [class.is-saved]="saved" [disabled]="saved" (click)="save()">{{ saveLabel }}</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ JASPER EXPORT — hidden containers ═══ -->
+  <textarea #jasperHtmlEl id="tlctl-jasper-html" hidden aria-hidden="true" tabindex="-1" readonly></textarea>
+  <textarea #jasperJsonEl id="tlctl-jasper-json" hidden aria-hidden="true" tabindex="-1" readonly></textarea>
+
+</div>

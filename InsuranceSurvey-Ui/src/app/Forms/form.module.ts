@@ -25,6 +25,7 @@ import { TrimDirective } from '../directives/trim.directive';
 import { AssessmentSmComponent } from './assessment-sm/assessment-sm.component';
 import { SurveyPreviewComponent } from './survey-preview/survey-preview.component';
 import { PagesModule } from '../Pages/pages.module';
+import { TotalLossCalculatorComponent } from './total-loss-calculator/total-loss-calculator.component';
 
 @NgModule({
     declarations: [
@@ -60,7 +61,9 @@ import { PagesModule } from '../Pages/pages.module';
         BrowserModule,
         FormsModule,
         ReactiveFormsModule,
-        PagesModule
+        PagesModule,
+        TotalLossCalculatorComponent
+
     ],
     exports: [
         BasicDetailsComponent,

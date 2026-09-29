@@ -208,6 +208,10 @@ export const API_PATH = {
   Search_Invoice: `${api}/invoice/searchInvoice?`,
   Update_Invoice_Payment: `${api}/invoice/updatePaymentFields`,
   Get_Insurence_Company_Issued_Code: `${api}/registration/getInsurenceCompanyIssuedCode`,
+
+
+  Save_Total_Loss: `${api}/calc/saveTotalLoss`,
+Get_Total_Loss: `${api}/calc/getTotalLoss?referenceNo=`,
 }
 /////////////
 

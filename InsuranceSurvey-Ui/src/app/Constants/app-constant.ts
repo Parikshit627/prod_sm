@@ -20,5 +20,6 @@ export const APP_CONSTANTS = {
         "old_analytics": "10018",
         "invoice_heading": "10019",
         "invoice_date": "10020",
+        "reference_no_edit": "10021"
     }
 }

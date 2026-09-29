@@ -20,12 +20,13 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
   @Input() lossAssessmentSaved: boolean = false;
   // kishore change  
   @Input() paintBifurcationEnabled: boolean = false;
-  
+  @Input() idv: any;
 
   // FIX 1: Rename Inputs so they don't auto-overwrite local variables
   @Input('partsList') inputPartsList: any[] = [];
   @Input('labourList') inputLabourList: any[] = [];
 
+  showTotalLossCalculator: boolean = false;
   // Local variables used in View/Logic
   partsList: any[] = [];
   labourList: any[] = [];
@@ -850,4 +851,7 @@ private getPaintAllowed100Gst(): number {
     });
   }
 
+  toggleTotalLossCalculator(): void {
+  this.showTotalLossCalculator = !this.showTotalLossCalculator;
+}
 }

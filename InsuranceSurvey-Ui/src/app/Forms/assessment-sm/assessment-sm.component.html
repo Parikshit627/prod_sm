@@ -233,18 +233,45 @@
   </div>
 
   <div class="action-footer">
-    <div class="left-actions">
-      <button class="btn-blue-outline" (click)="exportToCSV()">
-        Export to CSV
-      </button>
-    </div>
-    
-    <div class="right-action">
-      <button class="btn-blue-filled" (click)="saveAssessment()">
-        Save Assessment Data
-      </button>
-    </div>
+
+  <div class="left-actions">
+    <button class="btn-blue-outline" (click)="exportToCSV()">
+      Export to CSV
+    </button>
   </div>
+
+  <div class="right-action">
+
+    <!-- Total Loss Calculator Button -->
+    <button
+      class="btn-blue-outline"
+      (click)="toggleTotalLossCalculator()">
+      {{ showTotalLossCalculator ? 'Hide Total Loss Calculator' : 'TL/CTL' }}
+    </button>
+
+    <!-- Existing Save Button -->
+    <button
+      class="btn-blue-filled"
+      (click)="saveAssessment()">
+      Save Assessment Data
+    </button>
+
+  </div>
+
+</div>
+
+<!-- TOTAL LOSS CALCULATOR -->
+<div
+  *ngIf="showTotalLossCalculator"
+  class="total-loss-container">
+
+  <app-total-loss-calculator
+  [idv]="idv"
+  [netLossAssessed]="netLossAssessed"
+  [compulsoryExcess]="Compulsory">
+</app-total-loss-calculator>
+
+</div>
 </div>
 
 <ng-template #loadingTemplate>

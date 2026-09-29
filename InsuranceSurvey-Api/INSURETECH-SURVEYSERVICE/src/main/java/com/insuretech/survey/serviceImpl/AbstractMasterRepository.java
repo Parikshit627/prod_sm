@@ -92,6 +92,7 @@ import com.insuretech.survey.repo.StateMasterRepository;
 import com.insuretech.survey.repo.StatusRepo;
 import com.insuretech.survey.repo.SurveyLinksRepository;
 import com.insuretech.survey.repo.TicketRepo;
+import com.insuretech.survey.repo.TotalLossRepository;
 import com.insuretech.survey.repo.UnderWritingOfficeRepo;
 import com.insuretech.survey.repo.UserFeatureOverrideRepo;
 import com.insuretech.survey.repo.UserPricingMasterRepo;
@@ -402,4 +403,7 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	MarineDashboardRepo marineDashboardRepo;
 
+	@Autowired
+	TotalLossRepository totalLossRepo;
+	
 }

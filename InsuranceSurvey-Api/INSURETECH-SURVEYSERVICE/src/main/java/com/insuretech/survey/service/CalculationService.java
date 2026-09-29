@@ -8,6 +8,7 @@ import com.insuretech.survey.model.CalculationPartAssessmentProModel;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.TotalLossModel;
 
 public interface CalculationService {
 
@@ -37,4 +38,9 @@ public interface CalculationService {
 	 
 	ResponseModel fetchMaterialType(String companyGenId,Long insurenceGenId);
 	
+	//chnges aayush start 24/9/2026
+	ResponseModel saveTotalLoss(TotalLossModel model);
+
+	ResponseModel getTotalLoss(String referenceNo);
+	//chnges aayush end
 }

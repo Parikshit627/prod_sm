@@ -183,9 +183,10 @@ td input[type="number"][style*="width: 70px"]:focus {
   border-top: 1px solid #eee;
 }
 
-.right-actions {
-  display: flex;
-  gap: 15px;
+.right-action { 
+  display: flex; 
+  gap: 15px; 
+  align-items: center;
 }
 
 .btn-blue-filled {
@@ -228,4 +229,10 @@ td input[type="checkbox"] {
   vertical-align: middle !important;
   margin: 0 0 0 8px !important;
   cursor: pointer;
+}
+.total-loss-container {
+  width: 100%;
+  margin-top: 20px;
+  padding: 20px;
+  box-sizing: border-box;
 }

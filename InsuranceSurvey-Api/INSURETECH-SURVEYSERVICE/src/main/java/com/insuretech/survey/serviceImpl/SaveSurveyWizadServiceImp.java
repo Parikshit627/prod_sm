@@ -620,117 +620,245 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				conclusionDetails.setWorkedByUserId(workedByUserId);
 				Conclusion savedConclusion = conclusionRepo.save(conclusionDetails);
 
+				//aayush 8/8/2026    start
 				List<String> enclosuresFormList = conclusionModel.getEnclosures();
-				List<Enclosures> enclosuresDetailsList = enclosuresRepo.findByConclusionId(savedConclusion.getSr());
+List<Enclosures> enclosuresDetailsList =
+        enclosuresRepo.findByConclusionId(savedConclusion.getSr());
 
-				if (enclosuresDetailsList != null && !enclosuresDetailsList.isEmpty()) {
-					String enclosuresForm = null;
-					Enclosures enclosuresDetails = null;
-					int i;
-					for (i = 0; i < enclosuresDetailsList.size(); i++) {
-						enclosuresForm = enclosuresFormList.get(i);
-						enclosuresDetails = enclosuresDetailsList.get(i);
-						enclosuresDetails.setDescription(enclosuresForm);
-						enclosuresDetails.setConclusionId(savedConclusion.getSr());
-						enclosuresDetails.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						enclosuresRepo.saveAndFlush(enclosuresDetails);
+if (enclosuresFormList == null) {
+    enclosuresFormList = new ArrayList<>();
+}
 
-					}
+if (enclosuresDetailsList != null && !enclosuresDetailsList.isEmpty()) {
 
-					for (; i < enclosuresFormList.size(); i++) {
-						enclosuresForm = enclosuresFormList.get(i);
-						enclosuresDetails = new Enclosures();
-						enclosuresDetails.setDescription(enclosuresForm);
-						enclosuresDetails.setConclusionId(savedConclusion.getSr());
-						enclosuresDetails.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
-						enclosuresRepo.saveAndFlush(enclosuresDetails);
-					}
+    int updateCount = Math.min(
+            enclosuresDetailsList.size(),
+            enclosuresFormList.size()
+    );
 
-				} else {
-					for (String enclosuresForm1 : enclosuresFormList) {
-						Enclosures enclosuresDetails = new Enclosures();
-						enclosuresDetails.setDescription(enclosuresForm1);
-						enclosuresDetails.setConclusionId(savedConclusion.getSr());
-						enclosuresDetails.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
-						enclosuresRepo.saveAndFlush(enclosuresDetails);
-					}
-				}
+    // Update existing records
+    for (int i = 0; i < updateCount; i++) {
+
+        Enclosures enclosuresDetails = enclosuresDetailsList.get(i);
+
+        enclosuresDetails.setDescription(enclosuresFormList.get(i));
+        enclosuresDetails.setConclusionId(savedConclusion.getSr());
+        enclosuresDetails.setUpdatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        enclosuresRepo.saveAndFlush(enclosuresDetails);
+    }
+
+    // Add new records if payload has more items
+    for (int i = updateCount; i < enclosuresFormList.size(); i++) {
+
+        Enclosures enclosuresDetails = new Enclosures();
+
+        enclosuresDetails.setDescription(enclosuresFormList.get(i));
+        enclosuresDetails.setConclusionId(savedConclusion.getSr());
+        enclosuresDetails.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        enclosuresRepo.saveAndFlush(enclosuresDetails);
+    }
+ // Delete extra old enclosures
+    if (enclosuresDetailsList.size() > enclosuresFormList.size()) {
+
+        for (int i = enclosuresFormList.size();
+             i < enclosuresDetailsList.size();
+             i++) {
+
+            enclosuresRepo.delete(enclosuresDetailsList.get(i));
+        }
+    }
+
+} else {
+
+    // No existing records
+    for (String enclosure : enclosuresFormList) {
+
+        Enclosures enclosuresDetails = new Enclosures();
+
+        enclosuresDetails.setDescription(enclosure);
+        enclosuresDetails.setConclusionId(savedConclusion.getSr());
+        enclosuresDetails.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        enclosuresRepo.saveAndFlush(enclosuresDetails);
+    }
+}
 
 				// observattion
-				List<String> observationsFormList = conclusionModel.getObservations();
-				List<Observations> observationsDetailsList = observationsRepo
-						.findByConclusionId(savedConclusion.getSr());
+List<String> observationsFormList = conclusionModel.getObservations();
 
-				if (observationsDetailsList != null && !observationsDetailsList.isEmpty()) {
-					String observationsForm = null;
-					Observations observationsDetail = null;
-					int i;
-					for (i = 0; i < observationsDetailsList.size(); i++) {
-						observationsForm = observationsFormList.get(i);
-						observationsDetail = observationsDetailsList.get(i);
-						observationsDetail.setDescription(observationsForm);
-						observationsDetail.setConclusionId(savedConclusion.getSr());
-						observationsDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						observationsRepo.saveAndFlush(observationsDetail);
+List<Observations> observationsDetailsList =
+        observationsRepo.findByConclusionId(savedConclusion.getSr());
 
-					}
+if (observationsFormList == null) {
+    observationsFormList = new ArrayList<>();
+}
 
-					for (; i < observationsFormList.size(); i++) {
-						observationsForm = observationsFormList.get(i);
-						observationsDetail = new Observations();
-						observationsDetail.setDescription(observationsForm);
-						observationsDetail.setConclusionId(savedConclusion.getSr());
-						observationsDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						observationsRepo.saveAndFlush(observationsDetail);
-					}
+if (observationsDetailsList != null && !observationsDetailsList.isEmpty()) {
 
-				} else {
-					for (String observationsForm1 : observationsFormList) {
-						Observations observationsDetail = new Observations();
-						observationsDetail.setDescription(observationsForm1);
-						observationsDetail.setConclusionId(savedConclusion.getSr());
-						observationsDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						observationsRepo.saveAndFlush(observationsDetail);
-					}
-				}
+    int updateCount = Math.min(
+            observationsDetailsList.size(),
+            observationsFormList.size()
+    );
 
+    // Update existing records
+    for (int i = 0; i < updateCount; i++) {
+
+        Observations observationsDetail =
+                observationsDetailsList.get(i);
+
+        observationsDetail.setDescription(
+                observationsFormList.get(i)
+        );
+
+        observationsDetail.setConclusionId(
+                savedConclusion.getSr()
+        );
+
+        observationsDetail.setUpdatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        observationsRepo.saveAndFlush(observationsDetail);
+    }
+
+    // Add new records if payload has more items
+    for (int i = updateCount; i < observationsFormList.size(); i++) {
+
+        Observations observationsDetail = new Observations();
+
+        observationsDetail.setDescription(
+                observationsFormList.get(i)
+        );
+
+        observationsDetail.setConclusionId(
+                savedConclusion.getSr()
+        );
+
+        observationsDetail.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        observationsRepo.saveAndFlush(observationsDetail);
+    }
+ // Delete extra old observations
+    if (observationsDetailsList.size() > observationsFormList.size()) {
+
+        for (int i = observationsFormList.size();
+             i < observationsDetailsList.size();
+             i++) {
+
+            observationsRepo.delete(observationsDetailsList.get(i));
+        }
+    }
+
+} else {
+
+    // No existing records
+    for (String observation : observationsFormList) {
+
+        Observations observationsDetail = new Observations();
+
+        observationsDetail.setDescription(observation);
+        observationsDetail.setConclusionId(savedConclusion.getSr());
+        observationsDetail.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        observationsRepo.saveAndFlush(observationsDetail);
+    }
+}
 				// notes
 				List<String> notesFormList = conclusionModel.getNotes();
-				List<Notes> notesDetailsList = notesRepo.findByConclusionId(savedConclusion.getSr());
 
-				if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
-					String notesForm = null;
-					Notes notesDetail = null;
-					int i;
-					for (i = 0; i < notesDetailsList.size(); i++) {
-						notesForm = notesFormList.get(i);
-						notesDetail = notesDetailsList.get(i);
-						notesDetail.setDescription(notesForm);
-						notesDetail.setConclusionId(savedConclusion.getSr());
-						notesDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						notesRepo.saveAndFlush(notesDetail);
+List<Notes> notesDetailsList =
+        notesRepo.findByConclusionId(savedConclusion.getSr());
 
-					}
+if (notesFormList == null) {
+    notesFormList = new ArrayList<>();
+}
 
-					for (; i < notesFormList.size(); i++) {
-						notesForm = notesFormList.get(i);
-						notesDetail = new Notes();
-						notesDetail.setDescription(notesForm);
-						notesDetail.setConclusionId(savedConclusion.getSr());
-						notesDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						notesRepo.saveAndFlush(notesDetail);
-					}
+if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 
-				} else {
-					for (String notesForm1 : notesFormList) {
-						Notes notesDetail = new Notes();
-						notesDetail.setDescription(notesForm1);
-						notesDetail.setConclusionId(savedConclusion.getSr());
-						notesDetail.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						notesRepo.saveAndFlush(notesDetail);
-					}
-				}
+    int updateCount = Math.min(
+            notesDetailsList.size(),
+            notesFormList.size()
+    );
 
+    // Update existing records
+    for (int i = 0; i < updateCount; i++) {
+
+        Notes notesDetail = notesDetailsList.get(i);
+
+        notesDetail.setDescription(
+                notesFormList.get(i)
+        );
+
+        notesDetail.setConclusionId(
+                savedConclusion.getSr()
+        );
+
+        notesDetail.setUpdatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        notesRepo.saveAndFlush(notesDetail);
+    }
+
+    // Add new records if payload has more items
+    for (int i = updateCount; i < notesFormList.size(); i++) {
+
+        Notes notesDetail = new Notes();
+
+        notesDetail.setDescription(
+                notesFormList.get(i)
+        );
+
+        notesDetail.setConclusionId(
+                savedConclusion.getSr()
+        );
+
+        notesDetail.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        notesRepo.saveAndFlush(notesDetail);
+    }
+ // Delete extra old notes
+    if (notesDetailsList.size() > notesFormList.size()) {
+
+        for (int i = notesFormList.size();
+             i < notesDetailsList.size();
+             i++) {
+
+            notesRepo.delete(notesDetailsList.get(i));
+        }
+    }
+
+} else {
+
+    // No existing records
+    for (String note : notesFormList) {
+
+        Notes notesDetail = new Notes();
+
+        notesDetail.setDescription(note);
+        notesDetail.setConclusionId(savedConclusion.getSr());
+        notesDetail.setCreatedDtm(
+                new Timestamp(System.currentTimeMillis())
+        );
+
+        notesRepo.saveAndFlush(notesDetail);
+    }
+}
+///end aayush
 				// send email
 //				try {
 //					 
@@ -1086,18 +1214,22 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				List<VideoData> videos = finalSubmissionRequest.getVideo();
 				List<DocumentData> documents = finalSubmissionRequest.getDocuments();
 
-				finalSubmissionRequest.setCompanyGenId(cattleIntimationDetails.getCompanyGenId());
-				finalSubmissionRequest.setReferenceNo(cattleIntimationDetails.getReferenceNo());
-				if (cattleIntimationDetails.getAssetDetail() != null
-						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
-					finalSubmissionRequest.setVehicleNumber(cattleIntimationDetails.getAssetDetail());
-				}
+				finalSubmissionRequest.setCompanyGenId(finalSubmissionRequest.getCompanyGenId());
+				finalSubmissionRequest.setReferenceNo(finalSubmissionRequest.getReferenceNo());
+//				if (cattleIntimationDetails.getAssetDetail() != null
+//						&& !cattleIntimationDetails.getAssetDetail().equals("")) {
+//					finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
+//				}
+				finalSubmissionRequest.setVehicleNumber(finalSubmissionRequest.getVehicleNumber());
 
 				// Images
 				if (images != null && !images.isEmpty()) {
 					log.info("[{}] - Processing {} images.", methodName, images.size());
+					  // 👇 Request se kya aa raha hai
+				    log.info("Request Vehicle Number : {}", finalSubmissionRequest.getVehicleNumber());
 					for (ImageData image : images) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, image);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 
 //						Change -- Aman -- Start --01-09-2025
@@ -1115,6 +1247,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					log.info("[{}] - Processing {} videos.", methodName, videos.size());
 					for (VideoData video : videos) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, video);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 						log.debug("[{}] - Saved video: {}", methodName, video.getVideoName());
 					}
@@ -1126,6 +1259,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					log.info("[{}] - Processing {} documents.", methodName, documents.size());
 					for (DocumentData doc : documents) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, doc);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 						log.debug("[{}] - Saved document: {}", methodName, doc.getDocName());
 					}
@@ -1179,8 +1313,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				// Images
 				if (images != null && !images.isEmpty()) {
 					log.info("[{}] - Processing {} images.", methodName, images.size());
+					  // 👇 Request se kya aa raha hai
+				    log.info("Request Vehicle Number : {}", finalSubmissionRequest.getVehicleNumber());
 					for (ImageData image : images) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, image);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 
 //						Change -- Aman -- Start --01-09-2025
@@ -1198,6 +1335,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					log.info("[{}] - Processing {} videos.", methodName, videos.size());
 					for (VideoData video : videos) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, video);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 						log.debug("[{}] - Saved video: {}", methodName, video.getVideoName());
 					}
@@ -1209,6 +1347,7 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 					log.info("[{}] - Processing {} documents.", methodName, documents.size());
 					for (DocumentData doc : documents) {
 						FinalDocumentSubmission submission = buildDocumentSubmission(finalSubmissionRequest, doc);
+						  log.info("Submission Vehicle Number : {}", submission.getVehicleNumber());
 						finalDocumentSubmissionRepo.save(submission);
 						log.debug("[{}] - Saved document: {}", methodName, doc.getDocName());
 					}
@@ -1341,6 +1480,11 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 
 			List<FinalDocumentSubmission> documentList = finalDocumentSubmissionRepo.findDocuments(insurenceGenId,
 					companyGenId, vehicleNumber.trim(), formatsToFetch);
+			for (FinalDocumentSubmission doc : documentList) {
+			    log.info("ID      : {}", doc.getDocumentId());
+			    log.info("UUID    : {}", doc.getDocUuid());
+			    log.info("DOCNAME : {}", doc.getDocName());
+			}
 
 //			change -- Aman -- End -- 08-09-2025
 

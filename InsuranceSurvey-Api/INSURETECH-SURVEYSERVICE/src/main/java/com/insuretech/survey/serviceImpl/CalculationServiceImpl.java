@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
@@ -27,10 +28,12 @@ import com.insuretech.survey.entity.CalculationPartAssessmentPro;
 import com.insuretech.survey.entity.LossDetails;
 import com.insuretech.survey.entity.MetalCalculation;
 import com.insuretech.survey.entity.MetalType;
+import com.insuretech.survey.entity.TotalLoss;
 import com.insuretech.survey.model.CalculationPartAssessmentProModel;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.TotalLossModel;
 import com.insuretech.survey.service.CalculationService;
 
 import jakarta.persistence.EntityManager;
@@ -524,6 +527,273 @@ public class CalculationServiceImpl extends AbstractMasterRepository implements 
 		}
 
 		return model;
+	}
+	
+	
+	//chnges aayush start 24/9/2026
+	
+	@Override
+public ResponseModel saveTotalLoss(TotalLossModel model) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+
+        // Validate reference number
+        if (model == null ||
+            model.getReferenceNo() == null ||
+            model.getReferenceNo().trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Reference number is required");
+            return response;
+        }
+
+        String referenceNo = model.getReferenceNo().trim();
+
+        // Check existing record
+        TotalLoss totalLoss = totalLossRepo
+                .findByReferenceNo(referenceNo)
+                .orElse(null);
+
+        if (totalLoss == null) {
+
+            // New record
+            totalLoss = new TotalLoss();
+
+            totalLoss.setReferenceNo(referenceNo);
+            totalLoss.setCreatedDtm(
+                    new Timestamp(System.currentTimeMillis())
+            );
+
+        } else {
+
+            // Existing record - Update
+            totalLoss.setUpdatedDtm(
+                    new Timestamp(System.currentTimeMillis())
+            );
+        }
+
+        // =====================================================
+        // BASIC DETAILS
+        // =====================================================
+
+        totalLoss.setIdv(model.getIdv());
+        totalLoss.setRti(model.getRti());
+        totalLoss.setRtiAmount(model.getRtiAmount());
+        totalLoss.setCashLoss(model.getCashLoss());
+
+        totalLoss.setMissingItem(model.getMissingItem());
+
+        totalLoss.setWreckSalvageRc(
+                model.getWreckSalvageRc()
+        );
+
+        totalLoss.setWreckSalvageWithoutRc(
+                model.getWreckSalvageWithoutRc()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON REPAIR BASIS
+        // =====================================================
+
+        totalLoss.setAssssmentamountRepairBasis(
+                model.getAssssmentamountRepairBasis()
+        );
+
+        totalLoss.setLessDeduction(
+                model.getLessDeduction()
+        );
+
+        totalLoss.setAssessmentRepairBasis(
+                model.getAssessmentRepairBasis()
+        );
+
+        totalLoss.setRemarkAmount(
+                model.getRemarkAmount()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON TOTAL LOSS BASIS
+        // =====================================================
+
+        totalLoss.setPolicyExcess(
+                model.getPolicyExcess()
+        );
+        totalLoss.setAssessmentTotalLoss(
+                model.getAssessmentTotalLoss()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON NET OF SALVAGE LOSS BASIS WITH RC
+        // =====================================================
+
+        totalLoss.setAssessmentSalvageLossWithRc(
+                model.getAssessmentSalvageLossWithRc()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON NET OF SALVAGE LOSS BASIS WITHOUT RC
+        // =====================================================
+
+        totalLoss.setAssessmentSalvageLossWoRc(
+                model.getAssessmentSalvageLossWoRc()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON RETURN TO INVOICE BASIS WITH RC
+        // =====================================================
+
+        totalLoss.setAssessmentReturnInvoiceWithRc(
+                model.getAssessmentReturnInvoiceWithRc()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON RETURN TO INVOICE BASIS WITHOUT RC
+        // =====================================================
+
+        totalLoss.setAssessmentReturnInvoiceWoRc(
+                model.getAssessmentReturnInvoiceWoRc()
+        );
+
+
+        // =====================================================
+        // ASSESSMENT ON CASH LOSS ON REPAIRS BASIS
+        // =====================================================
+
+        totalLoss.setNewPartCost(
+                model.getNewPartCost()
+        );
+
+        totalLoss.setDamagePartCost(
+                model.getDamagePartCost()
+        );
+
+        totalLoss.setTax(
+                model.getTax()
+        );
+
+        totalLoss.setTotalPartValue(
+                model.getTotalPartValue()
+        );
+
+        totalLoss.setDepreciation(
+                model.getDepreciation()
+        );
+
+        totalLoss.setPartDepreciation(
+                model.getPartDepreciation()
+        );
+
+        totalLoss.setPartDepreciationValue(
+                model.getPartDepreciationValue()
+        );
+
+        totalLoss.setLabourCharges(
+                model.getLabourCharges()
+        );
+
+        totalLoss.setSubTotal(
+                model.getSubTotal()
+        );
+
+        totalLoss.setCashLossIndemnity(
+                model.getCashLossIndemnity()
+        );
+        totalLoss.setCashLossIndemnityValue(
+                model.getCashLossIndemnityValue()
+        );
+
+        totalLoss.setSalvageValue(
+                model.getSalvageValue()
+        );
+
+        totalLoss.setExcessClause(
+                model.getExcessClause()
+        );
+
+        totalLoss.setImtLiability(
+                model.getImtLiability()
+        );
+
+        totalLoss.setAssessmentCashLossRepairsBasis(
+                model.getAssessmentCashLossRepairsBasis()
+        );
+
+        totalLoss.setJasperHtml(model.getJasperHtml());
+
+
+        // =====================================================
+        // SAVE
+        // =====================================================
+
+        TotalLoss savedTotalLoss =
+                totalLossRepo.saveAndFlush(totalLoss);
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Total Loss data saved successfully");
+        response.setData(savedTotalLoss);
+
+    } catch (Exception e) {
+
+        log.error("Error while saving Total Loss", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+                "Error while saving Total Loss: "
+                + e.getLocalizedMessage()
+        );
+    }
+
+    return response;
+}
+	@Override
+	public ResponseModel getTotalLoss(String referenceNo) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        if (referenceNo == null || referenceNo.trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Reference number is required");
+	            return response;
+	        }
+
+	        Optional<TotalLoss> totalLoss =
+	                totalLossRepo.findByReferenceNo(referenceNo.trim());
+
+	        if (totalLoss.isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.NOT_FOUND);
+	            response.setMessage(
+	                    "Total Loss data not found for reference number: "
+	                    + referenceNo);
+
+	            return response;
+	        }
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Total Loss data fetched successfully");
+	        response.setData(totalLoss.get());
+
+	    } catch (Exception e) {
+
+	        log.error("Error while fetching Total Loss", e);
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while fetching Total Loss: "
+	                + e.getLocalizedMessage());
+	    }
+
+	    return response;
 	}
 
 }

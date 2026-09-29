@@ -48,7 +48,7 @@
            <input
   matInput
   formControlName="referenceNo"
-  [readonly]="!isEditMode"
+  [readonly]="!services.includes(appConstant.featureCode.reference_no_edit)"
 />
           </mat-form-field>
           <mat-form-field appearance="outline">

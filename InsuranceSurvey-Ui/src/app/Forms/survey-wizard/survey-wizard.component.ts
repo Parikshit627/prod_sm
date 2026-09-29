@@ -1,8 +1,8 @@
 ////////////////////latest code
 import { HttpClient } from '@angular/common/http';
-
+import { TotalLossCalculatorComponent } from '../total-loss-calculator/total-loss-calculator.component';
 //import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
-import { ChangeDetectorRef, Component, ElementRef, ViewChild, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, ViewChild, Input ,ViewContainerRef } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { MatTabChangeEvent, MatTabGroup } from '@angular/material/tabs';
@@ -93,6 +93,7 @@ export class SurveyWizardComponent implements OnInit {
   wizardView: any;
   validUpto: any;
   referenceNo: any;
+ idv: any = '';
   today: Date = new Date();
   deputingOfficeName: any;
   deputingOfficeAddress: any;
@@ -306,7 +307,7 @@ export class SurveyWizardComponent implements OnInit {
   // Subject to handle subscription cleanup
   private destroy$ = new Subject<void>();
 
-  constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private service: CommonService, private sanitizer: DomSanitizer, private router: Router, private http: HttpClient, private dialog: MatDialog, private location: Location, private snackBar: MatSnackBar) {
+  constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private service: CommonService, private sanitizer: DomSanitizer, private router: Router, private http: HttpClient, private dialog: MatDialog, private location: Location, private snackBar: MatSnackBar, private vcr: ViewContainerRef) {
     // Initialize forms
 
 
@@ -2615,6 +2616,8 @@ export class SurveyWizardComponent implements OnInit {
 
       this.lossDetailsForms = data.lossDetailsForm || {};
       console.log('Loss Details:', this.lossDetailsForms);
+this.idv = data.policyForm?.idv || '';
+console.log('Survey Wizard IDV:', this.idv);
 
       this.jsonPayLoadDocImage = {
         vehicleNumber: data.userSurveyorBasicDetails?.asset || '',
@@ -5740,32 +5743,41 @@ export class SurveyWizardComponent implements OnInit {
   /////////////////////////////////////////////////////////////////////////////
 
   getDocuments(reportType: String) {
-    let docName: String = '';
-    if (reportType == 'report') {
-      console.log(this.surveyType, "this.surveyType ");
-      docName = this.surveyType + "_report";
-    } else {
-      docName = reportType;
-    }
-    this.reportDocumnets = {}; // Reset before fetching new documents
-    const request = `${this.companyGenId}&insurenceGenId=${this.insurenceGenId}&docName=${docName}`;
-    this.service.getService(this.apiConstant.Get_Documents, request).subscribe({
-      next: (res: any) => {
-        if (res && res.data) {
-          this.reportDocumnets = res.data;
-        } else {
-          console.warn('No data received from Get_Documents API.');
-        }
-        console.log('Documents fetched successfully:', this.reportDocumnets);
-        this.PreviewReport(this.reportDocumnets.docUuid);
-      },
-      error: (error: any) => {
-        console.error('Error fetching documents:', error);
-      }
-    });
-
-
+  let docName: String = '';
+  if (reportType == 'report') {
+    console.log(this.surveyType, "this.surveyType ");
+    docName = this.surveyType + "_report";
+  } else {
+    docName = reportType;
   }
+  this.reportDocumnets = {}; // Reset before fetching new documents
+
+  // ▼ ADD: Spot/Final ke liye pehle Total Loss saved hai ya nahi check karo
+  const totalLossCheck: Promise<any> =
+    reportType == 'report' ? this.fetchSavedTotalLoss() : Promise.resolve(null);
+
+  const request = `${this.companyGenId}&insurenceGenId=${this.insurenceGenId}&docName=${docName}`;
+  this.service.getService(this.apiConstant.Get_Documents, request).subscribe({
+    next: (res: any) => {
+      if (res && res.data) {
+        this.reportDocumnets = res.data;
+      } else {
+        console.warn('No data received from Get_Documents API.');
+      }
+      console.log('Documents fetched successfully:', this.reportDocumnets);
+
+      // ▼ CHANGE: Spot/Final ho aur report exist karti ho to Total Loss check ke saath preview
+      if (reportType == 'report' && this.reportDocumnets.docUuid) {
+        this.previewReportWithTotalLoss(this.reportDocumnets.docUuid, totalLossCheck);
+      } else {
+        this.PreviewReport(this.reportDocumnets.docUuid);   // pehle jaisa
+      }
+    },
+    error: (error: any) => {
+      console.error('Error fetching documents:', error);
+    }
+  });
+}
   // confirmDelete(doc: any, event: MouseEvent): void {
   //   event.stopPropagation();
 
@@ -5961,7 +5973,8 @@ export class SurveyWizardComponent implements OnInit {
       }
       request = `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}`;
     }
-
+const totalLossCheck: Promise<any> =
+  reportType == 'report' ? this.fetchSavedTotalLoss() : Promise.resolve(null);
     return new Promise<String>((resolve, reject) => {
       this.service.postService(url + request, null).subscribe(
         (res: any) => {
@@ -5970,7 +5983,11 @@ export class SurveyWizardComponent implements OnInit {
             const docUuid = res.data.docUuid;
             console.log('Report generated successfully with docUuid:', docUuid);
             resolve(docUuid);
-            this.PreviewReport(docUuid);
+if (reportType == 'report') {
+  this.previewReportWithTotalLoss(docUuid, totalLossCheck);
+} else {
+  this.PreviewReport(docUuid);
+}
           } else {
             console.warn('No data received from Generate_Report API.');
             reject('No data received');
@@ -6220,6 +6237,152 @@ getPdfBlob(docUuid: string): Promise<Blob | null> {
     });
 
   });
+}
+/** Same GET the calculator uses. Returns saved data, or null if nothing is saved. */
+private fetchSavedTotalLoss(): Promise<any> {
+  if (!this.referenceNo) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    this.service
+      .getService(this.apiConstant.Get_Total_Loss, encodeURIComponent(this.referenceNo))
+      .subscribe({
+        next: (res: any) =>
+          resolve(res?.httpStatus === 'OK' && res?.data ? res.data : null),
+        error: () => resolve(null)
+      });
+  });
+}
+
+/** Not saved -> usual preview. Saved -> Final/Spot report + Total Loss merged. */
+private async previewReportWithTotalLoss(docUuid: string, totalLossCheck: Promise<any>): Promise<void> {
+  try {
+    const tlData = await totalLossCheck;
+
+    if (!tlData) {
+      this.PreviewReport(docUuid);           // as usual
+      return;
+    }
+
+    const reportPdf = await this.getPdfBlob(docUuid);
+    const tlPdf = await this.createTotalLossPdfBlob(tlData);
+
+    if (!reportPdf || !tlPdf) {
+      this.PreviewReport(docUuid);           // fallback: report only
+      return;
+    }
+
+    const merged = await PDFDocument.create();
+    for (const blob of [reportPdf, tlPdf]) {   // report first, Total Loss after
+      const src = await PDFDocument.load(await blob.arrayBuffer());
+      const pages = await merged.copyPages(src, src.getPageIndices());
+      pages.forEach(p => merged.addPage(p));
+    }
+
+    const bytes = await merged.save();
+    const url = window.URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    window.open(url, '_blank');
+
+  } catch (error) {
+    console.error('Report + Total Loss merge error:', error);
+    this.PreviewReport(docUuid);
+  }
+}
+
+/** Renders the calculator off-screen with the saved data and returns its PDF as a Blob. */
+private async createTotalLossPdfBlob(tlData: any): Promise<Blob | null> {
+  const ref = this.vcr.createComponent(TotalLossCalculatorComponent);
+  const host = ref.location.nativeElement as HTMLElement;
+
+  try {
+    host.style.cssText =
+      'position:fixed;left:-10000px;top:0;width:960px;pointer-events:none;';
+
+    const inst: any = ref.instance;
+    inst.policyType = this.vehicleForm?.get('vehicleType')?.value || 'Private Car';
+    ref.changeDetectorRef.detectChanges();     // runs ngOnInit / ngAfterViewInit
+
+    inst.patchTotalLossData(tlData);           // fill saved values
+    inst.previewOpen = true;                   // show the preview section
+    inst.refreshInlinePreview();               // render the Total Loss layout
+    ref.changeDetectorRef.detectChanges();
+
+    const preview = host.querySelector('#tlctlPreviewContent') as HTMLElement | null;
+    if (!preview) return null;
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    const canvas = await html2canvas(preview, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      onclone: (clonedDoc: Document) => {
+        const st = clonedDoc.createElement('style');
+        st.textContent = '.tlctl-field { white-space: nowrap !important; }';
+        clonedDoc.head.appendChild(st);
+      }
+    });
+
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const margin = 10;
+    const pdfWidth = 210 - margin * 2;
+    const pdfHeight = 297 - margin * 2;
+    const pageCanvasHeight = Math.floor((pdfHeight * canvas.width) / pdfWidth);
+
+    let y = 0;
+    let pageNumber = 0;
+
+    while (y < canvas.height) {
+      let sliceHeight = Math.min(pageCanvasHeight, canvas.height - y);
+      if (y + sliceHeight < canvas.height) {
+        sliceHeight = this.tlFindSafeBreak(canvas, y, sliceHeight);
+      }
+
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sliceHeight;
+      const ctx = pageCanvas.getContext('2d');
+      if (!ctx) throw new Error('Could not create canvas context');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      ctx.drawImage(canvas, 0, y, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+
+      if (pageNumber > 0) pdf.addPage();
+      pdf.addImage(
+        pageCanvas.toDataURL('image/png'), 'PNG',
+        margin, margin, pdfWidth, (sliceHeight * pdfWidth) / canvas.width
+      );
+
+      y += sliceHeight;
+      pageNumber++;
+    }
+
+    return pdf.output('blob');
+
+  } catch (error) {
+    console.error('Total Loss PDF build failed:', error);
+    return null;
+  } finally {
+    ref.destroy();
+  }
+}
+
+/** Moves the page break up to a blank row so no text line is cut in half. */
+private tlFindSafeBreak(canvas: HTMLCanvasElement, y: number, sliceHeight: number): number {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return sliceHeight;
+
+  const maxLookback = Math.min(120, Math.floor(sliceHeight / 4));
+  for (let d = 0; d < maxLookback; d++) {
+    const row = ctx.getImageData(0, y + sliceHeight - d - 1, canvas.width, 1).data;
+    let blank = true;
+    for (let i = 0; i < row.length; i += 4) {
+      if (row[i] < 245 || row[i + 1] < 245 || row[i + 2] < 245) { blank = false; break; }
+    }
+    if (blank) return sliceHeight - d;
+  }
+  return sliceHeight;
 }
 ///////chnge end by aayush 11/9/2026
   restrictAlphaInput(event: KeyboardEvent): void {
