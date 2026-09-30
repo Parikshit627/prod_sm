@@ -203,6 +203,7 @@
 	<field name="is_assessment_needed" class="java.lang.Boolean"/>
 	<field name="is_matal_parts_needed" class="java.lang.Boolean"/>
 	<field name="sub_heading" class="java.lang.String"/>
+	<field name="services" class="java.lang.String"/>
 	<group name="SpacerGroup" minHeightToStartNewPage="10">
 		<groupExpression><![CDATA[$V{PAGE_NUMBER} > 1]]></groupExpression>
 	</group>
@@ -252,6 +253,9 @@
 				</subreportParameter>
 				<subreportParameter name="sub_heading">
 					<subreportParameterExpression><![CDATA[$F{sub_heading}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="services">
+					<subreportParameterExpression><![CDATA[$F{services}]]></subreportParameterExpression>
 				</subreportParameter>
 				<dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource()]]></dataSourceExpression>
 				<subreportExpression><![CDATA[$P{titleParam}]]></subreportExpression>
