@@ -48,6 +48,8 @@ public class CommonConstants {
 	public static final String TYPE_MOTER = "motor";
 	public static final String TYPE_CATTLE = "cattle";
 	
+	public static final String COMMON_INTERFACE_CODE = "10015";
+	
 	
 	
 }

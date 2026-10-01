@@ -165,6 +165,7 @@ export class SurveyWizardComponent implements OnInit {
 
   showMediaSection = true;
   showBottomPhotoViewer = false;
+  commonInterfaceDate: any;
 
   // Dropdown options
   vehicleTypes = ['Private Car', 'Two-Wheeler', 'Commercial', 'Other'];
@@ -1230,6 +1231,9 @@ export class SurveyWizardComponent implements OnInit {
 
     const savedMediaSection = localStorage.getItem('showMediaSection');
     this.services = localStorage.getItem('service')?.split(',') || [];
+
+    this.commonInterfaceDate = localStorage.getItem('commonInterfaceDate');
+
 
     if (savedMediaSection !== null) {
       this.showMediaSection = JSON.parse(savedMediaSection);
@@ -2475,6 +2479,27 @@ export class SurveyWizardComponent implements OnInit {
       next: (res: any) => {
         console.log("🔥 FULL API RESPONSE:", JSON.stringify(res, null, 2));
         if (res && res.data) {
+
+        const createdDate = new Date(res.data.userSurveyorBasicDetails?.createdDate);
+        const commonInterfaceDate = new Date(this.commonInterfaceDate);
+
+        console.log("createdDate:", createdDate);
+        console.log("commonInterfaceDate:", commonInterfaceDate);
+
+        if (
+          createdDate < commonInterfaceDate &&
+          this.services.includes(this.appConstant.featureCode.commen_interface)
+        ) {
+          this.services = this.services.filter(
+            service => service !== this.appConstant.featureCode.commen_interface
+          );
+
+          console.log(
+            "Removed 'commen_interface' from services due to date condition.",
+            this.services
+          );
+        }
+
 
           this.insurerAbbreviation = res.data.userSurveyorBasicDetails?.insurerAbbreviation || '';
 

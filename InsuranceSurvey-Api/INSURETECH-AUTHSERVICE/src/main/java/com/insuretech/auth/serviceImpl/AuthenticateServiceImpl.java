@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.insuretech.auth.constant.CommonConstants;
 import com.insuretech.auth.entity.CommonInfo;
 import com.insuretech.auth.entity.CompanyRegistered;
 import com.insuretech.auth.entity.Efficiency;
@@ -143,6 +144,11 @@ public class AuthenticateServiceImpl extends AbstractMasterRepository implements
 								    }
 								    else {
 								    	features.add(code);
+								    	
+								    	if(CommonConstants.COMMON_INTERFACE_CODE.equals(code)) {
+								    		authDetails.setCommonInterfaceDate(override.getCreatedDtm());
+								    	}
+								  
 								    }
 								}
 								

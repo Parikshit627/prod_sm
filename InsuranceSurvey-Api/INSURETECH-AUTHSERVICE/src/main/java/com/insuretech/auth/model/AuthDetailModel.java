@@ -1,5 +1,6 @@
 package com.insuretech.auth.model;
 
+import java.sql.Timestamp;
 import java.util.Set;
 
 import lombok.AllArgsConstructor;
@@ -35,4 +36,6 @@ public class AuthDetailModel{
 	private String regCode;
 	
 	private String applicationType;
+	
+	private Timestamp commonInterfaceDate;
 }

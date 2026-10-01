@@ -167,6 +167,7 @@ export class UserRegistrationComponent implements OnInit {
               localStorage.setItem('regCode', userData.regCode || '');
               localStorage.setItem('regAbbreviation', userData.regAbbreviation || '');
               localStorage.setItem('roleId', userData.roleId || ''); 
+              localStorage.setItem('commonInterfaceDate', userData.commonInterfaceDate || '');
 
               if (userData.roleId === "001") {
                 localStorage.setItem('role', "Admin");
