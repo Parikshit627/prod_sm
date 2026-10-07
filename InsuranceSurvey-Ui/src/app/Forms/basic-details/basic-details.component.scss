@@ -309,3 +309,8 @@ button {
     font-size: 0.7rem;
   }
 }
+
+/* Make office address field wider */
+.office-row {
+  grid-template-columns: 1fr 1fr 1.5fr;
+}

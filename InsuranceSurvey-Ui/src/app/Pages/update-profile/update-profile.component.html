@@ -72,25 +72,67 @@
      </div>
     
     
-        <div class="form-row">
-          <mat-form-field appearance="outline" class="col-form">
-            <mat-label>Bank Name</mat-label>
-            <input matInput formControlName="bankName" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
-               [(ngModel)]="registeredData.bankName" />
-          </mat-form-field>
+      
+<!-- Multiple Bank Accounts -->
+<div formArrayName="bankAccounts" class="bank-accounts-section">
+  <div class="bank-header">
+    <h3>Bank Account Details</h3>
 
-          <mat-form-field appearance="outline" class="col-form">
-            <mat-label>IFSC Code</mat-label>
-            <input matInput formControlName="ifscCode" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
-               [(ngModel)]="registeredData.ifscCode" />
-          </mat-form-field>
-    
-          <mat-form-field appearance="outline" class="col-form">
-            <mat-label>Account Number</mat-label>
-            <input matInput formControlName="accountNumber" [readonly]="isDataLoaded" [disabled]="isDataLoaded"
-               [(ngModel)]="registeredData.accountNumber" type="number" />
-          </mat-form-field>
-        </div>
+    <button
+      mat-raised-button
+      color="primary"
+      type="button"
+      (click)="addBankAccount()"
+      *ngIf="!isDataLoaded">
+      + Add Bank Account
+    </button>
+  </div>
+
+  <div
+    *ngFor="let bank of bankAccounts.controls; let i = index"
+    [formGroupName]="i"
+    class="bank-account-card">
+
+    <div class="bank-account-title">
+      <h4>Bank Account {{ i + 1 }}</h4>
+
+      <button
+        mat-stroked-button
+        color="warn"
+        type="button"
+        *ngIf="bankAccounts.length > 1 && !isDataLoaded"
+        (click)="removeBankAccount(i)">
+        Remove
+      </button>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="col-form">
+        <mat-label>Bank Name</mat-label>
+        <input matInput formControlName="bankName"
+          [readonly]="isDataLoaded"
+          [disabled]="isDataLoaded" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="col-form">
+        <mat-label>IFSC Code</mat-label>
+        <input matInput formControlName="ifscCode"
+          [readonly]="isDataLoaded"
+          [disabled]="isDataLoaded" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="col-form">
+        <mat-label>Account Number</mat-label>
+        <input matInput formControlName="accountNumber"
+          [readonly]="isDataLoaded"
+          [disabled]="isDataLoaded"
+          type="text" />
+      </mat-form-field>
+    </div>
+  </div>
+</div>
+
+
     
         <!-- <div class="form-row" *ngIf="!isDataLoaded">
           <mat-form-field appearance="outline" class="col-form">

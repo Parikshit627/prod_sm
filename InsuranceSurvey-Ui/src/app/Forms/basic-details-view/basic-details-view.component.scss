@@ -500,3 +500,25 @@ mat-error {
 
 
 }
+
+/* Office Code smaller + Address wider */
+.office-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.office-row mat-form-field:nth-child(1) {
+  flex: 0 0 28%;
+  min-width: 0;
+}
+
+.office-row mat-form-field:nth-child(2) {
+  flex: 0 0 32%;
+  min-width: 0;
+}
+
+.office-row mat-form-field:nth-child(3) {
+  flex: 1 1 40%;
+  min-width: 0;
+}

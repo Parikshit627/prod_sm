@@ -543,10 +543,16 @@ export class BasicDetailsComponent implements OnInit {
     );
 
     if (selectedOffice) {
-      this.claimForm.patchValue({
-        deputingOfficeName: selectedOffice.office_name,
-        deputingOfficeAddress: selectedOffice.address
-      });
+  const formattedAddress =
+    `${selectedOffice.address || ''}, ` +
+    `${selectedOffice.city || ''}, ` +
+    `${selectedOffice.pincode || ''}`;
+
+  this.claimForm.patchValue({
+    deputingOfficeName: selectedOffice.office_name,
+    deputingOfficeAddress: formattedAddress
+  });
+
     }
     this.officeSearchControl.setValue('');
   }
@@ -592,11 +598,16 @@ export class BasicDetailsComponent implements OnInit {
     );
 
     if (selectedOffice) {
-      this.claimForm.patchValue({
-        underwritingOfficeName: selectedOffice.office_name,
-        underwritingOfficeAddress: selectedOffice.address
-      });
-    }
+  const formattedAddress =
+    `${selectedOffice.address || ''}, ` +
+    `${selectedOffice.city || ''}, ` +
+    `${selectedOffice.pincode || ''}`;
+
+  this.claimForm.patchValue({
+    underwritingOfficeName: selectedOffice.office_name,
+    underwritingOfficeAddress: formattedAddress
+  });
+}
     this.underwritingOfficeSearchControl.setValue(''); // Reset search after selection
   }
 

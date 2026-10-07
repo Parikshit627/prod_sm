@@ -212,6 +212,10 @@ export const API_PATH = {
 
   Save_Total_Loss: `${api}/calc/saveTotalLoss`,
 Get_Total_Loss: `${api}/calc/getTotalLoss?referenceNo=`,
+
+
+Save_RI_Report: `${api}/surveyWizad/saveRIReport`,
+Get_RI_Report: `${api}/surveyWizad/getRIReport?referenceNo=`
 }
 /////////////
 

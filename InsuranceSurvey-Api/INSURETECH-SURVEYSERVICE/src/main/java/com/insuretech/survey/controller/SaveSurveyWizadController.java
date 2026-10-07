@@ -22,6 +22,7 @@ import com.insuretech.survey.model.FinalSubmissionRequest;
 import com.insuretech.survey.model.LabourAssessmentProJson;
 import com.insuretech.survey.model.PartsAssessmentProJson;
 import com.insuretech.survey.model.PhotoWizardModel;
+import com.insuretech.survey.model.RIReportModel;
 import com.insuretech.survey.model.ReportDocumentUploadModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.model.SurveyWizardModel;
@@ -518,4 +519,86 @@ public class SaveSurveyWizadController {
 	}
 	
 	
+	//////// chnges by aayush 5/10/26 start
+	// ================= RI REPORT =================
+
+	@PostMapping("/saveRIReport")
+	public ResponseModel saveRIReport(@RequestBody RIReportModel model) {
+
+	    String methodName = "saveRIReport";
+
+	    try {
+
+	        log.info("Request : Saving RI Report, Method Name : {} Class : {}",
+	                methodName, this.getClass());
+
+	        return saveSurveyWizadService.saveRIReport(model);
+
+	    } catch (Exception e) {
+
+	        log.error("An error occurred while saving RI Report", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while saving RI Report");
+	        response.setData(e.getMessage());
+
+	        return response;
+	    }
+	}
+
+
+	@GetMapping("/getRIReport")
+	public ResponseModel getRIReport(@RequestParam String referenceNo) {
+
+	    String methodName = "getRIReport";
+
+	    try {
+
+	        log.info("Request : Fetching RI Report, Reference No : {}, Method Name : {}",
+	                referenceNo, methodName);
+
+	        return saveSurveyWizadService.getRIReport(referenceNo);
+
+	    } catch (Exception e) {
+
+	        log.error("An error occurred while fetching RI Report", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while fetching RI Report");
+	        response.setData(e.getMessage());
+
+	        return response;
+	    }
+	}
+
+
+//	@GetMapping("/getRIPartList")
+//	public ResponseModel getRIPartList(@RequestParam String claimNo) {
+//
+//	    String methodName = "getRIPartList";
+//
+//	    try {
+//
+//	        log.info("Request : Fetching RI Part List, Claim No : {}, Method Name : {}",
+//	                claimNo, methodName);
+//
+//	        return saveSurveyWizadService.getRIPartList(claimNo);
+//
+//	    } catch (Exception e) {
+//
+//	        log.error("An error occurred while fetching RI Part List", e);
+//
+//	        ResponseModel response = new ResponseModel();
+//	        response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+//	        response.setMessage("Error while fetching RI Part List");
+//	        response.setData(e.getMessage());
+//
+//	        return response;
+//	    }
+//	}
+
+	
+	////chngesm by aayush 5/10/2026 end
 }

@@ -38,6 +38,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 import lombok.extern.slf4j.Slf4j;
+import com.insuretech.auth.repo.CompanyBankAccountRepo;//abhi
+import com.insuretech.auth.entity.CompanyBankAccount;//abhi
+import com.insuretech.auth.model.BankAccountModel;//abhi
+import org.springframework.transaction.annotation.Transactional;//abhi
 
 @Slf4j
 @Service
@@ -49,6 +53,8 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 	private EntityManager entityManager;
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+	@Autowired
+	private CompanyBankAccountRepo companyBankAccountRepo;//abhi
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -429,7 +435,9 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 	}
 
 	@Override
-	public ResponseModel upadateRegistrationDetails(SaveUserRegistrationModel saveUserRegistrationModel) {
+	@Transactional
+	public ResponseModel upadateRegistrationDetails(
+	        SaveUserRegistrationModel saveUserRegistrationModel) {
 		String methodName = "upadateRegistrationDetails";
 		ResponseModel response = new ResponseModel();
 
@@ -474,6 +482,31 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 					// TODO: handle exception
 				}
 				companyRegisteredRepo.save(companyRegistered);
+				
+				//abhistart
+				if (saveUserRegistrationModel.getBankAccounts() != null) {
+
+				    companyBankAccountRepo.deleteByCompanyGenId(
+				        saveUserRegistrationModel.getCompanyRegGenId()
+				    );
+
+				    for (BankAccountModel bank : saveUserRegistrationModel.getBankAccounts()) {
+
+				        CompanyBankAccount account = new CompanyBankAccount();
+
+				        account.setCompanyGenId(
+				            saveUserRegistrationModel.getCompanyRegGenId()
+				        );
+				        account.setBankName(bank.getBankName());
+				        account.setIfscCode(bank.getIfscCode());
+				        account.setAccountNumber(bank.getAccountNumber());
+				        account.setCreatedDate(new Timestamp(System.currentTimeMillis()));
+				        account.setUpdatedDate(new Timestamp(System.currentTimeMillis()));
+				       
+
+				        companyBankAccountRepo.save(account);
+				    }
+				}//abhiend
 
 				try {
 					Registered registeredchangeComp = registeredRepo.findByUserNameAndCompanyRegGenId(
@@ -534,14 +567,23 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 
 				CompanyRegistered companyRegistered = companyRegisteredRepo.findByCompanyGenId(companyRegGenId);
 //				if (companyRegistered != null) {
-				if (companyRegistered != null ) {
-					if(companyRegistered.getGstNumber()!=null && !companyRegistered.getGstNumber().trim().equals("")) {
-						String stateCode = companyRegistered.getGstNumber().substring(0, 2);
-						companyRegistered.setStateCode(stateCode);
-					}
-					
-					map.put("companyRegistered", companyRegistered);
+				if (companyRegistered != null) {
+
+				    if (companyRegistered.getGstNumber() != null
+				            && !companyRegistered.getGstNumber().trim().equals("")) {
+
+				        String stateCode = companyRegistered.getGstNumber().substring(0, 2);
+				        companyRegistered.setStateCode(stateCode);
+				    }
+
+				    map.put("companyRegistered", companyRegistered);
 				}
+
+				// Bank accounts separately fetch 
+				List<CompanyBankAccount> bankAccounts =
+				        companyBankAccountRepo.findByCompanyGenId(companyRegGenId);
+
+				map.put("bankAccounts", bankAccounts);
 			}
 			map.put("registered", registered);
 

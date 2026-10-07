@@ -55,6 +55,7 @@ public class SaveUserRegistrationModel {
     
     
     private String otherPhoneNo;
+    private List<BankAccountModel> bankAccounts;//abhi
    
 	
 }

@@ -866,19 +866,31 @@ else if (isDelayIntimation) {
   }
 
   onOfficeCodeSelected(event: any): void {
-    const selectedOfficeCode = event.option.value;
-    const selectedOffice = this.allOffices.find(
-      (office) => office.office_code === selectedOfficeCode
-    );
+  const selectedOfficeCode = event.option.value;
 
-    if (selectedOffice) {
-      this.updateInsuranceForm.patchValue({
-        deputingOfficeName: selectedOffice.office_name,
-        deputingOfficeAddress: selectedOffice.address
-      });
-    }
-    this.officeSearchControl.setValue(''); // Reset search after selection
+  const selectedOffice = this.allOffices.find(
+    (office) => office.office_code === selectedOfficeCode
+  );
+
+  if (selectedOffice) {
+
+    const formattedAddress =
+      `${selectedOffice.address || ''}, ` +
+      `${selectedOffice.city || ''}, ` +
+      `${selectedOffice.pincode || ''}`;
+
+    this.updateInsuranceForm.patchValue({
+      deputingOfficeCode: selectedOffice.office_code,
+      deputingOfficeName: selectedOffice.office_name,
+      deputingOfficeAddress: formattedAddress
+    });
+
+    console.log('Selected Deputing Office:', selectedOffice);
+    console.log('Formatted Deputing Address:', formattedAddress);
   }
+
+  this.officeSearchControl.setValue('');
+}
 
   onUnderwritingOfficeCodeInputClick(): void {
     const insurerAbbreviation = this.updateInsuranceForm.get('insurerAbbreviation')?.value;
@@ -1005,19 +1017,31 @@ else if (isDelayIntimation) {
     return 'X'.repeat(str.length - 4) + str.slice(-4);
   }
   onUnderwritingOfficeCodeSelected(event: any): void {
-    const selectedOfficeCode = event.option.value;
-    const selectedOffice = this.allUnderwritingOffices.find(
-      (office) => office.office_code === selectedOfficeCode
-    );
+  const selectedOfficeCode = event.option.value;
 
-    if (selectedOffice) {
-      this.updateInsuranceForm.patchValue({
-        underwritingOfficeName: selectedOffice.office_name,
-        underwritingOfficeAddress: selectedOffice.address
-      });
-    }
-    this.underwritingOfficeSearchControl.setValue(''); // Reset search after selection
+  const selectedOffice = this.allUnderwritingOffices.find(
+    (office) => office.office_code === selectedOfficeCode
+  );
+
+  if (selectedOffice) {
+
+    const formattedAddress =
+      `${selectedOffice.address || ''}, ` +
+      `${selectedOffice.city || ''}, ` +
+      `${selectedOffice.pincode || ''}`;
+
+    this.updateInsuranceForm.patchValue({
+      underwritingOfficeCode: selectedOffice.office_code,
+      underwritingOfficeName: selectedOffice.office_name,
+      underwritingOfficeAddress: formattedAddress
+    });
+
+    console.log('Selected Underwriting Office:', selectedOffice);
+    console.log('Formatted Underwriting Address:', formattedAddress);
   }
+
+  this.underwritingOfficeSearchControl.setValue('');
+}
 
   preventTyping(event: KeyboardEvent): void {
     event.preventDefault(); // Blocks manual typing in Office Code

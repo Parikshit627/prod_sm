@@ -1,5 +1,5 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup,  FormArray, Validators } from '@angular/forms';
 import { MatSelectChange } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonService } from 'src/app/service/common.service';
@@ -69,6 +69,32 @@ export class UpdateProfileComponent {
   // Change -- Aman -- End
 
   optionsList: any;
+//abhi start
+  createBankAccount(
+  bankName: string = '',
+  ifscCode: string = '',
+  accountNumber: string = ''
+): FormGroup {
+  return this.fb.group({
+    bankName: [bankName],
+    ifscCode: [ifscCode],
+    accountNumber: [accountNumber]
+  });
+}
+
+get bankAccounts(): FormArray {
+  return this.userForm.get('bankAccounts') as FormArray;
+}
+
+addBankAccount(): void {
+  this.bankAccounts.push(this.createBankAccount());
+}
+
+removeBankAccount(index: number): void {
+  if (this.bankAccounts.length > 1) {
+    this.bankAccounts.removeAt(index);
+  }
+}//abhi end
   constructor(private fb: FormBuilder, private service: CommonService,private dialog: MatDialog, private route: ActivatedRoute) { }
 
   ngOnInit() {
@@ -99,19 +125,10 @@ export class UpdateProfileComponent {
           console.log("hiii", this.registeredData);
           const count = res.data.companyRegistered.updateCount;
           console.log("companyRegistered count", count);
-
-          if (
-            count === null ||
-            (count >= 0 && count <= 4)
-          ) {
-            this.isDataLoaded = false;
-            this.buildForm();
-
-
-          } else {
-            this.isDataLoaded = true;
-            this.viewBuildForm();
-          }
+//abhi start
+         this.isDataLoaded = false;
+         this.registeredData.bankAccounts = res.data.bankAccounts || [];//abhinew
+this.buildForm();//abhi end 
         } else if (this.othersProfile) {
           this.registeredData = res.data.registered;
           console.log("hii1", this.registeredData);
@@ -147,9 +164,9 @@ export class UpdateProfileComponent {
       aadharNumber: new FormControl(this.registeredData.aadharNumber),
       licenseNumber: new FormControl('', Validators.required),
       licenseValidity: new FormControl('', Validators.required),
-      bankName: new FormControl('', Validators.required),
-      ifscCode: new FormControl('', Validators.required),
-      accountNumber: new FormControl(''),
+     bankName: [''],
+ifscCode: [''],
+accountNumber: [''],
       gstNumber: new FormControl(this.registeredData.gstNumber, Validators.required),
       state: new FormControl(this.registeredData.state, Validators.required),
       district: new FormControl(this.registeredData.district, Validators.required),
@@ -159,6 +176,22 @@ export class UpdateProfileComponent {
       companyRegGenId: new FormControl(this.companyGenId),
       userName: new FormControl(this.userName),
       updateFor: new FormControl(this.selectedLink),
+   bankAccounts: this.fb.array(
+    (this.registeredData?.bankAccounts?.length
+        ? this.registeredData.bankAccounts
+        : [{
+            bankName: this.registeredData?.bankName || '',
+            ifscCode: this.registeredData?.ifscCode || '',
+            accountNumber: this.registeredData?.accountNumber || ''
+        }]
+    ).map((bank: any) =>
+        this.createBankAccount(
+            bank.bankName || '',
+            bank.ifscCode || '',
+            bank.accountNumber || ''
+        )
+    )
+),
     });
   }
 
@@ -308,6 +341,10 @@ export class UpdateProfileComponent {
   onSubmit() {
     if (this.userForm.valid) {
       console.log(this.userForm.value);
+      console.log(
+  'Bank Accounts:',
+  this.userForm.get('bankAccounts')?.value
+);
 
       this.service.postService(this.apiConstant.Upadate_Registration_Details, this.userForm.value)
         .subscribe({

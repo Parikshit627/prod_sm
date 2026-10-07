@@ -1,172 +1,208 @@
+<!--
+  RI Report — Reinspection Survey Report
+  Real A4 sheet (210mm wide), with on-screen dashed guides showing where
+  the PDF will actually paginate. See the integration notes at the top of
+  ri-report.component.ts before wiring the Part List endpoint and the
+  surveyor name/contact/signature fields.
+-->
 
+<div class="report-page">
+<div class="page-wrap">
+<div class="sheet" #pdfTable>
 
-<div  #pdfTable
-     style="font-family: Arial, sans-serif; font-size: 12px; width: 794px; margin: 0 auto; padding: 20px;">
-  <!-- Header -->
-  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-    <div>
-      <strong>License No:</strong> {{ reportData.licenseNumber }} <br>
-      <strong>Valid Upto:</strong> {{ reportData.licenseValidity | date: 'dd-MM-yyyy' }}
-    </div>
-    <div style="text-align: right;">
-      <strong>Mob. No:</strong> {{ reportData.phoneNo }}<br>
-      <strong>Email:</strong> {{ reportData.companyEmail }}
-    </div>
+  <div class="letterhead" *ngIf="reportData.licenseNumber">
+    <div><b>License No:</b> <strong>{{ reportData.licenseNumber }}</strong><br>
+      <b>Valid Upto:</b> <strong>{{ reportData.licenseValidity ? (reportData.licenseValidity | date:'dd-MM-yyyy') : reportData.licenseValidity }}</strong></div>
+    <div class="r"><b>Mob. No:</b> <strong>{{ reportData.phoneNo }}</strong><br>
+      <b>Email:</b> <strong>{{ reportData.companyEmail }}</strong></div>
   </div>
 
-  <!-- Title -->
-  <h2 style="text-align: center; margin: 8px 0;">
-    <span style="color: black;"> {{ fullName }}</span>
-  </h2>
-
-  <p style="text-align: center;">FIRE | MARINE-CARGO | MOTOR | ENGINEERING | MISCELLANEOUS</p>
-  <p style="text-align: center;">{{ reportData.address }}</p>
-
-  <hr style="margin: 10px 0; border-bottom: 2px solid black;">
-
-  <!-- Ref No and Date -->
-  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-    <div><strong>Ref No. :</strong> {{ reportData.otherRefNo }}</div>
-    <div><strong>Date :</strong> {{ today | date: 'dd-MM-yyyy' }}</div>
+  <div class="brand">
+    <h1>{{ fullName }}</h1>
+    <div class="tagline">
+      <span class="pill">Fire</span><span class="pill">Marine Cargo</span><span class="pill">Motor</span>
+      <span class="pill">Engineering</span><span class="pill">Miscellaneous</span>
+    </div>
+    <div class="addr">{{ reportData.address }}</div>
   </div>
 
-  <h3 style="text-align: center; margin: 8px 0; text-decoration: underline;">REINSPECTION SURVEY REPORT</h3>
+  <hr class="rule">
 
-  <p><strong>To,</strong><br>
-    {{ reportData.insurer }}<br>
-    {{ reportData.deputingAddress }}
+  <div class="meta-row">
+    <div><b>Ref No.</b> <strong>{{ reportData.otherRefNo }}</strong></div>
+    <div><b>Date</b> <strong>{{ today | date:'dd-MM-yyyy' }}</strong></div>
+  </div>
+
+  <div class="report-title"><span>Reinspection Survey Report</span><div class="bar"></div></div>
+
+  <p class="doc"><strong>To,</strong><br>
+    <strong>{{ reportData.insurer }}</strong><br>
+    <span>{{ reportData.deputingAddress }}</span>
   </p>
 
-  <!-- Policy Details -->
-  <p style="font-weight: bold; text-decoration: underline;">Policy Details:</p>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Insured</div>
-    <div style="flex: 1;">{{ reportData. insuredName }}</div>
-  </div>
-  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-    <div style="width: 48%;"><span style="font-weight: bold;">Policy No.</span> {{ reportData.policyNo }}</div>
-    <div style="width: 30%;"><span style="font-weight: bold;">Claim No.</span> {{ reportData.claimNo }}</div>
+  <div class="section-title"><div class="tab"></div><span>Policy details</span></div>
+  <div class="field-row-split">
+    <div><span class="lbl">Policy No.</span><span class="v">{{ reportData.policyNo }}</span></div>
+    <div><span class="lbl">Claim No.</span><span class="v">{{ reportData.claimNo }}</span></div>
   </div>
 
-  <!-- Vehicle Details -->
-  <p style="font-weight: bold; text-decoration: underline; margin-top: 10px;">Vehicle Details:</p>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Registered Number</div>
-    <div style="flex: 1;">{{ reportData.asset }}</div>
-  </div>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Chassis Number</div>
-    <div style="flex: 1;">{{ reportData.chassisNo }}</div>
-  </div>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Engine Number</div>
-    <div style="flex: 1;">{{ reportData.motorNo }}</div>
-  </div>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Make / Variant / Model</div>
-    <div style="flex: 1;">{{ reportData.makeVariant }}/{{ reportData.model }}</div>
-  </div>
+  <div class="section-title"><div class="tab"></div><span>Vehicle details</span></div>
+  <div class="field-row"><div class="lbl">Insured/Owner</div><div class="val">{{ reportData.insuredName }}</div></div>
+  <div class="field-row"><div class="lbl">Registered Number</div><div class="val val-highlight">{{ reportData.asset }}</div></div>
+  <div class="field-row"><div class="lbl">Chassis Number</div><div class="val">{{ reportData.chassisNo }}</div></div>
+  <div class="field-row"><div class="lbl">Engine Number</div><div class="val">{{ reportData.motorNo }}</div></div>
+  <div class="field-row"><div class="lbl">Make / Variant / Model</div><div class="val"><span>{{ reportData.makeVariant }}</span> / <span>{{ reportData.model }}</span></div></div>
 
-  <!-- Other Details -->
-  <p style="font-weight: bold; text-decoration: underline; margin-top: 10px;">Other Details:</p>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Date of Accident</div>
-    <div style="flex: 1;">{{ reportData.dateOfLoss |date:'dd/MM/yyyy'}}</div>
-  </div>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Place of Reinspection</div>
-    <div style="flex: 1;">{{ reportData.address }}</div>
-  </div>
-  <div style="display: flex; margin-bottom: 4px;">
-    <div style="width: 240px; font-weight: bold;">Date of Reinspection</div>
-    <div style="flex: 1;">--</div>
-  </div>
-  <hr style="margin: 10px 0; border-bottom: 2px solid black;">
+  <div class="section-title"><div class="tab"></div><span>Other details</span></div>
+  <div class="field-row"><div class="lbl">Date of Accident</div><div class="val">{{ (reportData.dateOfLoss && reportData.dateOfLoss !== 'NA') ? (reportData.dateOfLoss | date:'dd/MM/yyyy') : reportData.dateOfLoss }}</div></div>
+  <div class="field-row"><div class="lbl">Place of Reinspection</div><div class="val">{{ reportData.address }}</div></div>
 
-  <div class="editor-container">
-    <!-- Toggle Toolbar Button -->
-    <button class="toggle-toolbar-btn" (click)="showToolbar = !showToolbar">
-      🛠️ Editor Tools
-    </button>
-
-    <!-- Toolbar Section (Shown Only When Toggled) -->
-    <div class="toolbar" *ngIf="showToolbar">
-      <button class="toolbar-btn" (click)="applyFormat('bold')"><b>B</b></button>
-      <button class="toolbar-btn" (click)="applyFormat('italic')"><i>I</i></button>
-      <button class="toolbar-btn" (click)="applyFormat('underline')"><u>U</u></button>
-      <button class="toolbar-btn" (click)="changeFontColor()">Color</button>
-      <button class="toolbar-btn" (click)="applyAlignment('left')">Left</button>
-      <button class="toolbar-btn" (click)="applyAlignment('center')">Center</button>
-      <button class="toolbar-btn" (click)="applyAlignment('right')">Right</button>
-      <select class="toolbar-btn" (change)="applyFontSize($event)">
-        <option value="2">Small</option>
-        <option value="3">Normal</option>
-        <option value="4">Large</option>
-        <option value="5">Huge</option>
-      </select>
-      <button class="toolbar-btn" (click)="applyUndo()">Undo</button>
-      <button class="toolbar-btn" (click)="applyRedo()">Redo</button>
-    </div>
-
-    <!-- Editor with attachments -->
-    <div class="editor" contenteditable="true" #editor (input)="onInput(editor)">
-      The above said repaired vehicle was re-inspected by the undersigned for the reference of insurer
-      <b>{{ reportData.insurer }}</b>. Re-inspected the vehicle at
-      <b>{{ reportData.workshop }}</b> on <b>{{ reportData.dateOfIntimation | date:'dd/MM/yyyy' }}</b> and found the vehicle repaired.
-      Replacements & the repairing work examined & inspected carefully by us and matched as allowed in my final
-      survey report.
-      During inspection it was observed that all the new parts as allowed in final settlement were replaced with
-      labour work done satisfactorily.
+  <div class="section-title section-title-with-toggle">
+    <div class="section-title-text"><div class="tab"></div><span>Reinspection details</span></div>
+    <div class="pl-toggle-inline">
+      <span class="pl-toggle-label">Part List</span>
+      <button
+    type="button"
+    class="pl-switch"
+    [class.on]="showPartList"
+    role="switch"
+    [attr.aria-checked]="showPartList"
+    aria-label="Show part list table"
+    (click)="onPartListToggle()">
+  </button>
     </div>
   </div>
-
-  <p>Photographs of replaced vehicle parts during reinspection are enclosed herewith.</p>
-
-  <!-- Major Panels -->
-  <p style="margin-top: 10px;">
-    <strong>Major Panels :</strong> Checked & Found in order.<br>
-    <strong>Minor Repairs :</strong> Checked & Found in order.
-  </p>
-
-  <!-- Repaired Items -->
-  <p style="margin-top: 10px;">
-    Small numbers assemblies of the vehicle identification noted as Chassis No. : <strong>{{ reportData.chassisNo }}</strong> & Engine No. : <strong>{{ reportData.motorNo }}</strong>
-  </p>
-  <p>
-    Side value was verified and was found in order. The same was instructed to be destroyed and produce the
-    scrap of the same.
-  </p>
-
-  <!-- Closing -->
-  <p style="margin-top: 10px;">
-    Thanking you and assuring you of my best services always.
-  </p>
-
-  <p><strong>Issued Without Prejudice</strong></p>
-
-  <!-- Footer -->
-  <h4 style="margin-bottom: 2px;">
-    {{fullName}}
-    <span> INSURANCE</span>
-  </h4>
-  <div>Surveyors & Loss - Assessors</div>
-  <div>Enclosures : Final Survey Report, Photographs, <sup>PT</sup> Nos., Fee Bill</div>
-  <!-- Page number -->
-  <p style="text-align: right; margin-top: 30px;">Page 1 of 1</p>
-  <!-- Download Button (excluded from PDF) -->
-  <div class="no-print" style="position: absolute; bottom: 20px; right: 20px;">
-    <button (click)="downloadAsPDF()" style="
-      background-color: #007bff; 
-      color: white; 
-      border: none; 
-      padding: 10px 20px; 
-      border-radius: 6px; 
-      font-size: 14px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-      cursor: pointer;
-      transition: background-color 0.3s ease;
-    " onmouseover="this.style.backgroundColor='#0056b3'" onmouseout="this.style.backgroundColor='#007bff'">
-      📥 Download Report
-    </button>
+  <div class="editor" #editor
+       [class.is-saved-pink]="editorSavedCue"
+       [attr.contenteditable]="!reportLocked"
+       (input)="onInput(editor)"
+       (contextmenu)="onEditorContextMenu($event)"
+       (focus)="onEditorFocus()">
+    The above-referred repaired vehicle was re-inspected by the undersigned on behalf of
+    <strong>{{ reportData.insurer }}</strong> at
+    <strong>{{ reportData.workshop }}</strong>, on
+    <strong>{{ (reportData.dateOfIntimation && reportData.dateOfIntimation !== 'NA') ? (reportData.dateOfIntimation | date:'dd/MM/yyyy') : reportData.dateOfIntimation }}</strong>. At the time of re-inspection, the vehicle was found to have been duly repaired.
+    The replacement of parts and repair works carried out were examined and verified and found to be in accordance with the parts and repairs allowed in the Final Survey Report.
+    It was further observed that the new parts approved for replacement under the final assessment had been replaced, and the associated repair work had been completed satisfactorily.
+    The vehicle identification particulars were also verified and noted as Chassis No. <strong>{{ reportData.chassisNo }}</strong> and Engine No. <strong>{{ reportData.motorNo }}</strong>.
   </div>
+
+  <div class="part-list-panel" [class.open]="showPartList">
+    <div class="pl-controls">
+      <div class="pl-filter">
+        <span class="pl-filter-label">Bill amount above</span>
+        <div class="pl-segmented">
+          <button type="button" class="pl-seg" [class.active]="billThresholdPreset === 'all'" (click)="setThreshold('all', null)">All</button>
+          <button type="button" class="pl-seg" [class.active]="billThresholdPreset === '100'" (click)="setThreshold('100', 100)">₹100</button>
+          <button type="button" class="pl-seg" [class.active]="billThresholdPreset === '1000'" (click)="setThreshold('1000', 1000)">₹1,000</button>
+        </div>
+        <div class="pl-custom" [class.active]="billThresholdPreset === 'custom'">
+          <span class="pl-custom-sym">₹</span>
+          <input type="number" class="pl-custom-input" placeholder="Custom" min="0" step="1"
+            aria-label="Custom bill amount threshold"
+            [value]="customThresholdValue !== null ? customThresholdValue : ''"
+            (input)="onCustomThresholdInput($any($event.target).value)">
+        </div>
+      </div>
+      <div class="pl-meta">{{ partListLoading ? 'Fetching part list…' : (partListError || partListMeta) }}</div>
+    </div>
+    <table class="part-table">
+      <colgroup>
+        <col style="width:36px">
+        <col>
+        <col style="width:42px">
+        <col style="width:55px">
+        <col style="width:94px">
+        <col style="width:100px">
+      </colgroup>
+      <thead>
+        <tr><th>Sr.</th><th>Part Name</th><th>Type</th><th>Bill Sr.</th><th class="pl-num">Bill Amount</th><th>Remark</th>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of visiblePartList">
+          <td class="pl-nowrap">{{ p.sr }}</td>
+          <td class="pl-part-name">{{ p.name }}</td>
+          <td class="pl-nowrap" [title]="p.type">{{ p.type }}</td>
+          <td class="pl-nowrap">{{ p.billSr }}</td>
+          <td class="pl-nowrap pl-amount">₹{{ formatINR(p.billAmount) }}</td>
+          <td class="pl-nowrap"><span class="pl-badge">{{ p.remark }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pl-empty" *ngIf="!partListLoading && visiblePartList.length === 0">No parts match the selected filter.</div>
+  </div>
+
+  <p class="doc">We have enclosed [RI] photographs evidencing the replaced vehicle parts.</p>
+
+  <div class="checklist">
+    <div class="check-item" *ngFor="let item of checklist" [attr.data-state]="item.state">
+      <span class="tick" (click)="toggleCheck(item)">{{ item.state === 'ok' ? '✓' : '?' }}</span>
+      <span><strong>{{ item.label }}</strong> — <span class="status-text">{{ item.state === 'ok' ? item.okText : item.flagText }}</span></span>
+    </div>
+  </div>
+
+  <div class="sign-off">
+    <div class="sign-off-left">
+      <p class="doc">Thanking you and assuring you of my best services always.</p>
+      <p class="doc"><strong><em>Issued Without Prejudice</em></strong></p>
+      <div class="surveyor-line" *ngIf="reportData.surveyorName">
+        <strong>{{ reportData.surveyorName }}</strong> <span>{{ reportData.surveyorContact ? '(' + reportData.surveyorContact + ')' : '' }}</span>
+      </div>
+      <h4>{{ fullName }}</h4>
+      <div class="role">Surveyors &amp; Loss Assessors</div>
+      <div class="enclosures">Enclosures: Survey Report · Photographs, Fee Bill, Claim docs.</div>
+    </div>
+    <div class="sign-off-right">
+      <div class="sig-box">
+        <img *ngIf="reportData.signatureImage" [src]="reportData.signatureImage" alt="Signature" style="max-width:100%;max-height:100%;">
+        <svg *ngIf="!reportData.signatureImage" viewBox="0 0 160 60" width="175" height="66" aria-hidden="true">
+          <path d="M8 42 C20 15,35 15,45 35 C55 55,65 20,78 30 C90 40,95 15,108 25 C118 33,125 45,140 20" fill="none" stroke="#7A1E2B" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="sig-caption">Seal &amp; Signature</div>
+    </div>
+  </div>
+
+  <div class="page-footer">Page {{ breaks.length + 1 }} of {{ breaks.length + 1 }}</div>
+
+  <div class="pg-guide" *ngFor="let y of breaks; let i = index" [style.top.px]="guideTop(y)">
+    <span>Page {{ i + 2 }} starts here</span>
+  </div>
+</div>
+
+<div class="fab-row">
+  <button class="icon-btn" title="Download" [disabled]="downloading || printing || saving" (click)="handleDownload()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <polyline points="7 10 12 15 17 10"></polyline>
+      <line x1="12" y1="15" x2="12" y2="3"></line>
+    </svg>
+  </button>
+  <button class="icon-btn" title="Print" [disabled]="downloading || printing || saving" (click)="handlePrint()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+      <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+  </button>
+  <button class="save-btn" [class.is-saved]="reportLocked" [disabled]="saving" (click)="onSaveEditClick()">
+    {{ saving ? 'Saving…' : (reportLocked ? 'Edit' : 'Save') }}
+  </button>
+</div>
+<div class="save-error" *ngIf="saveError">{{ saveError }}</div>
+</div>
+</div>
+
+<div class="bubble-menu" [class.show]="bubbleVisible" [style.left.px]="bubbleX" [style.top.px]="bubbleY" #bubbleMenu>
+  <button type="button" title="Paragraph" (click)="applyBlock('p')">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+  </button>
+  <span class="bm-sep"></span>
+  <button type="button" title="Bullet list" (click)="applyBlock('ul')">
+    <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="4" cy="6" r="1.3" fill="currentColor"/><circle cx="4" cy="12" r="1.3" fill="currentColor"/><circle cx="4" cy="18" r="1.3" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/></g></svg>
+  </button>
+  <span class="bm-sep"></span>
+  <button type="button" title="Numbered list" (click)="applyBlock('ol')">
+    <svg viewBox="0 0 24 24" width="16" height="16"><g fill="currentColor" font-family="Arial,sans-serif" font-size="7"><text x="1.5" y="8.5">1</text><text x="1.5" y="14.5">2</text><text x="1.5" y="20.5">3</text></g><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/></g></svg>
+  </button>
 </div>

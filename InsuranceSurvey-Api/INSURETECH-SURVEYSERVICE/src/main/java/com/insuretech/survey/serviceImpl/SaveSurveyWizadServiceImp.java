@@ -54,6 +54,7 @@ import com.insuretech.survey.entity.PhotoPendingAi;
 import com.insuretech.survey.entity.PolicyDetails;
 import com.insuretech.survey.entity.Registered;
 import com.insuretech.survey.entity.ReportDocumentUpload;
+import com.insuretech.survey.entity.RiReport;
 import com.insuretech.survey.entity.Status;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.entity.UserViewStatus;
@@ -79,6 +80,7 @@ import com.insuretech.survey.model.PartAssessmentProModel;
 import com.insuretech.survey.model.PartsAssessmentProJson;
 import com.insuretech.survey.model.PhotoWizardModel;
 import com.insuretech.survey.model.PolicyDetailsModel;
+import com.insuretech.survey.model.RIReportModel;
 import com.insuretech.survey.model.ReportDocumentUploadModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.model.SurveyWizardModel;
@@ -3303,5 +3305,173 @@ if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 	}
 
 
+	////////aayush chnges 5/10/2026 strt
+	@Override
+	public ResponseModel saveRIReport(RIReportModel model) {
+
+	    String methodName = "saveRIReport";
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        log.info("Request received to save RI Report, Reference No: {}",
+	                model.getReferenceNo());
+
+	        if (model == null || model.getReferenceNo() == null
+	                || model.getReferenceNo().trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Reference No is required");
+	            return response;
+	        }
+
+	        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+	        // Check existing RI report
+	        RiReport entity = riReportRepo
+	                .findByReferenceNo(model.getReferenceNo());
+
+	        if (entity == null) {
+
+	            log.info("No existing RI Report found. Creating new record.");
+
+	            entity = new RiReport();
+
+	            entity.setCreatedDtm(now);
+
+	            response.setName("CREATE");
+	            response.setMessage("RI Report created successfully");
+
+	        } else {
+
+	            log.info("Existing RI Report found with id: {}. Updating record.",
+	                    entity.getRiReportGenId());
+
+	            response.setName("UPDATE");
+	            response.setMessage("RI Report updated successfully");
+	        }
+
+	        // =========================
+	        // Model -> Entity
+	        // =========================
+
+	        entity.setReferenceNo(model.getReferenceNo());
+
+	        entity.setLicenseNumber(model.getLicenseNumber());
+	        entity.setLicenseValidity(model.getLicenseValidity());
+	        entity.setPhoneNo(model.getPhoneNo());
+	        entity.setCompanyEmail(model.getCompanyEmail());
+	        entity.setOtherRefNo(model.getOtherRefNo());
+
+	        entity.setInsurer(model.getInsurer());
+	        entity.setDeputingAddress(model.getDeputingAddress());
+	        entity.setInsuredName(model.getInsuredName());
+	        entity.setPolicyNo(model.getPolicyNo());
+	        entity.setClaimNo(model.getClaimNo());
+	        entity.setAsset(model.getAsset());
+
+	        entity.setChassisNo(model.getChassisNo());
+	        entity.setMotorNo(model.getMotorNo());
+	        entity.setMakeVariant(model.getMakeVariant());
+	        entity.setModel(model.getModel());
+
+	        entity.setDateOfLoss(model.getDateOfLoss());
+	        entity.setAddress(model.getAddress());
+	        entity.setWorkshop(model.getWorkshop());
+	        entity.setDateOfIntimation(model.getDateOfIntimation());
+	        entity.setPermitValidity(model.getPermitValidity());
+
+	        entity.setSurveyorName(model.getSurveyorName());
+	        entity.setSurveyorContact(model.getSurveyorContact());
+
+	        entity.setSignatureImage(model.getSignatureImage());
+
+	        entity.setJasperHtml(model.getJasperHtml());
+
+	        entity.setUpdatedDtm(now);
+
+	        RiReport savedEntity = riReportRepo.saveAndFlush(entity);
+
+	        log.info("RI Report saved successfully with id: {}",
+	                savedEntity.getRiReportGenId());
+
+	        response.setData(savedEntity);
+	        response.setHttpStatus(HttpStatus.OK);
+
+	    } catch (Exception e) {
+
+	        log.error("Error occurred while saving RI Report", e);
+
+	        response.setName("ERROR");
+	        response.setMessage("Error while saving RI Report: "
+	                + e.getLocalizedMessage());
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setData(null);
+	    }
+
+	    return response;
+	}
+	
+	
+	@Override
+	public ResponseModel getRIReport(String referenceNo) {
+
+	    String methodName = "getRIReport";
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        log.info("Request received to fetch RI Report, Reference No: {}",
+	                referenceNo);
+
+	        if (referenceNo == null || referenceNo.trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Reference No is required");
+
+	            return response;
+	        }
+
+	        RiReport entity = riReportRepo
+	                .findByReferenceNo(referenceNo);
+
+	        if (entity == null) {
+
+	            log.info("No RI Report found for Reference No: {}",
+	                    referenceNo);
+
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("No RI Report found for Reference No: "
+	                    + referenceNo);
+	            response.setData(null);
+
+	            return response;
+	        }
+
+	        log.info("RI Report found for Reference No: {}",
+	                referenceNo);
+
+	        response.setData(entity);
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("RI Report fetched successfully");
+	        response.setName(methodName);
+
+	    } catch (Exception e) {
+
+	        log.error("Error occurred while fetching RI Report, Reference No: {}",
+	                referenceNo, e);
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while fetching RI Report: "
+	                + e.getLocalizedMessage());
+	        response.setData(null);
+	        response.setName(methodName);
+	    }
+
+	    return response;
+	}
+	///ayush chnges end
+
+	
 
 }

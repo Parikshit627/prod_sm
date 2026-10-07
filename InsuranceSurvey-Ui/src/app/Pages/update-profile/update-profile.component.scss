@@ -154,3 +154,27 @@ h2{
     width: 100%;
   }
 }
+
+//abhi start
+.bank-accounts-section {
+  margin: 20px 0;
+}
+
+.bank-header,
+.bank-account-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bank-account-card {
+  margin-bottom: 20px;
+}
+
+.bank-account-title {
+  margin-bottom: 10px;
+}
+
+.bank-account-title h4 {
+  margin: 0;
+}

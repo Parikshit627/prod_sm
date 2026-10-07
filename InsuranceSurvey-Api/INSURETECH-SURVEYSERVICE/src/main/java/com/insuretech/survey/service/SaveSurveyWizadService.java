@@ -9,6 +9,7 @@ import com.insuretech.survey.model.FinalSubmissionRequest;
 import com.insuretech.survey.model.LabourAssessmentProJson;
 import com.insuretech.survey.model.PartsAssessmentProJson;
 import com.insuretech.survey.model.PhotoWizardModel;
+import com.insuretech.survey.model.RIReportModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.model.SurveyWizardModel;
 import com.insuretech.survey.model.WorkflowModel;
@@ -51,5 +52,8 @@ public interface SaveSurveyWizadService {
 	
 	ResponseModel deleteAssemblyAndLabourEntry(List<Long> idList, Long insurenceGenId);
 	
+	ResponseModel saveRIReport(RIReportModel model);
+
+	ResponseModel getRIReport(String referenceNo);
 	
 }

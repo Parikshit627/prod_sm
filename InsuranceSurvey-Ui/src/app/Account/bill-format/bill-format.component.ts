@@ -155,6 +155,11 @@ isEditingDate: boolean = false;
   logoImage: string = 'assets/Act_logo/letterhead.webp'; // Default image path
   registeredData: any;
   companyData: any;
+  //abhi start
+  bankAccounts: any[] = [];
+selectedBankAccount: any = null;
+showBankAccountSelector: boolean = false;
+//abhi end
   remark: string = '';
   isPrinting: boolean = false;
   regAbbreviation: any;
@@ -192,6 +197,13 @@ isEditingDate: boolean = false;
         this.registeredData = res.data.registered;
         console.log(this.registeredData, 'wehgui')
         this.companyData = res.data.companyRegistered;
+        //abhi start
+        this.bankAccounts = this.buildBankAccounts(res.data);
+
+this.selectedBankAccount = this.bankAccounts.length > 0
+  ? this.bankAccounts[0]
+  : null;
+  //abhi end
         this.applyZeroGstIfNoConsignerGst();
         this.loadInvoiceData();
 
@@ -201,6 +213,8 @@ isEditingDate: boolean = false;
         }
       }
     });
+
+    
 
 
 
@@ -1290,8 +1304,87 @@ get invoiceDateForInput(): string {
         this.calculateRow(index);
       });
     }
+    //abhi start
+    }
+
+  buildBankAccounts(data: any): any[] {
+    const accounts: any[] = [];
+
+    // registered account
+    if (
+      data?.registered?.bankName &&
+      data.registered.bankName.trim() !== '' &&
+      data?.registered?.ifscCode &&
+      data.registered.ifscCode.trim() !== '' &&
+      data?.registered?.accountNumber &&
+      Number(data.registered.accountNumber) !== 0
+    ) {
+      accounts.push({
+        source: 'registered',
+        bankName: data.registered.bankName,
+        accountNumber: data.registered.accountNumber,
+        ifscCode: data.registered.ifscCode
+      });
+    }
+
+    // companyRegistered account
+    if (
+      data?.companyRegistered?.bankName &&
+      data.companyRegistered.bankName.trim() !== '' &&
+      data?.companyRegistered?.ifscCode &&
+      data.companyRegistered.ifscCode.trim() !== '' &&
+      data?.companyRegistered?.accountNumber &&
+      Number(data.companyRegistered.accountNumber) !== 0
+    ) {
+      accounts.push({
+        source: 'companyRegistered',
+        bankName: data.companyRegistered.bankName,
+        accountNumber: data.companyRegistered.accountNumber,
+        ifscCode: data.companyRegistered.ifscCode
+      });
+    }
+
+    // company_bank_accounts
+    if (Array.isArray(data?.bankAccounts)) {
+      data.bankAccounts.forEach((account: any) => {
+        if (
+          account?.bankName &&
+          account.bankName.trim() !== '' &&
+          account?.ifscCode &&
+          account.ifscCode.trim() !== '' &&
+          account?.accountNumber &&
+          String(account.accountNumber).trim() !== '' &&
+          String(account.accountNumber) !== '0'
+        ) {
+          accounts.push({
+            source: 'company_bank_accounts',
+            id: account.id,
+            bankName: account.bankName,
+            accountNumber: account.accountNumber,
+            ifscCode: account.ifscCode
+          });
+        }
+      });
+    }
+
+    return accounts;
   }
+
+  openBankAccountSelector(): void {
+    this.showBankAccountSelector = true;
+  }
+
+  closeBankAccountSelector(): void {
+    this.showBankAccountSelector = false;
+  }
+
+  selectBankAccount(account: any): void {
+    this.selectedBankAccount = account;
+    this.showBankAccountSelector = false;
+  }
+
   onSubmit(): void {
+    //abhi end 
     console.log('Form Values:', this.invoiceForm.value);
     console.log('Form Valid:', this.invoiceForm.valid);
     console.log('Items:', this.items);
@@ -1438,7 +1531,12 @@ get invoiceDateForInput(): string {
       totalValue: this.invoiceData.totalValue,
       roundoff: this.invoiceData.totalValue,
       totalValueWords: this.invoiceData.totalValueWords,
-      paymentInfo: this.companyData.fullName + '<br>Account: ' + this.companyData.accountNumber + '<br>Bank: ' + this.companyData.bankName + '<br>IFSC: ' + this.companyData.ifscCode,
+      //abhi start
+     paymentInfo: this.companyData.fullName +
+  '<br>Account: ' + (this.selectedBankAccount?.accountNumber || '') +
+  '<br>Bank: ' + (this.selectedBankAccount?.bankName || '') +
+  '<br>IFSC: ' + (this.selectedBankAccount?.ifscCode || ''),
+      //abhi end 
       // paymentInfo :'<p>{{fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}</p>',
       fileData: this.fileData,
       letterType: this.selectedLetterType,

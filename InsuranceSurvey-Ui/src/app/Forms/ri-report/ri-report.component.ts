@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -9,46 +9,232 @@ import jsPDF from 'jspdf';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
 
+/**
+ * INTEGRATION NOTES
+ * ───────────────────────────────────────────────────────────────────────
+ * This is a rebuild against the final reference HTML, not an incremental
+ * edit of the previous version — the pagination model changed completely
+ * (real A4 millimetres + on-screen page-break guides + an off-screen clone
+ * for PDF capture, replacing the old fixed-capacity-per-page slicing), so
+ * most of renderReportToPdf() is new. ngOnInit's data fetch is untouched.
+ *
+ * Behaviour changes versus what was delivered last time, to match this
+ * reference exactly:
+ *   - Checklist ticks and the right-click bubble menu are no longer
+ *     blocked once the report is locked. The reference doesn't guard
+ *     either, and for the bubble menu specifically, execCommand is a
+ *     no-op on non-editable content anyway, so this isn't a regression
+ *     in practice. Say the word if you'd rather these stayed blocked.
+ *   - licenseNumber / licenseValidity / phoneNo / companyEmail now fall
+ *     back to '' instead of the old '________' / '_______' placeholders,
+ *     per the reference's own "leave blank" comment.
+ *   - A missing docUUID from the Alfresco upload now counts as a save
+ *     failure (shows the error, does not lock) rather than a console
+ *     warning that still locked the report.
+ *
+ * Two fields still have no source in the API response shape this
+ * component already fetches: surveyorName / surveyorContact (sign-off)
+ * and signatureImage (seal & signature box — new in this reference; when
+ * absent it falls back to the same drawn signature as before). Confirm
+ * the real field names with the backend; the template hides what it can
+ * (surveyor line) and falls back sensibly for what it can't (signature).
+ *
+ * Part List is still a new feature with no backend yet — see
+ * fetchPartList() below, same as last time.
+ */
+
+export interface ReportData {
+  licenseNumber?: string;
+  licenseValidity?: string;
+  phoneNo?: string;
+  companyEmail?: string;
+  otherRefNo?: string;
+  insurer?: string;
+  deputingAddress?: string;
+  insuredName?: string;
+  policyNo?: string;
+  claimNo?: string;
+  asset?: string;
+  chassisNo?: string;
+  motorNo?: string;
+  makeVariant?: string;
+  model?: string;
+  dateOfLoss?: string;
+  address?: string;
+  workshop?: string;
+  dateOfIntimation?: string;
+  permitValidity?: string;
+  surveyorName?: string;
+  surveyorContact?: string;
+  /** Data URL / image URL for the seal & signature box. Falls back to the drawn signature when absent. */
+  signatureImage?: string;
+  partList?: PartListItem[];
+  [key: string]: any;
+}
+
+export interface PartListItem {
+  sr: number;
+  name: string;
+  type: string;
+  /** Placeholder field — confirm the real name once the API returns it. */
+  billSr: string;
+  /** Placeholder field — confirm the real name once the API returns it. */
+  billAmount: number;
+  remark: string;
+  riComment: string;
+}
+
+interface ChecklistItem {
+  label: string;
+  state: 'ok' | 'flag';
+  okText: string;
+  flagText: string;
+}
+
+type ThresholdPreset = 'all' | '100' | '1000' | 'custom';
+
 @Component({
   selector: 'app-ri-report',
   templateUrl: './ri-report.component.html',
   styleUrls: ['./ri-report.component.scss']
 })
-export class RiReportComponent {
- companyGenId: any;
- insurenceGenId:any;
- referenceNo:any;
- userName:any;
- apiData:any;
-  showToolbar: boolean = false;
-
-    reportData: any = {}; // Object to store formatted data for HTML
-  fullName:any;
+export class RiReportComponent implements OnInit, AfterViewInit, OnDestroy {
+  companyGenId: any;
+  insurenceGenId: any;
+  referenceNo: any;
+  userName: any;
+  apiData: any;
+regAbbreviation: any;
+  reportData: ReportData = {}; // Object to store formatted data for HTML
+  fullName: any;
   today: Date = new Date();
- apiConstant = API_PATH;
-  @ViewChild('editor', { static: false }) editorRef!: ElementRef;
-   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef; // Reference to the invoice container
-   
-  constructor(private fb: FormBuilder, private service: CommonService, private sanitizer: DomSanitizer, private router: Router, private http: HttpClient,private dialog: MatDialog) {}
-ngOnInit(): void {
+  apiConstant = API_PATH;
+
+  @ViewChild('editor', { static: false }) editorRef!: ElementRef<HTMLElement>;
+  @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef<HTMLElement>; // Reference to the report container
+  @ViewChild('bubbleMenu', { static: false }) bubbleMenuRef?: ElementRef<HTMLElement>;
+
+  fileData: any;
+  fileName: any = 'File name will come here';
+
+  // ── Save / lock state ──────────────────────────────────────────────
+  reportLocked = false;
+  saving = false;
+  downloading = false;
+  private savedJasperHtml: string | null = null;
+  printing = false;
+  saveError: string | null = null;
+  /** "Saved" pink tint on the editor — set when locked, cleared only once the
+   *  editor is focused again (matches the reference exactly: pressing Edit
+   *  alone does not clear it, the user has to click back into the box). */
+  editorSavedCue = false;
+
+  // ── Checklist ───────────────────────────────────────────────────────
+  checklist: ChecklistItem[] = [
+    { label: 'Major Panels & Parts', state: 'ok', okText: 'Checked & found in order.', flagText: 'In Question' },
+    { label: 'Repair/Replacement', state: 'ok', okText: 'Checked & found in order.', flagText: 'In Question' }
+  ];
+
+  // ── Bubble (right-click) formatting menu ────────────────────────────
+  bubbleVisible = false;
+  bubbleX = 0;
+  bubbleY = 0;
+  private savedRange: Range | null = null;
+  private readonly onDocumentScroll = (): void => this.hideBubble();
+
+  // ── Part List panel ─────────────────────────────────────────────────
+  showPartList = false;
+  partListLoaded = false;
+  partListLoading = false;
+  partListError: string | null = null;
+  billThreshold: number | null = null;
+  billThresholdPreset: ThresholdPreset = 'all';
+  customThresholdValue: number | null = null;
+
+  // ── A4 pagination spec ───────────────────────────────────────────────
+  // The on-screen sheet and the generated PDF are driven by the SAME numbers:
+  // 6mm top margin on page 1, 10mm top margin on page 2+, 18mm reserved at the
+  // bottom of every page for the footer, 20.32mm (0.8in) side margins. These
+  // must stay equal to the --pg-* custom properties in the .scss file.
+  private readonly PDF_TOP_MM = 6;
+  private readonly PDF_LATER_TOP_MM = 10;
+  private readonly PDF_BOTTOM_MM = 18;
+  private readonly PDF_SIDE_MM = 20.32;
+  private readonly MM = 96 / 25.4; // CSS px per mm at 96dpi, used to convert on-screen measurements to mm
+
+  // Elements whose content must never be split across a page break, in
+  // document order. Some of these (section headings, the Part List control
+  // row, a table header row) are "glue" units — see KEEP_SELECTOR — so they
+  // never end up alone at the bottom of a page with nothing following.
+  private readonly UNITS_SELECTOR =
+    '.letterhead,.brand,.meta-row,.report-title,.sheet>p.doc,.section-title,.field-row,.field-row-split,' +
+    '.editor,.pl-controls,.part-table thead tr,.part-table tbody tr,.pl-empty,.checklist,.sign-off';
+  private readonly KEEP_SELECTOR = '.section-title,.pl-controls,thead tr';
+
+  /** y-offsets (px, relative to where page-1 content starts) where pages 2..N begin.
+   *  Drives both the on-screen dashed page-break guides and the PDF slicing. */
+  breaks: number[] = [];
+  private pgTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private fb: FormBuilder,
+    private service: CommonService,
+    private sanitizer: DomSanitizer,
+    private router: Router,
+    private http: HttpClient,
+    private dialog: MatDialog,
+    private hostEl: ElementRef<HTMLElement>
+  ) {}
+
+  fetchSignatureImage(signUUID: string) {
+  const request = `${signUUID}&regAbbreviation=${this.regAbbreviation}&uploadType=sign`;
+
+  this.service.getService(
+    this.apiConstant.GET_File_Syste_Data_RegAbbreviation,
+    request
+  ).subscribe({
+    next: (response: any) => {
+      if (response?.base64Data) {
+        this.reportData.signatureImage =
+          `data:image/png;base64,${response.base64Data}`;
+
+        console.log('Signature Image Loaded:', this.reportData.signatureImage);
+
+        this.schedule();
+      } else {
+        console.warn('No signature image received');
+      }
+    },
+    error: (error) => {
+      console.error('Error fetching signature:', error);
+      this.reportData.signatureImage = '';
+    }
+  });
+}
+  ngOnInit(): void {
     // Retrieve data from localStorage
     this.companyGenId = localStorage.getItem('companyGenId');
     this.insurenceGenId = localStorage.getItem('insurenceGenId');
     this.referenceNo = localStorage.getItem('referenceNo');
     this.userName = localStorage.getItem('userName');
     this.fullName = localStorage.getItem('fullName');
-
+this.regAbbreviation = localStorage.getItem('regAbbreviation');
     console.log('FullName from LocalStorage:', this.fullName);
 
     const request = `${this.companyGenId}&insurenceGenId=${this.insurenceGenId}&workedByUserId=${this.userName}`;
-    
+
     this.service.getService(this.apiConstant.View_Survey_Wizard_save_Details, request).subscribe({
       next: (res: any) => {
         if (res && res.data) {
           this.apiData = res.data;
           // Format the data into a structured object for the template
           this.reportData = {
-            licenseNumber: this.apiData.companySignDetails?.licenseNumber || '________',
+            // Leave blank rather than a placeholder when the backend has nothing — matches the reference.
+            licenseNumber: this.apiData.companySignDetails?.licenseNumber || '',
+            licenseValidity: this.apiData.companySignDetails?.licenseValidity || '',
+            companyEmail: this.apiData.companySignDetails?.emailId || '',
+            phoneNo: this.apiData.companySignDetails?.phoneNo || '',
+
             permitValidity: this.apiData.vehicleForm?.permitValidity || 'NA',
             otherRefNo: this.apiData.userSurveyorBasicDetails?.referenceNo || 'NA',
             insurer: this.apiData.userSurveyorBasicDetails?.insurerName || 'NA',
@@ -65,13 +251,29 @@ ngOnInit(): void {
             address: this.apiData.lossDetailsForm?.address || 'NA',
             workshop: this.apiData.lossDetailsForm?.workshop || 'NA',
             dateOfIntimation: this.apiData.userSurveyorBasicDetails?.dateOfIntimation || 'NA',
-            
-            companyEmail: this.apiData.companySignDetails?.emailId || '_______',
-            licenseValidity: this.apiData.companySignDetails?.licenseValidity || '________',
-            phoneNo: this.apiData.companySignDetails?.phoneNo || '________'
 
+            // New in this design — not part of the API response shape this component fetches yet.
+            // Confirm the real field names with the backend.
+            surveyorName: this.apiData.userSurveyorBasicDetails?.surveyorName || '',
+surveyorContact: this.apiData.userSurveyorBasicDetails?.surveyorContact || '',
+signatureImage: ''
           };
+          const signUUID =
+  this.apiData.companySignDetails?.signUUID ||
+  this.apiData.companySignDetails?.signatureUUID ||
+  this.apiData.userSurveyorBasicDetails?.signUUID;
+
+console.log('SIGN UUID:', signUUID);
+console.log('COMPANY SIGN DETAILS:', this.apiData.companySignDetails);
+
+if (signUUID) {
+  this.fetchSignatureImage(signUUID);
+} else {
+  console.warn('Sign UUID not found');
+}
         }
+        this.getRIReport();
+        this.schedule();
       },
       error: (err) => {
         console.error('API Error:', err);
@@ -80,145 +282,795 @@ ngOnInit(): void {
     });
   }
 
+ getRIReport(): void {
+
+  if (!this.referenceNo) {
+    console.warn('Reference No not found');
+    return;
+  }
+
+  const request = encodeURIComponent(this.referenceNo);
+
+  console.log(
+    'Getting RI Report for Reference No:',
+    this.referenceNo
+  );
+
+  this.service.getService(
+    this.apiConstant.Get_RI_Report,
+    request
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('RI Report GET Response:', res);
+
+      if (res?.data) {
+
+        // ==========================================
+        // Load saved RI Report data
+        // ==========================================
+
+        this.reportData = {
+          ...this.reportData,
+          ...res.data
+        };
+
+        console.log(
+          'Saved RI Report loaded:',
+          this.reportData
+        );
+
+
+        // ==========================================
+        // Save jasper HTML temporarily
+        // Editor ViewChild is not ready in ngOnInit
+        // ==========================================
+
+        if (res.data.jasperHtml) {
+
+  try {
+
+    const savedData = JSON.parse(res.data.jasperHtml);
+
+    // Restore editor content
+    this.savedJasperHtml =
+      savedData.editorHtml || '';
+
+    // Restore checklist
+    if (Array.isArray(savedData.checklist)) {
+
+      this.checklist = savedData.checklist.map((item: any) => ({
+        label: item.label,
+        state: item.state === 'flag' ? 'flag' : 'ok',
+        okText: item.okText || 'Checked & found in order.',
+        flagText: item.flagText || 'In Question'
+      }));
+
+    }
+
+    console.log(
+      'Saved RI checklist restored:',
+      this.checklist
+    );
+
+  } catch (error) {
+
+    // Old records which contain only HTML
+    this.savedJasperHtml =
+      res.data.jasperHtml;
+
+    console.log(
+      'Old RI Report format detected'
+    );
+  }
+
+}
+
+
+        // ==========================================
+        // Report already exists -> show as saved
+        // ==========================================
+
+        this.reportLocked = true;
+        this.editorSavedCue = true;
+
+
+        // ==========================================
+        // If editor is already available,
+        // restore immediately
+        // ==========================================
+
+        this.restoreSavedEditorContent();
+
+      } else {
+
+        console.log(
+          'No saved RI Report found for:',
+          this.referenceNo
+        );
+
+        this.reportLocked = false;
+        this.editorSavedCue = false;
+      }
+
+      this.schedule();
+    },
+
+    error: (err) => {
+
+      console.error(
+        'RI Report GET Error:',
+        err
+      );
+
+      // If report doesn't exist / GET fails,
+      // don't lock the report.
+      this.reportLocked = false;
+      this.editorSavedCue = false;
+    }
+
+  });
+}
+private restoreSavedEditorContent(): void {
+
+  if (
+    !this.savedJasperHtml ||
+    !this.editorRef?.nativeElement
+  ) {
+    return;
+  }
+
+  this.editorRef.nativeElement.innerHTML =
+    this.savedJasperHtml;
+
+  console.log(
+    'Saved RI Report editor content restored.'
+  );
+
+  this.schedule();
+}
+saveRIReport(onSuccess?: () => void): void {
+
+  if (!this.referenceNo) {
+    console.error('Reference No not found');
+    this.saveError = 'Reference No not found.';
+    this.saving = false;
+    return;
+  }
+
+  const payload = {
+
+    referenceNo: this.referenceNo,
+
+    licenseNumber: this.reportData.licenseNumber,
+    licenseValidity: this.reportData.licenseValidity,
+    phoneNo: this.reportData.phoneNo,
+    companyEmail: this.reportData.companyEmail,
+    otherRefNo: this.reportData.otherRefNo,
+
+    insurer: this.reportData.insurer,
+    deputingAddress: this.reportData.deputingAddress,
+    insuredName: this.reportData.insuredName,
+    policyNo: this.reportData.policyNo,
+    claimNo: this.reportData.claimNo,
+    asset: this.reportData.asset,
+
+    chassisNo: this.reportData.chassisNo,
+    motorNo: this.reportData.motorNo,
+    makeVariant: this.reportData.makeVariant,
+    model: this.reportData.model,
+
+    dateOfLoss: this.reportData.dateOfLoss,
+    address: this.reportData.address,
+    workshop: this.reportData.workshop,
+    dateOfIntimation: this.reportData.dateOfIntimation,
+    permitValidity: this.reportData.permitValidity,
+
+    surveyorName: this.reportData.surveyorName,
+    surveyorContact: this.reportData.surveyorContact,
+
+    signatureImage: this.reportData.signatureImage,
+
+    jasperHtml: JSON.stringify({
+  editorHtml: this.editorRef?.nativeElement?.innerHTML || '',
+  checklist: this.checklist
+})
+  };
+
+  console.log('RI Report SAVE Payload:', payload);
+
+  this.service.postService(
+    this.apiConstant.Save_RI_Report,
+    payload
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('RI Report SAVE Response:', res);
+
+      if (res?.httpStatus === 200) {
+
+        console.log('RI Report saved successfully');
+
+        // Continue to PDF/DMS upload
+        if (onSuccess) {
+          onSuccess();
+        }
+
+      } else {
+
+        console.error('RI Report save failed:', res);
+
+        this.saving = false;
+
+        this.saveError =
+          res?.message || 'RI Report could not be saved.';
+      }
+    },
+
+    error: (err) => {
+
+      console.error('RI Report SAVE Error:', err);
+
+      this.saving = false;
+
+      this.saveError =
+        'Could not save RI Report. Please try again.';
+    }
+  });
+}
+  ngAfterViewInit(): void {
+
+  document.addEventListener(
+    'scroll',
+    this.onDocumentScroll,
+    true
+  );
+
+  // Restore saved RI Report editor content
+  // after ViewChild becomes available.
+  this.restoreSavedEditorContent();
+
+  this.repaginate();
+}
+
+  @HostListener('window:load')
+  onWindowLoad(): void {
+    this.repaginate();
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('scroll', this.onDocumentScroll, true);
+    if (this.pgTimer) clearTimeout(this.pgTimer);
+  }
+
   // Function to get value or return 'NA' if undefined/null
   getValue(value: any): string {
     return value ?? 'NA';
   }
-  fileData: any;
-  fileName: any = 'File name will come here';
- public downloadAsPDF() {
-    console.log('Generating PDF...');
 
-    const pdfTable = this.pdfTable?.nativeElement;
+  // Handle input and update content when the user types
+  onInput(editor: HTMLElement): void {
+    const content = editor.innerHTML;
+    console.log('Editor Content:', content);
+    this.schedule();
+  }
 
-    if (!pdfTable) {
-      console.error('PDF table element not found');
+  onEditorFocus(): void {
+    this.editorSavedCue = false;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // PAGINATION — on-screen page-break guides + the source of truth for
+  // how the PDF gets sliced. Debounced (schedule()) so it only runs once
+  // after a burst of changes settles, not on every keystroke.
+  // ═══════════════════════════════════════════════════════════════════
+  schedule(): void {
+    if (this.pgTimer) clearTimeout(this.pgTimer);
+    this.pgTimer = setTimeout(() => this.repaginate(), 60);
+  }
+
+  private computeBreaks(sheet: HTMLElement): number[] {
+    const base = sheet.getBoundingClientRect().top + this.PDF_TOP_MM * this.MM;
+    const units = Array.from(sheet.querySelectorAll<HTMLElement>(this.UNITS_SELECTOR)).filter(
+      (e) => e.getClientRects().length
+    );
+    const out: number[] = [];
+    let start = 0;
+    units.forEach((u, i) => {
+      let j = i;
+      while (units[j].matches(this.KEEP_SELECTOR) && units[j + 1]) j++;
+      const t = u.getBoundingClientRect().top - base;
+      const b = units[j].getBoundingClientRect().bottom - base;
+      const cap = (297 - (out.length ? this.PDF_LATER_TOP_MM : this.PDF_TOP_MM) - this.PDF_BOTTOM_MM) * this.MM;
+      if (b - start > cap && t > start + 1) {
+        out.push(t);
+        start = t;
+      }
+    });
+    return out;
+  }
+
+  repaginate(): void {
+    const sheet = this.pdfTable?.nativeElement;
+    if (!sheet) return;
+    this.breaks = this.computeBreaks(sheet);
+  }
+
+  /** Top offset (px) for the Nth page-break guide — used by the template. */
+  guideTop(y: number): number {
+    return this.PDF_TOP_MM * this.MM + y;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // BUBBLE (RIGHT-CLICK) FORMATTING MENU
+  // ═══════════════════════════════════════════════════════════════════
+  onEditorContextMenu(event: MouseEvent): void {
+    const sel = window.getSelection();
+    const editorEl = this.editorRef?.nativeElement;
+    if (sel && !sel.isCollapsed && editorEl && editorEl.contains(sel.anchorNode)) {
+      event.preventDefault();
+      this.savedRange = sel.getRangeAt(0);
+      this.bubbleX = Math.min(event.clientX, window.innerWidth - 120);
+      this.bubbleY = Math.min(event.clientY, window.innerHeight - 44);
+      this.bubbleVisible = true;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.bubbleVisible) return;
+    const bubbleEl = this.bubbleMenuRef?.nativeElement;
+    if (bubbleEl && !bubbleEl.contains(event.target as Node)) {
+      this.hideBubble();
+    }
+  }
+
+  private hideBubble(): void {
+    this.bubbleVisible = false;
+  }
+
+  applyBlock(value: 'p' | 'ul' | 'ol'): void {
+    const editorEl = this.editorRef?.nativeElement;
+    editorEl?.focus();
+    if (this.savedRange) {
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(this.savedRange);
+    }
+    if (value === 'p') document.execCommand('formatBlock', false, 'P');
+    else if (value === 'ul') document.execCommand('insertUnorderedList', false);
+    else if (value === 'ol') document.execCommand('insertOrderedList', false);
+    this.hideBubble();
+    this.schedule();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // CHECKLIST
+  // ═══════════════════════════════════════════════════════════════════
+ toggleCheck(item: ChecklistItem): void {
+
+  item.state =
+    item.state === 'ok' ? 'flag' : 'ok';
+
+  console.log(
+    'Checklist changed:',
+    this.checklist
+  );
+
+  this.schedule();
+}
+
+  // ═══════════════════════════════════════════════════════════════════
+  // PART LIST
+  // ═══════════════════════════════════════════════════════════════════
+ onPartListToggle(): void {
+
+  this.showPartList = !this.showPartList;
+
+  if (
+    this.showPartList &&
+    !this.partListLoaded &&
+    !this.partListLoading
+  ) {
+    this.fetchPartList();
+  }
+
+  this.schedule();
+}
+
+ private fetchPartList(): void {
+
+  if (!this.companyGenId || !this.insurenceGenId) {
+    console.warn('companyGenId or insurenceGenId not found');
+    return;
+  }
+
+  this.partListLoading = true;
+  this.partListError = null;
+
+  const request =
+  `?companyGenId=${encodeURIComponent(this.companyGenId)}` +
+  `&insurenceGenId=${encodeURIComponent(this.insurenceGenId)}`;
+
+  console.log('Calling ViewPartsAssessmentPro:', request);
+
+  this.service.getService(
+    this.apiConstant.Asesment_Pro_Parts_View,
+    request
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('ViewPartsAssessmentPro Response:', res);
+
+      const parts = res?.data?.parts || [];
+
+      this.reportData.partList = parts
+  // Only parts having amount greater than 0
+  .filter((p: any) => Number(p.allowed ?? 0) > 0)
+
+  // Sort according to original part number / sNo
+  .sort((a: any, b: any) => {
+    return Number(a.sNo || 0) - Number(b.sNo || 0);
+  })
+
+  // Give continuous Sr. No. 1, 2, 3, 4...
+  .map((p: any, index: number) => ({
+    sr: index + 1,
+    name: p.partsName ?? '',
+    type: p.type ?? '',
+    billSr: p.billSr ?? '',
+    billAmount: Number(p.allowed ?? 0),
+    remark: p.remarks ?? '',
+    riComment: ''
+  }));
+
+      this.partListLoaded = true;
+      this.partListLoading = false;
+      this.partListError = null;
+
+      console.log(
+        'Mapped RI Part List:',
+        this.reportData.partList
+      );
+
+      this.schedule();
+    },
+
+    error: (err) => {
+
+      console.error('ViewPartsAssessmentPro Error:', err);
+
+      this.partListLoading = false;
+      this.partListError = 'Could not load the part list.';
+    }
+  });
+}
+
+ get visiblePartList(): PartListItem[] {
+  const all = this.reportData?.partList || [];
+
+  return all
+    .filter((p) =>
+      p.billAmount > 0 &&
+      (this.billThreshold == null || p.billAmount > this.billThreshold)
+    )
+    .sort((a, b) => a.sr - b.sr);
+}
+
+  get partListMeta(): string {
+    const all = this.reportData?.partList || [];
+    const allowed = all.filter((p) => p.remark === 'Allowed');
+    const shown = this.visiblePartList;
+    const label = this.billThreshold == null ? 'all amounts' : `above ₹${this.formatINR(this.billThreshold)}`;
+    return `Showing ${shown.length} of ${allowed.length} allowed parts, ${label}`;
+  }
+
+  setThreshold(preset: ThresholdPreset, value: number | null): void {
+    this.billThresholdPreset = preset;
+    this.billThreshold = value;
+    this.customThresholdValue = null;
+    if (this.partListLoaded) this.schedule();
+  }
+
+  onCustomThresholdInput(raw: string): void {
+    if (raw === '' || raw == null) {
+      this.setThreshold('all', null);
       return;
     }
+    const n = Math.max(0, Number(raw) || 0);
+    this.customThresholdValue = n;
+    this.billThresholdPreset = 'custom';
+    this.billThreshold = n;
+    if (this.partListLoaded) this.schedule();
+  }
 
-    // Add temporary class to increase font size
-    pdfTable.classList.add('pdf-font-large');
+  onRiCommentEdit(item: PartListItem, event: FocusEvent): void {
+    const text = (event.target as HTMLElement).textContent || '';
+    item.riComment = text;
+    // TODO(Angular): persist this edit once there's an endpoint for it, e.g.
+    // this.service.postService(this.apiConstant.Update_RI_Comment,
+    //   { claimNo: this.reportData.claimNo, sr: item.sr, riComment: text }).subscribe();
+    this.schedule();
+  }
 
-    html2canvas(pdfTable, {
-      scale: 3, // High resolution
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      windowWidth: pdfTable.scrollWidth,
-      windowHeight: pdfTable.scrollHeight,
-      scrollX: 0,
-      scrollY: 0
-    }).then((canvas) => {
-      // Remove the temporary class after capture
-      // pdfTable.classList.remove('pdf-font-large');ki
+  formatINR(n: number): string {
+    return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF('p', 'mm', 'a4');
+  // ═══════════════════════════════════════════════════════════════════
+  // PDF GENERATION — single source of truth for Save, Print and Download.
+  //
+  // Captures an invisible OFF-SCREEN CLONE of the report, never the live
+  // page, so nothing on screen flashes, shifts, or loses its footer/Part
+  // List controls while a PDF is being generated. The clone is appended
+  // inside this component's own host element (not document.body) so it
+  // still inherits this component's --pg-*/--ink/--accent/etc. custom
+  // properties — without that, the capture would render with broken
+  // colours and layout. It's then sliced at the exact break points
+  // computed by repaginate(), so the PDF always matches what the on-screen
+  // page-break guides show.
+  // ═══════════════════════════════════════════════════════════════════
+  private async renderReportToPdf(): Promise<jsPDF> {
+    if ((document as any).fonts?.ready) {
+      await (document as any).fonts.ready;
+    }
+    this.repaginate();
+    const cuts = [...this.breaks];
 
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
+    const original = this.pdfTable.nativeElement;
+    const clone = original.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    clone.querySelectorAll('.pg-guide').forEach((n) => n.remove());
+    clone.classList.add('pdf-capture');
 
-      const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * pageWidth) / canvas.width;
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;top:0;left:-99999px;width:var(--pg-w)';
+    host.appendChild(clone);
+    this.hostEl.nativeElement.appendChild(host);
 
-      let heightLeft = imgHeight;
-      let position = 0;
+    let canvas: HTMLCanvasElement;
+    let r: DOMRect;
+    try {
+      r = clone.getBoundingClientRect();
+      // Keeps very long reports inside mobile browsers' canvas pixel limits.
+      const scale = Math.max(1.5, Math.min(3, Math.sqrt(16e6 / (r.width * r.height))));
+      canvas = await html2canvas(clone, {
+        scale,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        windowWidth: Math.ceil(r.width),
+        windowHeight: Math.ceil(r.height),
+        scrollX: 0,
+        scrollY: 0
+      });
+    } finally {
+      this.hostEl.nativeElement.removeChild(host);
+    }
 
-      // Add first page
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-      heightLeft -= pageHeight;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const k = canvas.width / Math.ceil(r.width);
+    const mmPerPx = 25.4 / 96 / k;
+    const edges = [0, ...cuts.map((y) => Math.round(y * k)), canvas.height];
+    const total = edges.length - 1;
 
-      // Add remaining pages
-      while (heightLeft > 0) {
-        pdf.addPage();
-        position = heightLeft - imgHeight;
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-        heightLeft -= pageHeight;
-      }
+    for (let i = 0; i < total; i++) {
+      const h = Math.max(1, edges[i + 1] - edges[i]);
+      const s = document.createElement('canvas');
+      s.width = canvas.width;
+      s.height = h;
+      s.getContext('2d')?.drawImage(canvas, 0, edges[i], canvas.width, h, 0, 0, canvas.width, h);
 
-      pdf.save('ReInspection_Report.pdf');
+      if (i > 0) pdf.addPage();
+      const topMm = i === 0 ? this.PDF_TOP_MM : this.PDF_LATER_TOP_MM;
+      pdf.addImage(s.toDataURL('image/png'), 'PNG', 0, topMm, canvas.width * mmPerPx, h * mmPerPx, undefined, 'FAST');
 
-      const dataURL = pdf.output('datauristring').replace(/^data:application\/pdf;filename=generated\.pdf;base64,/, '');
-      this.fileData = dataURL;
-      console.log("fileeeeeeeee=>", this.fileData)
+      const lineY = pageH - 14.6; // same spot as the on-screen footer
+      pdf.setDrawColor(216, 222, 228);
+      pdf.line(this.PDF_SIDE_MM, lineY, pageW - this.PDF_SIDE_MM, lineY);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(11);
+      pdf.setTextColor(91, 101, 114);
+      pdf.text(`Page ${i + 1} of ${total}`, pageW - this.PDF_SIDE_MM, lineY + 5.8, { align: 'right' });
+    }
 
-      const pdfBlob = base64ToBlob(this.fileData, 'application/pdf');
+    return pdf;
+  }
 
-      console.log("Blob PDF =>", pdfBlob);
-      const formDataForReq = new FormData();
+  // ── Save / Edit toggle — "Save" while editable, "Edit" once locked ──
+  onSaveEditClick(): void {
+    if (this.reportLocked) this.unlockReport();
+    else this.handleSave();
+  }
+async handleSave(): Promise<void> {
+
+  this.saving = true;
+  this.saveError = null;
+
+  let pdf: jsPDF;
+
+  // ==========================================
+  // 1. Generate PDF
+  // ==========================================
+
+  try {
+
+    pdf = await this.renderReportToPdf();
+
+  } catch (err) {
+
+    console.error(
+      'Error preparing the report to save:',
+      err
+    );
+
+    this.saveError =
+      'Could not prepare the report. Please try again.';
+
+    this.saving = false;
+    return;
+  }
 
 
-      formDataForReq.append('file', pdfBlob);
+  // ==========================================
+  // 2. Convert PDF to Blob
+  // ==========================================
 
-      this.service.postService(this.apiConstant.alfresco_dms_insert, formDataForReq).subscribe((res: any) => {
-        console.log("data =================> ", res);
-        if (!res.docUUID) {
+  const dataUri =
+    pdf.output('datauristring') as string;
+
+  const base64 =
+    dataUri.substring(dataUri.indexOf(',') + 1);
+
+  const pdfBlob =
+    base64ToBlob(base64, 'application/pdf');
+
+  const formDataForReq = new FormData();
+
+  formDataForReq.append(
+    'file',
+    pdfBlob
+  );
+
+
+  // ==========================================
+  // 3. FIRST SAVE RI REPORT IN DATABASE
+  // ==========================================
+
+  this.saveRIReport(() => {
+
+    console.log(
+      'RI Report database save successful.'
+    );
+
+
+    // ========================================
+    // 4. AFTER DB SAVE -> UPLOAD PDF TO DMS
+    // ========================================
+
+    this.service.postService(
+      this.apiConstant.alfresco_dms_insert,
+      formDataForReq
+    ).subscribe({
+
+      next: (res: any) => {
+
+        console.log(
+          'DMS Upload Response:',
+          res
+        );
+
+
+        // ====================================
+        // 5. CHECK DMS RESPONSE
+        // ====================================
+
+        if (!res?.docUUID) {
+
+          console.error(
+            'DMS upload did not return a docUUID:',
+            res
+          );
+
+          this.saveError =
+            'RI Report data saved, but PDF upload failed.';
+
+          this.saving = false;
+
           return;
         }
 
 
+        // ====================================
+        // 6. EVERYTHING SUCCESSFUL
+        // ====================================
 
-        const docData = {
-          // "docType": onlyFileName,        // Only the filename, clean
-          // "logoName": onlyFileName,         // From API response
-          "logoUUID": res.docUUID,         // From API response
-          // "base64Data": inputValue.split(",")[1], // Just the Base64 part
-        };
+        console.log(
+          'DMS document UUID:',
+          res.docUUID
+        );
 
-        console.log("Uploaded Document Data:", docData);
-        console.log("logoUUID  : " + res.docUUID);
+        this.saving = false;
 
+        this.lockReport();
+      },
 
-        console.log("logoUUID  : " + res.docUUID);
-      });
-      // console.log('PDF data URL saved', this.fileData);
-    }).catch((error: any) => {
-      pdfTable.classList.remove('pdf-font-large'); // Ensure cleanup even on error 
-      console.error('Error generating PDF:', error);
+      error: (err) => {
+
+        console.error(
+          'Error uploading RI Report PDF to DMS:',
+          err
+        );
+
+        this.saveError =
+          'RI Report data saved, but PDF upload failed.';
+
+        this.saving = false;
+      }
+
     });
-  }
-  // Apply formatting commands (Bold, Italic, Underline)
-  applyFormat(command: string): void {
-    document.execCommand(command, false, ""); // Use "" instead of null
-  }
-  // Redo the last undone action
-  applyRedo(): void {
-    document.execCommand('redo');
+
+  });
+
+}
+
+  private lockReport(): void {
+    this.reportLocked = true;
+    this.editorSavedCue = true;
   }
 
-  // Apply alignment (left, center, right)
-  applyAlignment(alignment: string): void {
-    document.execCommand('justify' + alignment.charAt(0).toUpperCase() + alignment.slice(1), false, ""); // Use "" instead of null
-  }
-  // Apply font size
-  applyFontSize(event: any): void {
-    document.execCommand('fontSize', false, event.target.value);
+  private unlockReport(): void {
+    this.reportLocked = false;
   }
 
-  // Change font color
-  changeFontColor(): void {
-    const color = prompt('Enter a color code (e.g., #ff0000):', '#000000');
-    if (color) {
-      document.execCommand('foreColor', false, color);
+  // Download -> saves the file straight to disk. No backend call — that's
+  // what Save is for.
+  async handleDownload(): Promise<void> {
+    this.downloading = true;
+    try {
+      const pdf = await this.renderReportToPdf();
+      pdf.save('ReInspection_Report.pdf');
+    } catch (err) {
+      console.error('Error generating download PDF:', err);
+    } finally {
+      this.downloading = false;
     }
   }
 
-  // Undo the last action
-  applyUndo(): void {
-    document.execCommand('undo');
+  // Print opens the PDF for review/printing in the browser's own PDF viewer —
+  // it deliberately does NOT download a file, that's what Download is for.
+  async handlePrint(): Promise<void> {
+    this.printing = true;
+    const previewWindow = window.open('', '_blank'); // opened inside the click so it isn't treated as a pop-up
+    try {
+      const pdf = await this.renderReportToPdf();
+      if (previewWindow) {
+        const blobUrl = pdf.output('bloburl') as unknown as string;
+        previewWindow.document.title = 'Reinspection Survey Report — Print Preview';
+        previewWindow.document.write(
+          '<!DOCTYPE html><html><head><title>Reinspection Survey Report — Print Preview</title>' +
+            '<style>html,body{margin:0;height:100%;background:#525659}' +
+            'embed{display:block;width:100%;height:100%;border:none}</style></head>' +
+            '<body><embed src="' + blobUrl + '" type="application/pdf"></body></html>'
+        );
+        previewWindow.document.close();
+      } else {
+        pdf.save('ReInspection_Report.pdf');
+      }
+    } catch (err) {
+      console.error('Error generating print PDF:', err);
+      previewWindow?.close();
+    } finally {
+      this.printing = false;
+    }
   }
-   // Handle input and update content when the user types
-  onInput(editor: HTMLElement): void {
-    const content = editor.innerHTML;
-    console.log('Editor Content:', content);
-  }
-    
-           
-  
-        
-             
-  
-                    
 }
 
 // Utility to convert base64 to Blob
@@ -238,5 +1090,4 @@ function base64ToBlob(base64: string, contentType: string = 'application/pdf'): 
   }
 
   return new Blob(byteArrays, { type: contentType });
-
 }

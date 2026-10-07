@@ -498,14 +498,42 @@
   </div>
 
   <div class="summary-row">
+    <!-- Change -- Abhi -- Start -->
     <div class="payment-col">
-      <h6 class="section-subtitle">Payment Option</h6>
-      <p>{{this.companyData.fullName}}<br>Account: {{ this.companyData.accountNumber }}<br>Bank: {{ this.companyData.bankName }}<br>IFSC: {{ this.companyData.ifscCode }}<br *ngIf="companyData?.panNumber">
+
+  <div class="payment-title-row">
+
+    <h6 class="section-subtitle">Payment Option</h6>
+
+    <button
+      *ngIf="!isPrinting && bankAccounts.length > 0"
+      type="button"
+      class="payment-edit-btn"
+      title="Select Bank Account"
+      (click)="openBankAccountSelector()">
+      ✎
+    </button>
+
+  </div>
+
+  <p>
+    {{ this.companyData?.fullName }}
+    <br>
+    Account: {{ selectedBankAccount?.accountNumber || '' }}
+    <br>
+    Bank: {{ selectedBankAccount?.bankName || '' }}
+    <br>
+    IFSC: {{ selectedBankAccount?.ifscCode || '' }}
+
+    <br *ngIf="companyData?.panNumber">
+
     <span *ngIf="companyData?.panNumber">
       PAN: {{ companyData.panNumber }}
-    </span></p>
-      
-    </div>
+    </span>
+  </p>
+
+</div>
+    <!-- Change -- Abhi -- end -->
     <div class="totals-col">
   <p><strong>Subtotal:</strong> {{ invoiceData.subtotal | currency:'INR' }}</p>
 
@@ -544,6 +572,49 @@
   <h5 class="total-text">Total in Words: {{ invoiceData.totalValueWords }}</h5>
 </div>
   </div>
+  <!-- BANK ACCOUNT SELECTOR START -->
+
+<div
+  class="bank-account-selector-overlay"
+  *ngIf="showBankAccountSelector">
+
+  <div class="bank-account-selector">
+
+    <div class="bank-selector-header">
+
+      <h3>Select Bank Account</h3>
+
+      <button
+        type="button"
+        class="close-bank-selector"
+        (click)="closeBankAccountSelector()">
+        ×
+      </button>
+
+    </div>
+
+    <div
+      class="bank-account-option"
+      *ngFor="let account of bankAccounts"
+      (click)="selectBankAccount(account)">
+
+      <strong>{{ account.bankName }}</strong>
+
+      <div>
+        Account: {{ account.accountNumber }}
+      </div>
+
+      <div>
+        IFSC: {{ account.ifscCode }}
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- BANK ACCOUNT SELECTOR END -->
   <hr />
 
   <!-- Change -- Aman -- Start -->

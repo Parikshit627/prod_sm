@@ -2,109 +2,7 @@ package com.insuretech.survey.serviceImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.insuretech.survey.repo.AIComponentDetailsRepo;
-import com.insuretech.survey.repo.AboutClaimRepo;
-import com.insuretech.survey.repo.AboutLossLorRepo;
-import com.insuretech.survey.repo.AboutLossRepo;
-import com.insuretech.survey.repo.AiDamagesRepo;
-import com.insuretech.survey.repo.AiImagesRepo;
-import com.insuretech.survey.repo.AnalyticDashboardDataRepository;
-import com.insuretech.survey.repo.AnnexureCoverPageRepo;
-import com.insuretech.survey.repo.AssemblyDetailsRepo;
-import com.insuretech.survey.repo.BranchMasterRepo;
-import com.insuretech.survey.repo.CalculationLabourAssessmentProRepo;
-import com.insuretech.survey.repo.CalculationPartAssessmentProRepo;
-import com.insuretech.survey.repo.CattleAboutLossRepository;
-import com.insuretech.survey.repo.CattleAdditionalDetailsRepo;
-import com.insuretech.survey.repo.CattleAnnexureChecklistRepo;
-import com.insuretech.survey.repo.CattleAssessmentRepo;
-import com.insuretech.survey.repo.CattleCommentsRepo;
-import com.insuretech.survey.repo.CattleConclusionRepo;
-import com.insuretech.survey.repo.CattleCoordinatesRepo;
-import com.insuretech.survey.repo.CattleIntimationDetailsRepo;
-import com.insuretech.survey.repo.CattleLivestockDetailRepo;
-import com.insuretech.survey.repo.CattleParametersRepo;
-import com.insuretech.survey.repo.CattleScheduleRepo;
-import com.insuretech.survey.repo.ClaimProcessingOfficeRepo;
-import com.insuretech.survey.repo.CommunicationMasterRepo;
-import com.insuretech.survey.repo.CompanyRegisteredRepo;
-import com.insuretech.survey.repo.ConclusionAssessmentProRepo;
-import com.insuretech.survey.repo.ConclusionMasterRepo;
-import com.insuretech.survey.repo.ConclusionRepo;
-import com.insuretech.survey.repo.ContactUsRepo;
-import com.insuretech.survey.repo.DamageDetailsRepo;
-import com.insuretech.survey.repo.DriverParticularsDetailsRepo;
-import com.insuretech.survey.repo.EfficiencyRepo;
-import com.insuretech.survey.repo.EmailHistoryRepo;
-import com.insuretech.survey.repo.EmailTemplateRepo;
-import com.insuretech.survey.repo.EnclosuresRepo;
-import com.insuretech.survey.repo.ExteriorCarPartsRepo;
-import com.insuretech.survey.repo.FinalConclusionRepo;
-import com.insuretech.survey.repo.FinalDocumentSubmissionRepo;
-import com.insuretech.survey.repo.FuelTypeRepo;
-import com.insuretech.survey.repo.ImageAnnotationRepository;
-import com.insuretech.survey.repo.InsuranceCompanyLoginRepo;
-import com.insuretech.survey.repo.InsurerDetailsRepo;
-import com.insuretech.survey.repo.InvoiceNoCounterRepo;
-import com.insuretech.survey.repo.InvoiceRepository;
-import com.insuretech.survey.repo.ItemRepo;
-import com.insuretech.survey.repo.JasperDataRepo;
-import com.insuretech.survey.repo.LabourAssessmentProRepo;
-import com.insuretech.survey.repo.LabourDetailsRepo;
-import com.insuretech.survey.repo.LicenceTypeMasterRepository;
-import com.insuretech.survey.repo.LinkGeneratedHistoryRepo;
-import com.insuretech.survey.repo.LossDetailsRepo;
-import com.insuretech.survey.repo.MarineAboutPolicyRepo;
-import com.insuretech.survey.repo.MarineAssessmentDetailsRepository;
-import com.insuretech.survey.repo.MarineAboutPolicyRepo;
-import com.insuretech.survey.repo.MarineAssessmentSheetRepo;
-import com.insuretech.survey.repo.MarineCommunicationRepository;
-import com.insuretech.survey.repo.MarineDashboardRepo;
-import com.insuretech.survey.repo.MarineEWayBillItemRepo;
-import com.insuretech.survey.repo.MarineGrLrItemRepo;
-import com.insuretech.survey.repo.MarineIncidentDetailsRepo;
-import com.insuretech.survey.repo.MarineInvoiceItemRepo;
-import com.insuretech.survey.repo.MarineJirDetailsRepo;
-import com.insuretech.survey.repo.MarineJirInvoiceItemRepo;
-import com.insuretech.survey.repo.MarineEWayBillItemRepo;
-import com.insuretech.survey.repo.MarineGrLrItemRepo;
-import com.insuretech.survey.repo.MarineIncidentDetailsRepo;
-import com.insuretech.survey.repo.MarineInvoiceItemRepo;
-import com.insuretech.survey.repo.MasterDocumentRequiredRepo;
-import com.insuretech.survey.repo.MetalCalculationRepository;
-import com.insuretech.survey.repo.MetalTypeRepo;
-import com.insuretech.survey.repo.NotesRepo;
-import com.insuretech.survey.repo.ObservationsRepo;
-import com.insuretech.survey.repo.OrientalClaimDetailsRepo;
-import com.insuretech.survey.repo.OrientalCoverDetailsRepo;
-import com.insuretech.survey.repo.OrientalPolicyDetailsRepo;
-import com.insuretech.survey.repo.PartAssessmentProRepo;
-import com.insuretech.survey.repo.PhotoPendingAiRepo;
-import com.insuretech.survey.repo.PlanFeatureMappingRepo;
-import com.insuretech.survey.repo.PolicyDetailsRepo;
-import com.insuretech.survey.repo.PolicyTypeMasterRepository;
-import com.insuretech.survey.repo.PricingMasterRepository;
-import com.insuretech.survey.repo.ReferenceNoCounterRepo;
-import com.insuretech.survey.repo.RegisteredRepo;
-import com.insuretech.survey.repo.ReportDocumentUploadRepo;
-import com.insuretech.survey.repo.RtoMasterRepository;
-import com.insuretech.survey.repo.StateMasterRepository;
-import com.insuretech.survey.repo.StatusRepo;
-import com.insuretech.survey.repo.SurveyLinksRepository;
-import com.insuretech.survey.repo.TicketRepo;
-import com.insuretech.survey.repo.TotalLossRepository;
-import com.insuretech.survey.repo.UnderWritingOfficeRepo;
-import com.insuretech.survey.repo.UserFeatureOverrideRepo;
-import com.insuretech.survey.repo.UserPricingMasterRepo;
-import com.insuretech.survey.repo.UserSurveyorBasicDetailsRepo;
-import com.insuretech.survey.repo.UserViewStatusRepo;
-import com.insuretech.survey.repo.VehicleCompanyDetailsRepo;
-import com.insuretech.survey.repo.VehicleDetailsRepo;
-import com.insuretech.survey.repo.VehicleMasterDetailsRepo;
-import com.insuretech.survey.repo.VehicleModelRepo;
-import com.insuretech.survey.repo.VehicleTypeDetailsRepo;
-import com.insuretech.survey.repo.VehicleVariantRepo;
-import com.insuretech.survey.repo.WorkShopDetailsRepo;
+import com.insuretech.survey.repo.*;
 
 abstract class AbstractMasterRepository {
 
@@ -405,5 +303,8 @@ abstract class AbstractMasterRepository {
 
 	@Autowired
 	TotalLossRepository totalLossRepo;
+	
+	@Autowired
+	RIReportRepository riReportRepo;
 	
 }
