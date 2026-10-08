@@ -418,6 +418,8 @@ export function transformEngineeringAboutPolicyApiResponseToFieldData(
       apiData.insurancePolicyParticulars?.limitPerTransit || "",
     "limit-per-location":
       apiData.insurancePolicyParticulars?.limitPerLocation || "",
+      "security-arrangement-statement":
+  apiData.securityArrangementStatement || "",//abhi
 
     "declaration-doc-details":
       apiData.subjectMatterDetails?.declarationDocDetails || "",

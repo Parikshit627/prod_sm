@@ -225,6 +225,7 @@ export function IntimationMisc({
   const [insurerData, setInsurerData] = useState<InsurerDetails[]>([]);
   const [isInsurerLoading, setIsInsurerLoading] = useState(false);
   const [insurerError, setInsurerError] = useState<string | null>(null);
+  const [insurerSearch, setInsurerSearch] = useState(""); //abhi
 
   // Underwriting office data state
   const [underwritingOfficeData, setUnderwritingOfficeData] = useState<
@@ -234,6 +235,7 @@ export function IntimationMisc({
   const [underwritingError, setUnderwritingError] = useState<string | null>(
     null,
   );
+  const [underwritingSearch, setUnderwritingSearch] = useState(""); //abhi
 
   // Claim processing office data state (Deputing Office)
   const [deputingOfficeData, setDeputingOfficeData] = useState<OfficeDetails[]>(
@@ -241,6 +243,7 @@ export function IntimationMisc({
   );
   const [isDeputingLoading, setIsDeputingLoading] = useState(false);
   const [deputingError, setDeputingError] = useState<string | null>(null);
+  const [deputingSearch, setDeputingSearch] = useState(""); //abhi
 
   // Cattle intimation details state
   const [isLoadingIntimationDetails, setIsLoadingIntimationDetails] =
@@ -1986,6 +1989,7 @@ export function IntimationMisc({
                       <Select
                         value={field.value}
                         onValueChange={async (value) => {
+                          setInsurerSearch("");
                           console.log(
                             "[IntimationMisc] Insurer abbreviation selected:",
                             value,
@@ -2041,20 +2045,50 @@ export function IntimationMisc({
                           />
                         </SelectTrigger>
                         <SelectContent>
+                          <div
+                            className="p-2"
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onPointerDown={(e) => e.stopPropagation()}
+                          >
+                            <Input
+                              value={insurerSearch}
+                              onChange={(e) => setInsurerSearch(e.target.value)}
+                              placeholder="Search insurer..."
+                              className="h-9"
+                              autoFocus
+                            />
+                          </div>
+
                           <SelectItem value="select">Select Insurer</SelectItem>
+
                           {insurerError ? (
                             <SelectItem value="error" disabled>
                               {insurerError}
                             </SelectItem>
                           ) : (
-                            insurerData.map((insurer) => (
-                              <SelectItem
-                                key={insurer.abbreviation}
-                                value={insurer.abbreviation}
-                              >
-                                {insurer.abbreviation}
-                              </SelectItem>
-                            ))
+                            insurerData
+                              .filter((insurer) => {
+                                const search = insurerSearch
+                                  .toLowerCase()
+                                  .trim();
+
+                                return (
+                                  insurer.abbreviation
+                                    ?.toLowerCase()
+                                    .includes(search) ||
+                                  insurer.insurer
+                                    ?.toLowerCase()
+                                    .includes(search)
+                                );
+                              })
+                              .map((insurer) => (
+                                <SelectItem
+                                  key={insurer.abbreviation}
+                                  value={insurer.abbreviation}
+                                >
+                                  {insurer.abbreviation}
+                                </SelectItem>
+                              ))
                           )}
                         </SelectContent>
                       </Select>
@@ -2127,6 +2161,7 @@ export function IntimationMisc({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setDeputingSearch("");
                               console.log(
                                 "[IntimationMisc] Deputing office code selected:",
                                 value,
@@ -2231,25 +2266,60 @@ export function IntimationMisc({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={deputingSearch}
+                                  onChange={(e) =>
+                                    setDeputingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
+
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
+
                               {deputingError ? (
                                 <SelectItem value="error" disabled>
                                   {deputingError}
                                 </SelectItem>
                               ) : (
-                                deputingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`deputing-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                deputingOfficeData
+                                  .filter((office) => {
+                                    const search = deputingSearch
+                                      .toLowerCase()
+                                      .trim();
+
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`deputing-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>
@@ -2308,6 +2378,7 @@ export function IntimationMisc({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setUnderwritingSearch("");
                               console.log(
                                 "[IntimationMisc] Underwriting office code selected:",
                                 value,
@@ -2352,25 +2423,60 @@ export function IntimationMisc({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={underwritingSearch}
+                                  onChange={(e) =>
+                                    setUnderwritingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
+
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
+
                               {underwritingError ? (
                                 <SelectItem value="error" disabled>
                                   {underwritingError}
                                 </SelectItem>
                               ) : (
-                                underwritingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`underwriting-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                underwritingOfficeData
+                                  .filter((office) => {
+                                    const search = underwritingSearch
+                                      .toLowerCase()
+                                      .trim();
+
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`underwriting-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>

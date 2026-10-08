@@ -180,21 +180,57 @@ export function MiscDashboard({
       try {
         setLoading(true);
 
-        const response = await miscDashboardService.getCattleDashboardData({
+       const response = await miscDashboardService.getCattleDashboardData({
+  userSurveyorLoginId,
+  companyRegGenId: companyGenId,
+  roleId,
+  page: 0,
+  size,
+  nonMotorType: selectedTypes,
+});
+
+if (response.data && response.data.requests) {
+  console.log(
+    "[MiscDashboard] Total Pages:",
+    response.data.totalPages,
+  );
+
+  console.log(
+    "[MiscDashboard] Total Requests:",
+    response.data.totalRequests,
+  );
+
+  let apiData = [...response.data.requests];
+
+  const totalPages = response.data.totalPages || 1;
+
+  if (totalPages > 1) {
+    for (let currentPage = 1; currentPage < totalPages; currentPage++) {
+      const nextResponse =
+        await miscDashboardService.getCattleDashboardData({
           userSurveyorLoginId,
           companyRegGenId: companyGenId,
           roleId,
-          page,
+          page: currentPage,
           size,
-          nonMotorType: selectedTypes, // ✅ for future backend support
+          nonMotorType: selectedTypes,
         });
 
-        if (response.data && response.data.requests) {
-          console.log("[MiscDashboard] Raw API Data:", response.data.requests);
+      if (nextResponse.data?.requests) {
+        apiData = [
+          ...apiData,
+          ...nextResponse.data.requests,
+        ];
+      }
+    }
+  }
 
-          const apiData = response.data.requests;
+  console.log(
+    "[MiscDashboard] All records loaded:",
+    apiData.length,
+  );
 
-          const filteredRequests = apiData;
+  const filteredRequests = apiData;
 
           console.log("[MiscDashboard] Filtered Data:", filteredRequests);
 

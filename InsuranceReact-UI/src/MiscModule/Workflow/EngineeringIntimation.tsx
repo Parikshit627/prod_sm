@@ -31,7 +31,7 @@ import {
 import { Separator } from "../../components/ui/separator";
 import { Textarea } from "../../components/ui/textarea";
 import { setNonMotorType } from "../../store/slices/miscIntimationSlice";
-import { miscSurveyWizardService } from '../services/misc-survey-wizard-service';
+import { miscSurveyWizardService } from "../services/misc-survey-wizard-service";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,16 +96,18 @@ export function EngineeringIntimation({
   const [searchParams] = useSearchParams();
   const currentRoute = location.pathname;
   const tempRefGenId = searchParams.get("tempRefGenId");
-  
+
   const readOnlyParam = searchParams.get("readOnly");
 
-  const isTempReference =tempRefGenId !== null &&tempRefGenId !== "" &&readOnlyParam === "true";
+  const isTempReference =
+    tempRefGenId !== null && tempRefGenId !== "" && readOnlyParam === "true";
 
   const readOnly = searchParams.get("readOnly") === "true";
 
   const isFieldDisabled = (fieldName: string) => {
-  if (!isTempReference) return false;return fieldName !== "claimNo" && fieldName !== "dateLoss";
-   };
+    if (!isTempReference) return false;
+    return fieldName !== "claimNo" && fieldName !== "dateLoss";
+  };
   const isCreateNewCase = currentRoute.includes("/create-new");
   const isEditMode = !isCreateNewCase && params.refNo;
   const referenceNo = params.refNo || null;
@@ -238,6 +240,10 @@ export function EngineeringIntimation({
   const [insurerData, setInsurerData] = useState<InsurerDetails[]>([]);
   const [isInsurerLoading, setIsInsurerLoading] = useState(false);
   const [insurerError, setInsurerError] = useState<string | null>(null);
+
+  const [insurerSearch, setInsurerSearch] = useState(""); //abhi
+  const [underwritingSearch, setUnderwritingSearch] = useState(""); //abhi
+  const [deputingSearch, setDeputingSearch] = useState(""); //abhi
 
   // Underwriting office data state
   const [underwritingOfficeData, setUnderwritingOfficeData] = useState<
@@ -625,7 +631,9 @@ export function EngineeringIntimation({
           nonMotorType: data.nonMotorType || "",
           surveyType: data.surveyType || "",
           dateIntimation: convertISOToDateString(data.dateIntimation) || "",
-          dateLoss: isTempReference ? "" : convertISOToDateString(data.dateLoss) || "",
+          dateLoss: isTempReference
+            ? ""
+            : convertISOToDateString(data.dateLoss) || "",
           placeLoss: data.placeLoss || "",
           lossTime: data.lossTime || "",
           lossDuration: data.lossDuration || "",
@@ -637,7 +645,7 @@ export function EngineeringIntimation({
           policyTime: data.policyTime || "",
           policyEnd: convertISOToDateString(data.policyEnd) || "",
           policyNo: data.policyNo || "",
-          claimNo: isTempReference? "": data.claimNo || "",
+          claimNo: isTempReference ? "" : data.claimNo || "",
           tempRefNo: data.tempRefNo || "",
 
           // Insurer Details
@@ -736,52 +744,49 @@ export function EngineeringIntimation({
   };
 
   const handleCreateNewReference = async () => {
-  try {
-    setIsSubmitting(true);
+    try {
+      setIsSubmitting(true);
 
-    const data = getValues();
+      const data = getValues();
 
-    const intimation = {
-      ...data,
-      dateIntimation: convertDateToISO(data.dateIntimation),
-      dateLoss: convertDateToISO(data.dateLoss),
-      dateSurvey: convertDateToISO(data.dateSurvey),
-      policyStart: convertDateToISO(data.policyStart),
-      policyEnd: convertDateToISO(data.policyEnd),
-      estimateDate: convertDateToISO(data.estimateDate),
-    };
+      const intimation = {
+        ...data,
+        dateIntimation: convertDateToISO(data.dateIntimation),
+        dateLoss: convertDateToISO(data.dateLoss),
+        dateSurvey: convertDateToISO(data.dateSurvey),
+        policyStart: convertDateToISO(data.policyStart),
+        policyEnd: convertDateToISO(data.policyEnd),
+        estimateDate: convertDateToISO(data.estimateDate),
+      };
 
-    console.log("========== CREATE ENGINEERING REFERENCE ==========");
-    console.log("Current Form Data:", intimation);
+      console.log("========== CREATE ENGINEERING REFERENCE ==========");
+      console.log("Current Form Data:", intimation);
 
-    const response =
-      await miscSurveyWizardService.replicateEngineeringRequest({
-        cattleIntimationGenId: cattleIntimationGenId!,
-        tempRefGenId: Number(tempRefGenId),
-        createdBy: storedUserName,
-        intimation,
-      });
+      const response =
+        await miscSurveyWizardService.replicateEngineeringRequest({
+          cattleIntimationGenId: cattleIntimationGenId!,
+          tempRefGenId: Number(tempRefGenId),
+          createdBy: storedUserName,
+          intimation,
+        });
 
-    console.log("Engineering Replicate Response:", response);
+      console.log("Engineering Replicate Response:", response);
 
-    if (
-      response.httpStatus === "OK" ||
-      response.httpStatus === "200"
-    ) {
-      setSavedReferenceNo(response.data.referenceNo);
-      setShowSuccessDialog(true);
-    } else {
-      toast.error(
-        response.message || "Failed to create Engineering reference"
-      );
+      if (response.httpStatus === "OK" || response.httpStatus === "200") {
+        setSavedReferenceNo(response.data.referenceNo);
+        setShowSuccessDialog(true);
+      } else {
+        toast.error(
+          response.message || "Failed to create Engineering reference",
+        );
+      }
+    } catch (error) {
+      console.error("Engineering Replicate Error:", error);
+      toast.error("Failed to create Engineering reference");
+    } finally {
+      setIsSubmitting(false);
     }
-  } catch (error) {
-    console.error("Engineering Replicate Error:", error);
-    toast.error("Failed to create Engineering reference");
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+  };
 
   /**
    * Reusable function to fetch branch master details
@@ -1705,15 +1710,17 @@ export function EngineeringIntimation({
                 <div className="mt-2 flex items-center gap-2 text-sm text-orange-600 dark:text-orange-400">
                   <div className="w-2 h-2 rounded-full animate-pulse bg-orange-500 dark:bg-orange-400"></div>
                   <span>
-  Active: Non-Motor Department
-  {watchedValues.nonMotorType
-    ? ` (${
-        watchedValues.nonMotorType === "liability"
-          ? "Engi."//abhi
-          : watchedValues.nonMotorType.replace("-", " ").toUpperCase()
-      })`
-    : ""}
-</span>
+                    Active: Non-Motor Department
+                    {watchedValues.nonMotorType
+                      ? ` (${
+                          watchedValues.nonMotorType === "liability"
+                            ? "Engi." //abhi
+                            : watchedValues.nonMotorType
+                                .replace("-", " ")
+                                .toUpperCase()
+                        })`
+                      : ""}
+                  </span>
                 </div>
               </div>
               <div className="w-full sm:flex-1"></div>
@@ -2046,6 +2053,7 @@ export function EngineeringIntimation({
                       <Select
                         value={field.value}
                         onValueChange={async (value) => {
+                          setInsurerSearch(""); //abhi
                           console.log(
                             "[IntimationMisc] Insurer abbreviation selected:",
                             value,
@@ -2101,20 +2109,41 @@ export function EngineeringIntimation({
                           />
                         </SelectTrigger>
                         <SelectContent>
+                          <div
+                            className="p-2"
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onPointerDown={(e) => e.stopPropagation()}
+                          >
+                            <Input
+                              value={insurerSearch}
+                              onChange={(e) => setInsurerSearch(e.target.value)}
+                              placeholder="Search insurer..."
+                              className="h-9"
+                              autoFocus
+                            />
+                          </div>
+
                           <SelectItem value="select">Select Insurer</SelectItem>
+
                           {insurerError ? (
                             <SelectItem value="error" disabled>
                               {insurerError}
                             </SelectItem>
                           ) : (
-                            insurerData.map((insurer) => (
-                              <SelectItem
-                                key={insurer.abbreviation}
-                                value={insurer.abbreviation}
-                              >
-                                {insurer.abbreviation}
-                              </SelectItem>
-                            ))
+                            insurerData
+                              .filter((insurer) =>
+                                insurer.abbreviation
+                                  ?.toLowerCase()
+                                  .includes(insurerSearch.toLowerCase().trim()),
+                              )
+                              .map((insurer) => (
+                                <SelectItem
+                                  key={insurer.abbreviation}
+                                  value={insurer.abbreviation}
+                                >
+                                  {insurer.abbreviation}
+                                </SelectItem>
+                              ))
                           )}
                         </SelectContent>
                       </Select>
@@ -2187,6 +2216,7 @@ export function EngineeringIntimation({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setDeputingSearch("");
                               console.log(
                                 "[IntimationMisc] Deputing office code selected:",
                                 value,
@@ -2291,25 +2321,60 @@ export function EngineeringIntimation({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={deputingSearch}
+                                  onChange={(e) =>
+                                    setDeputingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
+
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
+
                               {deputingError ? (
                                 <SelectItem value="error" disabled>
                                   {deputingError}
                                 </SelectItem>
                               ) : (
-                                deputingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`deputing-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                deputingOfficeData
+                                  .filter((office) => {
+                                    const search = deputingSearch
+                                      .toLowerCase()
+                                      .trim();
+
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`deputing-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>
@@ -2368,6 +2433,7 @@ export function EngineeringIntimation({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setUnderwritingSearch("");
                               console.log(
                                 "[IntimationMisc] Underwriting office code selected:",
                                 value,
@@ -2412,25 +2478,60 @@ export function EngineeringIntimation({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={underwritingSearch}
+                                  onChange={(e) =>
+                                    setUnderwritingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
+
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
+
                               {underwritingError ? (
                                 <SelectItem value="error" disabled>
                                   {underwritingError}
                                 </SelectItem>
                               ) : (
-                                underwritingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`underwriting-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                underwritingOfficeData
+                                  .filter((office) => {
+                                    const search = underwritingSearch
+                                      .toLowerCase()
+                                      .trim();
+
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`underwriting-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>
@@ -3570,98 +3671,100 @@ export function EngineeringIntimation({
           <div className="w-full order-3 lg:col-span-full">
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700 p-4 sm:p-6">
               <div
-  className={`flex flex-col sm:flex-row gap-3 lg:gap-4 ${
-    readOnly ? "sm:justify-end" : "justify-between"
-  }`}
->
+                className={`flex flex-col sm:flex-row gap-3 lg:gap-4 ${
+                  readOnly ? "sm:justify-end" : "justify-between"
+                }`}
+              >
                 {!readOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="px-6 sm:px-8 order-2 sm:order-1 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
-                >
-                  Exit
-                </Button>)}
-                <div className={`flex flex-col sm:flex-row gap-2 lg:gap-3 order-1 sm:order-2 ${readOnly ? "sm:ml-auto" : ""}`}>
-                  {!readOnly && (
                   <Button
                     type="button"
-                    onClick={() => {
-                      console.log(
-                        "[IntimationMisc] ========== RESET BUTTON CLICKED ==========",
-                      );
-                      console.log(
-                        "[IntimationMisc] isCreateNewCase:",
-                        isCreateNewCase,
-                      );
-                      console.log(
-                        "[IntimationMisc] originalFormData:",
-                        originalFormData,
-                      );
-                      console.log(
-                        "[IntimationMisc] originalFormData exists:",
-                        !!originalFormData,
-                      );
-
-                      // Use originalFormData if it exists, otherwise use defaultIntimationData
-                      const resetData =
-                        originalFormData || defaultIntimationData;
-
-                      console.log(
-                        "[IntimationMisc] Resetting form to:",
-                        originalFormData
-                          ? "original API/saved data"
-                          : "default empty data",
-                      );
-                      console.log(
-                        "[IntimationMisc] Reset data sample (first 5 fields):",
-                        {
-                          nonMotorType: resetData.nonMotorType,
-                          surveyType: resetData.surveyType,
-                          policyNo: resetData.policyNo,
-                          claimNo: resetData.claimNo,
-                          insuredName: resetData.insuredName,
-                        },
-                      );
-
-                      reset(resetData);
-
-                      // Also reset new comments to empty when resetting form
-                      setNewComments([]);
-                      console.log(
-                        "[IntimationMisc] Form reset complete, new comments cleared",
-                      );
-                      console.log(
-                        "[IntimationMisc] ========== RESET COMPLETE ==========",
-                      );
-                    }}
                     variant="outline"
-                    className="px-6 sm:px-8 border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 transition-all"
+                    className="px-6 sm:px-8 order-2 sm:order-1 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
                   >
-                    <RotateCcw className="w-4 h-4 mr-2" />
-                    Reset Form
+                    Exit
                   </Button>
+                )}
+                <div
+                  className={`flex flex-col sm:flex-row gap-2 lg:gap-3 order-1 sm:order-2 ${readOnly ? "sm:ml-auto" : ""}`}
+                >
+                  {!readOnly && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        console.log(
+                          "[IntimationMisc] ========== RESET BUTTON CLICKED ==========",
+                        );
+                        console.log(
+                          "[IntimationMisc] isCreateNewCase:",
+                          isCreateNewCase,
+                        );
+                        console.log(
+                          "[IntimationMisc] originalFormData:",
+                          originalFormData,
+                        );
+                        console.log(
+                          "[IntimationMisc] originalFormData exists:",
+                          !!originalFormData,
+                        );
+
+                        // Use originalFormData if it exists, otherwise use defaultIntimationData
+                        const resetData =
+                          originalFormData || defaultIntimationData;
+
+                        console.log(
+                          "[IntimationMisc] Resetting form to:",
+                          originalFormData
+                            ? "original API/saved data"
+                            : "default empty data",
+                        );
+                        console.log(
+                          "[IntimationMisc] Reset data sample (first 5 fields):",
+                          {
+                            nonMotorType: resetData.nonMotorType,
+                            surveyType: resetData.surveyType,
+                            policyNo: resetData.policyNo,
+                            claimNo: resetData.claimNo,
+                            insuredName: resetData.insuredName,
+                          },
+                        );
+
+                        reset(resetData);
+
+                        // Also reset new comments to empty when resetting form
+                        setNewComments([]);
+                        console.log(
+                          "[IntimationMisc] Form reset complete, new comments cleared",
+                        );
+                        console.log(
+                          "[IntimationMisc] ========== RESET COMPLETE ==========",
+                        );
+                      }}
+                      variant="outline"
+                      className="px-6 sm:px-8 border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 transition-all"
+                    >
+                      <RotateCcw className="w-4 h-4 mr-2" />
+                      Reset Form
+                    </Button>
                   )}
                   <Button
-                  type={isTempReference ? "button" : "submit"}
-                  onClick={
-                    isTempReference
-                    ? handleCreateNewReference: undefined
-                  }
-                  disabled={isSubmitting}
-                  className={`text-white px-6 sm:px-8 transition-all shadow-md hover:shadow-lg ${
-                  isSubmitting
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-orange-700 hover:bg-orange-800"
-                  }`}
+                    type={isTempReference ? "button" : "submit"}
+                    onClick={
+                      isTempReference ? handleCreateNewReference : undefined
+                    }
+                    disabled={isSubmitting}
+                    className={`text-white px-6 sm:px-8 transition-all shadow-md hover:shadow-lg ${
+                      isSubmitting
+                        ? "bg-gray-400 cursor-not-allowed"
+                        : "bg-orange-700 hover:bg-orange-800"
+                    }`}
                   >
-                  {isSubmitting
-                    ? "Creating..."
-                    : isTempReference
-                    ? "Create Claim Reference"
-                    : isCreateNewCase
-                    ? "Create Claim Reference"
-                    : "Save Changes"}
+                    {isSubmitting
+                      ? "Creating..."
+                      : isTempReference
+                        ? "Create Claim Reference"
+                        : isCreateNewCase
+                          ? "Create Claim Reference"
+                          : "Save Changes"}
                   </Button>
                 </div>
               </div>

@@ -3108,7 +3108,7 @@ ramarkAndFindingNine: values["remarks-advanced-9"]?.toString() || "",
             ? formatINR(d.affectedItemSumInsured)
             : "",
           B3: d.listEndorsementFar || "",
-          B4: d.assetNumberSchedule || intimation.assetDetail || "",
+          B4: d.assetNumberSchedule ||"",
           B5: d.namePlateDetail || "",
           B6: d.reinstatementValue ? formatINR(d.reinstatementValue) : "",
           B7: d.currentValueItem ? formatINR(d.currentValueItem) : "",
