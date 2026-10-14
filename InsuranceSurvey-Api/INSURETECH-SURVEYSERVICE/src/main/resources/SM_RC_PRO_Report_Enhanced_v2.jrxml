@@ -419,7 +419,7 @@
 		</band>
 	</pageHeader>
 	<detail>
-		<band height="531" splitType="Stretch">
+		<band height="499" splitType="Stretch">
 			<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.FreeLayout"/>
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<staticText>
@@ -923,8 +923,10 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$F{insurance_contact}]]></textFieldExpression>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="84" y="121" width="350" height="15" uuid="1c58a9de-bec4-4baa-9108-c6010889bb42"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="84" y="121" width="357" height="15" uuid="1c58a9de-bec4-4baa-9108-c6010889bb42">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1104,7 +1106,7 @@
 				<text><![CDATA[Reg. Owner]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement stretchType="ContainerHeight" x="84" y="259" width="124" height="15" uuid="a8b26bf2-a8be-493c-a5dc-5461b958fc0c"/>
+				<reportElement stretchType="ContainerHeight" x="84" y="259" width="116" height="15" uuid="a8b26bf2-a8be-493c-a5dc-5461b958fc0c"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1146,7 +1148,7 @@
 				<textFieldExpression><![CDATA[$F{reg_owner}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="321" width="11" height="15" forecolor="#424040" uuid="7672b6dd-36cd-437f-b91e-1c0e67cb67a9">
+				<reportElement x="73" y="321" width="11" height="15" forecolor="#424040" uuid="7672b6dd-36cd-437f-b91e-1c0e67cb67a9">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1162,7 +1164,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="321" width="60" height="15" forecolor="#424040" uuid="83e7ad6e-aadf-4c0a-aad3-cf2f8b18a12c"/>
+				<reportElement x="13" y="321" width="60" height="15" forecolor="#424040" uuid="83e7ad6e-aadf-4c0a-aad3-cf2f8b18a12c"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1176,7 +1178,7 @@
 				<text><![CDATA[Odometer]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="274" width="60" height="15" forecolor="#424040" uuid="267f4133-a709-4c41-bf0d-275de69c595f"/>
+				<reportElement x="13" y="274" width="60" height="15" forecolor="#424040" uuid="267f4133-a709-4c41-bf0d-275de69c595f"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1190,7 +1192,7 @@
 				<text><![CDATA[Chassis no.]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="304" width="124" height="15" uuid="319e8141-8112-4a7d-b0ea-a47ec400f254"/>
+				<reportElement x="84" y="304" width="124" height="15" uuid="319e8141-8112-4a7d-b0ea-a47ec400f254"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1204,7 +1206,7 @@
 				<textFieldExpression><![CDATA[$F{cubic_cap}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="304" width="11" height="15" forecolor="#424040" uuid="bc4b7a5b-9c35-4b13-aa49-4ab9404dacf0">
+				<reportElement x="73" y="304" width="11" height="15" forecolor="#424040" uuid="bc4b7a5b-9c35-4b13-aa49-4ab9404dacf0">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1220,7 +1222,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="304" width="60" height="15" forecolor="#424040" uuid="40cb929b-8a17-41fb-8506-9df774644764"/>
+				<reportElement x="13" y="304" width="60" height="15" forecolor="#424040" uuid="40cb929b-8a17-41fb-8506-9df774644764"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1234,7 +1236,7 @@
 				<text><![CDATA[Cubic Cap.]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="289" width="11" height="15" forecolor="#424040" uuid="5534ab36-d879-40f2-b5c4-1839fac9fc62">
+				<reportElement x="73" y="289" width="11" height="15" forecolor="#424040" uuid="5534ab36-d879-40f2-b5c4-1839fac9fc62">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1250,7 +1252,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="274" width="11" height="15" forecolor="#424040" uuid="16b52243-3b75-4e59-aacb-c2c5716aefa1">
+				<reportElement x="73" y="274" width="11" height="15" forecolor="#424040" uuid="16b52243-3b75-4e59-aacb-c2c5716aefa1">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1266,7 +1268,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="289" width="60" height="15" forecolor="#424040" uuid="d5766d99-7f5a-4fc9-93e0-81d0720cdfd4"/>
+				<reportElement x="13" y="289" width="60" height="15" forecolor="#424040" uuid="d5766d99-7f5a-4fc9-93e0-81d0720cdfd4"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1280,7 +1282,7 @@
 				<text><![CDATA[Eng/Motor no.]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="321" width="124" height="15" uuid="9c2492ed-23a5-4591-8e56-13914d1d62df"/>
+				<reportElement x="84" y="321" width="124" height="15" uuid="9c2492ed-23a5-4591-8e56-13914d1d62df"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1294,7 +1296,7 @@
 				<textFieldExpression><![CDATA[$F{odometer}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="274" width="124" height="15" uuid="a33a171d-4f18-4acb-a2d4-3d7a6e28a2aa"/>
+				<reportElement x="84" y="274" width="124" height="15" uuid="a33a171d-4f18-4acb-a2d4-3d7a6e28a2aa"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1308,7 +1310,7 @@
 				<textFieldExpression><![CDATA[$F{chassis_no}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="289" width="124" height="15" uuid="9ce36731-83b8-4dea-9b32-0ed0f2827a16"/>
+				<reportElement x="84" y="289" width="124" height="15" uuid="9ce36731-83b8-4dea-9b32-0ed0f2827a16"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1322,7 +1324,7 @@
 				<textFieldExpression><![CDATA[$F{motor_no}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="336" width="11" height="14" forecolor="#424040" uuid="57cf190f-92e9-4539-a279-7bdcd6d26b83">
+				<reportElement x="73" y="336" width="11" height="14" forecolor="#424040" uuid="57cf190f-92e9-4539-a279-7bdcd6d26b83">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1338,7 +1340,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="336" width="60" height="15" forecolor="#424040" uuid="f4dcfd14-0781-49f5-9818-95f210f832f7"/>
+				<reportElement x="13" y="336" width="60" height="15" forecolor="#424040" uuid="f4dcfd14-0781-49f5-9818-95f210f832f7"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1352,7 +1354,7 @@
 				<text><![CDATA[Laden Wt.]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="336" width="124" height="15" uuid="76896e1b-b4db-4168-886b-1fe128f66dae"/>
+				<reportElement x="84" y="336" width="124" height="15" uuid="76896e1b-b4db-4168-886b-1fe128f66dae"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1366,7 +1368,7 @@
 				<textFieldExpression><![CDATA[$F{laden_wt}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="350" width="60" height="15" forecolor="#424040" uuid="2e6dea61-2a13-4b8a-830f-4f98ba50f304"/>
+				<reportElement x="13" y="350" width="60" height="15" forecolor="#424040" uuid="2e6dea61-2a13-4b8a-830f-4f98ba50f304"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1380,7 +1382,7 @@
 				<text><![CDATA[Unladen Wt.]]></text>
 			</staticText>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="380" width="255" height="14" uuid="bbf99e93-bcd1-4dc7-9ff9-f29f136ed7b9">
+				<reportElement x="84" y="380" width="255" height="14" uuid="bbf99e93-bcd1-4dc7-9ff9-f29f136ed7b9">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<box>
@@ -1396,7 +1398,7 @@
 				<textFieldExpression><![CDATA[$F{remark}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="380" width="11" height="14" forecolor="#424040" uuid="73c201eb-1376-4f05-bd92-f5c32d2b845c">
+				<reportElement x="73" y="380" width="11" height="14" forecolor="#424040" uuid="73c201eb-1376-4f05-bd92-f5c32d2b845c">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1413,7 +1415,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="365" width="11" height="15" forecolor="#424040" uuid="96053a24-c91c-4225-b06c-b4ad6953c5f5">
+				<reportElement x="73" y="365" width="11" height="15" forecolor="#424040" uuid="96053a24-c91c-4225-b06c-b4ad6953c5f5">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1429,7 +1431,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="73" y="351" width="11" height="14" forecolor="#424040" uuid="017592f7-bc22-4f0f-a85d-9dcf2b9d8f0e">
+				<reportElement x="73" y="351" width="11" height="14" forecolor="#424040" uuid="017592f7-bc22-4f0f-a85d-9dcf2b9d8f0e">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -1445,7 +1447,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="365" width="60" height="15" forecolor="#424040" uuid="4d0ae2df-6177-4650-af48-b1be5293ea89"/>
+				<reportElement x="13" y="365" width="60" height="15" forecolor="#424040" uuid="4d0ae2df-6177-4650-af48-b1be5293ea89"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1459,7 +1461,7 @@
 				<text><![CDATA[Pre accident]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="350" width="124" height="15" uuid="ad062a75-1152-4c31-aa86-94950e9d0ae2"/>
+				<reportElement x="84" y="350" width="124" height="15" uuid="ad062a75-1152-4c31-aa86-94950e9d0ae2"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1473,7 +1475,7 @@
 				<textFieldExpression><![CDATA[$F{unladen_wt}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="84" y="365" width="124" height="15" uuid="6d5a5c75-a88a-41b4-8772-6407cb05410f"/>
+				<reportElement x="84" y="365" width="124" height="15" uuid="6d5a5c75-a88a-41b4-8772-6407cb05410f"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1903,7 +1905,7 @@
 				<text><![CDATA[ :]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="442" y="122" width="52" height="15" forecolor="#424040" uuid="83c55709-9fea-4448-8a2c-1a464a351b8e"/>
+				<reportElement x="441" y="122" width="53" height="15" forecolor="#424040" uuid="83c55709-9fea-4448-8a2c-1a464a351b8e"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -2535,68 +2537,7 @@
 				<text><![CDATA[DRIVER DETAIL:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="12" y="516" width="61" height="15" forecolor="#424040" uuid="2809b801-aacd-4192-be59-0f2e5927173b"/>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left">
-					<font fontName="Arial Narrow" size="10" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Date of Loss]]></text>
-			</staticText>
-			<staticText>
-				<reportElement positionType="Float" x="73" y="516" width="10" height="15" forecolor="#424040" uuid="edc4b8ee-fce1-476f-9aa8-b1e97ba6b590">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center">
-					<font fontName="Arial Narrow" size="11" isBold="true"/>
-				</textElement>
-				<text><![CDATA[ :]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="83" y="516" width="69" height="15" uuid="a8421faf-9770-4347-9f7a-7d09303784bb"/>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left">
-					<font fontName="Serif" isBold="true"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{date_of_loss} == null ? null : new java.text.SimpleDateFormat("dd-MM-yyyy").format($F{date_of_loss})]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="13" y="502" width="528" height="14" forecolor="#1E3A5F" backcolor="#D6E8F7" uuid="723743a6-07c4-461b-90da-4ed90911177c">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font fontName="Serif" size="11" isBold="true"/>
-				</textElement>
-				<text><![CDATA[LOSS/INCIDENT DETAILS:]]></text>
-			</staticText>
-			<staticText>
-				<reportElement stretchType="ContainerHeight" x="208" y="259" width="44" height="15" forecolor="#424040" uuid="560b8806-22a8-4178-bd52-736f09197316"/>
+				<reportElement stretchType="ContainerHeight" x="200" y="259" width="52" height="15" forecolor="#424040" uuid="560b8806-22a8-4178-bd52-736f09197316"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -3077,48 +3018,6 @@
 				</textElement>
 				<text><![CDATA[:]]></text>
 			</staticText>
-			<staticText>
-				<reportElement positionType="Float" x="221" y="516" width="22" height="15" uuid="cf53c5dd-5551-43a2-a3c9-17f2002f00ec"/>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center">
-					<font fontName="Serif" isBold="true"/>
-				</textElement>
-				<text><![CDATA[at]]></text>
-			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement positionType="Float" x="243" y="516" width="298" height="15" uuid="5b67eaa2-5bd5-4627-ba92-328ef05479fb"/>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left">
-					<font fontName="Serif" isBold="false"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{location}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement positionType="Float" x="152" y="516" width="68" height="15" uuid="d25f028f-4f94-4c77-aeaa-25b24aabf5ef"/>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center">
-					<font fontName="Serif" isBold="true"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{time_of_loss}]]></textFieldExpression>
-			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="505" y="137" width="37" height="15" forecolor="#424040" uuid="2b9d50f9-7ee8-4238-b973-3730e50a685a"/>
 				<box>
@@ -3163,40 +3062,6 @@
 				</textElement>
 				<text><![CDATA[ :]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="439" y="502" width="79" height="14" forecolor="#690C0A" uuid="3b098a10-7c22-4d27-85aa-cd8489cb9b78">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font fontName="Arial Narrow" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Spot Conduted ? ]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="518" y="502" width="22" height="14" forecolor="#104A13" uuid="adae5d96-4073-4b51-962c-ed547f9566a0">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					<property name="com.jaspersoft.studio.unit.y" value="pixel"/>
-					<property name="com.jaspersoft.studio.unit.x" value="px"/>
-				</reportElement>
-				<box>
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font fontName="Arial Narrow" isBold="true"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{spot_survey}]]></textFieldExpression>
-			</textField>
 			<staticText>
 				<reportElement positionType="Float" x="439" y="395" width="79" height="14" forecolor="#690C0A" uuid="b3ca414a-b3e9-4c75-a4e1-3bfa514aee95">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
@@ -3328,7 +3193,7 @@
 				<text><![CDATA[Type:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="13" y="380" width="60" height="14" forecolor="#424040" uuid="e813a2d0-fdea-455c-99b2-28afc6b92be6">
+				<reportElement x="13" y="380" width="60" height="14" forecolor="#424040" uuid="e813a2d0-fdea-455c-99b2-28afc6b92be6">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -3447,10 +3312,10 @@
 				<textFieldExpression><![CDATA[$F{relationship_of_driver}==null ?"": $F{relationship_of_driver}]]></textFieldExpression>
 			</textField>
 		</band>
-		<band height="51" splitType="Stretch">
+		<band height="77" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement positionType="Float" stretchType="ContainerHeight" mode="Transparent" x="84" y="0" width="458" height="48" isRemoveLineWhenBlank="true" isPrintWhenDetailOverflows="true" uuid="162b3aa8-c84b-40b1-bfdf-b3ae097a9a99">
+				<reportElement positionType="FixRelativeToBottom" stretchType="ContainerHeight" mode="Transparent" x="84" y="29" width="458" height="48" isRemoveLineWhenBlank="true" isPrintWhenDetailOverflows="true" uuid="162b3aa8-c84b-40b1-bfdf-b3ae097a9a99">
 					<property name="com.jaspersoft.studio.unit.tabStopWidth" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
@@ -3469,7 +3334,7 @@
 				<textFieldExpression><![CDATA[$F{cause_of_loss}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" x="12" y="0" width="61" height="15" forecolor="#424040" uuid="f95b88fa-307f-404b-8cd8-1a8bea131e63"/>
+				<reportElement positionType="FixRelativeToBottom" x="12" y="29" width="61" height="15" forecolor="#424040" uuid="f95b88fa-307f-404b-8cd8-1a8bea131e63"/>
 				<box>
 					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -3483,7 +3348,7 @@
 				<text><![CDATA[Cause of loss]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" stretchType="ContainerHeight" x="73" y="0" width="10" height="15" forecolor="#424040" uuid="77707aa4-2fd1-4f7f-8bec-ddb12fde20ef">
+				<reportElement positionType="FixRelativeToBottom" stretchType="ContainerHeight" x="73" y="29" width="10" height="15" forecolor="#424040" uuid="77707aa4-2fd1-4f7f-8bec-ddb12fde20ef">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<box>
@@ -3498,6 +3363,143 @@
 				</textElement>
 				<text><![CDATA[ :]]></text>
 			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement positionType="FixRelativeToBottom" x="152" y="14" width="68" height="15" uuid="d25f028f-4f94-4c77-aeaa-25b24aabf5ef"/>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font fontName="Serif" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{time_of_loss}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement positionType="FixRelativeToBottom" x="73" y="14" width="10" height="15" forecolor="#424040" uuid="edc4b8ee-fce1-476f-9aa8-b1e97ba6b590">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font fontName="Arial Narrow" size="11" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ :]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="439" y="0" width="79" height="14" forecolor="#690C0A" uuid="3b098a10-7c22-4d27-85aa-cd8489cb9b78">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial Narrow" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Spot Conduted ? ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement positionType="FixRelativeToBottom" x="221" y="14" width="22" height="15" uuid="cf53c5dd-5551-43a2-a3c9-17f2002f00ec"/>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font fontName="Serif" isBold="true"/>
+				</textElement>
+				<text><![CDATA[at]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="518" y="0" width="22" height="14" forecolor="#104A13" uuid="adae5d96-4073-4b51-962c-ed547f9566a0">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="com.jaspersoft.studio.unit.y" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial Narrow" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{spot_survey}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement positionType="FixRelativeToBottom" x="83" y="14" width="69" height="15" uuid="a8421faf-9770-4347-9f7a-7d09303784bb"/>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left">
+					<font fontName="Serif" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{date_of_loss} == null ? null : new java.text.SimpleDateFormat("dd-MM-yyyy").format($F{date_of_loss})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement positionType="FixRelativeToBottom" x="12" y="14" width="61" height="15" forecolor="#424040" uuid="2809b801-aacd-4192-be59-0f2e5927173b"/>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left">
+					<font fontName="Arial Narrow" size="10" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date of Loss]]></text>
+			</staticText>
+			<staticText>
+				<reportElement positionType="Float" mode="Opaque" x="12" y="0" width="529" height="14" forecolor="#1E3A5F" backcolor="#D6E8F7" uuid="723743a6-07c4-461b-90da-4ed90911177c">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Serif" size="11" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LOSS/INCIDENT DETAILS:]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement positionType="FixRelativeToBottom" x="243" y="14" width="298" height="15" uuid="5b67eaa2-5bd5-4627-ba92-328ef05479fb"/>
+				<box>
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left">
+					<font fontName="Serif" isBold="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{location}]]></textFieldExpression>
+			</textField>
 		</band>
 		<band height="130" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
