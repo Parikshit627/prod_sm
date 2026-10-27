@@ -188,3 +188,114 @@ p.doc{margin:4px 0}
   .sheet{box-shadow:none}
   .pl-toggle-inline,.pl-filter{visibility:hidden}
 }
+.report-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-date-input {
+  width: 125px;
+  text-align: left;
+  direction: ltr;
+  cursor: text;
+  user-select: text;
+  pointer-events: auto;
+  padding: 3px 5px;
+  font: inherit;
+  color: #000;
+  background: #fff;
+  border: 1px solid #999;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.report-date-input:focus {
+  border-color: #1976d2;
+}
+
+.report-date-input:disabled {
+  border-color: transparent;
+  cursor: default;
+}
+.report-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-date-input {
+  width: 145px;
+  padding: 3px 5px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #999;
+  background: #fff;
+  color: #000;
+}
+
+/* PDF mein date input ka border hide rahega */
+.pdf-capture .report-date-input {
+  border: none !important;
+  background: transparent !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.report-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+
+.report-date-text {
+  white-space: nowrap;
+}
+
+.date-edit-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  color: #555;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.report-date-calendar {
+  width: 135px;
+  min-width: 0;
+  padding: 4px;
+  font: inherit;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+.date-save-btn,
+.date-cancel-btn {
+  padding: 5px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.date-save-btn {
+  color: #fff;
+  background: #1976d2;
+  border: 1px solid #1976d2;
+}
+
+.date-cancel-btn {
+  color: #333;
+  background: #fff;
+  border: 1px solid #bbb;
+}
+
+.pdf-capture .date-edit-btn,
+.pdf-capture .date-save-btn,
+.pdf-capture .date-cancel-btn,
+.pdf-capture .report-date-calendar {
+  display: none !important;
+}

@@ -32,6 +32,7 @@ import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { TransportVerificationDialogComponent } from 'src/app/Pages/transport-verification-dialog/transport-verification-dialog.component';
 import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
+import { ExtractedField } from '../../service/document-ai.service';
 import { PhotoViewerComponent } from '../../Pages/photo-viewer/photo-viewer.component';
 //import { TransportVerificationDialogComponent } from '../pages/transport-verification-dialog/transport-verification-dialog.component';
 // Note: Verify the file path and Class Name match your project
@@ -112,7 +113,7 @@ export class SurveyWizardComponent implements OnInit {
   grossLossDep: number = 0;
   grossLossGst: number = 0;
   pendingApiCalls: number = 0; // Track pending API calls
-  loadConclusion: boolean = false;
+  loadConclusion: boolean = true;
 
   labourPaintTotal: number = 0;         // Formerly subTotal
   finalTotalEstimate: number = 0;       // Formerly totalEstimate
@@ -166,6 +167,221 @@ export class SurveyWizardComponent implements OnInit {
   showMediaSection = true;
   showBottomPhotoViewer = false;
   commonInterfaceDate: any;
+
+  //kishore start for file uploads
+  policyFile: File | null = null;
+  vehicleFile: File | null = null;
+  driverFile: File | null = null;
+
+private aiDocumentsLoaded = false;
+
+// Called when documents are uploaded or deleted in Photo Viewer.
+refreshAiDocuments(): void {
+  this.loadExistingAiDocuments();
+}
+private loadExistingAiDocuments(): void {
+  // Clear stale files before loading the latest saved documents.
+  this.policyFile = null;
+  this.vehicleFile = null;
+  this.driverFile = null;
+  const companyGenId = localStorage.getItem('companyGenId');
+  const insurenceGenId = localStorage.getItem('insurenceGenId');
+  const vehicleNumber = localStorage.getItem('asset');
+  const referenceNo = localStorage.getItem('referenceNo');
+
+  if (!companyGenId || !insurenceGenId || !vehicleNumber || !referenceNo) {
+    console.warn('Missing survey details for AI document loading');
+    return;
+  }
+
+  const url =
+    `${this.apiConstant.finalDocumentView}` +
+    `?companyGenId=${encodeURIComponent(companyGenId)}` +
+    `&insurenceGenId=${encodeURIComponent(insurenceGenId)}` +
+    `&vehicleNumber=${encodeURIComponent(vehicleNumber)}` +
+    `&requestFor=documents`;
+
+  this.service.getService(url).subscribe({
+    next: (res: any) => {
+      const documents: any[] = Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+      // Match using the names stored in your document list.
+      const findDocument = (aliases: string[]) =>
+        documents.find((doc: any) => {
+          const name = String(doc?.docName || '')
+            .trim()
+            .toUpperCase()
+            .replace(/\.[^.]+$/, '');
+
+          return aliases.includes(name) && !!doc?.docUuid;
+        });
+
+      const policyDoc = findDocument([
+        'POLICY',
+        'POLICY_DOCUMENT'
+      ]);
+
+      const rcDoc = findDocument([
+        'RC',
+        'RC_BOOK',
+        'RC_CERTIFICATE',
+        'REGISTRATION_CERTIFICATE',
+        'VEHICLE_RC'
+      ]);
+
+      const dlDoc = findDocument([
+        'DL',
+        'DRIVING_LICENSE',
+        'DRIVER_LICENSE',
+        'DRIVING_LICENCE'
+      ]);
+
+      if (policyDoc) {
+        this.loadAiFile(policyDoc, 'policy');
+      }
+
+      if (rcDoc) {
+        this.loadAiFile(rcDoc, 'vehicle');
+      }
+
+      if (dlDoc) {
+        this.loadAiFile(dlDoc, 'driver');
+      }
+
+      this.aiDocumentsLoaded = true;
+
+      console.log('AI document matches:', {
+        policy: policyDoc?.docName ?? 'Not found',
+        vehicleRC: rcDoc?.docName ?? 'Not found',
+        driverDL: dlDoc?.docName ?? 'Not found'
+      });
+    },
+    error: (err: any) => {
+      console.error('Failed to fetch existing AI documents:', err);
+    }
+  });
+}
+
+private loadAiFile(
+  doc: any,
+  category: 'policy' | 'vehicle' | 'driver'
+): void {
+  const referenceNo = localStorage.getItem('referenceNo');
+
+  if (!referenceNo || !doc?.docUuid) {
+    return;
+  }
+
+  const request =
+    `?uuid=${encodeURIComponent(doc.docUuid)}` +
+    `&referenceNo=${encodeURIComponent(referenceNo)}` +
+    `&uploadType=document`;
+
+  this.service.getService(
+    `${this.apiConstant.getFileByReferenceNoAndUid}${request}`
+  ).subscribe({
+    next: (res: any) => {
+      let base64Data = res?.data?.base64Data;
+
+      if (!base64Data) {
+        console.warn(`No file content returned for ${doc.docName}`);
+        return;
+      }
+
+      // Support both plain Base64 and data URLs.
+      if (base64Data.includes(',')) {
+        base64Data = base64Data.split(',')[1];
+      }
+
+      const docType = String(
+        res?.data?.docType || doc?.docType || ''
+      ).toLowerCase();
+
+      const docName = String(doc?.docName || category).trim();
+
+      const extensionFromName =
+        docName.match(/\.([^.]+)$/)?.[1]?.toLowerCase();
+
+      const extension = (
+        docType || extensionFromName || 'pdf'
+      ).replace(/^\./, '');
+
+      const mimeTypes: Record<string, string> = {
+        pdf: 'application/pdf',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        webp: 'image/webp'
+      };
+
+      const mimeType =
+        mimeTypes[extension] || 'application/octet-stream';
+
+      try {
+        const binary = atob(base64Data.replace(/\s/g, ''));
+        const bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+
+        const blob = new Blob([bytes], { type: mimeType });
+
+        const fileName = /\.[^.]+$/.test(docName)
+          ? docName
+          : `${docName}.${extension}`;
+
+        const file = new File([blob], fileName, {
+          type: mimeType
+        });
+
+        // Set only the matching input.
+        switch (category) {
+          case 'policy':
+            this.policyFile = file;
+            break;
+
+          case 'vehicle':
+            this.vehicleFile = file;
+            break;
+
+          case 'driver':
+            this.driverFile = file;
+            break;
+        }
+
+        // Keep the inspection document model synchronized if present.
+        const inspectionDoc = this.inspectionDocuments?.find(
+          (item: any) =>
+            item.uuid === doc.docUuid ||
+            item.type === (
+              category === 'policy'
+                ? 'POLICY'
+                : category === 'vehicle'
+                  ? 'RC'
+                  : 'DRIVING_LICENSE'
+            )
+        );
+
+        if (inspectionDoc) {
+          inspectionDoc.uuid = doc.docUuid;
+          inspectionDoc.fileName = file.name;
+          inspectionDoc.file = file;
+        }
+
+        console.log(`Loaded ${category} document for AI:`, file.name);
+      } catch (error) {
+        console.error(`Failed to decode ${category} document`, error);
+      }
+    },
+    error: (err: any) => {
+      console.error(`Failed to retrieve ${category} document`, err);
+    }
+  });
+}
+  //kishore end for file uploads
 
   // Dropdown options
   vehicleTypes = ['Private Car', 'Two-Wheeler', 'Commercial', 'Other'];
@@ -245,6 +461,10 @@ export class SurveyWizardComponent implements OnInit {
   isLossAssessmentSaved = false;
   isConclusionFormSaved = false;
   isFinalConclusionFormSaved = false;
+  isPartsLabourSaved = false;//abhi
+  isAssessmentSMSaved = false;//abhi
+  isCommercialConclusionSaved = false;//abhi
+  isRIReportSaved = false;//abhi
 
   selectAllParts: boolean = false;
 
@@ -802,11 +1022,9 @@ export class SurveyWizardComponent implements OnInit {
     this.selectedTabIndex = event.index;
     localStorage.setItem('selectedTabIndex', String(event.index));
 
-    if (this.selectedTabIndex === 5 && !this.loadConclusion) {
-      this.loadConclusion = true;
-    } else {
-      this.loadConclusion = false;
-    }
+   if (this.selectedTabIndex === 5) {
+  this.loadConclusion = true;
+}
 
     console.log('Selected Tab Index:', this.selectedTabIndex);
     console.log('loadConclusion : ', this.loadConclusion);
@@ -852,6 +1070,1625 @@ export class SurveyWizardComponent implements OnInit {
     this.updateCombinedSerialNumbers(); // Update orderSr for all rows
     // Ensure totals update
   }
+
+  //kishore start for rc,dl,policy mapping
+  onPolicyFileSelected(file: File): void {
+  this.policyFile = file;
+}
+
+
+// Generic mapper helper
+private toFieldMap(fields: ExtractedField[]): Record<string, string> {
+  return Object.fromEntries(
+    fields.map(field => [field.key.trim().toLowerCase(), field.value ?? ''])
+  );
+}
+// Vehicle File Selection & Loading
+onVehicleFileSelected(file: File): void {
+  this.vehicleFile = file;
+}
+
+private loadVehicleFileForAI(doc: any): void {
+  const request =
+    `?uuid=${encodeURIComponent(doc.uuid)}` +
+    `&referenceNo=${encodeURIComponent(this.referenceNo)}` +
+    `&uploadType=document`;
+
+  this.service.getService(
+    `${this.apiConstant.getFileByReferenceNoAndUid}${request}`
+  ).subscribe({
+    next: (res: any) => {
+      const base64Data = res?.data?.base64Data;
+      if (!base64Data) return;
+
+      const docType = res?.data?.docType || 'pdf';
+      let mimeType = 'application/pdf';
+
+      if (docType.toLowerCase() === 'png') {
+        mimeType = 'image/png';
+      } else if (docType.toLowerCase() === 'jpg' || docType.toLowerCase() === 'jpeg') {
+        mimeType = 'image/jpeg';
+      }
+
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      const extension = mimeType === 'application/pdf' ? 'pdf' : mimeType === 'image/png' ? 'png' : 'jpg';
+      const fileName = `${doc.fileName || 'RC'}.${extension}`;
+
+      const loadedFile = new File([blob], fileName, { type: mimeType });
+      doc.file = loadedFile;
+
+      // Update component input property for child AI component
+      this.vehicleFile = loadedFile;
+      console.log('✅ Vehicle/RC file loaded for AI:', loadedFile);
+    },
+    error: (err) => {
+      console.error('❌ Failed to load Vehicle file for AI:', err);
+    }
+  });
+}
+
+// Driver File Selection & Loading
+onDriverFileSelected(file: File): void {
+  this.driverFile = file;
+}
+
+private loadDriverFileForAI(doc: any): void {
+  const request =
+    `?uuid=${encodeURIComponent(doc.uuid)}` +
+    `&referenceNo=${encodeURIComponent(this.referenceNo)}` +
+    `&uploadType=document`;
+
+  this.service.getService(
+    `${this.apiConstant.getFileByReferenceNoAndUid}${request}`
+  ).subscribe({
+    next: (res: any) => {
+      const base64Data = res?.data?.base64Data;
+      if (!base64Data) return;
+
+      const docType = res?.data?.docType || 'pdf';
+      let mimeType = 'application/pdf';
+
+      if (docType.toLowerCase() === 'png') {
+        mimeType = 'image/png';
+      } else if (docType.toLowerCase() === 'jpg' || docType.toLowerCase() === 'jpeg') {
+        mimeType = 'image/jpeg';
+      }
+
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      const extension = mimeType === 'application/pdf' ? 'pdf' : mimeType === 'image/png' ? 'png' : 'jpg';
+      const fileName = `${doc.fileName || 'DL'}.${extension}`;
+
+      const loadedFile = new File([blob], fileName, { type: mimeType });
+      doc.file = loadedFile;
+
+      // Update component input property for child AI component
+      this.driverFile = loadedFile;
+      console.log('✅ Driver/DL file loaded for AI:', loadedFile);
+    },
+    error: (err) => {
+      console.error('❌ Failed to load Driver file for AI:', err);
+    }
+  });
+}
+private loadPolicyFileForAI(doc: any): void {
+  const request =
+    `?uuid=${encodeURIComponent(doc.uuid)}` +
+    `&referenceNo=${encodeURIComponent(this.referenceNo)}` +
+    `&uploadType=document`;
+
+  this.service.getService(
+    `${this.apiConstant.getFileByReferenceNoAndUid}${request}`
+  ).subscribe({
+    next: (res: any) => {
+      const base64Data = res?.data?.base64Data;
+      if (!base64Data) {
+        console.warn('No base64 data found for Policy document');
+        return;
+      }
+
+      const docType = res?.data?.docType || 'pdf';
+      let mimeType = 'application/pdf';
+
+      if (docType.toLowerCase() === 'png') {
+        mimeType = 'image/png';
+      } else if (docType.toLowerCase() === 'jpg' || docType.toLowerCase() === 'jpeg') {
+        mimeType = 'image/jpeg';
+      }
+
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+
+      const extension =
+        mimeType === 'application/pdf'
+          ? 'pdf'
+          : mimeType === 'image/png'
+            ? 'png'
+            : 'jpg';
+
+      const fileName = `${doc.fileName || 'POLICY'}.${extension}`;
+
+      const loadedFile = new File([blob], fileName, { type: mimeType });
+      doc.file = loadedFile;
+
+      // Update the component input property so child AI component unlocks automatically
+      this.policyFile = loadedFile;
+
+      console.log('✅ Existing Policy file loaded for AI:', loadedFile);
+    },
+    error: (err) => {
+      console.error('❌ Failed to load Policy file for AI:', err);
+    }
+  });
+}
+// 1. Policy Auto Set
+
+onPolicyAutoSet(fields: ExtractedField[]): void {
+  if (!fields || fields.length === 0) {
+    console.warn('Policy AI: No extracted fields received');
+    return;
+  }
+
+  // Normalize OCR field names and values.
+  const map: Record<string, string> = {};
+
+  fields.forEach((field) => {
+    if (field?.key && field.value !== undefined && field.value !== null) {
+      const key = String(field.key)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+
+      const value = String(field.value).trim();
+
+      if (key && value && value.toUpperCase() !== 'NA') {
+        map[key] = value;
+      }
+    }
+  });
+
+  const getValue = (keys: string[]): string | null => {
+    for (const key of keys) {
+      const value = map[key];
+
+      if (value && value.trim() !== '') {
+        return value.trim();
+      }
+    }
+
+    return null;
+  };
+
+  // Convert DD/MM/YYYY or DD-MM-YYYY to YYYY-MM-DD.
+  // Keep unrecognized formats unchanged rather than guessing.
+  const normalizePolicyDate = (value: string | null): string | null => {
+    if (!value) return null;
+
+    const text = value.trim();
+
+    const isoMatch = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoMatch) {
+      const [, year, month, day] = isoMatch;
+      const date = new Date(+year, +month - 1, +day);
+
+      if (
+        date.getFullYear() === +year &&
+        date.getMonth() === +month - 1 &&
+        date.getDate() === +day
+      ) {
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+
+      return null;
+    }
+
+    const match = text.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+
+    if (!match) return text;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
+
+  const updatedValues: Record<string, string> = {};
+
+  const setIfPresent = (
+    controlName: string,
+    keys: string[],
+    transform?: (value: string) => string | null
+  ): void => {
+    const value = getValue(keys);
+    if (!value) return;
+
+    const finalValue = transform ? transform(value) : value;
+    if (finalValue !== null && finalValue.trim() !== '') {
+      updatedValues[controlName] = finalValue;
+    }
+  };
+
+  // Deputation details
+  setIfPresent('insurer', [
+    'insurer',
+    'insurername',
+    'insurancecompany',
+    'companyname'
+  ]);
+
+  setIfPresent('claimNo', [
+    'claimno',
+    'claimnumber',
+    'claimrefno'
+  ]);
+
+  // Insurance details
+  setIfPresent('policyNo', [
+    'policyno',
+    'policynumber',
+    'policyid'
+  ]);
+
+  setIfPresent('underwriting', [
+    'underwriting',
+    'underwritingofficecode',
+    'uwcode'
+  ]);
+
+  setIfPresent('underwritingOffice', [
+    'underwritingoffice',
+    'uwoffice',
+    'branch'
+  ]);
+
+  setIfPresent('endorsement', [
+    'endorsement',
+    'endorsementno',
+    'endorsementnumber'
+  ]);
+
+  setIfPresent(
+    'policyFrom',
+    [
+      'policyfrom',
+      'policystartdate',
+      'effectivedate',
+      'periodfrom',
+      'fromdate'
+    ],
+    normalizePolicyDate
+  );
+
+  // Important fix: backend returns "Policy End Date".
+  setIfPresent(
+    'policyTo',
+    [
+      'policyto',
+      'policyenddate',
+      'policyexpirydate',
+      'policyexpiry',
+      'validtill',
+      'periodto',
+      'todate'
+    ],
+    normalizePolicyDate
+  );
+
+  setIfPresent('idv', [
+    'idv',
+    'insureddeclaredvalue',
+    'vehicleidv'
+  ]);
+
+  setIfPresent('nilDep', [
+    'nildep',
+    'nildepreciation',
+    'zerodep'
+  ]);
+
+  setIfPresent('breakIn', [
+    'breakin',
+    'breakininsurance'
+  ]);
+
+  setIfPresent('previousPolicy', [
+    'previouspolicy',
+    'prevpolicyno'
+  ]);
+
+  setIfPresent('thirdPartyPolicy', [
+    'thirdpartypolicy',
+    'tppolicy'
+  ]);
+
+  setIfPresent('hpa', [
+    'hpa',
+    'hypothecation',
+    'hpawith'
+  ]);
+
+  setIfPresent('ncb', [
+    'ncb',
+    'noclaimbonus'
+  ]);
+
+  setIfPresent('claimSr', [
+    'claimsr',
+    'claimserialno'
+  ]);
+
+  // Insured details
+  setIfPresent('insuredName', [
+    'insured',
+    'insuredname',
+    'policyholder',
+    'ownername',
+    'name'
+  ]);
+
+  setIfPresent('contact', [
+    'contact',
+    'contactno',
+    'phone',
+    'mobile'
+  ]);
+
+  setIfPresent('email', [
+    'email',
+    'emailid',
+    'mail'
+  ]);
+
+  setIfPresent('address', [
+    'address',
+    'insuredaddress',
+    'communicationaddress'
+  ]);
+
+  console.log('Policy AI raw fields:', fields);
+  console.log('Policy AI normalized fields:', map);
+  console.log('Policy form values to patch:', updatedValues);
+
+  if (Object.keys(updatedValues).length === 0) {
+    console.warn('Policy AI: No matching form fields found');
+    return;
+  }
+
+  this.policyForm.patchValue(updatedValues);
+  this.policyForm.updateValueAndValidity();
+
+  console.log('Policy form after AI mapping:', this.policyForm.value);
+}
+
+// 2. Vehicle Particulars Auto Set
+onVehicleAutoSet(fields: ExtractedField[]): void {
+  if (!fields || fields.length === 0) return;
+
+  // ---------------------------------------------------------
+  // 1. Normalize OCR keys
+  // ---------------------------------------------------------
+  const map: { [key: string]: string } = {};
+
+  fields.forEach(f => {
+    if (f?.key && f?.value !== undefined && f?.value !== null) {
+      const cleanKey = String(f.key)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+
+      const cleanValue = String(f.value).trim();
+
+      if (cleanKey && cleanValue) {
+        map[cleanKey] = cleanValue;
+      }
+    }
+  });
+
+  // ---------------------------------------------------------
+  // 2. Helper: get first matching OCR value
+  // ---------------------------------------------------------
+  const getValue = (possibleKeys: string[]): string | null => {
+    for (const key of possibleKeys) {
+      const value = map[key];
+
+      if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ''
+      ) {
+        return String(value).trim();
+      }
+    }
+
+    return null;
+  };
+
+
+  const normalizeYear = (value: string | null): string | null => {
+    if (!value) return null;
+
+    const text = value.trim();
+
+    // Exact 4-digit year
+    if (/^\d{4}$/.test(text)) {
+      return text;
+    }
+
+    // Find a 4-digit year anywhere in the value
+    const yearMatch = text.match(/\b(19|20)\d{2}\b/);
+
+    if (yearMatch) {
+      return yearMatch[0];
+    }
+
+    return null;
+  };
+
+  const normalizeDate = (value: string | null): Date | null => {
+    if (!value) return null;
+
+    const text = value.trim();
+
+    // DD/MM/YYYY
+    let match = text.match(
+      /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/
+    );
+
+    if (match) {
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+
+      return null;
+    }
+
+    // YYYY-MM-DD
+    match = text.match(
+      /^(\d{4})-(\d{1,2})-(\d{1,2})$/
+    );
+
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+    }
+
+    // Try normal JS parsing as final fallback
+    const parsed = new Date(text);
+
+    if (!isNaN(parsed.getTime())) {
+      return parsed;
+    }
+
+    return null;
+  };
+
+  // ---------------------------------------------------------
+  // 5. Normalize numeric values
+  // ---------------------------------------------------------
+  const normalizeNumber = (value: string | null): string | null => {
+    if (!value) return null;
+
+    const cleaned = value
+      .trim()
+      .replace(/,/g, '')
+      .replace(/\s+/g, ' ');
+
+    return cleaned || null;
+  };
+
+  // ---------------------------------------------------------
+  // 6. Normalize registration number
+  // ---------------------------------------------------------
+  const normalizeRegistrationNo = (
+    value: string | null
+  ): string | null => {
+    if (!value) return null;
+
+    return value
+      .trim()
+      .replace(/\s+/g, '')
+      .toUpperCase();
+  };
+
+  // ---------------------------------------------------------
+  // 7. Normalize text
+  // ---------------------------------------------------------
+  const normalizeText = (value: string | null): string | null => {
+    if (!value) return null;
+
+    const cleaned = value
+      .trim()
+      .replace(/\s+/g, ' ');
+
+    return cleaned || null;
+  };
+
+  // ---------------------------------------------------------
+  // 8. Updated form values
+  // ---------------------------------------------------------
+  const updatedValues: { [key: string]: any } = {};
+
+  // =========================================================
+  // VEHICLE IDENTIFICATION
+  // =========================================================
+
+  // Registration Number
+  const registrationNo = normalizeRegistrationNo(
+    getValue([
+      'regno',
+      'registrationno',
+      'registrationnumber',
+      'regnno',
+      'regnumber',
+      'registration',
+      'vehicleregno',
+      'vehicleregistrationno',
+      'vehicleregistrationnumber'
+    ])
+  );
+
+  if (registrationNo) {
+    updatedValues['regNo'] = registrationNo;
+  }
+
+  // Date of Registration
+  const dorValue = getValue([
+    'regdate',
+    'regdateofregistration',
+    'dateofregistration',
+    'registrationdate',
+    'dor',
+    'dateofreg',
+    'dateofregistration'
+  ]);
+
+  const dor = normalizeDate(dorValue);
+
+  if (dor) {
+    updatedValues['dor'] = dor;
+  }
+
+  // Owner Name
+  const ownerName = normalizeText(
+    getValue([
+      'ownername',
+      'regowner',
+      'registeredowner',
+      'registeredownername',
+      'name',
+      'insuredname',
+      'owner'
+    ])
+  );
+
+  if (ownerName) {
+    updatedValues['regOwner'] = ownerName;
+  }
+
+  // Owner Serial Number
+  const ownerSr = normalizeText(
+    getValue([
+      'osno',
+      'ownersno',
+      'ownerserialno',
+      'ownerserialnumber',
+      'ownersr',
+      'ownerserial',
+      'sno',
+      'serialno',
+      'serialnumber'
+    ])
+  );
+
+  if (ownerSr) {
+    updatedValues['ownerSr'] = ownerSr;
+  }
+
+  // =========================================================
+  // CHASSIS / ENGINE
+  // =========================================================
+
+  const chassisNo = normalizeText(
+    getValue([
+      'chassisno',
+      'chassisnumber',
+      'chassis',
+      'vin',
+      'vehicleidentificationnumber'
+    ])
+  );
+
+  if (chassisNo) {
+    updatedValues['chassisNo'] = chassisNo;
+  }
+
+  const motorNo = normalizeText(
+    getValue([
+      'engineno',
+      'enginenumber',
+      'enginemotorno',
+      'enginemotornumber',
+      'motornumber',
+      'motorno',
+      'engine',
+      'motor'
+    ])
+  );
+
+  if (motorNo) {
+    updatedValues['motorNo'] = motorNo;
+  }
+
+  // =========================================================
+  // VEHICLE MAKE / MODEL / VARIANT
+  // =========================================================
+
+  const company = normalizeText(
+    getValue([
+      'make',
+      'maker',
+      'manufacturer',
+      'company',
+      'vehiclemake',
+      'vehiclemaker',
+      'manufacturermake'
+    ])
+  );
+
+  if (company) {
+    updatedValues['company'] = company;
+  }
+
+  const model = normalizeText(
+    getValue([
+      'model',
+      'vehiclemodel',
+      'modelname'
+    ])
+  );
+
+  if (model) {
+    updatedValues['model'] = model;
+  }
+
+  const variant = normalizeText(
+    getValue([
+      'variant',
+      'vehiclevariant',
+      'variantname',
+      'modelvariant'
+    ])
+  );
+
+  if (variant) {
+    updatedValues['variant'] = variant;
+  }
+
+  // If a combined Make + Model + Variant value is returned
+  const makeVariant = normalizeText(
+    getValue([
+      'makevariant',
+      'makeandvariant',
+      'makeandmodel',
+      'vehiclemakevariant'
+    ])
+  );
+
+  if (makeVariant) {
+    updatedValues['makeVariant'] = makeVariant;
+  }
+
+  // =========================================================
+  // MANUFACTURING YEAR
+  // =========================================================
+
+  const mfgYear = normalizeYear(
+    getValue([
+      'mfgdt',
+      'mfgdate',
+      'mfg',
+      'mfgyear',
+      'manufacturingyear',
+      'manufactureyear',
+      'yearofmanufacture',
+      'manufacturingdate',
+      'yearofmfg',
+      'year'
+    ])
+  );
+
+  if (mfgYear) {
+    updatedValues['mfgYear'] = mfgYear;
+  }
+
+  // =========================================================
+  // VEHICLE SPECIFICATIONS
+  // =========================================================
+
+  const cubicCap = normalizeNumber(
+    getValue([
+      'cucap',
+      'cubiccapacity',
+      'cubiccap',
+      'cubiccapacitycc',
+      'cc',
+      'enginecapacity',
+      'enginecc'
+    ])
+  );
+
+  if (cubicCap) {
+    updatedValues['cubicCap'] = cubicCap;
+  }
+
+  const unladenWt = normalizeNumber(
+    getValue([
+      'unladenwt',
+      'unladenweight',
+      'unladenweightkg',
+      'unladen'
+    ])
+  );
+
+  if (unladenWt) {
+    updatedValues['unladenWt'] = unladenWt;
+  }
+
+  const ladenWt = normalizeNumber(
+    getValue([
+      'ladenwt',
+      'ladenweight',
+      'ladenweightkg',
+      'laden'
+    ])
+  );
+
+  if (ladenWt) {
+    updatedValues['ladenWt'] = ladenWt;
+  }
+
+  const seatingCapacity = normalizeNumber(
+    getValue([
+      'seatingc',
+      'seatingcapacity',
+      'seatingcapacityincludingdriver',
+      'seating',
+      'seatingcap'
+    ])
+  );
+
+  if (seatingCapacity) {
+    updatedValues['seatingCapacity'] = seatingCapacity;
+  }
+
+  // =========================================================
+  // FUEL / COLOUR / BODY TYPE
+  // =========================================================
+
+  const fuel = normalizeText(
+    getValue([
+      'fuel',
+      'fueltype',
+      'typeofuel',
+      'fuelused'
+    ])
+  );
+
+  if (fuel) {
+    updatedValues['fuel'] = fuel;
+  }
+
+  const colour = normalizeText(
+    getValue([
+      'colour',
+      'color',
+      'vehiclecolour',
+      'vehiclecolor'
+    ])
+  );
+
+  if (colour) {
+    updatedValues['colour'] = colour;
+  }
+
+  const bodyType = normalizeText(
+    getValue([
+      'bodytype',
+      'typeofbody',
+      'vehiclebodytype',
+      'body'
+    ])
+  );
+
+  if (bodyType) {
+    updatedValues['bodyType'] = bodyType;
+  }
+
+  const vehicleType = normalizeText(
+    getValue([
+      'vehicletype',
+      'typeofvehicle',
+      'vehiclecategory',
+      'category',
+      'classofvehicle'
+    ])
+  );
+
+  if (vehicleType) {
+    updatedValues['vehicleType'] = vehicleType;
+  }
+
+  // =========================================================
+  // ODOMETER
+  // =========================================================
+
+  const odometer = normalizeNumber(
+    getValue([
+      'odometer',
+      'odometerreading',
+      'kmreading',
+      'kilometerreading',
+      'kilometres',
+      'kilometers'
+    ])
+  );
+
+  if (odometer) {
+    updatedValues['odometer'] = odometer;
+  }
+
+  // =========================================================
+  // PUCC / FITNESS / TAX
+  // =========================================================
+
+  const puccValue = getValue([
+    'pucc',
+    'puc',
+    'puccvalidupto',
+    'pucvalidupto',
+    'pollutionvalidupto',
+    'pollutioncertificatevalidupto'
+  ]);
+
+  const pucc = normalizeDate(puccValue);
+
+  if (pucc) {
+    updatedValues['pucc'] = pucc;
+  }
+
+  const fitnessValue = getValue([
+    'fitnessupto',
+    'fitnessvalidupto',
+    'fitnessvalidity',
+    'fitnessdate',
+    'fitness'
+  ]);
+
+  const fitnessUpto = normalizeDate(fitnessValue);
+
+  if (fitnessUpto) {
+    updatedValues['fitnessUpto'] = fitnessUpto;
+  }
+
+  const taxValue = getValue([
+    'taxupto',
+    'taxvalidupto',
+    'taxvalidity',
+    'taxdate',
+    'roadtaxupto',
+    'tax'
+  ]);
+
+  const taxUpto = normalizeDate(taxValue);
+
+  if (taxUpto) {
+    updatedValues['taxUpto'] = taxUpto;
+  }
+
+  // =========================================================
+  // PERMIT DETAILS
+  // =========================================================
+
+  const permitType = normalizeText(
+    getValue([
+      'permittype',
+      'typeofpermit',
+      'permit'
+    ])
+  );
+
+  if (permitType) {
+    updatedValues['permitType'] = permitType;
+  }
+
+  const permitValidityValue = getValue([
+    'permitvalidity',
+    'permitvalidupto',
+    'permitexpiry',
+    'permitexpirydate',
+    'permitvaliditydate'
+  ]);
+
+  const permitValidity = normalizeDate(permitValidityValue);
+
+  if (permitValidity) {
+    updatedValues['permitValidity'] = permitValidity;
+  }
+
+  const permitAuthorizationValue = getValue([
+    'permitauthorization',
+    'authorizationupto',
+    'authorizationvalidupto',
+    'authorizationvalidity',
+    'authorizationexpiry',
+    'authorizationexpirydate'
+  ]);
+
+  const permitAuthorization = normalizeDate(
+    permitAuthorizationValue
+  );
+
+  if (permitAuthorization) {
+    updatedValues['permitAuthorization'] = permitAuthorization;
+  }
+
+  const authorizationNumber = normalizeText(
+    getValue([
+      'authorizationnumber',
+      'authorizationno',
+      'authnumber',
+      'authno'
+    ])
+  );
+
+  if (authorizationNumber) {
+    updatedValues['authorizationNumber'] = authorizationNumber;
+  }
+
+  const permitNumber = normalizeText(
+    getValue([
+      'permitnumber',
+      'permitno',
+      'permitregistrationnumber',
+      'permitregno'
+    ])
+  );
+
+  if (permitNumber) {
+    updatedValues['permitNumber'] = permitNumber;
+  }
+
+  // =========================================================
+  // USE OF VEHICLE / OTHER
+  // =========================================================
+
+  const useOfVehicle = normalizeText(
+    getValue([
+      'useofvehicle',
+      'vehicleuse',
+      'purposeofvehicle',
+      'usage',
+      'usageofvehicle'
+    ])
+  );
+
+  if (useOfVehicle) {
+    updatedValues['useOfVehicle'] = useOfVehicle;
+  }
+
+  const others = normalizeText(
+    getValue([
+      'others',
+      'other',
+      'otherdetails',
+      'remarks',
+      'additionaldetails'
+    ])
+  );
+
+  if (others) {
+    updatedValues['others'] = others;
+  }
+
+  // =========================================================
+  // DEBUG
+  // =========================================================
+
+  console.log('📌 Vehicle OCR Raw Fields:', fields);
+  console.log('📌 Vehicle Extracted Map:', map);
+  console.log('📌 Vehicle Form Values To Patch:', updatedValues);
+
+  // =========================================================
+  // PATCH ONLY REAL vehicleForm CONTROLS
+  // =========================================================
+
+  if (Object.keys(updatedValues).length > 0) {
+    this.vehicleForm.patchValue(updatedValues);
+
+    // Force validation to run immediately
+    this.vehicleForm.updateValueAndValidity();
+
+    console.log(
+      '✅ Vehicle form after AI mapping:',
+      this.vehicleForm.value
+    );
+
+    console.log(
+      '✅ Vehicle form validity:',
+      this.vehicleForm.valid
+    );
+
+    console.log(
+      '⚠️ Vehicle form errors:',
+      Object.keys(this.vehicleForm.controls)
+        .filter(key => this.vehicleForm.get(key)?.invalid)
+        .map(key => ({
+          field: key,
+          value: this.vehicleForm.get(key)?.value,
+          errors: this.vehicleForm.get(key)?.errors
+        }))
+    );
+  }
+}
+// 3. Driver Particulars Auto Set
+onDriverAutoSet(fields: ExtractedField[]): void {
+  if (!fields || fields.length === 0) {
+    console.warn('⚠️ Driver AI: No extracted fields received');
+    return;
+  }
+  
+
+   // ---------------------------------------------------------
+  // SAFETY CHECK:
+  // Driver AI must receive a Driving Licence document.
+  // Reject Vehicle RC extraction accidentally sent here.
+  // ---------------------------------------------------------
+  const normalizedKeys = fields
+    .map(f =>
+      String(f?.key || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+    );
+
+  const looksLikeVehicleRC =
+    normalizedKeys.includes('regnnumber') ||
+    normalizedKeys.includes('dateofregn') ||
+    normalizedKeys.includes('chassisnumber') ||
+    normalizedKeys.includes('enginemotornumber') ||
+    normalizedKeys.includes('regnvalidity');
+
+  if (looksLikeVehicleRC) {
+    console.error(
+      '❌ DRIVER AI received Vehicle RC data. Driver form was NOT updated.',
+      fields
+    );
+
+    return;
+  }
+
+
+  // ---------------------------------------------------------
+  // 1. Normalize OCR fields
+  // ---------------------------------------------------------
+  const map: { [key: string]: string } = {};
+
+  fields.forEach(f => {
+    if (
+      f?.key !== undefined &&
+      f?.key !== null &&
+      f?.value !== undefined &&
+      f?.value !== null
+    ) {
+      const cleanKey = String(f.key)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+
+      const cleanValue = String(f.value).trim();
+
+      if (cleanKey && cleanValue) {
+        map[cleanKey] = cleanValue;
+      }
+    }
+  });
+
+  console.log('🚗 DRIVER AI RAW:', fields);
+  console.log('🚗 DRIVER AI MAP:', map);
+
+  // ---------------------------------------------------------
+  // 2. Get value using aliases
+  // ---------------------------------------------------------
+  const getValue = (keys: string[]): string | null => {
+    for (const key of keys) {
+      const cleanKey = key
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+
+      const value = map[cleanKey];
+
+      if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ''
+      ) {
+        return String(value).trim();
+      }
+    }
+
+    return null;
+  };
+
+  // ---------------------------------------------------------
+  // 3. Convert OCR date -> Date
+  // ---------------------------------------------------------
+  const normalizeDate = (value: string | null): Date | null => {
+    if (!value) return null;
+
+    const text = value.trim();
+
+    // DD/MM/YYYY
+    // DD-MM-YYYY
+    // DD.MM.YYYY
+    let match = text.match(
+      /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/
+    );
+
+    if (match) {
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+
+      return null;
+    }
+
+    // YYYY-MM-DD
+    match = text.match(
+      /^(\d{4})-(\d{1,2})-(\d{1,2})$/
+    );
+
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+
+      return null;
+    }
+
+    const parsed = new Date(text);
+
+    return isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  // ---------------------------------------------------------
+  // 4. Text cleanup
+  // ---------------------------------------------------------
+  const normalizeText = (value: string | null): string | null => {
+    if (!value) return null;
+
+    const cleaned = value
+      .trim()
+      .replace(/\s+/g, ' ');
+
+    return cleaned || null;
+  };
+
+  // ---------------------------------------------------------
+  // 5. DL number cleanup
+  // ---------------------------------------------------------
+  const normalizeDLNo = (value: string | null): string | null => {
+    if (!value) return null;
+
+    return value
+      .trim()
+      .replace(/\s+/g, '')
+      .toUpperCase();
+  };
+
+  const updatedValues: { [key: string]: any } = {};
+
+  // =========================================================
+  // DRIVER IDENTIFICATION
+  // =========================================================
+
+  const dlNo = normalizeDLNo(
+    getValue([
+      'dlno',
+      'dlnumber',
+      'dl',
+      'drivinglicenseno',
+      'drivinglicensenumber',
+      'licenseno',
+      'licensenumber',
+      'licenceno',
+      'licencenumber'
+    ])
+  );
+
+  if (dlNo) {
+    updatedValues['dlNo'] = dlNo;
+  }
+
+  const driverName = normalizeText(
+    getValue([
+      'drivername',
+      'nameofdriver',
+      'name',
+      'holdername',
+      'fullname',
+      'nameofholder',
+      'licenceholdername',
+      'licenseholdername'
+    ])
+  );
+
+  if (driverName) {
+    updatedValues['driverName'] = driverName;
+  }
+
+  // =========================================================
+  // DATE OF BIRTH
+  // =========================================================
+
+  const dob = normalizeDate(
+    getValue([
+      'dob',
+      'dateofbirth',
+      'birthdate',
+      'birth'
+    ])
+  );
+
+  if (dob) {
+    updatedValues['dob'] = dob;
+  }
+
+  // =========================================================
+  // ADDRESS
+  // =========================================================
+
+  const address = normalizeText(
+    getValue([
+      'address',
+      'presentaddress',
+      'permanentaddress',
+      'currentaddress',
+      'residentialaddress',
+      'communicationaddress'
+    ])
+  );
+
+  if (address) {
+    updatedValues['address'] = address;
+  }
+
+  // =========================================================
+  // PINCODE
+  // =========================================================
+
+  const pincode = normalizeText(
+    getValue([
+      'pincode',
+      'pin',
+      'postalcode',
+      'zipcode',
+      'zip'
+    ])
+  );
+
+  if (pincode) {
+    updatedValues['pincode'] = pincode;
+  }
+
+  // =========================================================
+  // CITY
+  // =========================================================
+
+  const city = normalizeText(
+    getValue([
+      'city',
+      'district',
+      'town',
+      'citydistrict'
+    ])
+  );
+
+  if (city) {
+    updatedValues['city'] = city;
+  }
+
+  // =========================================================
+  // STATE
+  // =========================================================
+
+  const state = normalizeText(
+    getValue([
+      'state',
+      'statename'
+    ])
+  );
+
+  if (state) {
+    updatedValues['state'] = state;
+  }
+
+  // =========================================================
+  // ISSUED ON
+  // =========================================================
+
+  const issuedOn = normalizeDate(
+    getValue([
+      'issuedon',
+      'issuedate',
+      'dateofissue',
+      'dateofissuance',
+      'doi',
+      'licenceissuedate',
+      'licenseissuedate'
+    ])
+  );
+
+  if (issuedOn) {
+    updatedValues['issuedOn'] = issuedOn;
+  }
+
+  // =========================================================
+  // LICENCE TYPE
+  // =========================================================
+  // IMPORTANT:
+  // licenceType is a multiple-select in your form.
+  // Therefore patch an ARRAY.
+
+  const licenceTypeRaw = normalizeText(
+    getValue([
+      'licensetype',
+      'licencetype',
+      'typeoflicence',
+      'typeoflicense',
+      'classofvehicle',
+      'classofvehicles',
+      'cov',
+      'vehicleclass',
+      'vehicleclasses'
+    ])
+  );
+
+  if (licenceTypeRaw) {
+    const licenceTypes = licenceTypeRaw
+      .split(/[,;/|]+/)
+      .map(value => value.trim())
+      .filter(value => value !== '');
+
+    if (licenceTypes.length > 0) {
+      updatedValues['licenceType'] = licenceTypes;
+    }
+  }
+
+  // =========================================================
+  // VALIDITY - NON TRANSPORT
+  // =========================================================
+
+  const validUptoNt = normalizeDate(
+    getValue([
+      'validuptont',
+      'validityuptont',
+      'validitynt',
+      'ntvalidity',
+      'ntvalidupto',
+      'nontransportvalidity',
+      'nontransportvalidupto',
+      'nontransport'
+    ])
+  );
+
+  if (validUptoNt) {
+    updatedValues['validUptoNt'] = validUptoNt;
+  }
+
+  // =========================================================
+  // VALIDITY - TRANSPORT
+  // =========================================================
+
+  const validUptoTv = normalizeDate(
+    getValue([
+      'validuptotv',
+      'validityuptotv',
+      'validitytv',
+      'tvvalidity',
+      'tvvalidupto',
+      'transportvalidity',
+      'transportvalidupto',
+      'transport'
+    ])
+  );
+
+  if (validUptoTv) {
+    updatedValues['validUptoTv'] = validUptoTv;
+  }
+
+  // =========================================================
+  // ENDORSEMENT
+  // =========================================================
+
+  const endorsement = normalizeText(
+    getValue([
+      'endorsement',
+      'endorsements',
+      'endorsementno',
+      'endorsementnumber',
+      'badge'
+    ])
+  );
+
+  if (endorsement) {
+    updatedValues['endorsement'] = endorsement;
+  }
+
+  // =========================================================
+  // ISSUING AUTHORITY
+  // =========================================================
+
+  const issuingAuthority = normalizeText(
+    getValue([
+      'issuingauthority',
+      'issuingauthorityname',
+      'issuingrto',
+      'rto',
+      'rtoname',
+      'authority',
+      'licensingauthority',
+      'licenceauthority',
+      'licenseauthority'
+    ])
+  );
+
+  if (issuingAuthority) {
+    updatedValues['issuingAuthority'] = issuingAuthority;
+  }
+
+  // =========================================================
+  // OPTIONAL DRIVER FIELDS
+  // =========================================================
+
+  const relationshipOfDriver = normalizeText(
+    getValue([
+      'relationshipofdriver',
+      'driverrelationship',
+      'relationship'
+    ])
+  );
+
+  if (relationshipOfDriver) {
+    updatedValues['relationshipOfDriver'] = relationshipOfDriver;
+  }
+
+  // =========================================================
+  // PATCH DRIVER FORM
+  // =========================================================
+
+  console.log('🚗 DRIVER VALUES TO PATCH:', updatedValues);
+
+  if (Object.keys(updatedValues).length === 0) {
+    console.warn(
+      '⚠️ DRIVER AI: No matching fields found'
+    );
+    return;
+  }
+
+  this.driverParticularsForm.patchValue(updatedValues);
+  this.driverParticularsForm.updateValueAndValidity();
+
+  console.log(
+    '✅ DRIVER FORM AFTER AI:',
+    this.driverParticularsForm.value
+  );
+
+  console.log(
+    '⚠️ DRIVER INVALID FIELDS:',
+    Object.keys(this.driverParticularsForm.controls)
+      .filter(key => this.driverParticularsForm.get(key)?.invalid)
+      .map(key => ({
+        field: key,
+        value: this.driverParticularsForm.get(key)?.value,
+        errors: this.driverParticularsForm.get(key)?.errors
+      }))
+  );
+}
+updatePolicyFile(): void {
+  const policyDoc = this.inspectionDocuments?.find(
+    (doc: any) => doc.type === 'POLICY'
+  );
+  
+  console.log('📋 Policy document:', policyDoc);
+  console.log('📄 Policy file:', policyDoc?.file);
+
+  this.policyFile = policyDoc?.file || null;
+}
+getPolicyFile(): File | null {
+  const policyDoc = this.inspectionDocuments?.find(
+    (doc: any) => doc.type === 'POLICY'
+  );
+
+  console.log('📋 Policy document:', policyDoc);
+  console.log('📄 Policy file:', policyDoc?.file);
+
+  return policyDoc?.file || null;
+}
+
+//kishore end for rc,dl,policy mapping
 
   //kishore start
   removePartsRow(index: number): void {
@@ -1233,7 +3070,7 @@ export class SurveyWizardComponent implements OnInit {
     this.services = localStorage.getItem('service')?.split(',') || [];
 
     this.commonInterfaceDate = localStorage.getItem('commonInterfaceDate');
-
+   
 
     if (savedMediaSection !== null) {
       this.showMediaSection = JSON.parse(savedMediaSection);
@@ -1265,6 +3102,9 @@ export class SurveyWizardComponent implements OnInit {
     if (this.referenceNo) {
       this.getSurveyWizardDetails();
     }
+    //kishore start
+    this.loadExistingAiDocuments();
+    //kishore end
     const data = localStorage.getItem("inspectionDocs");
 
     if (data) {
@@ -2434,7 +4274,11 @@ export class SurveyWizardComponent implements OnInit {
   // vechile:any =false;
 
 
+showTotalLossCalculator = false;
 
+toggleTotalLossCalculator(): void {
+  this.showTotalLossCalculator = !this.showTotalLossCalculator;
+}
 
 
 
@@ -2499,7 +4343,6 @@ export class SurveyWizardComponent implements OnInit {
             this.services
           );
         }
-
 
           this.insurerAbbreviation = res.data.userSurveyorBasicDetails?.insurerAbbreviation || '';
 
@@ -2579,6 +4422,12 @@ export class SurveyWizardComponent implements OnInit {
             if (matchedDoc) {
               matchedDoc.uuid = serverDoc.docUuid;
               matchedDoc.fileName = serverDoc.docName;
+              //kishore start
+              // Load actual Policy file for AI extraction
+   /*  if (matchedDoc.type === 'POLICY' && matchedDoc.uuid) {
+      this.loadPolicyFileForAI(matchedDoc);
+    } */
+    //kishore end
             }
 
           });
@@ -4543,7 +6392,8 @@ console.log('Survey Wizard IDV:', this.idv);
     { label: 'Invoice', type: 'INVOICE', file: null, fileName: '', uuid: '' },
     { label: 'Discharge Voucher', type: 'DISCHARGE_VOUCHER', file: null, fileName: '', uuid: '' },
     { label: 'Workshop Estimate', type: 'WORKSHOP_ESTIMATE', file: null, fileName: '', uuid: '' },
-    { label: 'Other Document', type: 'OTHER_DOCUMENT', otherDocName: '', file: null, fileName: '', uuid: '' }
+    { label: 'Other Document', type: 'OTHER_DOCUMENT', otherDocName: '', file: null, fileName: '', uuid: '' },
+    { label: 'Policy', type: 'POLICY', file: null, fileName: '', uuid: '' },
   ];
   addOtherDocument() {
     this.inspectionDocuments.push({
@@ -5087,7 +6937,7 @@ console.log('Survey Wizard IDV:', this.idv);
   //   );
   // }
 
-  async PreviewReport(docUuid: String) {
+  async PreviewReport(docUuid: String, docType: string = 'pdf') {
     // let docUuid = this.reportDocumnets.docUuid;
     if (!docUuid) {
       // try {
@@ -5118,13 +6968,27 @@ console.log('Survey Wizard IDV:', this.idv);
     this.service.getService(this.apiConstant.Get_File_System_Data_By_RefNo, request).subscribe(
       (response: any) => {
         if (response && response.data.base64Data) {
-          const base64Data = response.data.base64Data;
-          console.log(base64Data, 'base64Data');
-          const mimeType = 'application/pdf'; // Assuming PDF for report
-          const blob = base64ToBlob(base64Data, mimeType);
+         
+const base64Data = response.data.base64Data;
+const selectedType = String(docType).toLowerCase();
 
-          const url = window.URL.createObjectURL(blob);
-          window.open(url, '_blank'); // Open in new tab
+if (selectedType === 'docx') {
+  const mimeType =
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+  const blob = base64ToBlob(base64Data, mimeType);
+
+  // Download the generated Word report
+  saveAs(blob, `Survey_Report_${this.referenceNo || 'Report'}.docx`);
+
+  return;
+}
+
+// Existing PDF preview — unchanged
+const blob = base64ToBlob(base64Data, 'application/pdf');
+const url = window.URL.createObjectURL(blob);
+window.open(url, '_blank');
+
         }
       },
       (error) => {
@@ -5956,7 +7820,11 @@ console.log('Survey Wizard IDV:', this.idv);
   
   
   
-  generateReport(reportType: String, event?: Event): Promise<String> {
+ generateReport(
+  reportType: String,
+  docType: String = 'pdf',
+  event?: Event
+): Promise<String> {
     // 1. Stop Event Bubbling (Prevents parent elements from detecting the click)
     if (event) {
       event.stopPropagation();
@@ -5971,7 +7839,8 @@ console.log('Survey Wizard IDV:', this.idv);
 
     this.isGenerating = true; // Lock the function
 
-    let request = `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}`;
+    let request =
+  `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}&docType=${docType}`;
     let url = "";
     const type = this.services.includes(this.appConstant.featureCode.commen_interface) ? "Commercial" : this.vehicleForm.get('vehicleType')?.value;
     if (reportType == 'report') {
@@ -6008,10 +7877,10 @@ const totalLossCheck: Promise<any> =
             const docUuid = res.data.docUuid;
             console.log('Report generated successfully with docUuid:', docUuid);
             resolve(docUuid);
-if (reportType == 'report') {
+if (reportType == 'report' && docType === 'pdf') {
   this.previewReportWithTotalLoss(docUuid, totalLossCheck);
 } else {
-  this.PreviewReport(docUuid);
+   this.PreviewReport(docUuid, String(docType));
 }
           } else {
             console.warn('No data received from Generate_Report API.');
@@ -7454,35 +9323,50 @@ private tlFindSafeBreak(canvas: HTMLCanvasElement, y: number, sliceHeight: numbe
     this.updateNetLossOnly();
   }
 
-  updateNetLossOnly(): void {
-    // Use the exact same computation base block to maintain 100% data parity
-    const allowedParts = this.totalGstSummary.allowed || 0;
-    const gstParts = this.totalGstSummary.gst || 0;
-    const depParts = this.totalGstSummary.dep || 0;
-    const netLabour = Number(this.labourSummary?.netLabour || 0);
-    const towing = Number(this.towingAmount || 0);
+ 
+updateNetLossOnly(): void {
+  const lossDetails = this.lossDetailsForms || {};
 
-    const grossLoss = (allowedParts + gstParts - depParts) + netLabour + towing;
+  const allowedParts = Number(lossDetails.gstSummaryAllowedPart) || 0;
+  const gstParts = Number(lossDetails.gstSummaryGstPart) || 0;
+  const depParts = Number(lossDetails.gstSummaryDepPart) || 0;
+  const dep50Percent = Number(lossDetails.dep50Percent) || 0;
+  const netLabour = Number(lossDetails.totalLabourAmount) || 0;
+  const towing = Number(lossDetails.towingAmount) || 0;
 
-    const salvage = Number(this.finalconclusionForm.get('salvageCharges')?.value || 0);
-    const averageClause = Number(this.finalconclusionForm.get('averageClause')?.value || 0);
-    const compulsoryClause = Number(this.finalconclusionForm.get('compulsoryClause')?.value || 0);
-    const otherDeductibles = Number(this.finalconclusionForm.get('otherDeductibles')?.value || 0);
+  const grossLoss =
+    allowedParts + gstParts - depParts +
+    dep50Percent + netLabour + towing;
 
-    // Pure mathematical reduction loop
-    let netLoss = grossLoss - salvage - averageClause - compulsoryClause - otherDeductibles;
+  const salvage =
+    Number(this.finalconclusionForm.get('salvageCharges')?.value) || 0;
+  const averageClause =
+    Number(this.finalconclusionForm.get('averageClause')?.value) || 0;
+  const compulsoryClause =
+    Number(this.finalconclusionForm.get('compulsoryClause')?.value) || 0;
+  const otherDeductibles =
+    Number(this.finalconclusionForm.get('otherDeductibles')?.value) || 0;
 
-    netLoss = Math.max(0, netLoss);
-    this.netLossValue = netLoss.toFixed(2);
+  const netLoss = Math.max(
+    0,
+    grossLoss - salvage - averageClause -
+    compulsoryClause - otherDeductibles
+  );
 
-    this.finalconclusionForm.patchValue({ netLossValue: this.netLossValue }, { emitEvent: false });
+  this.netLossValue = netLoss.toFixed(2);
 
-    const totalDep = Number(this.totalGstSummary.dep || 0) + Number(this.lossDetailsForms?.dep50Percent || 0);
-    this.netLossValueWithDep = (netLoss + totalDep).toFixed(2);
+  this.finalconclusionForm.patchValue(
+    { netLossValue: this.netLossValue },
+    { emitEvent: false }
+  );
 
-    // Instantly force UI bindings to drop stale data and render changes
-    this.cdr.detectChanges();
-  }
+  const totalDep = depParts + dep50Percent;
+  this.netLossValueWithDep = (netLoss + totalDep).toFixed(2);
+
+  this.cdr.detectChanges();
+}
+
+
   // kishore end
   //kishore end  (savage calculation)
   //kishore end of vahan

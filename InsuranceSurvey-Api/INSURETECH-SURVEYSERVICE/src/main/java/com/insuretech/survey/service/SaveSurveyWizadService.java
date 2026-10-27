@@ -6,6 +6,7 @@ import com.insuretech.survey.model.CalculationLabourAssessmentProModel;
 import com.insuretech.survey.model.CalculationPartAssessmentProModel;
 import com.insuretech.survey.model.ConclusionAssessmentProModel;
 import com.insuretech.survey.model.FinalSubmissionRequest;
+import com.insuretech.survey.model.ILAModel;
 import com.insuretech.survey.model.LabourAssessmentProJson;
 import com.insuretech.survey.model.PartsAssessmentProJson;
 import com.insuretech.survey.model.PhotoWizardModel;
@@ -55,5 +56,9 @@ public interface SaveSurveyWizadService {
 	ResponseModel saveRIReport(RIReportModel model);
 
 	ResponseModel getRIReport(String referenceNo);
+	
+	ResponseModel saveILA(ILAModel model);
+
+	ResponseModel getILA(String companyGenId, Long insurenceGenId,String referenceNo,String assetNumber);
 	
 }

@@ -1,0 +1,489 @@
+<div class="ai-analysis-page">
+  <!-- ================= HEADER ================= -->
+  <div class="ai-analysis-header">
+    <button mat-button class="back-button" (click)="closePage()">
+      <mat-icon>arrow_back</mat-icon>
+      Back
+    </button>
+
+    <div class="header-title">
+      <mat-icon>auto_awesome</mat-icon>
+      <h2>AI Damage Detection</h2>
+    </div>
+
+    <div class="vehicle-info">
+      <span>Vehicle No:</span>
+      <strong>{{ vehicleNumber || "-" }}</strong>
+    </div>
+  </div>
+
+  <!-- ================= ERROR MESSAGE ================= -->
+  <div class="ai-error" *ngIf="aiPhotoError">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ aiPhotoError }}</span>
+
+    <button mat-button color="primary" (click)="retryFetch()">Retry</button>
+  </div>
+
+  <!-- ================= LOADING STATE ================= -->
+  <div class="ai-loading" *ngIf="isLoadingAiPhotos">
+    <mat-spinner diameter="40"></mat-spinner>
+    <h3>Loading photos...</h3>
+    <p>Please wait while we fetch your survey photos.</p>
+  </div>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <div class="ai-analysis-layout" *ngIf="!isLoadingAiPhotos && !aiPhotoError">
+    <!-- ================= LEFT: PHOTO GALLERY ================= -->
+    <div class="ai-gallery-panel">
+      <div class="panel-header">
+        <div>
+          <h3>
+            <mat-icon>photo_library</mat-icon>
+            Available Photos
+          </h3>
+          <p>
+            Drag photos into the workspace. Maximum 4 photos can be selected.
+          </p>
+        </div>
+
+        <span class="photo-count">
+          {{ aiAvailablePhotos.length }}
+        </span>
+      </div>
+
+      <!-- PHOTO GALLERY -->
+      <div
+        class="ai-gallery-list"
+        cdkDropList
+        id="aiGallery"
+        [cdkDropListData]="aiAvailablePhotos"
+        [cdkDropListConnectedTo]="['aiWorkspace']"
+        [cdkDropListSortingDisabled]="true"
+        (cdkDropListDropped)="onAiPhotoDrop($event)"
+      >
+        <div
+          class="ai-photo-card"
+          *ngFor="let photo of aiAvailablePhotos"
+          cdkDrag
+          [cdkDragData]="photo"
+          [cdkDragDisabled]="!photo.imageUrl"
+          [class.selected]="isPhotoSelected(photo)"
+          (click)="togglePhotoSelection(photo)"
+        >
+          <!-- PHOTO IMAGE -->
+          <div class="ai-photo-image">
+            <div class="image-loading" *ngIf="photo.imageLoading">
+              <mat-spinner diameter="28"></mat-spinner>
+            </div>
+
+            <img
+              *ngIf="photo.imageUrl"
+              [src]="photo.imageUrl"
+              [alt]="photo.docName"
+              draggable="false"
+            />
+
+            <div class="image-error" *ngIf="photo.imageError">
+              <mat-icon>broken_image</mat-icon>
+              <span>Image unavailable</span>
+            </div>
+          </div>
+
+          <!-- SELECTED BADGE -->
+          <div class="selected-badge" *ngIf="isPhotoSelected(photo)">
+            <mat-icon>check_circle</mat-icon>
+            Selected
+          </div>
+
+          <!-- DRAG HINT -->
+          <div class="drag-hint">
+            <mat-icon>drag_indicator</mat-icon>
+            Drag to workspace
+          </div>
+        </div>
+      </div>
+
+      <!-- EMPTY GALLERY -->
+      <div class="ai-empty-state" *ngIf="aiAvailablePhotos.length === 0">
+        <mat-icon>photo_library</mat-icon>
+        <h3>No Photos Found</h3>
+        <p>No survey photos are available for this vehicle.</p>
+      </div>
+    </div>
+
+    <!-- ================= RIGHT: WORKSPACE ================= -->
+    <div class="ai-workspace-panel">
+      <div class="panel-header">
+        <div>
+          <h3>
+            <mat-icon>auto_awesome</mat-icon>
+            AI Analysis Workspace
+          </h3>
+          <p>
+            Choose the photos you want to send for AI analysis. Maximum 4
+            photos.
+          </p>
+          <div class="ai-selection-warning" *ngIf="aiSelectionWarning">
+            <mat-icon>warning</mat-icon>
+            <span>{{ aiSelectionWarning }}</span>
+          </div>
+        </div>
+
+        <span class="photo-count">
+          {{ aiSelectedPhotos.length }} / {{ MAX_AI_PHOTOS }}
+        </span>
+      </div>
+
+      <!-- DROP ZONE -->
+      <div
+        class="ai-drop-zone"
+        cdkDropList
+        id="aiWorkspace"
+        [cdkDropListData]="aiSelectedPhotos"
+        [cdkDropListConnectedTo]="['aiGallery']"
+        (cdkDropListDropped)="onAiPhotoDrop($event)"
+        [class.has-photos]="aiSelectedPhotos.length > 0"
+      >
+        <!-- PLACEHOLDER -->
+        <div class="ai-drop-placeholder" *ngIf="aiSelectedPhotos.length === 0">
+          <div class="placeholder-icon">
+            <mat-icon>add_photo_alternate</mat-icon>
+          </div>
+
+          <h3>Drag Photos Here</h3>
+
+          <p>
+            Drag photos from the left gallery into this area to select them for
+            AI analysis.
+          </p>
+        </div>
+
+        <!-- SELECTED PHOTO GRID -->
+        <div class="ai-selected-grid" *ngIf="aiSelectedPhotos.length > 0">
+          <div
+            class="ai-selected-card"
+            *ngFor="let photo of aiSelectedPhotos; let i = index"
+          >
+            <!-- IMAGE WITH OVERLAY CONTROLS -->
+            <div class="selected-image-wrapper">
+              <img
+                [src]="photo.imageUrl"
+                [alt]="photo.docName || 'Selected photo'"
+                draggable="false"
+              />
+
+              <!-- PHOTO NUMBER -->
+              <span class="selected-number">
+                {{ i + 1 }}
+              </span>
+
+              <!-- REMOVE BUTTON -->
+              <button
+                type="button"
+                mat-icon-button
+                class="remove-photo-btn"
+                matTooltip="Remove photo"
+                aria-label="Remove selected photo"
+                (click)="removeAiPhoto(i)"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="ai-selection-limit-reached"
+        *ngIf="aiSelectedPhotos.length >= MAX_AI_PHOTOS"
+      >
+        <mat-icon>info</mat-icon>
+        <span>
+          Maximum {{ MAX_AI_PHOTOS }} photos selected. Remove a photo to select
+          another.
+        </span>
+      </div>
+
+      <!-- WORKSPACE FOOTER -->
+      <div class="ai-workspace-footer">
+        <div class="selection-info">
+          <mat-icon>photo</mat-icon>
+          <span> {{ aiSelectedPhotos.length }} photo(s) selected </span>
+        </div>
+
+        <div class="workspace-actions">
+          <button
+            mat-raised-button
+            color="primary"
+            class="analyze-button"
+            [disabled]="
+              aiSelectedPhotos.length === 0 ||
+              aiSelectedPhotos.length > MAX_AI_PHOTOS ||
+              isAnalyzing
+            "
+            (click)="analyzeAiPhotos()"
+          >
+            <mat-spinner *ngIf="isAnalyzing" diameter="20"></mat-spinner>
+
+            <mat-icon *ngIf="!isAnalyzing">auto_awesome</mat-icon>
+
+            {{
+              isAnalyzing ? "Analyzing Photos..." : "Detect Damage Through AI"
+            }}
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="ai-selection-warning footer-warning"
+        *ngIf="aiSelectionWarning"
+      >
+        <mat-icon>warning</mat-icon>
+        <span>{{ aiSelectionWarning }}</span>
+      </div>
+
+      <div class="ai-report-message ai-report-error" *ngIf="reportError">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ reportError }}</span>
+      </div>
+
+      <div class="ai-report-message ai-report-success" *ngIf="reportSuccess">
+        <mat-icon>check_circle</mat-icon>
+        <span>{{ reportSuccess }}</span>
+      </div>
+      <div class="ai-analysis-loading" *ngIf="isAnalyzing">
+        <mat-spinner diameter="32"></mat-spinner>
+
+        <div>
+          <h3>Analyzing your photos...</h3>
+          <p>
+            AI is detecting vehicle damage. Please wait until the analysis is
+            complete.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================
+     AI ANALYSIS RESULTS
+========================================================== -->
+
+<div class="analysis-results" *ngIf="analysisResults.length > 0">
+  <div class="results-header">
+    <div>
+      <h2>
+        <mat-icon>analytics</mat-icon>
+        AI Analysis Results
+      </h2>
+      <p>Detected vehicle damage and recommended actions.</p>
+    </div>
+
+    <span class="results-count"> {{ analysisResults.length }} result(s) </span>
+  </div>
+
+  <!-- REPORT ERROR -->
+  <div class="ai-report-message ai-report-error" *ngIf="reportError">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ reportError }}</span>
+  </div>
+
+  <!-- REPORT SUCCESS -->
+  <div class="ai-report-message ai-report-success" *ngIf="reportSuccess">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ reportSuccess }}</span>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div
+    class="analysis-result-card"
+    *ngFor="let result of analysisResults; let i = index"
+  >
+    <!-- RESULT HEADER -->
+    <div class="result-card-header">
+      <div class="result-title">
+        <span class="result-number">
+          {{ i + 1 }}
+        </span>
+
+        <h3>
+          {{ result.filename || result.image_name || "Image " + (i + 1) }}
+        </h3>
+      </div>
+
+      <span class="result-status">
+        <mat-icon>check_circle</mat-icon>
+        Analyzed
+      </span>
+    </div>
+
+    <div class="result-card-body">
+      <!-- IMAGE TYPE -->
+      <div class="result-image-type">
+        <span class="result-label">Image Type</span>
+        <span class="image-type-badge">
+          {{ result.image_type || "Not specified" }}
+        </span>
+      </div>
+
+      <!-- IMAGE AND BOUNDING BOXES -->
+      <div class="result-image-section">
+        <div class="result-section-heading">
+          <h4>
+            <mat-icon>image</mat-icon>
+            Damage Detection
+          </h4>
+
+          <span class="damage-count">
+            {{ result.damages?.length || 0 }} damage(s)
+          </span>
+        </div>
+
+        <div class="result-image-stage">
+          <!--
+            If the backend already returns an annotated image,
+            show it directly.
+          -->
+          <img
+            class="result-main-image"
+            [src]="
+              result.annotated_image_base64 ||
+              result.annotated_image ||
+              result.image_url
+            "
+            [alt]="result.filename || 'Analyzed vehicle image'"
+          />
+
+          <!--
+            Draw bounding boxes only when an annotated image
+            is not already supplied by the backend.
+          -->
+          <div
+            class="bounding-box-layer"
+            *ngIf="!result.annotated_image_base64 && !result.annotated_image"
+          >
+            <ng-container *ngFor="let damage of result.damages">
+              <div
+                class="damage-bounding-box"
+                *ngIf="damage.bounding_box as bbox"
+                [style.left.%]="bbox.x"
+                [style.top.%]="bbox.y"
+                [style.width.%]="bbox.width"
+                [style.height.%]="bbox.height"
+              >
+                <span class="bounding-box-label">
+                  {{ damage.vehicle_part || damage.car_part || "Damage" }}
+                </span>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <p class="image-caption">
+          Detected damage areas are highlighted on the image.
+        </p>
+      </div>
+
+      <!-- DETECTED DAMAGE LIST -->
+      <div class="detected-damages-section">
+        <div class="result-section-heading">
+          <h4>
+            <mat-icon>car_crash</mat-icon>
+            Detected Damages
+          </h4>
+        </div>
+
+        <!-- NO DAMAGE -->
+        <div
+          class="no-damage-state"
+          *ngIf="!result.damages || result.damages.length === 0"
+        >
+          <mat-icon>check_circle</mat-icon>
+          <span>No damage details were returned for this image.</span>
+        </div>
+
+        <!-- DAMAGE ITEMS -->
+        <div
+          class="damage-item"
+          *ngFor="let damage of result.damages; let j = index"
+        >
+          <div class="damage-item-header">
+            <div class="damage-item-title">
+              <span class="damage-index">
+                {{ j + 1 }}
+              </span>
+
+              <h4>
+                {{ damage.vehicle_part || damage.car_part || "Vehicle Part" }}
+              </h4>
+            </div>
+
+            <span
+              class="severity-badge"
+              [ngClass]="(damage.severity || 'unknown').toLowerCase()"
+            >
+              {{ damage.severity || "Unknown severity" }}
+            </span>
+          </div>
+
+          <div class="damage-details-grid">
+            <div class="damage-detail">
+              <span class="detail-label">Damage Type</span>
+              <strong>
+                {{ damage.damage_type || damage.type || "Not specified" }}
+              </strong>
+            </div>
+
+            <div class="damage-detail">
+              <span class="detail-label">Panel Type</span>
+              <strong>
+                {{ damage.panel_type || "Not specified" }}
+              </strong>
+            </div>
+
+            <div class="damage-detail">
+              <span class="detail-label">Repair or Replace</span>
+              <strong
+                class="repair-badge"
+                [ngClass]="(damage.replace_or_repair || '').toLowerCase()"
+              >
+                {{ damage.replace_or_repair || "Not specified" }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="damage-description" *ngIf="damage.description">
+            <span class="detail-label">Description</span>
+            <p>{{ damage.description }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT / SAVE REPORT ACTION -->
+  <div class="results-report-actions">
+    <!-- <div class="report-summary">
+      <mat-icon>description</mat-icon>
+      <span>
+        {{ analysisResults.length }} AI result(s) ready for the report.
+      </span>
+    </div> -->
+
+    <button
+      mat-raised-button
+      color="accent"
+      class="print-report-button"
+      [disabled]="isSavingReport || isAnalyzing"
+      (click)="printAndSaveReport()"
+    >
+      <mat-spinner *ngIf="isSavingReport" diameter="20"></mat-spinner>
+
+      <mat-icon *ngIf="!isSavingReport">print</mat-icon>
+
+      {{ isSavingReport ? "Saving Report..." : "Print & Save Report" }}
+    </button>
+  </div>
+</div>

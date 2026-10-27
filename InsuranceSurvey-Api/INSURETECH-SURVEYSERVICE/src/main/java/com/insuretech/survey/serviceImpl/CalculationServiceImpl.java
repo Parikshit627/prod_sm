@@ -795,5 +795,61 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
 
 	    return response;
 	}
+	
+	@Override
+	public ResponseModel deleteTotalLoss(String referenceNo) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        // Validate reference number
+	        if (referenceNo == null || referenceNo.trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Reference number is required");
+	            return response;
+	        }
+
+	        String refNo = referenceNo.trim();
+
+	        // Find existing Total Loss
+	        Optional<TotalLoss> totalLoss =
+	                totalLossRepo.findByReferenceNo(refNo);
+
+	        if (totalLoss.isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.NOT_FOUND);
+	            response.setMessage(
+	                    "Total Loss data not found for reference number: " + refNo
+	            );
+
+	            return response;
+	        }
+
+	        // Delete record
+	        totalLossRepo.delete(totalLoss.get());
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Total Loss data deleted successfully");
+	        response.setData(null);
+
+	    } catch (Exception e) {
+
+	        log.error(
+	                "Error while deleting Total Loss for referenceNo: {}",
+	                referenceNo,
+	                e
+	        );
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage(
+	                "Error while deleting Total Loss: "
+	                        + e.getLocalizedMessage()
+	        );
+	    }
+
+	    return response;
+	}
 
 }

@@ -199,6 +199,9 @@ export const API_PATH = {
   verify_dl: `${api}/api/v1/transport/verify-dl`,
   verify_fitness: `${api}/api/v1/transport/verify-fitness`,
 
+  //kishore change for ai history
+  Ai_Analysis_History_Save: `${api}/aiAnalysisHistory/save`,
+
 
   getAnalyticDashboardData: `${api}/defineDataIntimation/getAnalyticDashboardData?companyGenId=`,
   GetAllknowledgeContent: `${api}/knowledge/fetchAllknowledgeContent`,
@@ -212,10 +215,13 @@ export const API_PATH = {
 
   Save_Total_Loss: `${api}/calc/saveTotalLoss`,
 Get_Total_Loss: `${api}/calc/getTotalLoss?referenceNo=`,
+Delete_Total_Loss: `${api}/calc/deleteTotalLoss?referenceNo=`,
 
 
 Save_RI_Report: `${api}/surveyWizad/saveRIReport`,
-Get_RI_Report: `${api}/surveyWizad/getRIReport?referenceNo=`
+Get_RI_Report: `${api}/surveyWizad/getRIReport?referenceNo=`,
+Save_ILA: `${api}/surveyWizad/saveILA`,
+Get_ILA: `${api}/surveyWizad/getILA?companyGenId=`,
 }
 /////////////
 

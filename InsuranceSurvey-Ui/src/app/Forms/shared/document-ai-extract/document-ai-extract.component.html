@@ -1,0 +1,155 @@
+<!-- Trigger Button -->
+<button
+  type="button"
+  class="extract-ai-btn"
+  [disabled]="loading"
+  (click)="onMainButtonClick()"
+>
+  <span *ngIf="!loading">✨ {{ buttonLabel }}</span>
+  <span *ngIf="loading" class="loading-text">
+    <span class="spinner"></span>
+    Extracting details...
+  </span>
+</button>
+
+<p *ngIf="errorMessage && !showPopup" class="error-message">
+  {{ errorMessage }}
+</p>
+
+<!-- Upload & Result Modal -->
+<div class="modal-backdrop" *ngIf="showPopup" (click)="closePopup()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Header -->
+    <div class="modal-header">
+      <div class="header-title">
+        <i class="fas fa-magic icon"></i>
+        <div>
+          <h2>AI Document Extraction</h2>
+          <p class="subtitle">Extract fields automatically using AI OCR</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="close-icon"
+        (click)="closePopup()"
+        [disabled]="loading"
+      >
+        ×
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <!-- Error Alert inside modal -->
+      <div *ngIf="errorMessage" class="error-banner">
+        <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+      </div>
+
+      <!-- File Upload Area (If no file attached yet) -->
+      <div class="file-upload-container" *ngIf="!file && !loading">
+        <label class="drop-zone">
+          <input
+            type="file"
+            (change)="onFileSelected($event)"
+            accept=".pdf,image/*"
+            class="file-input"
+          />
+          <div class="drop-zone-content">
+            <i class="fas fa-cloud-upload-alt upload-icon"></i>
+            <span class="upload-title">Click to upload document</span>
+            <span class="upload-hint">Supports PDF, PNG, JPG, WEBP</span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Selected File Preview Chip -->
+      <div
+        class="selected-file-chip"
+        *ngIf="file && !loading && extractedFields.length === 0"
+      >
+        <div class="file-info">
+          <i class="fas fa-file-alt file-icon"></i>
+          <div class="file-details">
+            <span class="file-name">{{ file.name }}</span>
+            <span class="file-size"
+              >{{ (file.size / 1024).toFixed(1) }} KB</span
+            >
+          </div>
+        </div>
+        <button
+          type="button"
+          class="change-file-btn"
+          (click)="clearSelectedFile($event)"
+        >
+          Change File
+        </button>
+      </div>
+
+      <!-- Processing Loading State -->
+      <div *ngIf="loading" class="loading-container">
+        <div class="custom-spinner"></div>
+        <p class="loading-title">Processing document with AI...</p>
+        <p class="loading-sub">
+          Analyzing document layout and extracting key information
+        </p>
+      </div>
+
+      <!-- Extracted Results Table -->
+      <div
+        *ngIf="!loading && extractedFields.length > 0"
+        class="results-container"
+      >
+        <div class="success-banner">
+          <i class="fas fa-check-circle"></i> Document details extracted
+          successfully
+        </div>
+        <div class="field-list">
+          <div class="field-row" *ngFor="let field of extractedFields">
+            <span class="field-label">{{ field.key }}</span>
+            <span class="field-value">{{ field.value || "—" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        *ngIf="extractedFields.length > 0"
+        (click)="resetExtraction()"
+        [disabled]="loading"
+      >
+        <i class="fas fa-rotate-left"></i> Reset
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="closePopup()"
+        [disabled]="loading"
+      >
+        Close
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        *ngIf="file && extractedFields.length === 0"
+        [disabled]="loading"
+        (click)="extractAI()"
+      >
+        <i class="fas fa-bolt"></i> Run AI Extraction
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-success"
+        *ngIf="extractedFields.length > 0"
+        (click)="applyDetails()"
+      >
+        <i class="fas fa-check"></i> Auto Set Details
+      </button>
+    </div>
+  </div>
+</div>

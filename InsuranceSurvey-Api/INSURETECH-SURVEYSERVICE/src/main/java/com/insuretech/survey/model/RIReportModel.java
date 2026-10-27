@@ -6,7 +6,7 @@ import lombok.Data;
 public class RIReportModel {
 
     private String referenceNo;
-
+    private String reportDate;
     private String licenseNumber;
     private String licenseValidity;
     private String phoneNo;

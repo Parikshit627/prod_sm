@@ -1,6 +1,7 @@
 package com.insuretech.survey.serviceImpl;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.sql.Date;
@@ -42,6 +43,9 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.engine.export.ooxml.JRDocxExporter;
+import net.sf.jasperreports.export.SimpleExporterInput;
+import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
 
 @Service
 public class JasperReportServiceImpl extends AbstractMasterRepository implements JasperReportService {
@@ -95,6 +99,9 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 
 	@Value("${COM_ASSESSMENT_REPORT}")
 	private String com_assessment_report;
+	
+	@Value("${WORD_REPORT}")
+	private String reportDocPath;
 
 	@Autowired
 	DmsServer dmsServer;
@@ -1183,7 +1190,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 	}
 
 	@Override
-	public ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId) {
+	public ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId, String type) {
 		String methodName = "generateComFinalReport";
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
@@ -1224,7 +1231,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 			}
 			
 			reportData.put("services", services);
-
+			
 //				// find observation
 //				List<String> observationList = observationsRepo
 //						.findDesByConclusionId((Long) mapList.get(0).get("conclusion_id"));
@@ -1286,54 +1293,64 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 							+ " Class : " + this.getClass());
 				}
 
-				// Load jrxml file
+				// Load jrxml fil
 				InputStream inputStreamReport = null;
 				InputStream inputStreamTitle = null;
 
+				String outputType = type == null ? "pdf" : type.trim().toLowerCase();
+				String surveyType = mapList.get(0).get("survey_type") == null ? ""
+						: mapList.get(0).get("survey_type").toString().trim();
+
 				if (mapList.get(0).get("title_license_number") != null
-						&& !mapList.get(0).get("title_license_number").toString().trim().equals("")) {
+						&& !mapList.get(0).get("title_license_number").toString().trim().isEmpty()) {
 					inputStreamTitle = getClass().getResourceAsStream(title_license);
 				} else {
 					inputStreamTitle = getClass().getResourceAsStream(titlePath4);
 				}
 
-//				InputStream inputStreamDB2 = null;
+				if ("pdf".equals(outputType)) {
+					if ("spot".equalsIgnoreCase(surveyType)) {
+						inputStreamReport = getClass().getResourceAsStream(comSpotReportPath);
+					} else if ("final".equalsIgnoreCase(surveyType)) {
+						inputStreamReport = getClass().getResourceAsStream(comReportPath);
+					}
+				} else if ("word".equals(outputType) || "docx".equals(outputType)) {
+					inputStreamReport = getClass().getResourceAsStream(reportDocPath);
+				} else {
+					responseModel.setHttpStatus(HttpStatus.BAD_REQUEST);
+					responseModel.setMessage("Type must be pdf or word");
+					return responseModel;
+				}
 
-				if (mapList.get(0).get("survey_type").toString().equalsIgnoreCase("spot")) {
-					inputStreamReport = getClass().getResourceAsStream(comSpotReportPath);
+				if (inputStreamReport == null || inputStreamTitle == null) {
+					throw new java.io.FileNotFoundException("JRXML file not found");
+				}
 
-					// find observation
+				if ("spot".equalsIgnoreCase(surveyType)) {
 					List<String> observationList = observationsRepo
 							.findDesByConclusionId((Long) mapList.get(0).get("conclusion_id"));
+
 					if (observationList != null && !observationList.isEmpty()) {
-						String observation_desc = IntStream.range(0, observationList.size())
+						String observationDesc = IntStream.range(0, observationList.size())
 								.mapToObj(i -> (i + 1) + ". " + observationList.get(i))
 								.collect(Collectors.joining("\n"));
-//						jasperBeanData.setObservation_desc(observation_desc);
-						reportData.put("observation_desc", observation_desc);
+						reportData.put("observation_desc", observationDesc);
 					}
 
 					List<String> notesList = notesRepo
 							.findDesByConclusionId((Long) mapList.get(0).get("conclusion_id"));
-					if (notesList != null && !notesList.isEmpty()) {
-						String note_desc = IntStream.range(0, notesList.size())
-								.mapToObj(i -> (i + 1) + ". " + notesList.get(i)).collect(Collectors.joining("\n"));
-//						jasperBeanData.setNote_desc(note_desc);
-						reportData.put("note_desc", note_desc);
-					}
 
-				} else if (mapList.get(0).get("survey_type").toString().equalsIgnoreCase("final")) {
-					inputStreamReport = getClass().getResourceAsStream(comReportPath);
-				} else {
-					log.info(
-							"Respond : Survey Type missing or invalid in db --  companyGenId , insurenceGenId, userId  "
-									+ "companyGenId : " + companyGenId + ", insurenceGenId : " + insurenceGenId
-									+ " Method Name" + methodName + " Class : " + this.getClass());
+					if (notesList != null && !notesList.isEmpty()) {
+						String noteDesc = IntStream.range(0, notesList.size())
+								.mapToObj(i -> (i + 1) + ". " + notesList.get(i)).collect(Collectors.joining("\n"));
+						reportData.put("note_desc", noteDesc);
+					}
+				} else if (!"final".equalsIgnoreCase(surveyType)) {
 					responseModel.setHttpStatus(HttpStatus.NOT_FOUND);
 					responseModel.setMessage("Survey Type missing or invalid in db");
 					return responseModel;
 				}
-				
+
 				mapList = List.of(reportData);
 
 				// Compile to .jasper
@@ -1362,6 +1379,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				parameters.put("sign", signInputStream);
 				parameters.put("logo", logoInputStream);
 
+
 				if (mapList.get(0).get("photo_wizard_link") != null
 						&& !mapList.get(0).get("photo_wizard_link").toString().trim().isBlank()) {
 					parameters.put("qr_link", mapList.get(0).get("photo_wizard_link").toString());
@@ -1376,10 +1394,27 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				// Fill the report
 				JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
 
-				byte[] pdfData = JasperExportManager.exportReportToPdf(jasperPrint);
+				
+				byte[] reportBytes;
 
-				ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(pdfData,
-						mapList.get(0).get("reference_no").toString(), "report");
+				if ("pdf".equals(outputType)) {
+					reportBytes = JasperExportManager.exportReportToPdf(jasperPrint);
+				} else {
+					ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+
+					JRDocxExporter exporter = new JRDocxExporter();
+					exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
+					exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(outputStream));
+
+					exporter.exportReport();
+					reportBytes = outputStream.toByteArray();
+				}
+
+				String fileExt = "pdf".equals(outputType) ? "pdf" : "docx";
+
+				ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(reportBytes,
+						mapList.get(0).get("reference_no").toString(), "report", fileExt);
+
 				if (dmsResponse != null) {
 					log.info("Respond : Report saved in DMS successfully " + " Method Name" + methodName + " Class : "
 							+ this.getClass());
@@ -1395,7 +1430,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 //						fileSystem.deleteFileByReferenceNoAndUid(doc.getDocUuid(),doc.getReferenceNo(),CommonConstants.DOC_TYPE_FOLDER_REPORT);
 					}
 					doc.setDocName(mapList.get(0).get("survey_type").toString().trim() + "_report");
-					doc.setDocType("pdf");
+					doc.setDocType("pdf".equals(outputType) ? "pdf" : "docx");
 					doc.setDocUuid(apacheModel.getUuid());
 					doc.setDocUploadTime(new Timestamp(System.currentTimeMillis()));
 					doc.setVehicleNumber(mapList.get(0).get("reg_no").toString());

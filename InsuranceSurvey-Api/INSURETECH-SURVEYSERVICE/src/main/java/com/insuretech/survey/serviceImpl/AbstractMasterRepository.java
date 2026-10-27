@@ -307,4 +307,8 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	RIReportRepository riReportRepo;
 	
+	@Autowired
+	ilaFormRepository ilaFormRepository;
+	
+	
 }

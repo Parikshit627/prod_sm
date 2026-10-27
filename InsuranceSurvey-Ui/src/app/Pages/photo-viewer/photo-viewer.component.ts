@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy, HostListener, ChangeDetectorRef } from '@angular/core';
+import { Component, Input,Output,EventEmitter, OnInit, OnDestroy, HostListener, ChangeDetectorRef } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommonService } from 'src/app/service/common.service';
@@ -6,8 +6,11 @@ import { API_PATH } from 'src/environment/api-constant';
 import { saveAs } from 'file-saver';
 import JSZip from 'jszip';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { lastValueFrom } from 'rxjs';
+import { lastValueFrom, from, of, Observable, Subscription } from 'rxjs';
+import { mergeMap, catchError, map, switchMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
+
+const MAX_CONCURRENT_REQUESTS = 10;
 
 interface GalleryPhoto {
   url: string;
@@ -76,6 +79,9 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   @Input() theme: 'light' | 'dark' | 'glass' = 'glass';
   @Input() autoPlay: boolean = false;
   @Input() autoPlayInterval: number = 4000;
+  //kishore change start
+  @Output() documentsChanged = new EventEmitter<void>();
+  //kishore change end
 
   private _galleryImages: GalleryPhoto[] = [];
   groupedPhotos: { title: string; items: { photo: GalleryPhoto; index: number }[] }[] = [];
@@ -116,6 +122,8 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
 
   inspectionTypes = [
     { label: 'Driving License', type: 'DRIVING_LICENSE' },
+    { label: 'Policy Document', type: 'POLICY_DOCUMENT' },
+    { label: 'RC Certificate', type: 'RC_CERTIFICATE' },
     { label: 'Photographs', type: 'PHOTOGRAPHS' },
     { label: 'Re Inspection Report', type: 'RE_INSPECTION_REPORT' },
     { label: 'Invoice', type: 'INVOICE' },
@@ -132,6 +140,7 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   apiConstant = API_PATH;
   mobileViewDetails: any;
   galleryDocs: { documentId: number, preview: string }[] = [];
+  private fetchSubscription?: Subscription;
 
   constructor(
     private service: CommonService,
@@ -331,6 +340,8 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
         };
 
         await lastValueFrom(this.service.postService(this.apiConstant.Upload_Media_File, payload));
+        // Notify Survey Wizard after the document metadata is saved.(kishore change)
+        this.documentsChanged.emit();
 
         this.snackBar.open(`Successfully uploaded ${successCount} of ${totalFiles} file(s).`, 'Close', {
           duration: 3000,
@@ -379,6 +390,9 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.stopAutoplay();
     document.body.classList.remove('photo-viewer-expanded');
+    if (this.fetchSubscription) {
+      this.fetchSubscription.unsubscribe();
+    }
   }
 
   private getDefaultPhotos(): GalleryPhoto[] {
@@ -540,19 +554,21 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
     this.currentIndex = 0;
     this.cdr.detectChanges();
 
+    if (this.fetchSubscription) {
+      this.fetchSubscription.unsubscribe();
+    }
 
     const request = `vehicleNumber=${encodeURIComponent(this.vechileNo)}&insurenceGenId=${encodeURIComponent(this.insurenceGenId)}&companyGenId=${encodeURIComponent(this.companyGenId)}&requestFor=${requestFor}`;
 
-    this.service.getService(this.apiConstant.Mobile_Apk_Image_View, request).subscribe(
-      (res: any) => {
+    this.fetchSubscription = this.service.getService(this.apiConstant.Mobile_Apk_Image_View, request).pipe(
+      switchMap((res: any) => {
         console.log('Mobile_Apk_Image_View response:', res);
         if (!res || !Array.isArray(res.data)) {
           console.warn('Invalid response from Mobile_Apk_Image_View API:', res);
           this.galleryImages = this.getDefaultPhotos();
-          // this.cdr.detectChanges();
-          return;
+          this.cdr.detectChanges();
+          return of(null);
         }
-
 
         let fetchedDocs = res.data;
 
@@ -563,115 +579,135 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
               /^[A-Z0-9_]+$/.test(doc.docName)
             );
           }
-          // Do not filter out documents from 'documents' tab based on uppercase regex
         }
 
         this.mobileViewDetails = fetchedDocs;
         if (this.mobileViewDetails.length === 0) {
           console.warn('No documents found for this category.');
           this.cdr.detectChanges();
-          return;
+          return of(null);
         }
 
-        this.mobileViewDetails.forEach((doc: any, index: number) => {
+        const requests$: Observable<any>[] = this.mobileViewDetails.map((doc: any, index: number) => {
           if (!doc.docUuid || (doc.documentId === undefined || doc.documentId === null)) {
             console.warn(`Document at index ${index} missing docUuid or documentId.`, doc);
-            return;
+            return of(null);
           }
-
-
 
           let docUuid: string = doc.docUuid;
           if (!docUuid.includes('.')) {
             docUuid = doc.docName;
           }
-          let UploadType = 'document'
+          let UploadType = 'document';
           if (doc.uploadType && doc.uploadType === 'photo') {
             UploadType = 'images';
           }
           const uploadType = UploadType;
           const fileRequest = `${docUuid}&referenceNo=${this.referenceNo}&uploadType=${uploadType}`;
 
-          this.service.getService1(this.apiConstant.Get_File_System_Data_By_RefNo + fileRequest, { headers: new HttpHeaders().set('X-Skip-Loader', 'true') }).subscribe(
-            (response: any) => {
-              if (!response?.data.base64Data) {
+          return this.service.getService1(
+            this.apiConstant.Get_File_System_Data_By_RefNo + fileRequest,
+            { headers: new HttpHeaders().set('X-Skip-Loader', 'true') }
+          ).pipe(
+            mergeMap((response: any) => {
+              if (!response?.data?.base64Data) {
                 console.warn(`No base64Data received for docUuid ${doc.docUuid}`);
-                return;
+                return of(null);
               }
 
-              try {
-                const base64String = response.data.base64Data;
-                let ext = doc.docType || '';
-                if (!ext && doc.docName) {
-                  const parts = doc.docName.split('.');
-                  if (parts.length > 1) {
-                    ext = parts.pop();
-                  }
+              let ext = doc.docType || '';
+              if (!ext && doc.docName) {
+                const parts = doc.docName.split('.');
+                if (parts.length > 1) {
+                  ext = parts.pop();
                 }
-                let cleanBase64 = base64String;
-                if (cleanBase64.includes(',')) {
-                  cleanBase64 = cleanBase64.split(',')[1];
-                }
-                cleanBase64 = cleanBase64.replace(/\s/g, '');
-
-                const mimeType = getMimeType(ext || 'png');
-                const blob = base64ToBlob(cleanBase64, mimeType);
-
-                const reader = new FileReader();
-                reader.onload = () => {
-                  let finalURL = reader.result as string;
-                  const isPdf = mimeType === 'application/pdf';
-                  const isImage = mimeType.startsWith('image/');
-                  const isOtherDoc = !isPdf && !isImage;
-
-                  if (finalURL) {
-                    let imageObject: GalleryPhoto = {
-                      url: finalURL,
-                      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(finalURL) : undefined,
-                      title: doc.docName ? doc.docName.replace(/\.[^/.]+$/, "").replace(/_/g, ' ') : `Document ${this.galleryImages.length + 1}`,
-                      description: isPdf ? 'PDF document uploaded.' : (isImage ? 'Captured during insurance survey.' : 'Document uploaded.'),
-                      isPdf: isPdf,
-                      isImage: isImage,
-                      isOtherDoc: isOtherDoc,
-                      extension: ext,
-                      mimeType: mimeType,
-                      uploadType: uploadType,
-                      originalDoc: doc
-                    };
-
-                    // Prevent duplicates
-                    if (!this.galleryImages.some(img => img.url === imageObject.url)) {
-                      this.galleryDocs.push({
-                        documentId: doc.documentId,
-                        preview: finalURL
-                      });
-                      this.galleryImages = [...this.galleryImages, imageObject];
-                      this.cdr.detectChanges();
-                    }
-                  } else {
-                    console.warn(`Invalid file type for docUuid ${doc.docUuid}`);
-                  }
-                };
-                reader.onerror = (err) => {
-                  console.error(`Error reading blob for docUuid ${doc.docUuid}`, err);
-                };
-                reader.readAsDataURL(blob);
-              } catch (err) {
-                console.error('Error processing base64 -> blob -> dataUrl', err);
               }
-            },
-            (error) => {
+
+              return new Observable(observer => {
+                try {
+                  const base64String = response.data.base64Data;
+                  let cleanBase64 = base64String;
+                  if (cleanBase64.includes(',')) {
+                    cleanBase64 = cleanBase64.split(',')[1];
+                  }
+                  cleanBase64 = cleanBase64.replace(/\s/g, '');
+
+                  const mimeType = getMimeType(ext || 'png');
+                  const blob = base64ToBlob(cleanBase64, mimeType);
+
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const finalURL = reader.result as string;
+                    observer.next({ finalURL, mimeType, doc, uploadType, ext });
+                    observer.complete();
+                  };
+                  reader.onerror = (err) => {
+                    console.error(`Error reading blob for docUuid ${doc.docUuid}`, err);
+                    observer.next(null);
+                    observer.complete();
+                  };
+                  reader.readAsDataURL(blob);
+                } catch (err) {
+                  console.error('Error processing base64 -> blob -> dataUrl', err);
+                  observer.next(null);
+                  observer.complete();
+                }
+              });
+            }),
+            catchError((error) => {
               console.error(`Error fetching base64 for docUuid ${doc.docUuid}:`, error);
-            }
+              return of(null);
+            })
           );
         });
+
+        return from(requests$).pipe(
+          mergeMap((req$: Observable<any>) => req$, MAX_CONCURRENT_REQUESTS)
+        );
+      })
+    ).subscribe({
+      next: (result: any) => {
+        if (!result) return;
+        const { finalURL, mimeType, doc, uploadType, ext } = result;
+
+        const isPdf = mimeType === 'application/pdf';
+        const isImage = mimeType.startsWith('image/');
+        const isOtherDoc = !isPdf && !isImage;
+
+        if (finalURL) {
+          let imageObject: GalleryPhoto = {
+            url: finalURL,
+            safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(finalURL) : undefined,
+            title: doc.docName ? doc.docName.replace(/\.[^/.]+$/, "").replace(/_/g, ' ') : `Document ${this.galleryImages.length + 1}`,
+            description: isPdf ? 'PDF document uploaded.' : (isImage ? 'Captured during insurance survey.' : 'Document uploaded.'),
+            isPdf: isPdf,
+            isImage: isImage,
+            isOtherDoc: isOtherDoc,
+            extension: ext,
+            mimeType: mimeType,
+            uploadType: uploadType,
+            originalDoc: doc
+          };
+
+          // Prevent duplicates
+          if (!this.galleryImages.some(img => img.url === imageObject.url)) {
+            this.galleryDocs.push({
+              documentId: doc.documentId,
+              preview: finalURL
+            });
+            this.galleryImages = [...this.galleryImages, imageObject];
+            this.cdr.detectChanges();
+          }
+        } else {
+          console.warn(`Invalid file type for docUuid ${doc.docUuid}`);
+        }
       },
-      (error) => {
+      error: (error) => {
         console.error('Error fetching mobile view details:', error);
         this.galleryImages = this.getDefaultPhotos();
         this.cdr.detectChanges();
       }
-    );
+    });
   }
 
   getSafeUrl(url: string): SafeResourceUrl {
@@ -780,6 +816,8 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
         ).subscribe({
           next: (res: any) => {
             console.log('Delete response:', res);
+            // Refresh the AI document state in Survey Wizard.
+            this.documentsChanged.emit();
             this.snackBar.open('File deleted successfully', 'Close', { duration: 3000 });
             this.fetchMediaFiles();
           },
@@ -839,6 +877,12 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
 
         this.snackBar.open(`Successfully deleted ${successCount} file(s).`, 'Close', { duration: 3000 });
         this.selectedIndices.clear();
+        //kishore change start
+        // Notify the parent after all deletion requests finish.
+        if (successCount > 0) {
+          this.documentsChanged.emit();
+        }
+        //kishore change end
         this.fetchMediaFiles();
       }
     );
@@ -965,11 +1009,11 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
       else if (mime === 'application/vnd.ms-excel') ext = '.xls';
       else if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') ext = '.xlsx';
     }
-    
+
     if (!ext) {
       ext = photo.isPdf ? '.pdf' : '.png';
     }
-    
+
     if (!title.toLowerCase().endsWith(ext)) {
       title += ext;
     }

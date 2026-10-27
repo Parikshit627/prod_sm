@@ -42,5 +42,7 @@ public interface CalculationService {
 	ResponseModel saveTotalLoss(TotalLossModel model);
 
 	ResponseModel getTotalLoss(String referenceNo);
+	
+	ResponseModel deleteTotalLoss(String referenceNo);
 	//chnges aayush end
 }

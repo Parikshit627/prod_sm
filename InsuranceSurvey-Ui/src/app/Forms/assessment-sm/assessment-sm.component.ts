@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, Input, OnChanges, SimpleChanges, Output, EventEmitter } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
@@ -18,6 +18,7 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
   @Input() metalData: any;
   @Input() labourData: any;
   @Input() lossAssessmentSaved: boolean = false;
+  @Output() assessmentSMSaved = new EventEmitter<boolean>();//abhi
   // kishore change  
   @Input() paintBifurcationEnabled: boolean = false;
   @Input() idv: any;
@@ -591,6 +592,15 @@ private getPaintAllowed100Gst(): number {
         next: (response: any) => {
           this.assessmentconclusionViewData = response.data || {};
           // console.log('Parikshit Fetched Assessment Conclusion Data:', this.assessmentconclusionViewData);
+          //abhi start
+           // Reopen / Back ke baad saved Assessment-SM status
+  if (
+    response.data &&
+    typeof response.data === 'object' &&
+    Object.keys(response.data).length > 0
+  ) {
+    this.assessmentSMSaved.emit(true);
+  }//abhi end
           this.setAssessmentConclusionData();
           this.cdr.detectChanges();
           resolve();
@@ -842,6 +852,7 @@ private getPaintAllowed100Gst(): number {
       next: (response: any) => {
         // alert('Assessment data saved successfully!');
         this.openConfirmationPopup('success', 'Assessment data saved successfully.');
+          this.assessmentSMSaved.emit(true);//abhi
       },
       error: (err: any) => {
         console.error('Error', err);

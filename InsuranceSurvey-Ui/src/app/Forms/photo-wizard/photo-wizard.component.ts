@@ -46,8 +46,12 @@ export class PhotoWizardComponent implements OnInit {
   surveyType: any;
   referenceNo: any;
   showBottomPhotoViewer = false;
+  showAiPhotoAnalysis = false;
+  showWindshieldCrackDetection = false;
   currentPage = 0;
   selectedSlots = 8; // default
+
+  aiPhotosForAnalysis: any[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -960,6 +964,63 @@ export class PhotoWizardComponent implements OnInit {
     }
   }
 
+  //kishore start ai start
+  openAiPhotoAnalysis(): void {
+  const currentReference = this.referenceNo?.trim();
+
+  if (!currentReference) {
+    console.error('Reference number is missing.');
+    return;
+  }
+
+  this.aiPhotosForAnalysis = this.galleryDocs
+    .map(galleryDoc => {
+      const doc = this.mobileViewDetails?.find(
+        (item: any) => item.documentId === galleryDoc.documentId
+      );
+
+      if (!doc?.docUuid) {
+        return null;
+      }
+
+      // Do not include metadata explicitly belonging to another reference.
+      if (
+        doc.referenceNo &&
+        doc.referenceNo.trim() !== currentReference
+      ) {
+        return null;
+      }
+
+      return {
+        documentId: doc.documentId,
+        docUuid: doc.docUuid,
+        docName: doc.docName,
+        docType: doc.docType,
+        referenceNo: currentReference,
+        vehicleNumber: this.vechileNo,
+        imageUrl: galleryDoc.preview,
+        imageLoading: false,
+        imageError: false
+      };
+    })
+    .filter((photo): photo is NonNullable<typeof photo> => photo !== null);
+
+  this.showAiPhotoAnalysis = true;
+}
+
+  closeAiPhotoAnalysis(): void {
+    this.showAiPhotoAnalysis = false;
+  }
+  //kishore end ai end
+  //kishore start ai windshield
+  openWindshieldDetection(): void {
+  this.showWindshieldCrackDetection = true;
+  }
+
+  closeWindshieldDetection(): void {
+    this.showWindshieldCrackDetection = false;
+  }
+  //kishore end ai windshield
   viewDocument(index: number): void {
     const doc = this.documentFiles[index];
     const file = doc.file;

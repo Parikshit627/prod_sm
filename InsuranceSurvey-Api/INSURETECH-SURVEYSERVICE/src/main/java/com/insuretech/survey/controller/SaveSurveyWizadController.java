@@ -19,6 +19,7 @@ import com.insuretech.survey.model.CalculationLabourAssessmentProModel;
 import com.insuretech.survey.model.CalculationPartAssessmentProModel;
 import com.insuretech.survey.model.ConclusionAssessmentProModel;
 import com.insuretech.survey.model.FinalSubmissionRequest;
+import com.insuretech.survey.model.ILAModel;
 import com.insuretech.survey.model.LabourAssessmentProJson;
 import com.insuretech.survey.model.PartsAssessmentProJson;
 import com.insuretech.survey.model.PhotoWizardModel;
@@ -601,4 +602,47 @@ public class SaveSurveyWizadController {
 
 	
 	////chngesm by aayush 5/10/2026 end
+	///
+	@PostMapping("/saveILA")
+	public ResponseModel saveILA(@RequestBody ILAModel model) {
+	    try {
+	        return saveSurveyWizadService.saveILA(model);
+	    } catch (Exception e) {
+	        log.error("Error while saving ILA", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while saving ILA");
+	        response.setData(e.getMessage());
+	        return response;
+	    }
+	}
+	
+
+@GetMapping("/getILA")
+public ResponseModel getILA(
+        @RequestParam String companyGenId,
+        @RequestParam Long insurenceGenId,
+        @RequestParam String referenceNo,
+        @RequestParam String assetNumber) {
+
+    try {
+        return saveSurveyWizadService.getILA(
+            companyGenId,
+            insurenceGenId,
+            referenceNo,
+            assetNumber
+        );
+    } catch (Exception e) {
+        log.error("Error while fetching ILA", e);
+
+        ResponseModel response = new ResponseModel();
+        response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while fetching ILA");
+        response.setData(e.getMessage());
+
+        return response;
+    }
+}
+
 }

@@ -880,6 +880,20 @@ this.selectedBankAccount = this.bankAccounts.length > 0
           return;
         }
         console.log('Selected invoiceData:', invoiceData);
+        // Restore saved bank account abhi start
+if (invoiceData.paymentInfo && this.bankAccounts.length > 0) {
+
+  const savedPaymentInfo = invoiceData.paymentInfo;
+
+  const savedAccount = this.bankAccounts.find((account: any) =>
+    savedPaymentInfo.includes(String(account.accountNumber)) &&
+    savedPaymentInfo.includes(account.ifscCode)
+  );
+
+  if (savedAccount) {
+    this.selectedBankAccount = savedAccount;
+  }
+}//abhi end
         this.insurerName = invoiceData.receiver.insurerName || '';
         this.userCompanyCode = invoiceData.userCompanyCode || '';
         this.deputingOfficCode = invoiceData.receiver.officeCode || '';

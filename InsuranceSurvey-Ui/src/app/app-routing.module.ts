@@ -47,6 +47,7 @@ import { CreditHistoryComponent } from './Pages/credit-history/credit-history.co
 import { SeoLandingPageComponent } from './Pages/seo-landing-page/seo-landing-page.component';
 import { BookshellComponent } from './Pages/bookshell/bookshell.component';
 import { PhotoViewerComponent } from './Pages/photo-viewer/photo-viewer.component';
+import { WorkApprovalComponent } from './Forms/ILA/work-approval.component';//abhi
 
 
 const routes: Routes = [
@@ -55,6 +56,18 @@ const routes: Routes = [
     component: BookshellComponent,
     title: 'Professional Reference Library',
   },
+  //abhi start
+  {
+  path: 'work-approval',
+  component: WorkApprovalComponent,
+  title: 'Workshop Work Approval'
+},
+{
+  path: 'work-approval/:token',
+  component: WorkApprovalComponent,
+  title: 'Work Approval'
+},
+//abhi end 
   {
     path: 'login',
     component: UserRegistrationComponent,

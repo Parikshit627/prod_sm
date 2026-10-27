@@ -1,0 +1,873 @@
+<!-- loading -->
+<div class="loading no-print" *ngIf="view === 'loading'" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span> Opening work approval…</div>
+
+<!-- link closed / invalid -->
+<div class="expired no-print" *ngIf="view === 'dead'">
+  <div class="expired-card" role="alert">
+    <div class="ico" aria-hidden="true">🔒</div>
+    <h2>{{ deadTitle }}</h2>
+    <p>{{ deadMsg }}</p>
+    <p *ngIf="deadReason === 'unreachable'"><button type="button" class="accept-btn" (click)="load()">Try again</button></p>
+    <p>Need a fresh link? Contact your surveyor.</p>
+  </div>
+</div>
+
+
+<div class="page-wrap"
+     [class.public-workshop-layout]="role === 'workshop' && !previewMode"
+     *ngIf="view === 'ready'"
+     role="main"
+     aria-label="Part and labour approval">
+
+  <!-- Permanent workshop submission popup -->
+<div
+  *ngIf="workshopSubmitPopup"
+  class="submission-lock-overlay"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="submission-lock-title">
+
+  <div class="submission-lock-card">
+    <div class="submission-lock-icon">✓</div>
+
+    <h2 id="submission-lock-title">Form Submitted Successfully</h2>
+
+    <p>Your response has been recorded successfully.</p>
+
+   
+
+    <p>This workshop link is now closed and cannot be used again.</p>
+  </div>
+</div>
+
+  
+<!-- ILA Surveyor / Workshop Tabs -->
+<div
+  class="ila-tabs no-print"
+  role="tablist"
+  aria-label="ILA interface"
+  *ngIf="previewMode">
+
+  <button
+    type="button"
+    role="tab"
+    [class.active]="activeTab === 'surveyor'"
+    [attr.aria-selected]="activeTab === 'surveyor'"
+    (click)="switchTab('surveyor')">
+    Surveyor
+    
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    [class.active]="activeTab === 'workshop'"
+    [attr.aria-selected]="activeTab === 'workshop'"
+    (click)="switchTab('workshop')">
+    Workshop
+    
+  </button>
+
+</div>
+
+
+  
+
+  <!-- link strip -->
+  <div class="link-strip no-print" [class.closed]="!linkActive || submitted" role="status">
+    <span class="grow">{{ linkStripText }}</span>
+    
+<button
+  *ngIf="role === 'surveyor'"
+  type="button"
+  class="strip-btn"
+  [disabled]="saving"
+  (click)="openPublicWorkshopShare()">
+  {{ saving ? 'Please wait...' : (token ? 'Send link' : 'Generate workshop link') }}
+</button>
+
+    <ng-container *ngIf="role === 'workshop'">
+      <span class="chip" [class.off]="!online">{{ online ? 'Online' : 'Offline — entries kept on this device' }}</span>
+      <span class="chip">{{ saveChip }}</span>
+    </ng-container>
+    
+<!-- Workshop Accept / Reject status for Surveyor -->
+<section
+  *ngIf="role === 'surveyor'"
+  class="rev-panel no-print"
+  aria-live="polite">
+
+  <div class="rev-head">
+    <h2>Workshop Response</h2>
+
+    <span
+      class="chip"
+      [class.ok]="approvalStatus === 'Accepted by Workshop'"
+      [class.bad]="approvalStatus === 'Rejected by Workshop'">
+      {{ approvalStatus }}
+    </span>
+  </div>
+
+  <div class="rev-body">
+    <p *ngIf="responseAt && responseAt !== 'Not recorded'">
+      <b>Response Date/Time:</b> 
+{{ responseAt | date:'dd/MM/yyyy hh:mm:ss a':'Asia/Kolkata' }}
+
+    </p>
+
+    <p *ngIf="approvalStatus === 'Rejected by Workshop'">
+      <b>Rejection Reason:</b>
+      {{ outcomeNote || 'No reason provided' }}
+    </p>
+  </div>
+</section>
+
+  </div>
+
+  <!-- surveyor: workshop response vs original -->
+  <section *ngIf="role === 'surveyor' && latestRevision as rev" class="rev-panel no-print" aria-labelledby="revTitle">
+    <div class="rev-head">
+      <h2 id="revTitle">Workshop response · link v{{ rev.version || '—' }}</h2>
+      <span class="chip" [ngClass]="rvChip.cls">{{ rvChip.label }}</span>
+      <button type="button" class="link-btn rev-toggle" [attr.aria-expanded]="rvExpanded" aria-controls="revBody" (click)="rvExpanded = !rvExpanded">{{ rvExpanded ? 'Hide details' : 'Show details' }}</button>
+    </div>
+    <div class="rev-body" id="revBody" *ngIf="rvExpanded">
+      <ng-container *ngTemplateOutlet="revTables; context: { rev: rev, mode: 'review' }"></ng-container>
+
+      <p class="rev-note" *ngIf="reviewStatus === 'accepted' || reviewStatus === 'rejected'">
+        <b>{{ reviewStatus === 'accepted' ? 'Accepted' : 'Rejected' }}</b> by {{ rev.review.by || 'surveyor' }} on {{ fmtLong(rev.review.at) }}<ng-container *ngIf="rev.review.note"> — {{ rev.review.note }}</ng-container>.
+        <ng-container *ngIf="rvApplied"> <b>Applied to the assessment</b> on {{ fmtLong(appliedAt) }}.</ng-container>
+      </p>
+
+      <div class="rev-actions" *ngIf="!rvAsk">
+        <ng-container *ngIf="!rejectedByWorkshop && reviewStatus === 'pending'">
+          <button type="button" class="accept-btn" [disabled]="reviewBusy" (click)="rvOpenAsk('accept')">Accept revised request</button>
+          <button type="button" class="reject-btn" [disabled]="reviewBusy" (click)="rvOpenAsk('reject')">Reject revised request</button>
+          <span class="rev-hint">Your decision is recorded on its own. The original assessment is not overwritten — apply the revised figures afterwards with <b>Fetch to Assessment</b>.</span>
+        </ng-container>
+        <ng-container *ngIf="!rejectedByWorkshop && reviewStatus === 'accepted'">
+          <button type="button" class="fetch-btn" [attr.data-state]="fetchState" [disabled]="fetchState === 'busy' || rvApplied" [attr.aria-busy]="fetchState === 'busy'" (click)="rvOpenAsk('fetch')">
+            <span *ngIf="fetchState === 'busy'" class="spin" aria-hidden="true"></span>
+            {{ fetchState === 'busy' ? 'Fetching…' : fetchState === 'done' || rvApplied ? '✓ Fetched' : fetchState === 'error' ? 'Retry fetch' : 'Fetch to Assessment' }}
+          </button>
+          <span class="fetch-note" [class.bad]="fetchState === 'error'" [class.ok]="fetchState === 'done' || rvApplied" role="status" aria-live="polite">
+            {{ fetchNote || (rvApplied ? 'Applied. The original assessment is kept in history.' : 'Revision accepted — fetch it into the assessment.') }}
+          </span>
+        </ng-container>
+        <button *ngIf="!linkActive && !claimSettled" type="button" class="small-action" (click)="onReissue('reissue')">Issue new link (v{{ nextVersion }})</button>
+        <span *ngIf="claimSettled" class="rev-hint"><b>Claim settled</b> — no further links can be issued.</span>
+        <button type="button" class="link-btn" (click)="openShare()">Link history &amp; sending</button>
+      </div>
+
+      <div class="rev-ask" *ngIf="rvAsk" role="alertdialog" aria-labelledby="askT">
+        <h3 id="askT" class="rev-h">{{ rvAsk === 'accept' ? 'Accept the revised request?' : rvAsk === 'reject' ? 'Reject the revised request?' : 'Fetch revised workshop details?' }}</h3>
+        <ng-container *ngIf="diff(rev) as d">
+          <p class="rev-note" *ngIf="rvAsk === 'accept'">The workshop settles at {{ rupee(d.tot.now) }} ({{ d.tot.d === 0 ? 'no change' : signed(d.tot.d) }} against the original {{ rupee(d.tot.orig) }}). The original assessment is not overwritten.</p>
+          <p class="rev-note" *ngIf="rvAsk === 'fetch'">The assessment will be updated with link v{{ rev.version || '—' }}: {{ d.nChanged }} part amount(s) changed · Parts {{ rupee(d.lines[0].now) }} · Labour {{ rupee(d.lines[1].now) }} · Paint {{ rupee(d.lines[2].now) }} · Total {{ rupee(d.tot.now) }}. Nothing changes until you confirm.</p>
+        </ng-container>
+        <p class="rev-note" *ngIf="rvAsk === 'reject'">The workshop's revised figures will not be used and the original assessment stays as it is. Say why, then issue a new link if the workshop should respond again.</p>
+        <ng-container *ngIf="rvAsk !== 'fetch'">
+          <label for="revNote" class="rev-lbl">{{ rvAsk === 'accept' ? 'Note (optional)' : 'Reason for rejecting (required)' }}</label>
+          <textarea id="revNote" class="approval-textarea" rows="3" maxlength="500" [value]="rvNote" (input)="rvNote = $any($event.target).value; rvNoteErr = ''"></textarea>
+          <div class="err" *ngIf="rvNoteErr" role="alert">{{ rvNoteErr }}</div>
+        </ng-container>
+        <div class="rev-actions">
+          <button type="button" class="small-action" (click)="rvCancel()">Cancel</button>
+          <button type="button" class="accept-btn" [class.reject]="rvAsk === 'reject'" (click)="rvConfirm()">{{ rvAsk === 'accept' ? 'Accept revision' : rvAsk === 'reject' ? 'Reject revision' : 'Fetch & apply' }}</button>
+        </div>
+      </div>
+
+      <details class="rev-earlier" *ngIf="earlierRevisions.length">
+        <summary>Earlier responses ({{ earlierRevisions.length }})</summary>
+        <ul><li *ngFor="let r of earlierRevisions">v{{ r.version || '—' }} · {{ outcomeLabel(r) }} · {{ fmtLong(r.submittedAt) }} · {{ r.ackId }}<ng-container *ngIf="r.review && r.review.status !== 'n/a'"> · review: {{ r.review.status }}</ng-container></li></ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============================ THE SHEET (this exact element is rendered to PDF) ============================ -->
+  <div class="sheet" #sheet>
+
+    <div class="letterhead">
+      <div *ngIf="report.licenseNumber"><b>License No:</b> <strong>{{ report.licenseNumber }}</strong><br><b>Valid Upto:</b> <strong>{{ report.licenseValidity }}</strong></div>
+      <div class="r"><b>Mob. No:</b> <strong>{{ report.phoneNo }}</strong><br><b>Email:</b> <strong>{{ report.companyEmail }}</strong></div>
+    </div>
+
+    <div class="brand">
+      <h1>{{ report.fullName }}</h1>
+      <div class="tagline"><span class="pill">Fire</span><span class="pill">Marine Cargo</span><span class="pill">Motor</span><span class="pill">Engineering</span><span class="pill">Miscellaneous</span></div>
+      <div class="addr">{{ registrationAddress }}</div>
+    </div>
+    <hr class="rule">
+
+    <div class="meta-row">
+      <div><b>Ref No.</b> <strong>{{ report.otherRefNo }}</strong></div>
+      <div class="report-date">
+  <b>Date:</b>
+  <span class="report-date-display">{{ today }}</span>
+
+  <span class="date-picker-wrapper">
+    <button
+      type="button"
+      class="date-edit-btn no-print"
+      title="Edit date"
+      aria-label="Edit report date"
+      (click)="openReportDatePicker(reportDatePicker)">
+      ✎
+    </button>
+
+    <input
+      #reportDatePicker
+      type="date"
+      class="report-date-picker"
+      [value]="todayForDatePicker"
+      (change)="onReportDateChange($event)"
+      aria-label="Choose report date"
+    />
+  </span>
+</div>
+
+    </div>
+
+    <div class="report-title"><span>INITIAL LOSS ASSESSMENT (ILA)</span><div class="sub">Part &amp; Labour Approval / Settlement</div><div class="bar"></div></div>
+   <p class="doc">
+  <strong>To,</strong><br>
+  <strong>{{ report.insurer || 'The Competent Authority' }}</strong><br>
+  <span>{{ report.deputingAddress || '' }}</span>
+</p>
+
+    <div class="section-title"><div class="tab"></div><span>Policy details</span></div>
+    <div class="field-row-split">
+      <div><span class="lbl">Policy No.</span><span class="v">{{ report.policyNo }}</span></div>
+      <div><span class="lbl">Claim No.</span><span class="v">{{ report.claimNo }}</span></div>
+    </div>
+
+    <div class="section-title"><div class="tab"></div><span>Vehicle details</span></div>
+    <div class="field-row"><div class="lbl">Insured/Owner</div><div class="val">{{ report.insuredName }}</div></div>
+    <div class="field-row"><div class="lbl">Registered Number</div><div class="val val-highlight">{{ report.asset }}</div></div>
+    <div class="field-row"><div class="lbl">Chassis Number</div><div class="val">{{ report.chassisNo }}</div></div>
+    <div class="field-row"><div class="lbl">Engine Number</div><div class="val">{{ report.motorNo }}</div></div>
+    <div class="field-row"><div class="lbl">Make / Variant / Model</div><div class="val">{{ report.makeVariant }} / {{ report.model }}</div></div>
+
+    <div class="section-title"><div class="tab"></div><span>Other details</span></div>
+    <div class="field-row"><div class="lbl">Date of Accident</div><div class="val">{{ report.dateOfLoss }}</div></div>
+    <div class="field-row"><div class="lbl">Repair Workshop</div><div class="val"><span class="ws-name">{{ report.workshop }}</span>, <span class="ws-name">{{ report.workshopAddress }}</span></div></div>
+
+    <!-- estimate assessment + part list -->
+    <div class="section-title section-title-with-toggle">
+      <div class="section-title-text"><div class="tab"></div><span>Estimate Assessment &amp; Work Scope</span></div>
+      <div class="pl-toggle-inline">
+        <span class="pl-toggle-label" id="plLbl">Estimate Part List</span>
+        <button type="button" class="pl-switch" [class.on]="showPartList" role="switch" [attr.aria-checked]="showPartList" aria-labelledby="plLbl" (click)="togglePartList()"></button>
+      </div>
+    </div>
+
+    <div class="findings">
+      <div class="editor" #editor [class.is-saved-pink]="reportLocked" [attr.contenteditable]="editorEditable" (input)="onEditorInput($event)"></div>
+
+      <div class="part-list-panel" [class.open]="showPartList">
+        <div class="pl-inner">
+          <div class="pl-table-scroll">
+            
+<table class="part-table">
+  <colgroup>
+    <col style="width:26px">
+    <col>
+    <col style="width:76px">
+    <col style="width:82px">
+    <col style="width:88px">
+  </colgroup>
+
+  <thead>
+    <tr>
+      <th>Sr.</th>
+      <th>Part Name</th>
+      <th class="pl-num">Estimated</th>
+      <th>Status</th>
+      <th class="pl-num">Allowed</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr *ngFor="let p of parts; trackBy: trackSr"
+        [class.is-act]="p.act">
+      <td class="pl-nowrap">{{ p.sr }}</td>
+      <td class="pl-name">{{ p.name }}</td>
+      <td class="pl-nowrap pl-amount">
+        {{ rupee(p.estimated) }}
+      </td>
+      <td class="pl-nowrap">
+        <span class="pl-st"
+              [ngClass]="stClass(p)"
+              [title]="stHint(p)">
+          {{ status(p) }}
+        </span>
+      </td>
+      <td class="pl-nowrap pl-amount">
+        <span>{{ rupee(p.allowed) }}</span>
+        <small class="pl-was" *ngIf="changed(p)">
+          was {{ rupee(p.allowed) }}
+        </small>
+      </td>
+    </tr>
+  </tbody>
+
+  <tfoot>
+    <tr class="pl-total">
+      <td colspan="2">Total</td>
+      <td class="pl-amount">{{ rupee(estListTotal) }}</td>
+      <td></td>
+      <td class="pl-amount"
+          [class.is-changed]="plTotAllowedChanged">
+        {{ rupee(listTotal) }}
+      </td>
+    </tr>
+  </tfoot>
+</table>
+
+          </div>
+          <div class="pl-empty" *ngIf="!parts.length">No parts to show.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="doc note-maroon">Repairs and replacements must strictly comply with the authorised scope and applicable standards, with photographs and supporting records maintained for claim processing.</p>
+
+    <!-- part & labour settlement -->
+    <div class="section-title"><div class="tab"></div><span>Part &amp; Labour Settlement</span></div>
+    <div class="settle" role="group" aria-label="Part and Labour Settlement">
+      <div class="sg-head" aria-hidden="true"><span></span><span class="r">Estimated (₹)</span><span class="r">To Settle (₹) <span class="req">*</span></span><span>WM/Adviser Remark</span></div>
+
+      <div class="sg-row">
+        <div class="sg-item">Parts<small>Ex GST</small></div>
+        <div class="est-val" data-l="Estimated (₹)">{{ rupee(estParts) }}</div>
+        <div class="sg-cell" data-l="To Settle (₹) *">
+          <input id="settleParts" class="approval-input amt ws-input" type="text" inputmode="decimal" autocomplete="off" maxlength="9" aria-label="To Settle Parts (₹)" placeholder="0.00"
+            title="Up to 6 digits and 2 decimals (max 9,99,999.99)" [value]="settlePartsValue" [disabled]="!canEdit" [attr.aria-invalid]="errors['settleParts'] ? 'true' : null"
+            (input)="onAmt($event, 'parts')" (blur)="onAmtBlur($event, 'parts')">
+          <div class="cap-row no-print"><span class="cap" title="Auto-filled with the total of the Allowed column">{{ settleHint }}</span>
+            <button type="button" class="link-btn ws-input" *ngIf="settleEdited" [disabled]="!canEdit" (click)="resetSettleParts()">Reset</button></div>
+          <div class="cap-row rev-row no-print"><span class="cap rev-tag" aria-live="polite">{{ revTag('parts') }}</span></div>
+          <div class="err no-print" *ngIf="errors['settleParts']">{{ errors['settleParts'] }}</div>
+        </div>
+        <div class="sg-cell sg-rem" data-l="WM/Adviser Remark">
+          <textarea class="approval-textarea one-line ws-input" rows="1" maxlength="500" aria-label="WM/Adviser Remark for Parts" placeholder="Remark" [value]="remarks.parts" [disabled]="!canEdit" (input)="onRemark($event, 'parts')"></textarea>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <div class="sg-item">Labour<small>Ex GST</small></div>
+        <div class="est-val" data-l="Estimated (₹)">{{ rupee(estimates.labour) }}</div>
+        <div class="sg-cell" data-l="To Settle (₹) *">
+          <input id="accidentalLabour" class="approval-input amt ws-input" type="text" inputmode="decimal" autocomplete="off" maxlength="9" aria-label="To Settle Labour (₹)" placeholder="0.00"
+            title="Up to 6 digits and 2 decimals (max 9,99,999.99)" [value]="settle.labour" [disabled]="!canEdit" [attr.aria-invalid]="errors['accidentalLabour'] ? 'true' : null"
+            (input)="onAmt($event, 'labour')" (blur)="onAmtBlur($event, 'labour')">
+          <div class="cap-row rev-row no-print"><span class="cap rev-tag" aria-live="polite">{{ revTag('labour') }}</span></div>
+          <div class="err no-print" *ngIf="errors['accidentalLabour']">{{ errors['accidentalLabour'] }}</div>
+        </div>
+        <div class="sg-cell sg-rem" data-l="WM/Adviser Remark">
+          <textarea class="approval-textarea one-line ws-input" rows="1" maxlength="500" aria-label="WM/Adviser Remark for Labour" placeholder="Remark" [value]="remarks.labour" [disabled]="!canEdit" (input)="onRemark($event, 'labour')"></textarea>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <div class="sg-item">Paint</div>
+        <div class="est-val" data-l="Estimated (₹)">{{ rupee(estimates.paint) }}</div>
+        <div class="sg-cell" data-l="To Settle (₹) *">
+          <input id="paintingLabour" class="approval-input amt ws-input" type="text" inputmode="decimal" autocomplete="off" maxlength="9" aria-label="To Settle Paint (₹)" placeholder="0.00"
+            title="Up to 6 digits and 2 decimals (max 9,99,999.99)" [value]="settle.paint" [disabled]="!canEdit" [attr.aria-invalid]="errors['paintingLabour'] ? 'true' : null"
+            (input)="onAmt($event, 'paint')" (blur)="onAmtBlur($event, 'paint')">
+          <div class="cap-row rev-row no-print"><span class="cap rev-tag" aria-live="polite">{{ revTag('paint') }}</span></div>
+          <div class="err no-print" *ngIf="errors['paintingLabour']">{{ errors['paintingLabour'] }}</div>
+        </div>
+        <div class="sg-cell sg-rem" data-l="WM/Adviser Remark">
+          <textarea class="approval-textarea one-line ws-input" rows="1" maxlength="500" aria-label="WM/Adviser Remark for Paint" placeholder="Remark" [value]="remarks.paint" [disabled]="!canEdit" (input)="onRemark($event, 'paint')"></textarea>
+        </div>
+      </div>
+
+      <div class="sg-row sg-total">
+        <div class="sg-item">Total</div>
+        <div class="est-val" data-l="Estimated total (₹)">{{ rupee(estTotal) }}</div>
+        <div class="est-val acc" data-l="To Settle total (₹)">{{ rupee(totals.total) }}</div>
+        <div class="sg-sub">Estimated = initial ask (Parts + Labour + Paint). To Settle = Allowed Parts + Demanded Labour + Demanded Paint.</div>
+      </div>
+    </div>
+
+    <div class="split-figs">
+      <div class="fig"><div class="fig-l"><span class="lbl">Allowed by Surveyor</span><span class="cap">Parts as assessed</span></div><span class="v">{{ rupee(totals.allowedBySurveyor) }}</span></div>
+      <div class="fig fig-dem"><div class="fig-l"><span class="lbl">Demanded by Workshop</span><span class="cap">{{ demCaption }}</span></div><span class="v">{{ rupee(totals.demandedByWorkshop) }}</span></div>
+    </div>
+    <p class="doc note-total">The total is the allowed parts plus the labour and paint amounts demanded by the workshop. The split above shows what the surveyor allowed against what the workshop is demanding; it is not a confirmation that the demanded amounts have been approved. The surveyor's assessed labour, if required, should be recorded separately in the claim system.</p>
+
+    <!-- workshop acceptance -->
+    <div class="section-title"><div class="tab"></div><span>Workshop Acceptance &amp; Authorisation</span></div>
+    <p class="doc">On behalf of the dealer/workshop, the assessed scope and part-wise decisions are acknowledged. Any deviation shall be recorded above and approved by the surveyor before execution.</p>
+    <div class="field-row ws-line">
+      <div class="lbl">Workshop / Dealer:</div>
+      <div class="val"><span class="ws-name">{{ report.workshop }}</span>, <span class="ws-name">{{ report.workshopAddress }}</span></div>
+    </div>
+
+    <div class="field-row-trio">
+      <div>
+        <label class="lbl" for="managerName">Workshop Manager Name <span class="req" aria-hidden="true">*</span></label>
+        <input id="managerName" class="approval-input ws-input" type="text" autocomplete="name" maxlength="80" placeholder="Full name" [(ngModel)]="manager.name" [disabled]="!canEdit"
+          [attr.aria-invalid]="errors['managerName'] ? 'true' : null" (input)="onField('managerName', $event)">
+        <div class="err no-print" *ngIf="errors['managerName']">{{ errors['managerName'] }}</div>
+      </div>
+      <div>
+        <label class="lbl" for="managerDesignation">Designation <span class="req" aria-hidden="true">*</span></label>
+       
+<select
+  id="managerDesignation"
+  class="approval-input ws-input"
+  [(ngModel)]="manager.designation"
+  [disabled]="!canEdit"
+  (change)="onDesignation($event)">
+  <option *ngFor="let d of designations" [ngValue]="d">
+    {{ d }}
+  </option>
+</select>
+        <div *ngIf="manager.designation === 'Other'">
+          <input id="managerDesignationOther" class="approval-input ws-input" type="text" maxlength="60" placeholder="Specify designation" aria-label="Specify designation" style="margin-top:6px"
+            [value]="manager.other" [disabled]="!canEdit" [attr.aria-invalid]="errors['managerDesignationOther'] ? 'true' : null" (input)="onField('managerDesignationOther', $event)">
+          <div class="err no-print" *ngIf="errors['managerDesignationOther']">{{ errors['managerDesignationOther'] }}</div>
+        </div>
+      </div>
+      <div>
+       
+<label class="lbl" for="managerMobile">Mobile Number</label>
+<input
+  id="managerMobile"
+  class="approval-input ws-input"
+  type="tel"
+  inputmode="numeric"
+  autocomplete="tel"
+  placeholder="10-digit mobile"
+  maxlength="10"
+  [value]="manager.mobile"
+  [disabled]="!canEdit"
+  [attr.aria-invalid]="errors['managerMobile'] ? 'true' : null"
+  (input)="onField('managerMobile', $event)">
+
+<div class="err no-print" *ngIf="errors['managerMobile']">
+  {{ errors['managerMobile'] }}
+</div>
+
+      </div>
+    </div>
+
+    <div class="sign-capture">
+      <!-- vehicle photographs (optional, wide) -->
+      
+<div class="cap-col photo-col">
+
+  <button
+    type="button"
+    class="veh-box ws-input"
+    aria-label="Capture vehicle photographs"
+    [disabled]="!canEdit"
+    (click)="vehInput.click()">
+
+    <img
+      *ngIf="vehicle.length"
+      class="veh-img"
+      [src]="vehicle[0]"
+      alt="Vehicle photograph">
+
+    <span class="vbadge" *ngIf="vehicle.length">
+      {{ vehicle.length }} photos
+    </span>
+
+    <span class="ph" *ngIf="!vehicle.length">
+      <b>Tap to capture</b>
+      <small>Vehicle photographs</small>
+    </span>
+  </button>
+
+  <div class="cap-row">
+    <span class="cap">Vehicle photographs (optional)</span>
+  </div>
+
+  <div class="cap-row">
+    <button
+      type="button"
+      class="link-btn ws-input no-print"
+      [disabled]="!canEdit"
+      (click)="vehInput.click()">
+      + Add More Photos
+    </button>
+
+    <button
+      type="button"
+      class="link-btn ws-input no-print"
+      *ngIf="vehicle.length"
+      (click)="showVehiclePhotos = true">
+      View Photos ({{ vehicle.length }})
+    </button>
+  </div>
+
+  <input
+    #vehInput
+    type="file"
+    accept="image/*"
+    capture="environment"
+    multiple
+    hidden
+    (change)="onVehicle($event)">
+</div>
+
+
+      <!-- passport photo: taken automatically on Accept / Reject on phones -->
+      <div class="cap-col pp-col">
+        <div class="pp-box" (click)="selfieInput.click()">
+          <img *ngIf="selfie" class="veh-img" [src]="selfie" alt="Workshop manager passport photograph">
+          
+<span class="ph" *ngIf="!selfie">
+  <small>Please upload passport-size photo</small>
+</span>
+
+        </div>
+        <div class="cap-row"><span class="cap">Passport photo<span *ngIf="isMobile" class="req" aria-hidden="true"> *</span></span></div>
+       
+<input
+  #selfieInput
+  type="file"
+  accept="image/*"
+  capture="user"
+  hidden
+  [disabled]="!canEdit"
+  (change)="onSelfie($event)">
+
+      </div>
+
+      <!-- signature -->
+      <div class="cap-col sig-col">
+        
+<div class="signature-pad-wrap" [class.invalid]="errors['managerSignature']">
+
+  <img
+    *ngIf="previewMode && workshopSignatureImage"
+    [src]="workshopSignatureImage"
+    alt="Workshop Manager Signature"
+    class="saved-workshop-signature"
+  />
+
+  <canvas
+    *ngIf="!previewMode || !workshopSignatureImage"
+    #sigCanvas
+    id="managerSignature"
+    class="sig-canvas"
+    tabindex="0"
+    aria-label="Workshop manager signature pad"
+    (pointerdown)="sigDown($event)"
+    (pointermove)="sigMove($event)"
+    (pointerup)="sigUp()"
+    (pointercancel)="sigUp()"
+    (lostpointercapture)="sigUp()">
+  </canvas>
+
+</div>
+
+        <div class="cap-row"><span class="cap">Signature <span class="req" aria-hidden="true">*</span><span class="no-print"> · sign above</span></span>
+          <span class="cap-actions no-print">
+            <label class="small-check"><input type="checkbox" class="ws-input" [checked]="typedSig" [disabled]="!canEdit" (change)="onTypedSig($event)"> Use typed name</label>
+            <button type="button" class="link-btn ws-input" [disabled]="!canEdit" (click)="clearSig()">Clear</button></span></div>
+        <div class="err no-print" *ngIf="errors['managerSignature']">{{ errors['managerSignature'] }}</div>
+      </div>
+    </div>
+    
+<div
+  class="photo-viewer-overlay"
+  *ngIf="showVehiclePhotos"
+  (click)="showVehiclePhotos = false">
+
+  <div
+    class="photo-viewer-modal"
+    (click)="$event.stopPropagation()">
+
+    <div class="photo-viewer-header">
+      <h3>Vehicle Photos ({{ vehicle.length }})</h3>
+
+      <button
+        type="button"
+        (click)="showVehiclePhotos = false">
+        Close
+      </button>
+    </div>
+
+    <div class="photo-viewer-grid">
+      <div
+        class="vehicle-photo-item"
+        *ngFor="let photo of vehicle; let i = index">
+
+        <img [src]="photo" [alt]="'Vehicle photo ' + (i + 1)">
+
+        <span>Photo {{ i + 1 }}</span>
+
+        <button
+          type="button"
+          *ngIf="canEdit"
+          (click)="removeVehicle(i)">
+          Remove
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+    <div class="err-summary no-print" *ngIf="errList.length" role="alert">
+      <strong>Please fix {{ errList.length }} item{{ errList.length > 1 ? 's' : '' }} before submitting:</strong>
+      <ul><li *ngFor="let e of errList"><a href="#" (click)="$event.preventDefault(); focusField(e.id)">{{ e.label }}</a> — {{ e.msg }}</li></ul>
+    </div>
+
+    <div class="acceptance-actions no-print">
+      <label class="accept-check"><input id="acceptDeclaration" class="ws-input" type="checkbox" [checked]="declaration" [disabled]="!canEdit" (change)="onDeclaration($event)">
+        I confirm that I am authorised to respond to this work approval on behalf of the workshop/dealer.</label>
+      <div class="err" *ngIf="errors['acceptDeclaration']">{{ errors['acceptDeclaration'] }}</div>
+      <ng-container *ngIf="role === 'workshop'">
+        <div class="decision-btns">
+          <button type="button" class="accept-btn" [disabled]="!canEdit" (click)="startDecision('accept')">Accept</button>
+          <button type="button" class="reject-btn" [disabled]="!canEdit" (click)="startDecision('reject')">Reject</button>
+        </div>
+        <span class="acceptance-status" [class.bad]="statusBad" [class.accepted]="!statusBad && submitted" role="status"><span *ngIf="submitting" class="spin" aria-hidden="true"></span>{{ statusMsg }}</span>
+      </ng-container>
+    </div>
+
+    <div class="receipt no-print" *ngIf="submitted && mySubmission" role="status">
+      <span class="rc-ico" aria-hidden="true">✓</span>
+      <div class="rc-body"><strong>{{ approvalStatus }}.</strong> Acknowledgement <b>{{ ackId }}</b><ng-container *ngIf="linkVersion"> · link v{{ linkVersion }}</ng-container>. This link has now expired and can never be used again. A PDF copy of your response is being saved to this device.</div>
+      <div class="rc-pdf">
+        <span class="rv-pdf-state" [class.ok]="pdfState.kind === 'ok'" [class.bad]="pdfState.kind === 'bad'" role="status" aria-live="polite">{{ pdfState.msg }}</span>
+        <button type="button" class="small-action" [disabled]="pdfBusy" (click)="retryPdf()">{{ pdfState.kind === 'bad' ? 'Try PDF again' : 'Download PDF again' }}</button>
+      </div>
+    </div>
+
+    <div class="status-line">
+      <div class="stat"><span class="lbl">Response Date &amp; Time</span><span class="v">
+{{ responseAt | date:'dd/MM/yyyy hh:mm:ss a':'Asia/Kolkata' }}
+</span></div>
+      <div class="stat"><span class="lbl">Approval Status</span><span class="v">{{ approvalStatus }}</span></div>
+    </div>
+    <div class="field-row" *ngIf="outcomeNote"><div class="lbl">Reason for rejecting</div><div class="val">{{ outcomeNote }}</div></div>
+    <div class="field-row" *ngIf="ackId"><div class="lbl">Acknowledgement ID</div><div class="val">{{ ackId }}</div></div>
+
+    <!-- workshop's own revised-vs-original summary (included in the PDF) -->
+    <section *ngIf="submitted && mySubmission" class="rev-panel rev-summary" aria-label="Workshop response summary">
+      <div class="rev-head"><h2>Workshop Response — Revised vs Original</h2></div>
+      <div class="rev-body"><ng-container *ngTemplateOutlet="revTables; context: { rev: mySubmission, mode: 'summary' }"></ng-container></div>
+    </section>
+
+    <p class="doc disclaimer">This ILA/approval is subject to the applicable policy terms and conditions. Any material misrepresentation may affect claim admissibility and indemnity, subject to policy terms and applicable law.</p>
+
+    <div class="sign-off">
+      <div class="sign-off-left">
+        <p class="doc"><strong><em>Issued Without Prejudice</em></strong></p>
+        <div class="surveyor-line" *ngIf="report.surveyorName"><strong>{{ report.surveyorName }}</strong> <span>{{ report.surveyorContact }}</span></div>
+        <h4>{{ report.fullName }}</h4>
+        <div class="role">Surveyors &amp; Loss Assessors</div>
+        <div class="enclosures">Record: Estimate · Claim documents · Workshop comments · Acceptance evidence.</div>
+      </div>
+      <div class="sign-off-right">
+        <div class="sig-box">
+          <img *ngIf="report.signatureImage; else fallbackSig" [src]="report.signatureImage" alt="Surveyor signature" style="max-width:100%;max-height:100%">
+          <ng-template #fallbackSig><span class="sig-empty"></span></ng-template>
+        </div>
+        <div class="sig-caption">Surveyor Signature / Seal</div>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 1 of 1</div>
+  </div>
+
+  <!-- toolbar -->
+  <div class="fab-row no-print">
+    <button type="button" class="reset-btn" *ngIf="role === 'workshop'" [disabled]="!canEdit" title="Restore the figures shown when this link was opened" (click)="resetFigures()">Reset</button>
+    <button type="button" class="icon-btn" title="Download PDF" aria-label="Download PDF" [disabled]="pdfBusy" (click)="download()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button type="button" class="icon-btn" title="Print" aria-label="Print" [disabled]="pdfBusy" (click)="print()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+    <ng-container *ngIf="role === 'surveyor'">
+      <button type="button" class="send-btn" [disabled]="saving" (click)="openPublicWorkshopShare()">Send link to workshop</button>
+      <button type="button" class="save-btn" [class.is-saved]="reportLocked" [disabled]="saving" (click)="onSaveEdit()">{{ saving ? 'Saving…' : reportLocked ? 'Edit' : 'Save' }}</button>
+    </ng-container>
+  </div>
+</div>
+
+<!-- confirm Accept / Reject -->
+<dialog #decisionDlg class="decision-dlg" aria-labelledby="dlgTitle" aria-describedby="dlgText">
+  <form class="dlg-body" method="dialog" (submit)="$event.preventDefault(); okDecision()" *ngIf="pending">
+    <h2 id="dlgTitle">{{ outcomeText[pending].title }}</h2>
+    <p id="dlgText">{{ outcomeText[pending].text }}</p>
+    <div *ngIf="outcomeText[pending].note">
+      <label for="dlgNote">{{ outcomeText[pending].note }}</label>
+      <textarea id="dlgNote" class="approval-textarea" rows="3" maxlength="500" [value]="dlgNote" (input)="dlgNote = $any($event.target).value; dlgErr = ''"></textarea>
+      <div class="err" *ngIf="dlgErr" role="alert">{{ dlgErr }}</div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="small-action" (click)="cancelDecision()">Cancel</button>
+      <button type="submit" class="accept-btn" [class.reject]="pending === 'reject'">{{ outcomeText[pending].btn }}</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- surveyor: send link -->
+<dialog #shareDlg class="share-dlg" aria-labelledby="shTitle" *ngIf="view === 'ready' && role === 'surveyor'">
+  <div class="dlg-body">
+    <div class="sh-head"><h2 id="shTitle">Send link to workshop</h2><button type="button" class="sh-x" aria-label="Close" (click)="closeShare()">×</button></div>
+    <div class="sh-summary">Claim {{ shareCtx.claim }} · {{ shareCtx.veh }} · {{ shareCtx.ws }}</div>
+    <div class="share-meta"><span class="chip" [class.bad]="!linkActive" [class.ok]="linkActive">{{ shStateLabel }}</span><span class="pl-meta">{{ shSubText }}</span></div>
+
+    <div class="sh-issue" *ngIf="!linkActive">
+      <div>{{ claimSettled ? 'This claim is marked settled, so no further links can be issued.' : 'This link is closed. Issue a new single-use link if the workshop needs to respond again.' }}</div>
+      <button *ngIf="!claimSettled" type="button" class="sh-primary" (click)="shAskIssue()">Issue new link (v{{ nextVersion }})</button>
+    </div>
+    <div class="sh-confirm" *ngIf="shConfirm" role="alertdialog" aria-labelledby="cfT">
+      <h3 id="cfT">{{ shConfirm.title }}</h3><p>{{ shConfirm.text }}</p>
+      <div class="dlg-actions"><button type="button" class="small-action" (click)="shConfirm = null">Cancel</button><button type="button" class="accept-btn" [class.reject]="shConfirm.danger" (click)="shRunConfirm()">{{ shConfirm.ok }}</button></div>
+    </div>
+
+    <label for="shareUrl">Secure single-use link</label>
+    <div class="share-copy">
+      <input id="shareUrl" class="approval-input" readonly [value]="shUrl">
+      <button type="button" class="accept-btn" [disabled]="!linkActive" (click)="shCopy(shUrl, 'Link')">Copy</button>
+      <button type="button" class="small-action" *ngIf="canNativeShare" [disabled]="!linkActive" (click)="shNativeShare()">Share…</button>
+    </div>
+
+    <div class="sh-tabs" role="tablist" aria-label="Send via" (keydown)="shTabKey($event)">
+      <button *ngFor="let t of shTabs" type="button" role="tab" [id]="'tab-' + t.id" [attr.aria-selected]="shTab === t.id" [attr.aria-controls]="'pane-' + t.id" [tabindex]="shTab === t.id ? 0 : -1" (click)="shTab = t.id; shSay('')">{{ t.label }}</button>
+    </div>
+
+    <div class="sh-pane" id="pane-wa" role="tabpanel" aria-labelledby="tab-wa" *ngIf="shTab === 'wa'">
+      <label for="waMobile">Workshop WhatsApp number</label>
+      <input id="waMobile" class="approval-input" type="tel" inputmode="numeric" placeholder="10-digit mobile" [disabled]="!linkActive" [value]="shMobile" (input)="shMobile = $any($event.target).value; shSay('')">
+      <label for="waText">Message</label>
+      <textarea id="waText" class="approval-textarea" rows="7" [disabled]="!linkActive" [value]="shWaText" (input)="shWaText = $any($event.target).value; shSay('')"></textarea>
+      <div class="sh-actions">
+        <span><button type="button" class="link-btn" [disabled]="!linkActive" (click)="shResetMsg('wa')">Reset message</button><span class="sep">|</span><button type="button" class="link-btn" (click)="shCopy(shWaText, 'Message')">Copy message</button></span>
+        <a class="sh-primary wa" target="_blank" rel="noopener" [href]="shWaHref" [attr.aria-disabled]="!linkActive" (click)="shLinkClick($event, 'WhatsApp')">Open WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="sh-pane" id="pane-mail" role="tabpanel" aria-labelledby="tab-mail" *ngIf="shTab === 'mail'">
+      <div class="sh-from">From: SurveyMaster no-reply &lt;{{ mailFrom }}&gt;</div>
+      <div class="sh-row2">
+        <div><label for="mailTo">To <span class="req" aria-hidden="true">*</span></label><input id="mailTo" class="approval-input" type="text" inputmode="email" autocomplete="off" placeholder="workshop@example.com" [disabled]="!linkActive" [value]="shMailTo" (input)="shMailTo = $any($event.target).value; shMailErr = ''"></div>
+        <div><label for="mailCc">Cc</label><input id="mailCc" class="approval-input" type="text" inputmode="email" autocomplete="off" placeholder="optional" [disabled]="!linkActive" [value]="shMailCc" (input)="shMailCc = $any($event.target).value; shMailErr = ''"></div>
+      </div>
+      <label for="mailSubject">Subject</label>
+      <input id="mailSubject" class="approval-input" type="text" [disabled]="!linkActive" [value]="shSubject" (input)="shSubject = $any($event.target).value; shMailErr = ''">
+      <label for="mailBody">Message <span class="pl-meta">(the secure link is embedded)</span></label>
+      <textarea id="mailBody" class="approval-textarea" rows="12" [disabled]="!linkActive" [value]="shMailBody" (input)="shMailBody = $any($event.target).value; shMailErr = ''"></textarea>
+      <div class="err" *ngIf="shMailErr" role="alert">{{ shMailErr }}</div>
+      <div class="sh-actions">
+        <span><button type="button" class="link-btn" [disabled]="!linkActive" (click)="shResetMsg('mail')">Reset draft</button><span class="sep">|</span><a class="link-btn" [href]="shMailHref" (click)="shLinkClick($event, 'Mail app')">Open in my mail app</a></span>
+        <button type="button" class="sh-primary" [disabled]="!linkActive || shSending" (click)="shSendEmail()">{{ shSending ? 'Sending…' : 'Send email' }}</button>
+      </div>
+    </div>
+
+    <div class="sh-pane" id="pane-sms" role="tabpanel" aria-labelledby="tab-sms" *ngIf="shTab === 'sms'">
+      <label for="smsMobile">Workshop mobile number</label>
+      <input id="smsMobile" class="approval-input" type="tel" inputmode="numeric" placeholder="10-digit mobile" [disabled]="!linkActive" [value]="shMobile" (input)="shMobile = $any($event.target).value; shSay('')">
+      <label for="smsText">Message</label>
+      <textarea id="smsText" class="approval-textarea" rows="4" [disabled]="!linkActive" [value]="shSmsText" (input)="shSmsText = $any($event.target).value; shSay('')"></textarea>
+      <div class="sh-count">{{ shSmsCount }}</div>
+      <div class="sh-actions">
+        <span><button type="button" class="link-btn" [disabled]="!linkActive" (click)="shResetMsg('sms')">Reset message</button><span class="sep">|</span><button type="button" class="link-btn" (click)="shCopy(shSmsText, 'Message')">Copy message</button></span>
+        <a class="sh-primary" [href]="shSmsHref" [attr.aria-disabled]="!linkActive" (click)="shLinkClick($event, 'SMS')">Open Messages</a>
+      </div>
+    </div>
+
+    <div class="sh-note" [class.sh-ok]="shNoteKind === 'ok'" [class.sh-bad]="shNoteKind === 'bad'" [class.sh-warn]="shNoteKind === 'warn'" role="status">{{ shNote }}</div>
+
+    <details class="sh-adv">
+      <summary>Link settings</summary>
+      <label for="shExpiry">Link validity</label>
+      <select id="shExpiry" class="approval-input" [disabled]="!linkActive" (change)="shHours = +$any($event.target).value; shApplyExpiry()">
+        <option value="0" [selected]="shHours === 0">Until the workshop submits (recommended)</option>
+        <option value="24" [selected]="shHours === 24">Also expire after 24 hours</option>
+        <option value="48" [selected]="shHours === 48">Also expire after 48 hours</option>
+        <option value="168" [selected]="shHours === 168">Also expire after 7 days</option>
+      </select>
+      <div class="dlg-actions"><button type="button" class="small-action danger" [disabled]="!linkActive" (click)="shAskRevoke()">Revoke &amp; create new link</button></div>
+      <div class="sh-settle"><label>Claim status</label>
+        <div class="dlg-actions"><button type="button" class="small-action" (click)="shAskSettle()">{{ claimSettled ? 'Re-open claim' : 'Mark claim settled' }}</button></div>
+        <div class="pl-meta">{{ claimSettled ? 'Claim is settled. No further links can be issued.' : 'New links can be issued until the claim is settled.' }}</div></div>
+    </details>
+
+    <details class="sh-adv" open>
+      <summary>Link history ({{ links.length }})</summary>
+      <table class="sh-hist" *ngIf="links.length; else noLinks">
+        <thead><tr><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Issued</th><th scope="col">Detail</th></tr></thead>
+        <tbody><tr *ngFor="let l of sortedLinks" [class.cur]="l.token === token">
+          <td>v{{ l.version }}{{ l.token === token ? ' (current)' : '' }}</td><td><span class="chip" [ngClass]="shStatusChip(l.status)">{{ l.status | titlecase }}</span></td><td>{{ whenStr(l.issuedAt) }}</td><td>{{ shDetail(l) }}</td></tr></tbody>
+      </table>
+      <ng-template #noLinks><span class="pl-meta">No links issued yet.</span></ng-template>
+    </details>
+
+    <div class="share-log" *ngIf="shRecent.length"><strong>Recently sent</strong><div *ngFor="let r of shRecent">{{ r.via }} · {{ whenStr(r.at) }}</div></div>
+    <div class="dlg-actions"><button type="button" class="accept-btn" (click)="closeShare()">Done</button></div>
+  </div>
+</dialog>
+
+<div class="toast no-print" *ngIf="toast" [class.bad]="toast.bad" [attr.role]="toast.bad ? 'alert' : 'status'" aria-live="polite">{{ toast.msg }}</div>
+
+<!-- shared by the surveyor review panel and the in-sheet summary: meta + settlement table + part-wise table -->
+<ng-template #revTables let-rev="rev" let-mode="mode">
+  <p class="rev-meta">
+    <b>{{ outcomeLabel(rev) }}</b> · {{ fmtLong(rev.submittedAt) }} · Ack <b>{{ rev.ackId }}</b>
+    <ng-container *ngIf="mode === 'summary'"> · link v{{ rev.version || '—' }}</ng-container>
+    <br>by {{ rev.manager?.name || '—' }}<ng-container *ngIf="rev.manager?.designation"> ({{ rev.manager.designation }})</ng-container><ng-container *ngIf="rev.manager?.mobile"> · {{ rev.manager.mobile }}</ng-container>
+    <ng-container *ngIf="rev.note"><br><b>{{ rev.outcome === 'reject' ? 'Reason for rejecting' : 'Note' }}:</b> {{ rev.note }}</ng-container>
+  </p>
+
+  <ng-container *ngIf="diff(rev) as d; else noFigures">
+    <div class="rev-kpis" *ngIf="mode === 'review'">
+      <div class="rev-kpi"><span class="l">Part amounts changed</span><span class="v">{{ d.nChanged }}</span></div>
+      <div class="rev-kpi" *ngFor="let l of d.lines"><span class="l">To settle · {{ l.k }}</span><span class="v">{{ rupee(l.now) }}</span>
+        <span class="d" [ngClass]="cls(l.d)">{{ l.d === 0 ? 'No change' : signed(l.d) + ' vs original' }}</span></div>
+      <div class="rev-kpi"><span class="l">Total to settle</span><span class="v">{{ rupee(d.tot.now) }}</span>
+        <span class="d" [ngClass]="cls(d.tot.d)">{{ d.tot.d === 0 ? 'No change' : signed(d.tot.d) + ' vs original' }}</span></div>
+    </div>
+
+    <div class="rev-wrap">
+      <table class="rev-tbl">
+        <caption class="sr-only">Settlement figures: original assessment against the workshop's revision</caption>
+        <thead><tr><th scope="col">Item</th><th scope="col" class="n">Estimated</th><th scope="col" class="n">Original</th><th scope="col" class="n">Revised</th><th scope="col" class="n">Change</th><th scope="col">Remark (original → revised)</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let l of d.lines" [class.is-rev]="l.d !== 0 || l.rc">
+            <th scope="row" class="rh">{{ l.k }}</th>
+            <td class="n">{{ rupee(l.est) }}</td><td class="n">{{ rupee(l.orig) }}</td><td class="n">{{ rupee(l.now) }}</td>
+            <td class="n" [ngClass]="cls(l.d)">{{ signed(l.d) }}</td>
+            <td>
+              <span *ngIf="!l.rc" [class.same]="!l.rr">{{ l.rr || '—' }}</span>
+              <span *ngIf="l.rc" class="rv-chg"><s *ngIf="l.rb">{{ l.rb }}</s><ng-container *ngIf="l.rb"> → </ng-container>{{ l.rr }}<em *ngIf="!l.rr">cleared</em></span>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot><tr><th scope="row" class="rh">Total</th><td class="n">{{ rupee(d.tot.est) }}</td><td class="n">{{ rupee(d.tot.orig) }}</td><td class="n">{{ rupee(d.tot.now) }}</td><td class="n" [ngClass]="cls(d.tot.d)">{{ signed(d.tot.d) }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+    <p class="rev-note">Original = the assessment this link was sent with (parts as allowed by the surveyor; labour and paint as on record). Revised = what the workshop settled on.</p>
+
+    <ng-container *ngIf="d.parts.length; else noParts">
+      <h3 class="rev-h">Part-wise responses ({{ d.parts.length }}{{ d.nChanged ? ', ' + d.nChanged + ' with a changed amount' : ', no amount changed' }})</h3>
+      <div class="rev-wrap">
+        <table class="rev-tbl">
+          <caption class="sr-only">Parts the workshop responded to</caption>
+          <thead><tr><th>Sr.</th><th>Part</th><th>Status</th><th class="n">Original</th><th class="n">Revised</th><th class="n">Change</th><th>Repairer comment</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of d.parts; trackBy: trackSr" [class.is-rev]="p.d !== 0">
+              <td>{{ p.sr }}</td><td>{{ p.name }}</td><td>{{ p.status }}</td>
+              <td class="n">{{ rupee(p.original) }}</td><td class="n">{{ rupee(p.revised) }}</td><td class="n" [ngClass]="cls(p.d)">{{ signed(p.d) }}</td>
+              <td><span [class.same]="!p.cc">{{ p.comment || '—' }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+    <ng-template #noParts><p class="rev-note">No part-wise responses — the workshop kept every amount the surveyor allowed.</p></ng-template>
+  </ng-container>
+  <ng-template #noFigures><p class="rev-note">No revised figures were submitted — the workshop rejected the work scope. The original assessment is unchanged.</p></ng-template>
+</ng-template>

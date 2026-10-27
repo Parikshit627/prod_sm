@@ -22,7 +22,7 @@ public class RiReport {
 
     @Column(name = "reference_no")
     private String referenceNo;
-
+    private String reportDate;
     private String licenseNumber;
     private String licenseValidity;
     private String phoneNo;

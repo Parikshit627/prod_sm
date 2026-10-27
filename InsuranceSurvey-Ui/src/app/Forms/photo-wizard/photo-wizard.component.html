@@ -1,3 +1,4 @@
+<div *ngIf="!showAiPhotoAnalysis && !showWindshieldCrackDetection" >
 <div class="overview">
   <div class="additional">
     <!-- <mat-icon routerLink="/moter_dashboard" class="back-icon">arrow_back</mat-icon>
@@ -203,6 +204,25 @@
       >
         <mat-icon>file_download</mat-icon> Download PDF
       </button>
+      <!-- <button
+      mat-raised-button
+      color="primary"
+      class="ai-analysis-btn"
+      *ngIf="services.includes(appConstant.featureCode.ai_extraction)"
+      (click)="openAiPhotoAnalysis()">
+      <mat-icon>auto_awesome</mat-icon>
+        AI Damage Detection
+      </button> -->
+
+      <!-- <button
+       mat-raised-button
+       color="primary"
+       class="ai-analysis-btn"
+       *ngIf="services.includes(appConstant.featureCode.windshield_crack_detection)"
+       (click)="openWindshieldDetection()">
+       <mat-icon>car_crash</mat-icon>
+         Windshield Crack Detection
+      </button> -->
       <mat-menu #pdfMenu="matMenu">
         <button mat-menu-item (click)="downloadAsPDF('standard')">
           <mat-icon>compress</mat-icon>
@@ -237,6 +257,26 @@
     </div>
   </div>
 </div>
+</div>
+<!-- NEW AI COMPONENT -->
+<!-- <app-ai-photo-analysis
+  *ngIf="showAiPhotoAnalysis && services.includes(appConstant.featureCode.ai_extraction)"
+  [vehicleNumber]="vechileNo"
+  [insuranceGenId]="insurenceGenId"
+  [companyGenId]="companyData?.companyGenId"
+  [referenceNo]="referenceNo"
+  [initialPhotos]="aiPhotosForAnalysis"
+  (close)="closeAiPhotoAnalysis()">
+</app-ai-photo-analysis> -->
+<!-- NEW Windshield Crack Detection COMPONENT -->
+<!-- <app-windshield-crack-detection
+  *ngIf="showWindshieldCrackDetection && services.includes(appConstant.featureCode.windshield_crack_detection)"
+  [vehicleNumber]="vechileNo"
+  [insuranceGenId]="insurenceGenId"
+  [companyGenId]="companyData?.companyGenId"
+  [referenceNo]="referenceNo"
+  (close)="closeWindshieldDetection()">
+</app-windshield-crack-detection> -->
 
 <!-- Bottom photo viewer drawer visible on every tab of survey wizard -->
 <div

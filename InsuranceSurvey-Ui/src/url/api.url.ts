@@ -6,8 +6,8 @@ export const API_URL = {
 
   // local
   // api: 'http://localhost:4001',
-  // api1: 'https://surveymaster.in:4001',
-  // // apiFileSystem: 'http://localhost:4001',
+  //api1: 'https://surveymaster.in:4001',
+  //  apiFileSystem: 'http://localhost:4001',
 
   // dmsApi:'http://localhost:4001',
 

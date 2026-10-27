@@ -54,6 +54,7 @@ export class ComComponentComponent implements OnInit {
   isSyncPartToLabour: boolean = true;
   isPaintBifurcationEnabled: boolean = false;
   @Output() paintBifurcationChange = new EventEmitter<boolean>();
+  @Output() partsLabourSaved = new EventEmitter<boolean>();//abhi
   public liveTotals: any = {};
   showPartsPanel: boolean = true;
   showLabourPanel: boolean = false;
@@ -1476,6 +1477,9 @@ export class ComComponentComponent implements OnInit {
           }, 0);
 
           if (res.data.parts && Array.isArray(res.data.parts)) {
+              if (res.data.parts.length > 0) {
+    this.partsLabourSaved.emit(true);
+  }
 
             const cleanParts = this.deduplicateApiData(res.data.parts);
 
@@ -1704,6 +1708,9 @@ console.log(
         }
         // Check if we have labour data in the response
         if (res.httpStatus === 'OK' && res.data && Array.isArray(res.data.labour)) {
+          if (res.data.labour.length > 0) {
+  this.partsLabourSaved.emit(true);
+}
           if (!this.isSyncPartToLabour && (this.labourData.length === 0 || this.labourData.every(r => !r.partsName))) {
             const cleanLabour = res.data.labour;
 
@@ -4237,6 +4244,7 @@ console.log(
             }
 
             this.openConfirmationPopup('success', 'Parts saved successfully.');
+            this.partsLabourSaved.emit(true);//abhi
             this.callSaveParts();
 
             // Optional: Reload from DB to be 100% sure, but the code above handles the immediate sync
@@ -4331,6 +4339,7 @@ console.log(
               this.showLabour();
             }
             this.openConfirmationPopup('success', 'Labour saved successfully.');
+            this.partsLabourSaved.emit(true);//abhi
             this.callSaveLabour();
           } else {
             this.openConfirmationPopup('error', 'Failed to save labour. Please try again.');

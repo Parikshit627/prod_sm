@@ -18,6 +18,7 @@ import { Subscription } from 'rxjs';
 import { CommonService } from 'src/app/service/common.service';
 import { OnChanges, SimpleChanges } from '@angular/core';
 import { API_PATH } from 'src/environment/api-constant';
+import { CommonModule } from '@angular/common';
 /* ═══════════════════════════════════════════════════════════════
    PUBLIC TYPES
    ═══════════════════════════════════════════════════════════════ */
@@ -95,7 +96,7 @@ interface InlineState {
 
 const BRIDGE_KEY = 'tl-calculator-payload';
 const BRIDGE_CHANNEL = 'tl-calculator-channel';
-const DEFAULT_POLICY_TYPE = 'Commercial';
+const DEFAULT_POLICY_TYPE = '';
 const NEG_EPS = -0.005;
 const VAL_EPS = 0.005;
 
@@ -320,8 +321,8 @@ const PREVIEW_TEMPLATE = `
 @Component({
   selector: 'app-total-loss-calculator',
   standalone: true,
-  imports: [ReactiveFormsModule],
-  templateUrl: './total-loss-calculator.component.html',
+imports: [CommonModule, ReactiveFormsModule],  
+templateUrl: './total-loss-calculator.component.html',
   styleUrls: ['./total-loss-calculator.component.scss'],
 })
 export class TotalLossCalculatorComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges {
@@ -364,7 +365,7 @@ export class TotalLossCalculatorComponent implements OnInit, AfterViewInit, OnDe
   wordCountText = '— words';
   saved = false;
   saveLabel = 'Save';
-
+showDeletePopup = false;
   private policyTypeValue = DEFAULT_POLICY_TYPE;
   private bridgeChannel: BroadcastChannel | null = null;
   private valueSub?: Subscription;
@@ -501,18 +502,69 @@ ngOnChanges(changes: SimpleChanges): void {
     this.compute();
   }
 
-  reset(): void {
-    Object.keys(this.form.controls).forEach((name) => {
-      if (name === 'idv' || name === 'rtiToggle' || name === 'clToggle') {
-        return; // IDV is backend-driven; toggles keep their state
-      }
-      this.form.get(name)?.setValue(ZERO_DEFAULT_FIELDS.includes(name) ? '0.00' : '', {
-        emitEvent: false,
-      });
-    });
-    this.compute();
+ reset(): void {
+  if (!this.referenceNo) {
+    console.error('Reference number is missing');
+    return;
   }
 
+  this.showDeletePopup = true;
+}
+confirmDeleteTotalLoss(): void {
+  this.service
+    .postService(
+      API_PATH.Delete_Total_Loss + encodeURIComponent(this.referenceNo),
+      {}
+    )
+    .subscribe({
+      next: (res: any) => {
+
+        console.log('Delete Response:', res);
+        this.showDeletePopup = false;
+        this.cdr.detectChanges();
+
+        if (res?.httpStatus === 'OK') {
+
+          this.form.reset({
+            idv: '0.00',
+            idv_rti: '0.00',
+            missing_item: '0.00',
+            wreck_value: '0.00',
+            wreck_value_wo_rc: '0.00',
+            total_repair_basis: '',
+            trb_deductions: '',
+            dismantling_est: '',
+            policyExcess: '',
+            excessClause: '',
+            parts_cost: '',
+            suspected_parts: '',
+            tax_on_assessed_parts: '',
+            dep_amt_wo_tax: '',
+            metal_dep_per: '',
+            labour_wo_tax: '',
+            indeminity_rate: '',
+            salvage: '',
+            imt23_wo_tax: '',
+            rtiToggle: false,
+            clToggle: false
+          });
+
+          this.compute();
+
+          this.saved = false;
+          this.saveLabel = 'Save';
+          this.showDeletePopup = false;
+
+        } else {
+          console.error('Delete failed:', res);
+        }
+      },
+
+      error: (error: any) => {
+        console.error('Delete API Error:', error);
+      }
+    });
+}
     print(): void {
     const preview = this.doc.getElementById('tlctlPreviewContent');
     if (!preview) {

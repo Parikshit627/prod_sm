@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild,Output, EventEmitter } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -109,6 +109,7 @@ regAbbreviation: any;
   fullName: any;
   today: Date = new Date();
   apiConstant = API_PATH;
+  @Output() riReportSaved = new EventEmitter<boolean>();//abhi
 
   @ViewChild('editor', { static: false }) editorRef!: ElementRef<HTMLElement>;
   @ViewChild('pdfTable', { static: false }) pdfTable!: ElementRef<HTMLElement>; // Reference to the report container
@@ -150,6 +151,12 @@ regAbbreviation: any;
   billThreshold: number | null = null;
   billThresholdPreset: ThresholdPreset = 'all';
   customThresholdValue: number | null = null;
+reportDate: string = this.getTodayDate();
+reportDateForPicker: string = this.toPickerDate(this.reportDate);
+registrationAddress: string = '';
+
+isDateEditing = false;
+private previousReportDate = '';
 
   // ── A4 pagination spec ───────────────────────────────────────────────
   // The on-screen sheet and the generated PDF are driven by the SAME numbers:
@@ -220,7 +227,7 @@ regAbbreviation: any;
     this.fullName = localStorage.getItem('fullName');
 this.regAbbreviation = localStorage.getItem('regAbbreviation');
     console.log('FullName from LocalStorage:', this.fullName);
-
+this.getRegistrationDetails();
     const request = `${this.companyGenId}&insurenceGenId=${this.insurenceGenId}&workedByUserId=${this.userName}`;
 
     this.service.getService(this.apiConstant.View_Survey_Wizard_save_Details, request).subscribe({
@@ -315,7 +322,10 @@ if (signUUID) {
           ...this.reportData,
           ...res.data
         };
-
+this.reportDate = this.formatSavedReportDate(
+  res.data?.reportDate
+);
+this.reportDateForPicker = this.toPickerDate(this.reportDate);
         console.log(
           'Saved RI Report loaded:',
           this.reportData
@@ -374,6 +384,7 @@ if (signUUID) {
 
         this.reportLocked = true;
         this.editorSavedCue = true;
+        this.riReportSaved.emit(true);//abhi
 
 
         // ==========================================
@@ -442,7 +453,7 @@ saveRIReport(onSuccess?: () => void): void {
   const payload = {
 
     referenceNo: this.referenceNo,
-
+reportDate: this.reportDate,
     licenseNumber: this.reportData.licenseNumber,
     licenseValidity: this.reportData.licenseValidity,
     phoneNo: this.reportData.phoneNo,
@@ -550,6 +561,112 @@ saveRIReport(onSuccess?: () => void): void {
     return value ?? 'NA';
   }
 
+
+getTodayDate(): string {
+  const date = new Date();
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+
+  return `${day}/${month}/${year}`;
+}
+
+// Manual typing: DD/MM/YYYY
+onManualReportDateChange(value: string): void {
+  const digits = (value || '').replace(/\D/g, '').slice(0, 8);
+
+  let formatted = digits;
+
+  if (digits.length > 4) {
+    formatted =
+      `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  } else if (digits.length > 2) {
+    formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  }
+
+  this.reportDate = formatted;
+
+  // Update calendar only when a complete valid date is entered
+  if (digits.length === 8) {
+    const [day, month, year] = formatted.split('/').map(Number);
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    ) {
+      this.reportDateForPicker =
+        `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+}
+
+// Load saved date in DD/MM/YYYY format
+formatSavedReportDate(value: any): string {
+  if (!value) return this.getTodayDate();
+
+  const dateValue = String(value).trim();
+
+  // DD/MM/YYYY or DD-MM-YYYY
+  const dmy = dateValue.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+
+  if (dmy) {
+    return `${dmy[1]}/${dmy[2]}/${dmy[3]}`;
+  }
+
+  // YYYY-MM-DD or ISO date-time
+  const iso = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+  if (iso) {
+    return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  }
+
+  return this.getTodayDate();
+}
+
+// Convert DD/MM/YYYY to YYYY-MM-DD for calendar
+toPickerDate(value: string): string {
+  if (!value) return '';
+
+  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return '';
+
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+openDateEditor(): void {
+  this.previousReportDate = this.reportDate;
+  this.reportDateForPicker = this.toPickerDate(this.reportDate);
+  this.isDateEditing = true;
+}
+
+onReportDateChange(value: string): void {
+  if (!value) return;
+
+  const [year, month, day] = value.split('-');
+
+  this.reportDateForPicker = value;
+  this.reportDate = `${day}/${month}/${year}`;
+}
+
+saveReportDate(): void {
+  if (!this.reportDateForPicker) {
+    return;
+  }
+
+  // Ensure the displayed date is DD/MM/YYYY
+  this.onReportDateChange(this.reportDateForPicker);
+  this.isDateEditing = false;
+  this.schedule();
+}
+
+cancelDateEdit(): void {
+  this.reportDate = this.previousReportDate;
+  this.reportDateForPicker = this.toPickerDate(this.reportDate);
+  this.isDateEditing = false;
+}
+
   // Handle input and update content when the user types
   onInput(editor: HTMLElement): void {
     const content = editor.innerHTML;
@@ -560,7 +677,45 @@ saveRIReport(onSuccess?: () => void): void {
   onEditorFocus(): void {
     this.editorSavedCue = false;
   }
+private getRegistrationDetails(): void {
+  const companyGenId = localStorage.getItem('companyGenId') || '';
+  const userName = localStorage.getItem('userName') || '';
 
+  if (!userName || !companyGenId) {
+    console.warn('Registration details: userName/companyGenId missing');
+    return;
+  }
+
+  const request =
+    `${encodeURIComponent(userName)}` +
+    `&companyRegGenId=${encodeURIComponent(companyGenId)}`;
+
+  this.service.getService(
+    this.apiConstant.Get_Registration_Details,
+    request
+  ).subscribe({
+    next: (res: any) => {
+      if (res?.httpStatus === 'OK' && res?.data?.registered) {
+        const registered = res.data.registered;
+
+        this.registrationAddress = [
+          registered.location,
+          registered.district,
+          registered.state
+        ]
+          .filter((value: any) =>
+            value != null && String(value).trim() !== ''
+          )
+          .join(', ');
+
+        console.log('Registration Address:', this.registrationAddress);
+      }
+    },
+    error: (err: any) => {
+      console.error('Registration Details API Error:', err);
+    }
+  });
+}
   // ═══════════════════════════════════════════════════════════════════
   // PAGINATION — on-screen page-break guides + the source of truth for
   // how the PDF gets sliced. Debounced (schedule()) so it only runs once
@@ -1024,6 +1179,7 @@ async handleSave(): Promise<void> {
   private lockReport(): void {
     this.reportLocked = true;
     this.editorSavedCue = true;
+      this.riReportSaved.emit(true);//abhi
   }
 
   private unlockReport(): void {

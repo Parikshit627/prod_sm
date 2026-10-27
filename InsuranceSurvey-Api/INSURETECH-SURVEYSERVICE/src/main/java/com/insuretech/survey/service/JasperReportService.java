@@ -13,6 +13,6 @@ public interface JasperReportService {
     
     ResponseModel generateCommericalDetailedAssessmentReport(Long insurenceGenId, String companyGenId);
     
-    ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId);
+    ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId,String type);
 
 }

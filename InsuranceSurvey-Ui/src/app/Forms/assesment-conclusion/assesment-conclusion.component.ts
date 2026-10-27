@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, OnChanges, SimpleChanges, Input } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, OnChanges, SimpleChanges, Input, Output, EventEmitter } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
@@ -18,6 +18,7 @@ export class AssesmentConclusionComponent implements OnInit, OnChanges {
   @Input() deputingOfficeFull!: string;
   @Input() surveyLocationNames!: string;
   @Input() dateOfloss!: any;
+  @Output() commercialConclusionSaved = new EventEmitter<boolean>();//abhi
 
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -198,6 +199,15 @@ export class AssesmentConclusionComponent implements OnInit, OnChanges {
       this.service.getService2(this.apiConstant.Assesement_Conclusion_View, request).subscribe({
         next: (response: any) => {
           this.assessmentconclusionViewData = response.data || {};
+          //abhi start
+           // Reopen / Back ke baad saved Com. Conclusion status
+  if (
+    response.data &&
+    typeof response.data === 'object' &&
+    Object.keys(response.data).length > 0
+  ) {
+    this.commercialConclusionSaved.emit(true);
+  }//abhi end
           this.setAssessmentConclusionData(); // Map data to variables
           this.cdr.detectChanges();
           resolve();
@@ -424,6 +434,7 @@ export class AssesmentConclusionComponent implements OnInit, OnChanges {
         console.log('Save Assessment API Response:', response);
         // alert('Assessment data saved successfully!');
         this.openConfirmationPopup('success', 'Conclusion saved successfully.');
+         this.commercialConclusionSaved.emit(true);//abhi
       },
       error: (err: any) => {
         console.error('Error saving assessment data:', err);

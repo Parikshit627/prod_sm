@@ -2832,3 +2832,43 @@ mat-hint.desc {
 .left-panel {
   padding-bottom: 70px;
 }
+.total-loss-container {
+  width: 100%;
+  margin-top: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+
+
+.buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.save-next-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.buttons-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0 0.5rem;
+
+  .left-buttons {
+    display: flex;
+    align-items: center;
+  }
+
+  .right-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem; /* Space between Back, Save, and Next buttons */
+  }
+}

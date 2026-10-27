@@ -23,15 +23,60 @@
       <span class="pill">Fire</span><span class="pill">Marine Cargo</span><span class="pill">Motor</span>
       <span class="pill">Engineering</span><span class="pill">Miscellaneous</span>
     </div>
-    <div class="addr">{{ reportData.address }}</div>
+    <div class="addr">
+  {{ registrationAddress || reportData.address }}
+</div>
   </div>
 
   <hr class="rule">
-
-  <div class="meta-row">
-    <div><b>Ref No.</b> <strong>{{ reportData.otherRefNo }}</strong></div>
-    <div><b>Date</b> <strong>{{ today | date:'dd-MM-yyyy' }}</strong></div>
+<div class="meta-row">
+  <div>
+    <b>Ref No.</b>
+    <strong>{{ reportData.otherRefNo }}</strong>
   </div>
+
+  
+<div class="report-date">
+  <b>Date</b>
+
+  <ng-container *ngIf="!isDateEditing; else dateEditMode">
+    <span class="report-date-text">{{ reportDate }}</span>
+
+    <button
+      type="button"
+      class="date-edit-btn"
+      title="Edit date"
+      aria-label="Edit date"
+      (click)="openDateEditor()">
+      ✎
+    </button>
+  </ng-container>
+
+  <ng-template #dateEditMode>
+    <input
+      type="date"
+      class="report-date-calendar"
+      [value]="reportDateForPicker"
+      (change)="onReportDateChange($any($event.target).value)"
+      aria-label="Choose report date" />
+
+    <button
+      type="button"
+      class="date-save-btn"
+      (click)="saveReportDate()">
+      Save
+    </button>
+
+    <button
+      type="button"
+      class="date-cancel-btn"
+      (click)="cancelDateEdit()">
+      Cancel
+    </button>
+  </ng-template>
+</div>
+
+</div>
 
   <div class="report-title"><span>Reinspection Survey Report</span><div class="bar"></div></div>
 

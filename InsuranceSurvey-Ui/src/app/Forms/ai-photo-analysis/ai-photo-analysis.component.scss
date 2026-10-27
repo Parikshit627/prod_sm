@@ -1,0 +1,1373 @@
+:host {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================================
+   PAGE
+========================================================== */
+
+.ai-analysis-page {
+  min-height: 75vh;
+  padding: 20px;
+  background: #f4f6fb;
+  box-sizing: border-box;
+  color: #172033;
+}
+
+/* ==========================================================
+   HEADER
+========================================================== */
+
+.ai-analysis-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+  background: #214fc4;
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.back-button {
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.header-title mat-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.header-title h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.vehicle-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.vehicle-info strong {
+  font-size: 16px;
+}
+
+/* ==========================================================
+   MAIN LAYOUT
+========================================================== */
+
+.ai-analysis-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.ai-gallery-panel,
+.ai-workspace-panel {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 16px rgba(15, 35, 80, 0.07);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================================================
+   PANEL HEADERS
+========================================================== */
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.panel-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #172033;
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.panel-header h3 mat-icon {
+  color: #3156c4;
+}
+
+.panel-header p {
+  margin: 0;
+  color: #7b8496;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.photo-count {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 50px;
+  background: #e9efff;
+  color: #214fc4;
+  font-weight: 600;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* ==========================================================
+   LEFT PHOTO GALLERY
+========================================================== */
+
+.ai-gallery-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-content: start;
+  min-height: 200px;
+}
+
+.ai-photo-card {
+  position: relative;
+  border: 1px solid #dce2ee;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  cursor: grab;
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.ai-photo-card:hover {
+  border-color: #9aafe8;
+  box-shadow: 0 4px 14px rgba(33, 79, 196, 0.12);
+}
+
+.ai-photo-card.selected {
+  border: 2px solid #3156c4;
+}
+
+.ai-photo-card:active {
+  cursor: grabbing;
+}
+
+.ai-photo-image {
+  position: relative;
+  height: 145px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #eef1f6;
+  overflow: hidden;
+}
+
+.ai-photo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ==========================================================
+   IMAGE LOADING / ERROR
+========================================================== */
+
+.image-loading,
+.image-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #7c8799;
+  font-size: 12px;
+  background: #eef1f6;
+}
+
+.image-error mat-icon {
+  font-size: 30px;
+  width: 30px;
+  height: 30px;
+}
+
+/* ==========================================================
+   PHOTO DETAILS IN GALLERY
+========================================================== */
+
+.ai-photo-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 10px 8px;
+  overflow-wrap: anywhere;
+}
+
+.ai-photo-details strong {
+  font-size: 14px;
+  color: #172033;
+  line-height: 1.4;
+}
+
+.ai-photo-details small {
+  color: #7c8799;
+  font-size: 12px;
+}
+
+.selected-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 8px;
+  color: #16803d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.selected-badge mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+
+.drag-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  background: #f7f9fd;
+  color: #7a87a0;
+  font-size: 11px;
+  border-top: 1px solid #edf0f6;
+}
+
+.drag-hint mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+
+/* ==========================================================
+   RIGHT WORKSPACE
+========================================================== */
+
+.ai-drop-zone {
+  min-height: 480px;
+  padding: 20px;
+  border: 2px dashed #b9c8e5;
+  border-radius: 12px;
+  background: #f9faff;
+  box-sizing: border-box;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.ai-drop-zone.cdk-drop-list-receiving {
+  background: #edf2ff;
+  border-color: #3156c4;
+}
+
+.ai-drop-zone.has-photos {
+  background: #fff;
+  border-style: solid;
+  border-color: #dce2ee;
+}
+
+/* ==========================================================
+   EMPTY DROP PLACEHOLDER
+========================================================== */
+
+.ai-drop-placeholder {
+  min-height: 435px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #8290aa;
+}
+
+.placeholder-icon {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: #eaf0ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.placeholder-icon mat-icon {
+  font-size: 46px;
+  width: 46px;
+  height: 46px;
+  color: #3156c4;
+}
+
+.ai-drop-placeholder h3 {
+  color: #33415c;
+  font-size: 20px;
+  margin: 0 0 10px;
+}
+
+.ai-drop-placeholder p {
+  max-width: 340px;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* ==========================================================
+   SELECTED PHOTO GRID
+========================================================== */
+
+.ai-selected-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+  align-content: start;
+}
+
+.ai-selected-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #dce2ee;
+  border-radius: 12px;
+  background: #fff;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+/* ==========================================================
+   SELECTED IMAGE
+   The selected card displays only the image.
+========================================================== */
+
+.selected-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 175px;
+  background: #eef1f6;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.selected-image-wrapper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ==========================================================
+   PHOTO NUMBER BADGE
+========================================================== */
+
+.selected-number {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #214fc4;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+}
+
+/* ==========================================================
+   REMOVE BUTTON
+   Fixed inside the image's top-right corner.
+========================================================== */
+
+.remove-photo-btn {
+  position: absolute !important;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #d32f2f !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  line-height: 1;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.remove-photo-btn:hover {
+  background: #fff !important;
+  transform: scale(1.06);
+}
+
+.remove-photo-btn mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  line-height: 20px;
+  margin: 0;
+}
+
+/* ==========================================================
+   WORKSPACE FOOTER
+========================================================== */
+
+.ai-workspace-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e9edf5;
+}
+
+.selection-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #67738a;
+  font-size: 14px;
+}
+
+.selection-info mat-icon {
+  color: #3156c4;
+}
+
+.analyze-button {
+  min-width: 210px;
+  min-height: 50px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.analyze-button mat-icon {
+  margin-right: 6px;
+}
+
+/* ==========================================================
+   LOADING STATE
+========================================================== */
+
+.ai-loading {
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  color: #64748b;
+}
+
+.ai-loading h3 {
+  margin: 10px 0 0;
+  color: #33415c;
+}
+
+.ai-loading p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ==========================================================
+   ERROR STATE
+========================================================== */
+
+.ai-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 10px;
+  background: #fff0f0;
+  color: #b42318;
+  overflow-wrap: anywhere;
+}
+
+.ai-error mat-icon {
+  flex-shrink: 0;
+}
+
+/* ==========================================================
+   EMPTY GALLERY STATE
+========================================================== */
+
+.ai-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 50px 15px;
+  color: #8290aa;
+}
+
+.ai-empty-state mat-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+}
+
+.ai-empty-state h3 {
+  color: #33415c;
+  margin: 16px 0 8px;
+}
+
+.ai-empty-state p {
+  font-size: 14px;
+}
+
+/* ==========================================================
+   AI ANALYSIS RESULTS
+========================================================== */
+
+.analysis-results {
+  padding: 24px;
+  margin: 24px 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(15, 35, 80, 0.08);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* ==========================================================
+   RESULTS HEADER
+========================================================== */
+
+.results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.results-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: #172033;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.results-header h2 mat-icon {
+  color: #3156c4;
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.results-header p {
+  margin: 0;
+  color: #7b8496;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.results-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #eaf0ff;
+  color: #214fc4;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   RESULT CARD
+========================================================== */
+
+.analysis-result-card {
+  margin-bottom: 24px;
+  border: 1px solid #dce2ee;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.analysis-result-card:last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================================
+   RESULT CARD HEADER
+========================================================== */
+
+.result-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  background: #f7f9fd;
+  border-bottom: 1px solid #e5eaf3;
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.result-title h3 {
+  margin: 0;
+  color: #172033;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.result-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 50%;
+  background: #214fc4;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.result-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #e8f7ed;
+  color: #16803d;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.result-status mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+
+/* ==========================================================
+   RESULT BODY
+========================================================== */
+
+.result-card-body {
+  padding: 20px;
+  min-width: 0;
+}
+
+/* ==========================================================
+   IMAGE TYPE
+========================================================== */
+
+.result-image-type {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.result-label,
+.detail-label {
+  color: #77849a;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.image-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #eaf0ff;
+  color: #3156c4;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ==========================================================
+   RESULT IMAGE SECTION
+========================================================== */
+
+.result-image-section {
+  margin-bottom: 28px;
+}
+
+.result-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.result-section-heading h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #26354d;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.result-section-heading h4 mat-icon {
+  color: #3156c4;
+}
+
+.damage-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f0f3fa;
+  color: #52617a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   IMAGE STAGE AND BOUNDING BOX OVERLAY
+========================================================== */
+
+.result-image-stage {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #dce2ee;
+  border-radius: 12px;
+  background: #eef1f6;
+  line-height: 0;
+}
+
+.result-main-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 650px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+/*
+  The bounding-box layer covers the same area as the image.
+  The image must preserve its aspect ratio so percentage
+  coordinates align with the displayed image.
+*/
+
+.bounding-box-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Individual detected damage box */
+
+.damage-bounding-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid #ff3b30;
+  background: rgba(255, 59, 48, 0.08);
+  border-radius: 2px;
+}
+
+/* Label displayed above the bounding box */
+
+.bounding-box-label {
+  position: absolute;
+  left: -3px;
+  top: -28px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  padding: 5px 9px;
+  background: #e52b24;
+  color: #fff;
+  border-radius: 5px 5px 5px 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* ==========================================================
+   IMAGE CAPTION
+========================================================== */
+
+.image-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  color: #8994a7;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ==========================================================
+   DETECTED DAMAGES
+========================================================== */
+
+.detected-damages-section {
+  margin-top: 24px;
+}
+
+.no-damage-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #f0faf3;
+  color: #16803d;
+  font-size: 14px;
+}
+
+.no-damage-state mat-icon {
+  color: #16803d;
+}
+
+/* ==========================================================
+   INDIVIDUAL DAMAGE ITEM
+========================================================== */
+
+.damage-item {
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid #e1e7f0;
+  border-radius: 12px;
+  background: #f9faff;
+}
+
+.damage-item:last-child {
+  margin-bottom: 0;
+}
+
+.damage-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.damage-item-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.damage-item-title h4 {
+  margin: 0;
+  color: #26354d;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.damage-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 50%;
+  background: #e9efff;
+  color: #3156c4;
+  font-size: 12px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+/* ==========================================================
+   SEVERITY BADGES
+========================================================== */
+
+.severity-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #edf0f5;
+  color: #52617a;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.severity-badge.minor,
+.severity-badge.low {
+  background: #fff0d8;
+  color: #9a5b00;
+}
+
+.severity-badge.moderate,
+.severity-badge.medium {
+  background: #fff0d8;
+  color: #a15b00;
+}
+
+.severity-badge.severe,
+.severity-badge.high,
+.severity-badge.critical {
+  background: #ffe5e5;
+  color: #c62828;
+}
+
+/* ==========================================================
+   DAMAGE DETAILS GRID
+========================================================== */
+
+.damage-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.damage-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #edf0f6;
+}
+
+.damage-detail strong {
+  color: #26354d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================
+   REPAIR / REPLACE BADGES
+========================================================== */
+
+.repair-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #edf0f5;
+  color: #52617a;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+}
+
+.repair-badge.repair {
+  background: #e3f7e9;
+  color: #16803d;
+}
+
+.repair-badge.replace {
+  background: #ffe5e5;
+  color: #c62828;
+}
+
+/* ==========================================================
+   DAMAGE DESCRIPTION
+========================================================== */
+
+.damage-description {
+  padding: 14px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #edf0f6;
+}
+
+.damage-description p {
+  margin: 8px 0 0;
+  color: #52617a;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================
+   RESPONSIVE: TABLET
+========================================================== */
+
+@media (max-width: 1100px) {
+  .ai-analysis-layout {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  }
+
+  .ai-gallery-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-drop-zone {
+    min-height: 400px;
+  }
+
+  .ai-drop-placeholder {
+    min-height: 355px;
+  }
+
+  .damage-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================
+   RESPONSIVE: SMALL TABLET
+========================================================== */
+
+@media (max-width: 850px) {
+  .ai-analysis-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-gallery-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ai-analysis-header {
+    flex-wrap: wrap;
+  }
+
+  .vehicle-info {
+    margin-left: auto;
+  }
+
+  .analysis-results {
+    margin: 20px;
+  }
+}
+
+/* ==========================================================
+   RESPONSIVE: MOBILE
+========================================================== */
+
+@media (max-width: 600px) {
+  .ai-analysis-page {
+    padding: 10px;
+  }
+
+  .ai-analysis-header {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .header-title h2 {
+    font-size: 19px;
+  }
+
+  .vehicle-info {
+    width: 100%;
+    align-items: flex-start;
+    margin-left: 0;
+  }
+
+  .ai-gallery-panel,
+  .ai-workspace-panel {
+    padding: 14px;
+  }
+
+  .ai-gallery-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-photo-image {
+    height: 120px;
+  }
+
+  .ai-drop-zone {
+    min-height: 320px;
+    padding: 12px;
+  }
+
+  .ai-drop-placeholder {
+    min-height: 280px;
+  }
+
+  .ai-selected-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .selected-image-wrapper {
+    height: 130px;
+  }
+
+  .selected-number {
+    top: 7px;
+    left: 7px;
+    min-width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .remove-photo-btn {
+    top: 6px;
+    right: 6px;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+  }
+
+  .remove-photo-btn mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    line-height: 18px;
+  }
+
+  .ai-workspace-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .analyze-button {
+    width: 100%;
+  }
+
+  /* RESULTS */
+
+  .analysis-results {
+    margin: 12px 10px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .results-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .results-header h2 {
+    font-size: 21px;
+  }
+
+  .result-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .result-card-body {
+    padding: 14px;
+  }
+
+  .result-title h3 {
+    font-size: 15px;
+  }
+
+  .result-section-heading h4 {
+    font-size: 15px;
+  }
+
+  .result-image-stage {
+    border-radius: 8px;
+  }
+
+  .damage-details-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .damage-item {
+    padding: 12px;
+  }
+
+  .damage-item-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .damage-item-title h4 {
+    font-size: 15px;
+  }
+
+  .damage-description {
+    padding: 12px;
+  }
+
+  .bounding-box-label {
+    max-width: 150px;
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .damage-bounding-box {
+    border-width: 2px;
+  }
+}
+
+/* ==========================================================
+   RESPONSIVE: VERY SMALL MOBILE
+========================================================== */
+
+@media (max-width: 380px) {
+  .ai-selected-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-image-wrapper {
+    height: 180px;
+  }
+
+  .ai-gallery-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel-header h3 {
+    font-size: 16px;
+  }
+
+  .panel-header p {
+    font-size: 12px;
+  }
+}
+
+/* Gallery cards show only the photo */
+.ai-photo-card {
+  overflow: hidden;
+}
+
+.ai-photo-image {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  background: #eef2f7;
+}
+
+.ai-photo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Workspace selected photos */
+.ai-selected-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.selected-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.selected-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Remove any leftover filename spacing */
+.ai-photo-details,
+.selected-photo-details {
+  display: none;
+}
+
+
+.ai-analysis-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  margin-top: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+}
+
+.ai-analysis-loading h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ai-analysis-loading p {
+  margin: 0;
+  color: #64748b;
+}
+.results-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+}

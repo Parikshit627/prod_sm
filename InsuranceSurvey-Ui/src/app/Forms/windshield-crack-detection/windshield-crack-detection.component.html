@@ -1,0 +1,509 @@
+<div class="windshield-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="heading-left">
+      <button class="back-button" type="button" (click)="close.emit()">
+        <span class="back-arrow">←</span>
+        Back to Photo Wizard
+      </button>
+
+      <div>
+        <div class="eyebrow">SURVEYMASTER · AI INSPECTION</div>
+        <h1>Windshield Crack Detection</h1>
+        <p>
+          Upload vehicle windshield photos and generate a detailed damage
+          assessment.
+        </p>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <span class="status-dot"></span>
+      Python Analysis API
+    </div>
+  </header>
+
+  <!-- Batch progress -->
+  <div class="batch-progress" *ngIf="batchAnalyzing">
+    <div class="spinner"></div>
+    <div class="progress-copy">
+      <strong>Analyzing windshield photos...</strong>
+      <span>
+        {{ completedPhotos }} of {{ photos.length }} photos completed. Please
+        wait until all requests finish.
+      </span>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- LEFT: Photo queue -->
+    <aside class="photo-sidebar">
+      <div class="sidebar-heading">
+        <div>
+          <h2>Photo Queue</h2>
+          <p>Manage your inspection images</p>
+        </div>
+
+        <span class="photo-count">{{ photos.length }}/{{ MAX_PHOTOS }}</span>
+      </div>
+
+      <div class="queue-summary">
+        <div class="summary-icon">▧</div>
+        <div>
+          <strong>{{ photos.length }} photos selected</strong>
+          <span>Maximum {{ MAX_PHOTOS }} photos per batch</span>
+        </div>
+      </div>
+
+      <div class="limit-warning" *ngIf="photos.length >= MAX_PHOTOS">
+        <strong>Photo limit reached</strong>
+        <p>
+          You have selected all {{ MAX_PHOTOS }} photos. Remove a photo before
+          adding another.
+        </p>
+      </div>
+
+      <div class="empty-queue" *ngIf="photos.length === 0">
+        <div class="empty-icon">▧</div>
+        <strong>No photos selected</strong>
+        <p>Add windshield photos using the upload area.</p>
+      </div>
+
+      <div class="photo-queue">
+        <article class="queue-item" *ngFor="let photo of photos; let i = index">
+          <div class="queue-thumbnail">
+            <img [src]="photo.previewUrl" [alt]="photo.file.name" />
+
+            <span class="queue-number">{{ i + 1 }}</span>
+          </div>
+
+          <div class="queue-info">
+            <strong [title]="photo.file.name">{{ photo.file.name }}</strong>
+            <span>{{ (photo.file.size / 1048576).toFixed(2) }} MB</span>
+
+            <span class="queue-status" *ngIf="photo.loading">
+              <span class="mini-spinner"></span>
+              Processing
+            </span>
+
+            <span class="queue-status success" *ngIf="photo.result">
+              ✓ Completed
+            </span>
+
+            <span
+              class="queue-status failed"
+              *ngIf="photo.errorMessage && !photo.loading"
+            >
+              ⚠ Failed
+            </span>
+          </div>
+
+          <button
+            class="remove-button"
+            type="button"
+            title="Remove photo"
+            aria-label="Remove photo"
+            (click)="removePhoto(photo.id)"
+            [disabled]="batchAnalyzing"
+          >
+            ×
+          </button>
+        </article>
+      </div>
+
+      <div class="sidebar-actions">
+        <button
+          class="secondary-button full-width"
+          type="button"
+          (click)="clearAllPhotos()"
+          [disabled]="photos.length === 0 || batchAnalyzing"
+        >
+          Clear all photos
+        </button>
+
+        <div class="privacy-note">
+          <span>ⓘ</span>
+          Each photo is sent separately to the analysis API. Results are
+          displayed independently.
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Upload and results -->
+    <main class="main-panel">
+      <section class="upload-card">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">STEP 01</span>
+            <h2>Upload windshield photos</h2>
+            <p>Choose files or drag and drop images into the area below.</p>
+          </div>
+
+          <span class="format-chip">JPG · JPEG · PNG</span>
+        </div>
+
+        <div
+          class="drop-zone"
+          [class.drag-active]="isDragOver"
+          [class.limit-reached]="photos.length >= MAX_PHOTOS"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <div class="upload-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path
+                d="M32 42V12M20 24l12-12 12 12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M12 38v13a5 5 0 005 5h30a5 5 0 005-5V38"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+
+          <h3>
+            {{
+              isDragOver
+                ? "Drop your photos here"
+                : "Drag and drop windshield photos"
+            }}
+          </h3>
+
+          <p>Or select images from your computer</p>
+
+          <label
+            class="choose-files-button"
+            [class.disabled]="photos.length >= MAX_PHOTOS || batchAnalyzing"
+          >
+            Browse photos
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+              multiple
+              [disabled]="photos.length >= MAX_PHOTOS || batchAnalyzing"
+              (change)="onFileSelected($event)"
+            />
+          </label>
+
+          <div class="upload-rules">
+            <span>Maximum {{ MAX_PHOTOS }} photos</span>
+            <span class="rule-separator">•</span>
+            <span>25 MB per photo</span>
+          </div>
+        </div>
+
+        <div class="limit-warning" *ngIf="photos.length >= MAX_PHOTOS">
+          <strong>⚠ Maximum photo count reached</strong>
+          <p>
+            You can analyze these {{ MAX_PHOTOS }} photos now. To add more,
+            remove a photo or increase MAX_PHOTOS in the Angular component.
+          </p>
+        </div>
+
+        <div class="error-banner" *ngIf="errorMessage">
+          <strong>Upload notice</strong>
+          <p>{{ errorMessage }}</p>
+        </div>
+
+        <div class="selected-summary" *ngIf="photos.length > 0">
+          <div>
+            <strong
+              >{{ photos.length }} of {{ MAX_PHOTOS }} photos selected</strong
+            >
+            <span>Ready for individual image analysis</span>
+          </div>
+
+          <div class="summary-track">
+            <span [style.width.%]="(photos.length / MAX_PHOTOS) * 100"></span>
+          </div>
+        </div>
+
+        <div class="primary-actions">
+          <button
+            class="analyze-button"
+            type="button"
+            (click)="analyzeAllPhotos()"
+            [disabled]="!canAnalyze"
+          >
+            <span *ngIf="!batchAnalyzing">✦ Analyze all photos</span>
+            <span *ngIf="batchAnalyzing" class="button-loading">
+              <span class="mini-spinner light"></span>
+              Analyzing {{ completedPhotos }}/{{ photos.length }}...
+            </span>
+          </button>
+
+          <button
+            class="secondary-button"
+            type="button"
+            (click)="printReport()"
+            [disabled]="!hasResults || batchAnalyzing"
+          >
+            ⎙ Print / Save as PDF
+          </button>
+        </div>
+
+        <p class="helper-text">
+          Analysis is automated and intended to support the surveyor. Final
+          assessment should be confirmed by a qualified surveyor.
+        </p>
+      </section>
+
+      <!-- Results -->
+      <section class="results-section" *ngIf="hasResults || batchAnalyzing">
+        <div class="results-heading">
+          <div>
+            <span class="section-kicker">STEP 02</span>
+            <h2>Inspection results</h2>
+            <p>Individual findings for each submitted photo.</p>
+          </div>
+
+          <span class="results-count">
+            {{ completedPhotos }}/{{ photos.length }} completed
+          </span>
+        </div>
+
+        <div class="overall-progress" *ngIf="batchAnalyzing">
+          <div
+            class="overall-progress-fill"
+            [style.width.%]="
+              photos.length ? (completedPhotos / photos.length) * 100 : 0
+            "
+          ></div>
+        </div>
+
+        <article
+          class="result-card"
+          *ngFor="let photo of photos; let i = index"
+        >
+          <div class="result-card-header">
+            <div class="result-title">
+              <span class="result-number">{{ i + 1 }}</span>
+              <div>
+                <h3>{{ photo.file.name }}</h3>
+                <p>Windshield inspection report</p>
+              </div>
+            </div>
+
+            <span class="result-state processing" *ngIf="photo.loading">
+              <span class="mini-spinner"></span> Processing
+            </span>
+
+            <span class="result-state completed" *ngIf="photo.result">
+              ✓ Completed
+            </span>
+
+            <span
+              class="result-state failed"
+              *ngIf="photo.errorMessage && !photo.loading"
+            >
+              ⚠ Failed
+            </span>
+          </div>
+
+          <div class="result-error" *ngIf="photo.errorMessage">
+            {{ photo.errorMessage }}
+          </div>
+
+          <div class="result-loading" *ngIf="photo.loading && !photo.result">
+            <div class="large-spinner"></div>
+            <strong>Analyzing image {{ i + 1 }}</strong>
+            <p>Detecting windshield damage and calculating severity...</p>
+          </div>
+
+          <ng-container *ngIf="photo.result as result">
+            <div class="metric-grid">
+              <div class="metric-card">
+                <span>Damage detected</span>
+                <strong>{{ result.damage_detected ? "Yes" : "No" }}</strong>
+              </div>
+
+              <div class="metric-card">
+                <span>Severity</span>
+                <strong
+                  class="severity-value"
+                  [ngClass]="
+                    (result.severity?.grade || 'unknown').toLowerCase()
+                  "
+                >
+                  {{ result.severity?.grade || "Not available" }}
+                </strong>
+              </div>
+
+              <div class="metric-card">
+                <span>Damage points</span>
+                <strong>{{ result.num_damage_points }}</strong>
+              </div>
+
+              <div class="metric-card">
+                <span>Processing time</span>
+                <strong>
+                  {{
+                    result.processing_ms != null
+                      ? (result.processing_ms / 1000).toFixed(2) + " sec"
+                      : "—"
+                  }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="review-warning" *ngIf="result.needs_human_review">
+              <strong>⚠ Surveyor review recommended</strong>
+              <ul>
+                <li *ngFor="let reason of result.review_reasons">
+                  {{ reason }}
+                </li>
+              </ul>
+            </div>
+
+            <div class="report-grid">
+              <div class="report-panel">
+                <h4>Recommendation</h4>
+                <p>
+                  {{
+                    result.severity?.recommendation ||
+                      "No recommendation returned."
+                  }}
+                </p>
+
+                <div class="detail-divider"></div>
+
+                <h4>Severity reasons</h4>
+                <ul
+                  *ngIf="
+                    (result.severity?.reasons?.length || 0) > 0;
+                    else noReasons
+                  "
+                >
+                  <li *ngFor="let reason of result.severity?.reasons">
+                    {{ reason }}
+                  </li>
+                </ul>
+
+                <ng-template #noReasons>
+                  <p class="muted-text">No severity reasons returned.</p>
+                </ng-template>
+
+                <div class="detail-divider"></div>
+
+                <h4>Image quality</h4>
+                <div class="quality-status">
+                  <span
+                    class="quality-indicator"
+                    [class.good]="result.quality?.ok"
+                    [class.warning]="!result.quality?.ok"
+                  ></span>
+
+                  {{ result.quality?.ok ? "Acceptable" : "Quality warning" }}
+                </div>
+
+                <ul *ngIf="(result.quality?.issues?.length || 0) > 0">
+                  <li *ngFor="let issue of result.quality?.issues">
+                    {{ issue }}
+                  </li>
+                </ul>
+
+                <p class="muted-text" *ngIf="result.backend">
+                  Backend: {{ result.backend }}
+                  <span *ngIf="result.model_version">
+                    · Model {{ result.model_version }}
+                  </span>
+                </p>
+              </div>
+
+              <div class="report-panel">
+                <h4>Detected damage details</h4>
+
+                <div class="damage-item" *ngFor="let damage of result.damage">
+                  <div class="damage-item-heading">
+                    <strong>Damage #{{ damage.id }}</strong>
+                    <span>{{ damage.type }}</span>
+                  </div>
+
+                  <div class="detail-row">
+                    <span>Zone</span>
+                    <strong>{{ damage.zone || "—" }}</strong>
+                  </div>
+
+                  <div class="detail-row" *ngIf="damage.confidence != null">
+                    <span>Confidence</span>
+                    <strong>
+                      {{ (damage.confidence * 100).toFixed(1) }}%
+                    </strong>
+                  </div>
+
+                  <div
+                    class="detail-row"
+                    *ngIf="damage.span_pct_of_width != null"
+                  >
+                    <span>Width span</span>
+                    <strong>
+                      {{ damage.span_pct_of_width.toFixed(1) }}%
+                    </strong>
+                  </div>
+
+                  <div
+                    class="detail-row"
+                    *ngIf="damage.length_pct_of_width != null"
+                  >
+                    <span>Length estimate</span>
+                    <strong>
+                      {{ damage.length_pct_of_width.toFixed(1) }}%
+                    </strong>
+                  </div>
+
+                  <div class="damage-warning" *ngIf="damage.touches_edge">
+                    Damage reaches the windshield edge.
+                  </div>
+
+                  <div *ngIf="damage.flags?.length">
+                    <span class="muted-text">Flags</span>
+                    <ul>
+                      <li *ngFor="let flag of damage.flags">{{ flag }}</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <p
+                  class="muted-text"
+                  *ngIf="!result.damage || result.damage.length === 0"
+                >
+                  No individual damage points were returned.
+                </p>
+              </div>
+            </div>
+
+            <div class="annotated-panel" *ngIf="photo.annotatedImageUrl">
+              <div class="annotated-heading">
+                <div>
+                  <h4>Annotated windshield image</h4>
+                  <p>Detection overlay returned by the Python API</p>
+                </div>
+
+                <a
+                  [href]="photo.annotatedImageUrl"
+                  [download]="'windshield-annotated-' + photo.id + '.jpg'"
+                >
+                  Download image
+                </a>
+              </div>
+
+              <img
+                [src]="photo.annotatedImageUrl"
+                alt="Annotated windshield damage detection"
+              />
+            </div>
+          </ng-container>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>

@@ -217,5 +217,32 @@ public class CalculationController {
 	        return response;
 	    }
 	}
+	
+	@PostMapping("/deleteTotalLoss")
+	public ResponseModel deleteTotalLoss(@RequestParam String referenceNo) {
+
+	    String methodName = "deleteTotalLoss";
+
+	    try {
+
+	        log.info(
+	                "Request : Deleting Total Loss for referenceNo: {}, Method Name: {}",
+	                referenceNo,
+	                methodName
+	        );
+
+	        return calculationService.deleteTotalLoss(referenceNo);
+
+	    } catch (Exception e) {
+
+	        log.error("Error while deleting Total Loss", e);
+
+	        ResponseModel response = new ResponseModel();
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error while deleting Total Loss");
+
+	        return response;
+	    }
+	}
 		//chnges aayush end
 }

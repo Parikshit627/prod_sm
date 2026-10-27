@@ -40,8 +40,8 @@
         Annexure
       </button>
       <button mat-menu-item (click)="generateMergeReport()">
-  Merge Report
-</button>
+        Merge Report
+      </button>
     </mat-menu>
 
     <button
@@ -55,24 +55,41 @@
       Generate Report
     </button>
     <mat-menu #generateReportMenu="matMenu">
-      <button mat-menu-item (click)="generateReport('report')">
+      <!-- Spot / Final Report -->
+      <button mat-menu-item [matMenuTriggerFor]="spotFinalReportMenu">
         Spot/Final Report
       </button>
+
+      <!-- Spot / Final Report Sub Menu -->
+      <mat-menu #spotFinalReportMenu="matMenu">
+        <button mat-menu-item (click)="generateReport('report', 'pdf')">
+          PDF
+        </button>
+
+        <button mat-menu-item (click)="generateReport('report', 'docx')">
+          Word
+        </button>
+      </mat-menu>
+
       <button mat-menu-item (click)="generateReport('ri_report')">
         RI Report
       </button>
+
       <button mat-menu-item (click)="generateReport('scrutiny_sheet_report')">
         Scrutiny Sheet Report
       </button>
+
       <button mat-menu-item (click)="generateReport('bill_report')">
         Bill Report
       </button>
+
       <button mat-menu-item (click)="generateReport('assessment_report')">
         Annexure
       </button>
+
       <button mat-menu-item (click)="generateMergeReport()">
-  Merge Report
-</button>
+        Merge Report
+      </button>
     </mat-menu>
   </div>
 </div>
@@ -293,17 +310,29 @@
               </div>
             </fieldset>
             <div class="buttons">
-              <button
-                mat-raised-button
-                color="accent"
-                type="submit"
-                (click)="onSave('next')"
+              <!-- <app-document-ai-extract
+                [file]="policyFile"
+                category="policy"
+                buttonLabel="Extract Policy AI"
+                *ngIf="services.includes(appConstant.featureCode.policy_ai_extraction)"
+                (autoSetDetails)="onPolicyAutoSet($event)"
               >
-                <i class="fas fa-save"></i> Save
-              </button>
-              <button mat-raised-button type="button" (click)="onNext()">
-                <i class="fas fa-arrow-right"></i> Next
-              </button>
+              </app-document-ai-extract> -->
+
+              <div class="save-next-buttons">
+                <button
+                  mat-raised-button
+                  color="accent"
+                  type="submit"
+                  (click)="onSave('next')"
+                >
+                  <i class="fas fa-save"></i> Save
+                </button>
+
+                <button mat-raised-button type="button" (click)="onNext()">
+                  <i class="fas fa-arrow-right"></i> Next
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -654,9 +683,7 @@
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
-                  <mat-label
-                    >Permit Type</mat-label
-                  >
+                  <mat-label>Permit Type</mat-label>
                   <input matInput formControlName="permitType" />
                 </mat-form-field>
                 <mat-form-field appearance="outline">
@@ -746,27 +773,43 @@
               </div>
             </fieldset>
 
-            <div class="buttons">
-              <button
-                mat-raised-button
-                style="background-color: #4caf50; color: white"
-                type="button"
-                (click)="onBack()"
-              >
-                <i class="fas fa-arrow-left"></i> Back
-              </button>
+            <div class="buttons-container">
+              <!-- Left Side: Extract AI -->
+              <div class="left-buttons">
+                <!-- <app-document-ai-extract
+                  [file]="vehicleFile"
+                  category="vehicle"
+                  buttonLabel="Extract Vehicle AI"
+                 *ngIf="services.includes(appConstant.featureCode.rc_ai_extraction)"
+                  (autoSetDetails)="onVehicleAutoSet($event)"
+                >
+                </app-document-ai-extract> -->
+              </div>
 
-              <button
-                mat-raised-button
-                color="accent"
-                type="submit"
-                (click)="onSave('next')"
-              >
-                <i class="fas fa-save"></i> Save
-              </button>
-              <button mat-raised-button type="button" (click)="onNext()">
-                <i class="fas fa-arrow-right"></i> Next
-              </button>
+              <!-- Right Side: Action Buttons -->
+              <div class="right-buttons">
+                <button
+                  mat-raised-button
+                  style="background-color: #4caf50; color: white"
+                  type="button"
+                  (click)="onBack()"
+                >
+                  <i class="fas fa-arrow-left"></i> Back
+                </button>
+
+                <button
+                  mat-raised-button
+                  color="accent"
+                  type="submit"
+                  (click)="onSave('next')"
+                >
+                  <i class="fas fa-save"></i> Save
+                </button>
+
+                <button mat-raised-button type="button" (click)="onNext()">
+                  <i class="fas fa-arrow-right"></i> Next
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -836,24 +879,33 @@
 
               <mat-form-field appearance="outline">
                 <mat-label><i class="fas fa-building"></i>Pincode</mat-label>
-                <input matInput formControlName="pincode" maxlength="6" inputmode="numeric" pattern="[0-9]*"  oninput="this.value=this.value.replace(/[^0-9]/g,'')"/>
+                <input
+                  matInput
+                  formControlName="pincode"
+                  maxlength="6"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                />
                 <mat-error
-  *ngIf="
-    driverParticularsForm.get('pincode')?.hasError('required') &&
-    driverParticularsForm.get('pincode')?.touched
-  "
->
-  Pincode is required
-</mat-error>
+                  *ngIf="
+                    driverParticularsForm
+                      .get('pincode')
+                      ?.hasError('required') &&
+                    driverParticularsForm.get('pincode')?.touched
+                  "
+                >
+                  Pincode is required
+                </mat-error>
 
-<mat-error
-  *ngIf="
-    driverParticularsForm.get('pincode')?.hasError('pattern') &&
-    driverParticularsForm.get('pincode')?.touched
-  "
->
-  Enter valid 6-digit pincode
-</mat-error>
+                <mat-error
+                  *ngIf="
+                    driverParticularsForm.get('pincode')?.hasError('pattern') &&
+                    driverParticularsForm.get('pincode')?.touched
+                  "
+                >
+                  Enter valid 6-digit pincode
+                </mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
@@ -920,7 +972,12 @@
                 >
                   <i class="fas fa-car"></i> Licence Type (Select or Enter)
                 </mat-label>
-                <mat-select formControlName="licenceType" multiple required (opened)="focusLicenceInput()">
+                <mat-select
+                  formControlName="licenceType"
+                  multiple
+                  required
+                  (opened)="focusLicenceInput()"
+                >
                   <mat-select-trigger>
                     {{
                       isArray(driverParticularsForm.get("licenceType")?.value)
@@ -932,19 +989,33 @@
                   </mat-select-trigger>
 
                   <!-- Search & Add Custom Input Field -->
-                  <div 
-                    class="licence-search-container" 
-                    (click)="$event.stopPropagation()" 
+                  <div
+                    class="licence-search-container"
+                    (click)="$event.stopPropagation()"
                     (keydown)="$event.stopPropagation()"
-                    style="position: sticky; top: 0; background: white; z-index: 100; padding: 8px 12px; border-bottom: 1px solid #eee;"
+                    style="
+                      position: sticky;
+                      top: 0;
+                      background: white;
+                      z-index: 100;
+                      padding: 8px 12px;
+                      border-bottom: 1px solid #eee;
+                    "
                   >
                     <input
                       #licenceInput
                       type="text"
                       placeholder="Search or enter custom licence type..."
                       [(ngModel)]="licenceSearchQuery"
-                      [ngModelOptions]="{standalone: true}"
-                      style="width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px;"
+                      [ngModelOptions]="{ standalone: true }"
+                      style="
+                        width: 100%;
+                        padding: 8px 12px;
+                        border: 1px solid #ccc;
+                        border-radius: 4px;
+                        box-sizing: border-box;
+                        font-size: 14px;
+                      "
                     />
                   </div>
 
@@ -953,9 +1024,20 @@
                     *ngIf="licenceSearchQuery && !hasExactMatch()"
                     class="custom-add-option"
                     (click)="addCustomLicence(licenceSearchQuery)"
-                    style="padding: 10px 16px; cursor: pointer; color: #1976d2; font-weight: 500; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px;"
+                    style="
+                      padding: 10px 16px;
+                      cursor: pointer;
+                      color: #1976d2;
+                      font-weight: 500;
+                      border-bottom: 1px solid #f0f0f0;
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                    "
                   >
-                    <mat-icon style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon>
+                    <mat-icon style="font-size: 18px; width: 18px; height: 18px"
+                      >add_circle</mat-icon
+                    >
                     Add "{{ licenceSearchQuery }}" (Custom)
                   </div>
 
@@ -1029,54 +1111,56 @@
               </mat-form-field>
 
               <!-- DL Active -->
-<mat-form-field appearance="outline">
-  <mat-label
-    [ngClass]="{
-      'red-text': driverParticularsForm.get('dlActive')?.value === 'No'
-    }"
-  >
-    <i class="fas fa-check-circle"></i> DL Active?
-  </mat-label>
-  <mat-select formControlName="dlActive">
-    <mat-option value="Yes">Yes</mat-option>
-    <mat-option value="No">No</mat-option>
-  </mat-select>
-</mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label
+                  [ngClass]="{
+                    'red-text':
+                      driverParticularsForm.get('dlActive')?.value === 'No',
+                  }"
+                >
+                  <i class="fas fa-check-circle"></i> DL Active?
+                </mat-label>
+                <mat-select formControlName="dlActive">
+                  <mat-option value="Yes">Yes</mat-option>
+                  <mat-option value="No">No</mat-option>
+                </mat-select>
+              </mat-form-field>
 
-<!-- ✅ DL Remark -->
-<mat-form-field
-  appearance="outline"
-  *ngIf="driverParticularsForm.get('dlActive')?.value === 'Yes'"
->
-  <mat-label>DL Remark</mat-label>
-  <input matInput formControlName="dlRemark" />
-</mat-form-field>
+              <!-- ✅ DL Remark -->
+              <mat-form-field
+                appearance="outline"
+                *ngIf="driverParticularsForm.get('dlActive')?.value === 'Yes'"
+              >
+                <mat-label>DL Remark</mat-label>
+                <input matInput formControlName="dlRemark" />
+              </mat-form-field>
 
-<!-- RC Active -->
-<mat-form-field appearance="outline">
-  <mat-label
-    [ngClass]="{
-      'red-text': driverParticularsForm.get('rcActive')?.value === 'No'
-    }"
-  >
-    <i class="fas fa-check-circle"></i> RC Active?
-  </mat-label>
-  <mat-select formControlName="rcActive">
-    <mat-option value="Yes">Yes</mat-option>
-    <mat-option value="No">No</mat-option>
-  </mat-select>
-</mat-form-field>
+              <!-- RC Active -->
+              <mat-form-field appearance="outline">
+                <mat-label
+                  [ngClass]="{
+                    'red-text':
+                      driverParticularsForm.get('rcActive')?.value === 'No',
+                  }"
+                >
+                  <i class="fas fa-check-circle"></i> RC Active?
+                </mat-label>
+                <mat-select formControlName="rcActive">
+                  <mat-option value="Yes">Yes</mat-option>
+                  <mat-option value="No">No</mat-option>
+                </mat-select>
+              </mat-form-field>
 
-<!-- ✅ RC Remark -->
-<mat-form-field
-  appearance="outline"
-  *ngIf="driverParticularsForm.get('rcActive')?.value === 'Yes'"
->
-  <mat-label>RC Remark</mat-label>
-  <input matInput formControlName="rcRemark" />
-</mat-form-field>
+              <!-- ✅ RC Remark -->
+              <mat-form-field
+                appearance="outline"
+                *ngIf="driverParticularsForm.get('rcActive')?.value === 'Yes'"
+              >
+                <mat-label>RC Remark</mat-label>
+                <input matInput formControlName="rcRemark" />
+              </mat-form-field>
 
-<mat-form-field appearance="outline">
+              <mat-form-field appearance="outline">
                 <mat-label>Relationship Of Driver</mat-label>
                 <input matInput formControlName="relationshipOfDriver" />
               </mat-form-field>
@@ -1091,48 +1175,63 @@
           </fieldset>
 
           <div class="buttons">
-  <div class="verify-left-container">
-    <button mat-raised-button color="primary" [matMenuTriggerFor]="verifyMenu">
-      <mat-icon>verified_user</mat-icon> Verify Online
-    </button>
-    <mat-menu #verifyMenu="matMenu">
-      <button mat-menu-item (click)="openVerificationDialog('DL')">
-        <mat-icon>assignment_ind</mat-icon>
-        <span>Driving License (Sarathi)</span>
-      </button>
-      <button mat-menu-item (click)="openVerificationDialog('RC')">
-        <mat-icon>directions_car</mat-icon>
-        <span>Vehicle RC (Vahan)</span>
-      </button>
-      <button mat-menu-item (click)="openVerificationDialog('Fitness')">
-        <mat-icon>fact_check</mat-icon>
-        <span>Fitness Certificate</span>
-      </button>
-    </mat-menu>
-  </div>
+            <!-- <app-document-ai-extract
+              [file]="driverFile"
+              [category]="'driver'"
+              buttonLabel="Extract Driver AI"
+              *ngIf="services.includes(appConstant.featureCode.dl_ai_extraction)"
+              (autoSetDetails)="onDriverAutoSet($event)"
+            >
+            </app-document-ai-extract> -->
+            <div class="verify-left-container">
+              <button
+                mat-raised-button
+                color="primary"
+                [matMenuTriggerFor]="verifyMenu"
+              >
+                <mat-icon>verified_user</mat-icon> Verify Online
+              </button>
+              <mat-menu #verifyMenu="matMenu">
+                <button mat-menu-item (click)="openVerificationDialog('DL')">
+                  <mat-icon>assignment_ind</mat-icon>
+                  <span>Driving License (Sarathi)</span>
+                </button>
+                <button mat-menu-item (click)="openVerificationDialog('RC')">
+                  <mat-icon>directions_car</mat-icon>
+                  <span>Vehicle RC (Vahan)</span>
+                </button>
+                <button
+                  mat-menu-item
+                  (click)="openVerificationDialog('Fitness')"
+                >
+                  <mat-icon>fact_check</mat-icon>
+                  <span>Fitness Certificate</span>
+                </button>
+              </mat-menu>
+            </div>
 
-  <button
-    mat-raised-button
-    style="background-color: #4caf50; color: white"
-    type="button"
-    (click)="onBack()"
-  >
-    <i class="fas fa-arrow-left"></i> Back
-  </button>
+            <button
+              mat-raised-button
+              style="background-color: #4caf50; color: white"
+              type="button"
+              (click)="onBack()"
+            >
+              <i class="fas fa-arrow-left"></i> Back
+            </button>
 
-  <button
-    mat-raised-button
-    color="accent"
-    type="submit"
-    (click)="onSave('next')"
-  >
-    <i class="fas fa-save"></i> Save
-  </button>
-  
-  <button mat-raised-button type="button" (click)="onNext()">
-    <i class="fas fa-arrow-right"></i> Next
-  </button>
-</div>
+            <button
+              mat-raised-button
+              color="accent"
+              type="submit"
+              (click)="onSave('next')"
+            >
+              <i class="fas fa-save"></i> Save
+            </button>
+
+            <button mat-raised-button type="button" (click)="onNext()">
+              <i class="fas fa-arrow-right"></i> Next
+            </button>
+          </div>
         </form>
       </mat-tab>
 
@@ -1145,7 +1244,7 @@
           currentStatus === '12'
         "
       > -->
-         <mat-tab>
+      <mat-tab>
         <ng-template mat-tab-label>
           <span>Loss Details</span>
           <mat-icon *ngIf="isLossDetailsFormSaved" class="saved-icon"
@@ -1191,13 +1290,14 @@
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="w-100"
-  *ngIf="lossDetailsForm.get('spotSurvey')?.value === 'Yes'">
-
-  <mat-label>Spot Survey Remark</mat-label>
-  <input matInput formControlName="spotRemark" />
-
-</mat-form-field>
+              <mat-form-field
+                appearance="outline"
+                class="w-100"
+                *ngIf="lossDetailsForm.get('spotSurvey')?.value === 'Yes'"
+              >
+                <mat-label>Spot Survey Remark</mat-label>
+                <input matInput formControlName="spotRemark" />
+              </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label
                   ><i class="fas fa-bullhorn"></i> Reported To</mat-label
@@ -1219,7 +1319,7 @@
                 <input matInput formControlName="injury" />
               </mat-form-field>
 
-             <!----  change start by aayush on 21/4/26-->
+              <!----  change start by aayush on 21/4/26-->
               <mat-form-field appearance="outline">
                 <mat-label>Survey Date</mat-label>
                 <input
@@ -1235,7 +1335,6 @@
               </mat-form-field>
               <!----  change end by aayush on 21/4/26-->
 
-              
               <mat-form-field appearance="outline">
                 <mat-label
                   ><i class="fas fa-pen"></i> Remarks on Loss</mat-label
@@ -1314,15 +1413,15 @@
               </mat-form-field>
 
               <mat-form-field
-  appearance="outline"
-  *ngIf="lossDetailsForm.get('cashless')?.value === 'No'"
->
-  <mat-label>Reimbursement Type</mat-label>
-  <mat-select formControlName="reimbursementType">
-    <mat-option value="ITC">ITC</mat-option>
-    <mat-option value="Non ITC">Non ITC</mat-option>
-  </mat-select>
-</mat-form-field>
+                appearance="outline"
+                *ngIf="lossDetailsForm.get('cashless')?.value === 'No'"
+              >
+                <mat-label>Reimbursement Type</mat-label>
+                <mat-select formControlName="reimbursementType">
+                  <mat-option value="ITC">ITC</mat-option>
+                  <mat-option value="Non ITC">Non ITC</mat-option>
+                </mat-select>
+              </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label
@@ -1385,7 +1484,7 @@
           currentStatus === '12'
         "
       > -->
-         <mat-tab *ngIf="surveyType === 'spot'">
+      <mat-tab *ngIf="surveyType === 'spot'">
         <ng-template mat-tab-label>
           <span>Damage Details</span>
           <mat-icon *ngIf="isDamageDetailsSaved" class="saved-icon"
@@ -1424,14 +1523,16 @@
                   <td style="text-align: center">{{ i + 1 }}</td>
 
                   <td style="width: 250px">
-                      <mat-form-field appearance="outline" style="width: 100%">
+                    <mat-form-field appearance="outline" style="width: 100%">
                       <mat-label>Parts Name</mat-label>
                       <input matInput formControlName="partsName" required />
-    
-                      <mat-error *ngIf="row.get('partsName')?.hasError('required')">
-                      Parts Name is <strong>required</strong>
-                     </mat-error>
-                     </mat-form-field>
+
+                      <mat-error
+                        *ngIf="row.get('partsName')?.hasError('required')"
+                      >
+                        Parts Name is <strong>required</strong>
+                      </mat-error>
+                    </mat-form-field>
                   </td>
 
                   <td>
@@ -1503,18 +1604,30 @@
           vehicleForm.get('vehicleType')?.value === 'Commercial' &&
           surveyType === 'final' "
       > -->
-        <mat-tab
+      <mat-tab
         *ngIf="
-          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
-          surveyType === 'final' "
+          (services.includes(appConstant.featureCode.commen_interface) ||
+            vehicleForm.get('vehicleType')?.value === 'Commercial') &&
+          surveyType === 'final'
+        "
       >
         <ng-template mat-tab-label>
           <span>Parts & Labour</span>
+
+          <mat-icon *ngIf="isPartsLabourSaved" class="saved-icon">
+            check_circle
+          </mat-icon>
+
+          <mat-icon *ngIf="!isPartsLabourSaved" class="unsaved-icon">
+            cancel
+          </mat-icon>
         </ng-template>
 
         <app-com-component
-  (paintBifurcationChange)="onPaintBifurcationChange($event)">
-</app-com-component>
+          (paintBifurcationChange)="onPaintBifurcationChange($event)"
+          (partsLabourSaved)="isPartsLabourSaved = $event"
+        >
+        </app-com-component>
       </mat-tab>
 
       <!-- <mat-tab
@@ -1528,7 +1641,7 @@
             currentStatus === '12')
         "
       > -->
-       <!-- <mat-tab
+      <!-- <mat-tab
         *ngIf="
           surveyType === 'final' &&
           vehicleForm.get('vehicleType')?.value != 'Commercial'"
@@ -1536,7 +1649,9 @@
       <mat-tab
         *ngIf="
           surveyType === 'final' &&
-          ((!services.includes(appConstant.featureCode.commen_interface) && vehicleForm.get('vehicleType')?.value != 'Commercial'))"
+          !services.includes(appConstant.featureCode.commen_interface) &&
+            vehicleForm.get('vehicleType')?.value != 'Commercial'
+        "
       >
         <ng-template mat-tab-label>
           <span>Loss Assessment</span>
@@ -1590,22 +1705,34 @@
               >
                 Parts List
               </legend>
-           <div class="ocr-action-buttons">
-  <button class="btn btn-info btn-sm" (click)="openOcrComponent()">
-    <i class="fas fa-brain"></i> Extract Details
-  </button>
+              <div class="ocr-action-buttons">
+                <button
+                  class="btn btn-info btn-sm"
+                  (click)="openOcrComponent()"
+                >
+                  <i class="fas fa-brain"></i> Extract Details
+                </button>
 
-  <button class="btn btn-success btn-sm" (click)="downloadExcelTemplate()">
-    <i class="fas fa-file-download"></i> Excel Template
-  </button>
+                <button
+                  class="btn btn-success btn-sm"
+                  (click)="downloadExcelTemplate()"
+                >
+                  <i class="fas fa-file-download"></i> Excel Template
+                </button>
 
-  <button class="btn btn-primary btn-sm" (click)="openImportDialog()">
-    <i class="fas fa-file-import"></i> Import Excel
-  </button>
-  <button class="btn btn-danger" (click)="deleteSelectedPartsRows()">
-    <i class="fas fa-trash"></i> Delete all Rows
-  </button>
-</div>
+                <button
+                  class="btn btn-primary btn-sm"
+                  (click)="openImportDialog()"
+                >
+                  <i class="fas fa-file-import"></i> Import Excel
+                </button>
+                <button
+                  class="btn btn-danger"
+                  (click)="deleteSelectedPartsRows()"
+                >
+                  <i class="fas fa-trash"></i> Delete all Rows
+                </button>
+              </div>
               <table
                 border="1"
                 style="
@@ -1657,14 +1784,14 @@
                       Assessed
                     </th>
                     <th style="padding: 12px; text-align: left; width: 17%">
-
-                      <input style="padding: 12px; margin-left: 12px;"
+                      <input
+                        style="padding: 12px; margin-left: 12px"
                         type="checkbox"
                         [checked]="selectAllParts"
                         (change)="toggleSelectAllParts($event)"
                       />
-              
-                        Action
+
+                      Action
                     </th>
                   </tr>
                 </thead>
@@ -1674,7 +1801,7 @@
                     [formGroupName]="i"
                   >
                     <td style="padding: 8px; text-align: center">
-                      {{ assemblies.at(i).get('orderSr')?.value }}
+                      {{ assemblies.at(i).get("orderSr")?.value }}
                     </td>
                     <td>
                       <input
@@ -1684,9 +1811,8 @@
                         [attr.tabindex]="getTabIndex(i, 0)"
                         [attr.data-row]="i"
                         [attr.data-col]="0"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keydown)="onKeydown($event, i, 0)"
-                       
                         style="
                           width: 100%;
                           padding: 8px;
@@ -1701,16 +1827,16 @@
 
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         placeholder="Search Parts"
                         matInput
                         formControlName="assemblyName"
                         required
                         [attr.tabindex]="getTabIndex(i, 1)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="1"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keydown)="onKeydown($event, i, 1)"
                         style="
                           width: 100%;
@@ -1729,9 +1855,8 @@
                         formControlName="partType"
                         (change)="onPartTypeChange($event, i)"
                         [attr.tabindex]="getTabIndex(i, 2)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="2"
-                       
                         (keydown)="onKeydown($event, i, 2)"
                         style="
                           width: 100%;
@@ -1755,9 +1880,9 @@
                         formControlName="depreciation"
                         placeholder="%"
                         [attr.tabindex]="getTabIndex(i, 3)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="3"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keydown)="onKeydown($event, i, 3)"
                         style="
                           width: 78%;
@@ -1771,16 +1896,16 @@
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="estimated"
                         required
                         placeholder="Rs."
                         [attr.tabindex]="getTabIndex(i, 4)"
                         (keydown)="onKeydown($event, i, 4)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="4"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keypress)="restrictAlphaInput($event)"
                         (blur)="formatToTwoDecimal(i, ['estimated'])"
                         style="
@@ -1797,13 +1922,13 @@
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="remarks"
                         [attr.tabindex]="getTabIndex(i, 5)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="5"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keydown)="onKeydown($event, i, 5)"
                         style="
                           width: 100%;
@@ -1818,16 +1943,16 @@
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="allowed"
                         required
                         placeholder="Rs."
                         [attr.tabindex]="getTabIndex(i, 6)"
                         (keydown)="onKeydown($event, i, 6)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="6"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (blur)="formatToTwoDecimal(i, ['allowed'])"
                         (keypress)="restrictAlphaInput($event)"
                         style="
@@ -1843,47 +1968,48 @@
                       />
                     </td>
                     <td>
-                        <select
+                      <select
                         formControlName="gst"
                         [attr.tabindex]="getTabIndex(i, 7)"
                         (keydown)="onKeydown($event, i, 7)"
                         style="
-                        width: 100%;
-                        padding: 8px;
-                        margin: 5px 0;
-                        border-radius: 5px;
-                        border: 1px solid #ddd;
-                        font-size: 14px;
-                        box-sizing: border-box;
-                       "
-                       >
-
-                       <!-- Dynamic imported GST -->
-                       <option
-                        *ngIf="
-                        !['0%','18%','28%'].includes(assemblies.at(i).get('gst')?.value)
+                          width: 100%;
+                          padding: 8px;
+                          margin: 5px 0;
+                          border-radius: 5px;
+                          border: 1px solid #ddd;
+                          font-size: 14px;
+                          box-sizing: border-box;
                         "
-                        [value]="assemblies.at(i).get('gst')?.value"
+                      >
+                        <!-- Dynamic imported GST -->
+                        <option
+                          *ngIf="
+                            !['0%', '18%', '28%'].includes(
+                              assemblies.at(i).get('gst')?.value
+                            )
+                          "
+                          [value]="assemblies.at(i).get('gst')?.value"
                         >
-                        {{ assemblies.at(i).get('gst')?.value }}
-                      </option>
+                          {{ assemblies.at(i).get("gst")?.value }}
+                        </option>
 
-                      <!-- Normal existing flow -->
-                      <option value="18%">18%</option>
-                      <option value="28%">28%</option>
-                      <option value="0%">0%</option>
+                        <!-- Normal existing flow -->
+                        <option value="18%">18%</option>
+                        <option value="28%">28%</option>
+                        <option value="0%">0%</option>
                       </select>
-                      </td>
+                    </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="billSr"
                         required
                         [attr.tabindex]="getTabIndex(i, 8)"
-                         [attr.data-row]="i"
+                        [attr.data-row]="i"
                         [attr.data-col]="7"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         (keydown)="onKeydown($event, i, 8)"
                         style="
                           width: 100%;
@@ -1962,12 +2088,12 @@
                           gap: 8px;
                         "
                       >
-
-                    <input style="padding: 12px; margin-left: 12px;"
-                      type="checkbox"
-                      formControlName="selected"
-                      (change)="onPartRowSelectionChange()"
-                    />
+                        <input
+                          style="padding: 12px; margin-left: 12px"
+                          type="checkbox"
+                          formControlName="selected"
+                          (change)="onPartRowSelectionChange()"
+                        />
 
                         <button
                           type="button"
@@ -2238,14 +2364,26 @@
                 <i class="fas fa-arrow-left"></i> Back
               </button>
 
-              <button
-                mat-raised-button
-                color="accent"
-                type="submit"
-                (click)="onSave('next')"
-              >
-                <mat-icon>save</mat-icon> Submit
-              </button>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <button
+                  mat-raised-button
+                  color="accent"
+                  type="submit"
+                  (click)="onSave('next')"
+                >
+                  <mat-icon>save</mat-icon> Submit
+                </button>
+
+                <button
+                  mat-raised-button
+                  type="button"
+                  style="background-color: #1976d2; color: white"
+                  (click)="toggleTotalLossCalculator()"
+                >
+                  {{ showTotalLossCalculator ? "Hide TL/CTL" : "TL/CTL" }}
+                </button>
+              </div>
+
               <button mat-raised-button type="button" (click)="onNext()">
                 <i class="fas fa-arrow-right"></i> Next
               </button>
@@ -2377,17 +2515,17 @@
                     [formGroupName]="i"
                   >
                     <td style="padding: 8px; text-align: center">
-                      {{ labourList.at(i).get('orderSr')?.value }}
+                      {{ labourList.at(i).get("orderSr")?.value }}
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="labourhsnCode"
                         required
                         [attr.tabindex]="getLabourTabIndex(i, 0)"
                         (keydown)="onLabourKeydown($event, i, 0)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -2399,7 +2537,7 @@
 
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         placeholder="Search Parts"
                         matInput
@@ -2407,7 +2545,7 @@
                         required
                         [attr.tabindex]="getLabourTabIndex(i, 1)"
                         (keydown)="onLabourKeydown($event, i, 1)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 90%;
                           padding: 8px;
@@ -2419,13 +2557,13 @@
 
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="remark"
                         readonly
                         [attr.tabindex]="getLabourTabIndex(i, 2)"
                         (keydown)="onLabourKeydown($event, i, 2)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 75%;
                           padding: 8px;
@@ -2436,7 +2574,7 @@
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="loaborEstimated"
                         required
@@ -2444,7 +2582,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 3)"
                         (keydown)="onLabourKeydown($event, i, 3)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           text-align: right;
                           width: 80%;
@@ -2456,7 +2594,7 @@
                     </td>
                     <td>
                       <input
-                      #tableInput
+                        #tableInput
                         type="text"
                         formControlName="replace"
                         placeholder="Rs."
@@ -2464,7 +2602,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 4)"
                         (keydown)="onLabourKeydown($event, i, 4)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -2492,7 +2630,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 5)"
                         (keydown)="onLabourKeydown($event, i, 5)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -2520,7 +2658,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 6)"
                         (keydown)="onLabourKeydown($event, i, 6)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 85%;
                           padding: 8px;
@@ -2540,7 +2678,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 7)"
                         (keydown)="onLabourKeydown($event, i, 7)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 70%;
                           padding: 8px;
@@ -2559,7 +2697,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 8)"
                         (keydown)="onLabourKeydown($event, i, 8)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -2576,7 +2714,7 @@
                         formControlName="comment"
                         [attr.tabindex]="getLabourTabIndex(i, 9)"
                         (keydown)="onLabourKeydown($event, i, 9)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -2594,7 +2732,7 @@
                         [attr.tabindex]="getLabourTabIndex(i, 10)"
                         (keydown)="onLabourKeydown($event, i, 10)"
                         (keypress)="restrictAlphaInput($event)"
-                         (focus)="selectInputValue($event)"
+                        (focus)="selectInputValue($event)"
                         style="
                           width: 80%;
                           padding: 8px;
@@ -3033,19 +3171,41 @@
                 <i class="fas fa-arrow-left"></i> Back
               </button>
 
-              <button
-                mat-raised-button
-                color="accent"
-                type="submit"
-                (click)="onSave('next')"
-              >
-                <mat-icon>save</mat-icon> Submit
-              </button>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <button
+                  mat-raised-button
+                  color="accent"
+                  type="submit"
+                  (click)="onSave('next')"
+                >
+                  <mat-icon>save</mat-icon> Submit
+                </button>
+
+                <button
+                  mat-raised-button
+                  type="button"
+                  style="background-color: #1976d2; color: white"
+                  (click)="toggleTotalLossCalculator()"
+                >
+                  {{ showTotalLossCalculator ? "Hide TL/CTL" : "TL/CTL" }}
+                </button>
+              </div>
               <button mat-raised-button type="button" (click)="onNext()">
                 <i class="fas fa-arrow-right"></i> Next
               </button>
             </div>
           </form>
+
+          <div *ngIf="showTotalLossCalculator" class="total-loss-container">
+            <app-total-loss-calculator
+              [idv]="idv"
+              [netLossAssessed]="+netLossValue"
+              [compulsoryExcess]="
+                finalconclusionForm.get('compulsoryClause')?.value
+              "
+            >
+            </app-total-loss-calculator>
+          </div>
         </div>
       </mat-tab>
 
@@ -3065,12 +3225,20 @@
           currentStatus != '25'
         "
       > -->
-       <mat-tab
+      <mat-tab
         *ngIf="
           ((vehicleForm.get('vehicleType')?.value == 'Commercial' &&
             surveyType != 'final') ||
-           (((!services.includes(appConstant.featureCode.commen_interface) || surveyType == 'spot') && vehicleForm.get('vehicleType')?.value != 'Commercial')) ) &&
-          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
+            ((!services.includes(appConstant.featureCode.commen_interface) ||
+              surveyType == 'spot') &&
+              vehicleForm.get('vehicleType')?.value != 'Commercial')) &&
+          (roleId.includes('010') ||
+            currentStatus == '11' ||
+            currentStatus == '26' ||
+            currentStatus == '30' ||
+            currentStatus == '33' ||
+            currentStatus == '7' ||
+            currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
@@ -3744,74 +3912,92 @@
                     </tr>
 
                     <tr>
-                    <td style="padding: 6px; border: 1px solid #ccc">
-                      Salvage Charges
-                    </td>
-                    <td colspan="3" style="padding: 6px; border: 1px solid #ccc">
-                    <div style="display: flex; align-items: center; gap: 10px">
-                    <input
-                       (keydown)="preventNonNumeric($event)"
-                       formControlName="salvageCharges"
-                       (input)="initialNetLossValue()"
-                       style="
-                       width: 20%;
-                       padding: 4px;
-                       background-color: #fffacd;
-                       border: 1px solid #ccc;
-                      "
-                    />
-                   <div style="display: flex; align-items: center; gap: 6px">
-                   <label style="font-weight: bold">Less</label>
-                   <input
-                      [formControlName]="'lessMetalParts'"
-                      (input)="calculateSalvageCharges()"
-                      style="
-                      width: 60px;
-                      text-align: center;
-                      background-color: #fffacd;
-                      border: 1px solid #aaa;
-                      "
-                    />
-                    <span style="font-size: 12px">(Of metal parts)</span>
-                   </div>
-                   </div>
-                   </td>
-                  </tr>
+                      <td style="padding: 6px; border: 1px solid #ccc">
+                        Salvage Charges
+                      </td>
+                      <td
+                        colspan="3"
+                        style="padding: 6px; border: 1px solid #ccc"
+                      >
+                        <div
+                          style="display: flex; align-items: center; gap: 10px"
+                        >
+                          <input
+                            (keydown)="preventNonNumeric($event)"
+                            formControlName="salvageCharges"
+                            (input)="initialNetLossValue()"
+                            style="
+                              width: 20%;
+                              padding: 4px;
+                              background-color: #fffacd;
+                              border: 1px solid #ccc;
+                            "
+                          />
+                          <div
+                            style="display: flex; align-items: center; gap: 6px"
+                          >
+                            <label style="font-weight: bold">Less</label>
+                            <input
+                              [formControlName]="'lessMetalParts'"
+                              (input)="calculateSalvageCharges()"
+                              style="
+                                width: 60px;
+                                text-align: center;
+                                background-color: #fffacd;
+                                border: 1px solid #aaa;
+                              "
+                            />
+                            <span style="font-size: 12px"
+                              >(Of metal parts)</span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
 
-                  <tr>
-                  <td style="padding: 6px; border: 1px solid #ccc">
-                  Average Clause if any?
-                 </td>
-                <td colspan="3" style="padding: 6px; border: 1px solid #ccc">
-                <div style="display: flex; align-items: center; gap: 10px">
-               <input
-                 (keydown)="preventNonNumeric($event)"
-                  [formControlName]="'averageClause'"
-                  (input)="calculateNetLoss($event, 'averageClause')"
-                   style="
-                  width: 20%;
-                  padding: 4px;
-                   background-color: #fffacd;
-                  border: 1px solid #ccc;
-                  "
-                  />
-                <div style="display: flex; align-items: center; gap: 6px">
-               <label style="font-weight: bold">Less</label>
-               <input
-                 [formControlName]="'lessassessment'"
-                 (input)="calculateAverageClause()"
-                 style="
-                  width: 60px;
-                  text-align: center;
-                  background-color: #fffacd;
-                  border: 1px solid #aaa;
-                  "
-                 />
-                <span style="font-size: 12px">(Of the assesment)</span>
-                </div>
-                </div>
-                </td>
-                </tr>
+                    <tr>
+                      <td style="padding: 6px; border: 1px solid #ccc">
+                        Average Clause if any?
+                      </td>
+                      <td
+                        colspan="3"
+                        style="padding: 6px; border: 1px solid #ccc"
+                      >
+                        <div
+                          style="display: flex; align-items: center; gap: 10px"
+                        >
+                          <input
+                            (keydown)="preventNonNumeric($event)"
+                            [formControlName]="'averageClause'"
+                            (input)="calculateNetLoss($event, 'averageClause')"
+                            style="
+                              width: 20%;
+                              padding: 4px;
+                              background-color: #fffacd;
+                              border: 1px solid #ccc;
+                            "
+                          />
+                          <div
+                            style="display: flex; align-items: center; gap: 6px"
+                          >
+                            <label style="font-weight: bold">Less</label>
+                            <input
+                              [formControlName]="'lessassessment'"
+                              (input)="calculateAverageClause()"
+                              style="
+                                width: 60px;
+                                text-align: center;
+                                background-color: #fffacd;
+                                border: 1px solid #aaa;
+                              "
+                            />
+                            <span style="font-size: 12px"
+                              >(Of the assesment)</span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
 
                     <tr>
                       <td style="padding: 6px; border: 1px solid #ccc">
@@ -4831,7 +5017,7 @@
           currentStatus != '32'
         "
       > -->
-         <!-- <mat-tab
+      <!-- <mat-tab
         *ngIf="
           vehicleForm.get('vehicleType')?.value === 'Commercial' &&
           surveyType === 'final' &&
@@ -4839,12 +5025,28 @@
       > -->
       <mat-tab
         *ngIf="
-          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
+          (services.includes(appConstant.featureCode.commen_interface) ||
+            vehicleForm.get('vehicleType')?.value === 'Commercial') &&
           surveyType === 'final' &&
-          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')"
+          (roleId.includes('010') ||
+            currentStatus == '11' ||
+            currentStatus == '26' ||
+            currentStatus == '30' ||
+            currentStatus == '33' ||
+            currentStatus == '7' ||
+            currentStatus == '8')
+        "
       >
         <ng-template mat-tab-label>
           <span>Assessment-SM</span>
+
+          <mat-icon *ngIf="isAssessmentSMSaved" class="saved-icon">
+            check_circle
+          </mat-icon>
+
+          <mat-icon *ngIf="!isAssessmentSMSaved" class="unsaved-icon">
+            cancel
+          </mat-icon>
         </ng-template>
 
         <app-assessment-sm
@@ -4855,6 +5057,7 @@
           [idv]="idv"
           [lossAssessmentSaved]="isLossAssessmentSaved"
           [paintBifurcationEnabled]="isPaintBifurcationEnabled"
+          (assessmentSMSaved)="isAssessmentSMSaved = $event"
         ></app-assessment-sm>
       </mat-tab>
 
@@ -4874,15 +5077,36 @@
           currentStatus != '32'
         "
       > -->
+
+      <!-- ILA Tab -->
+      <mat-tab label="ILA">
+        <app-work-approval [previewMode]="true"></app-work-approval>
+      </mat-tab>
+
       <mat-tab
         *ngIf="
-          ((services.includes(appConstant.featureCode.commen_interface) || vehicleForm.get('vehicleType')?.value === 'Commercial')) &&
+          (services.includes(appConstant.featureCode.commen_interface) ||
+            vehicleForm.get('vehicleType')?.value === 'Commercial') &&
           surveyType === 'final' &&
-          (roleId.includes('010') || currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
+          (roleId.includes('010') ||
+            currentStatus == '11' ||
+            currentStatus == '26' ||
+            currentStatus == '30' ||
+            currentStatus == '33' ||
+            currentStatus == '7' ||
+            currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
           <span>Com. Conclusion</span>
+
+          <mat-icon *ngIf="isCommercialConclusionSaved" class="saved-icon">
+            check_circle
+          </mat-icon>
+
+          <mat-icon *ngIf="!isCommercialConclusionSaved" class="unsaved-icon">
+            cancel
+          </mat-icon>
         </ng-template>
 
         <app-assesment-conclusion
@@ -4892,6 +5116,7 @@
           [surveyLocationNames]="surveyLocationNames"
           [insurerAbbreviation]="insurerAbbreviation"
           [dateOfloss]="dateOfloss"
+          (commercialConclusionSaved)="isCommercialConclusionSaved = $event"
         >
         </app-assesment-conclusion>
       </mat-tab>
@@ -4911,26 +5136,34 @@
           currentStatus != '32'
         "
       > -->
-         <mat-tab
+      <mat-tab
         *ngIf="
           surveyType === 'final' &&
-          (currentStatus == '11' || currentStatus == '26' || currentStatus == '30' || currentStatus == '33' || currentStatus == '7' || currentStatus == '8')
+          (currentStatus == '11' ||
+            currentStatus == '26' ||
+            currentStatus == '30' ||
+            currentStatus == '33' ||
+            currentStatus == '7' ||
+            currentStatus == '8')
         "
       >
         <ng-template mat-tab-label>
           <span>RI Report</span>
-          <mat-icon *ngIf="isFinalConclusionFormSaved" class="saved-icon"
-            >check_circle</mat-icon
-          >
-          <mat-icon *ngIf="!isFinalConclusionFormSaved" class="unsaved-icon"
-            >cancel</mat-icon
-          >
+
+          <mat-icon *ngIf="isRIReportSaved" class="saved-icon">
+            check_circle
+          </mat-icon>
+
+          <mat-icon *ngIf="!isRIReportSaved" class="unsaved-icon">
+            cancel
+          </mat-icon>
         </ng-template>
 
-        <app-ri-report></app-ri-report>
+        <app-ri-report (riReportSaved)="isRIReportSaved = $event">
+        </app-ri-report>
       </mat-tab>
 
-      <mat-tab *ngIf="currentStatus =='26'" label="Preview">
+      <mat-tab *ngIf="currentStatus == '26'" label="Preview">
         <app-survey-preview
           [companyGenId]="companyGenId"
           [insuranceClaimId]="insurenceGenId"
@@ -4940,7 +5173,8 @@
         </app-survey-preview>
       </mat-tab>
     </mat-tab-group>
-    <button *ngIf="services.includes(appConstant.featureCode.photo_media_old)"
+    <button
+      *ngIf="services.includes(appConstant.featureCode.photo_media_old)"
       class="floating-toggle-btn"
       mat-fab
       color="primary"
@@ -4961,74 +5195,68 @@
         align-items: center;
       "
     >
-    <label class="section-label">Previous Comment</label>
-      <textarea
-  class="remarks-box"
-  rows="3"
-  *ngIf="deptRemarks != ''"
-  readonly
->
-{{ deptRemarks }}
-</textarea>
+      <label class="section-label">Previous Comment</label>
+      <textarea class="remarks-box" rows="3" *ngIf="deptRemarks != ''" readonly
+        >{{ deptRemarks }}
+</textarea
+      >
 
-<label class="section-label">Add Comment</label>
-<textarea
-  class="comment-box"
-  rows="4"
-  placeholder="Enter comment..."
-  [(ngModel)]="Comment"
-  *ngIf="
-    roleId.includes('005') ||
-    (roleId.includes('001') && currentStatus == '10')
-  "
->
-</textarea>
+      <label class="section-label">Add Comment</label>
+      <textarea
+        class="comment-box"
+        rows="4"
+        placeholder="Enter comment..."
+        [(ngModel)]="Comment"
+        *ngIf="
+          roleId.includes('005') ||
+          (roleId.includes('001') && currentStatus == '10')
+        "
+      ></textarea>
 
       <div class="approval-btn-row">
+        <button
+          mat-raised-button
+          color="accent"
+          *ngIf="roleId.includes('005') || roleId.includes('001')"
+          (click)="approve(Comment)"
+        >
+          <i class="fas fa-save"></i> Approve
+        </button>
 
-  <button
-    mat-raised-button
-    color="accent"
-    *ngIf="
-      roleId.includes('005') ||
-      (roleId.includes('001'))
-    "
-    (click)="approve(Comment)"
-  >
-    <i class="fas fa-save"></i> Approve
-  </button>
+        <button
+          mat-raised-button
+          color="accent"
+          *ngIf="roleId.includes('005')"
+          (click)="referBack(Comment)"
+        >
+          <i class="fas fa-save"></i> Refer Back
+        </button>
 
-  <button
-    mat-raised-button
-    color="accent"
-    *ngIf="roleId.includes('005')"
-    (click)="referBack(Comment)"
-  >
-    <i class="fas fa-save"></i> Refer Back
-  </button>
-
-  <button
-    mat-raised-button
-    color="accent"
-    *ngIf="
-      (roleId.includes('006') || roleId.includes('001')) &&
-      (currentStatus == '5' ||
-        currentStatus == '6' ||
-        currentStatus == '12' ||
-        currentStatus == '25' ||
-        currentStatus == '32' || 
-       currentStatus == '33' )
-    "
-    (click)="openAssignDialog()"
-  >
-    <i class="fas fa-save"></i> Assign for Approval
-  </button>
-
-</div>
+        <button
+          mat-raised-button
+          color="accent"
+          *ngIf="
+            (roleId.includes('006') || roleId.includes('001')) &&
+            (currentStatus == '5' ||
+              currentStatus == '6' ||
+              currentStatus == '12' ||
+              currentStatus == '25' ||
+              currentStatus == '32' ||
+              currentStatus == '33')
+          "
+          (click)="openAssignDialog()"
+        >
+          <i class="fas fa-save"></i> Assign for Approval
+        </button>
+      </div>
     </div>
   </div>
 
-  <div class="right-panel" *ngIf="services.includes(appConstant.featureCode.photo_media_old)" [class.visible]="showMediaSection">
+  <div
+    class="right-panel"
+    *ngIf="services.includes(appConstant.featureCode.photo_media_old)"
+    [class.visible]="showMediaSection"
+  >
     <div *ngIf="showMediaSection" class="media-section">
       <mat-tab-group [(selectedIndex)]="mediaTabIndex">
         <mat-tab label="Upload Media">
@@ -5260,7 +5488,8 @@
                   <div class="media-card zoom-on-hover">
                     <div
                       class="delete-icon"
-                      (click)="confirmDelete(item, $event)" ✅
+                      (click)="confirmDelete(item, $event)"
+                      ✅
                     >
                       <i class="material-icons">delete</i>
                     </div>
@@ -5569,7 +5798,7 @@
               <button
                 type="button"
                 class="icon-btn delete-btn"
-                 (click)="confirmDeletea(item, $event)"
+                (click)="confirmDeletea(item, $event)"
               >
                 <i class="material-icons">delete</i>
               </button>
@@ -6044,13 +6273,13 @@
                     <img
                       *ngIf="!item.isPdf"
                       [src]="item.url"
-                      alt = "inspection image"
+                      alt="inspection image"
                     />
                     <img
                       *ngIf="item.isPdf"
                       src="assets/photo/image.png"
                       class="pdf-icon"
-                      alt = "inspection pdf icon"
+                      alt="inspection pdf icon"
                     />
                   </div>
 
@@ -6104,7 +6333,12 @@
     </div>
 
     <div style="display: flex; justify-content: center">
-      <button  *ngIf="services.includes(appConstant.featureCode.photo_wizard)" mat-raised-button color="accent" (click)="photoMoveBtn()">
+      <button
+        *ngIf="services.includes(appConstant.featureCode.photo_wizard)"
+        mat-raised-button
+        color="accent"
+        (click)="photoMoveBtn()"
+      >
         Move to Photo Wizard
       </button>
     </div>
@@ -6112,15 +6346,25 @@
 </div>
 
 <!-- Bottom photo viewer drawer visible on every tab of survey wizard -->
-<div class="photo-viewer-bottom-drawer" [class.open]="showBottomPhotoViewer" *ngIf="services.includes(appConstant.featureCode.photo_media_new)">
+<div
+  class="photo-viewer-bottom-drawer"
+  [class.open]="showBottomPhotoViewer"
+  *ngIf="services.includes(appConstant.featureCode.photo_media_new)"
+>
   <div class="drawer-bg"></div>
-  <div class="drawer-header" (click)="toggleBottomPhotoViewer()" style="position: relative; z-index: 2;">
+  <div
+    class="drawer-header"
+    (click)="toggleBottomPhotoViewer()"
+    style="position: relative; z-index: 2"
+  >
     <span class="drawer-title">
       <mat-icon>photo_library</mat-icon> Media Center
     </span>
-    <mat-icon class="toggle-icon">{{ showBottomPhotoViewer ? 'keyboard_arrow_down' : 'keyboard_arrow_up' }}</mat-icon>
+    <mat-icon class="toggle-icon">{{
+      showBottomPhotoViewer ? "keyboard_arrow_down" : "keyboard_arrow_up"
+    }}</mat-icon>
   </div>
   <div class="drawer-content" *ngIf="showBottomPhotoViewer" style="position: relative; z-index: 2;">
-    <app-photo-viewer [isSmallSection]="true" [theme]="'glass'"></app-photo-viewer>
+    <app-photo-viewer [isSmallSection]="true" (documentsChanged)="refreshAiDocuments()" [theme]="'glass'"></app-photo-viewer>
   </div>
 </div>

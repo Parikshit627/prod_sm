@@ -208,4 +208,45 @@ public class FileSystem {
 		    }
 		}
 	  
+	  public ResponseEntity<ApacheModel> saveDMS(byte[] file, String referenceNo, String uploadType, String fileExt) {
+	      String methodName = "saveDMS";
+	      log.info("Request : saving file in DMS " + " Method Name" + methodName + " Class : " + this.getClass());
+
+	      if (file == null || file.length == 0) {
+	          log.info("Respond : file is corrupted " + " Method Name" + methodName + " Class : " + this.getClass());
+	          return null;
+	      }
+	      try {
+	          final String ext = (fileExt == null || fileExt.isBlank()) ? "pdf" : fileExt.trim().toLowerCase();
+	          final String fileName = "report." + ext;
+
+	          ByteArrayResource fileAsResource = new ByteArrayResource(file) {
+	              @Override
+	              public String getFilename() {
+	                  return fileName; // extension se hi content-type decide hota hai
+	              }
+	          };
+
+	          MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+	          body.add("file", fileAsResource);
+	          body.add("referenceNo", referenceNo);
+	          body.add("uploadType", uploadType);
+
+	          HttpHeaders headers = new HttpHeaders();
+	          headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+	          HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+	          ResponseEntity<ApacheModel> response = restTemplate.postForEntity(fileSaveUrl, requestEntity, ApacheModel.class);
+
+	          log.info("Respond : file saved in DMS successfully " + " Method Name" + methodName + " Class : "
+	                  + this.getClass());
+	          return response;
+
+	      } catch (Exception e) {
+	          log.error("Respond : error occured while saving file in DMS" + " Method Name" + methodName + " Class : "
+	                  + this.getClass() + " " + e.getMessage());
+	      }
+	      return null;
+	  }
+	  
 }

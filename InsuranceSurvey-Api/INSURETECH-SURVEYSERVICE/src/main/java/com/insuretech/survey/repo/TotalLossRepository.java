@@ -9,5 +9,6 @@ import com.insuretech.survey.entity.TotalLoss;
 public interface TotalLossRepository extends JpaRepository<TotalLoss, Long> {
 
     Optional<TotalLoss> findByReferenceNo(String referenceNo);
+    void deleteByReferenceNo(String referenceNo);
 
 }

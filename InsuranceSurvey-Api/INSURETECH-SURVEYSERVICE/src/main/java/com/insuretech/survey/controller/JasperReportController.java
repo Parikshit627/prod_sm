@@ -3,12 +3,13 @@ package com.insuretech.survey.controller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.insuretech.survey.constant.CommonConstants;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.service.JasperReportService;
 
@@ -120,13 +121,13 @@ public class JasperReportController {
     
     @PostMapping("/generateComFinalReport")
    	public ResponseModel generateComFinalReport(@RequestParam Long insurenceGenId,
-                                             @RequestParam String companyGenId) {
+			@RequestParam String companyGenId, @RequestParam(defaultValue = "pdf") String docType) {
    		String methodName = "generateComFinalReport";
    		try {
                log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
                                        + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
                                        + this.getClass());
-   			return jasperReportService.generateComFinalReport(insurenceGenId, companyGenId);
+   			return jasperReportService.generateComFinalReport(insurenceGenId, companyGenId,docType);
 
    		} catch (Exception e) {
    			log.error("An error occurred while generating the Jasper report: ", e);

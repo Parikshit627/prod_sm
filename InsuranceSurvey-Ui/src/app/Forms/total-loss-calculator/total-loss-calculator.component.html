@@ -516,12 +516,52 @@
 
       <!-- ═══ IN-PANEL ACTION BAR ═══ -->
       <div class="panel-actions">
-        <button class="btn btn-ghost" id="resetBtn" type="button" (click)="reset()">Reset</button>
+        <button
+  class="btn btn-ghost"
+  id="resetBtn"
+  type="button"
+  (click)="reset()">
+  Delete
+</button>
+
         <button class="btn btn-ghost" id="printBtn" type="button" (click)="print()">Print</button>
         <div class="grow"></div>
         <button class="btn btn-primary" id="saveBtn" type="button" aria-live="polite"
                 [class.is-saved]="saved" [disabled]="saved" (click)="save()">{{ saveLabel }}</button>
-      </div>
+      
+    <!-- Delete Confirmation Popup -->
+<div class="delete-modal-overlay" *ngIf="showDeletePopup">
+  <div class="delete-modal">
+
+    <div class="delete-modal-title">
+      Delete Total Loss
+    </div>
+
+    <div class="delete-modal-message">
+      Are you sure you want to delete Total Loss data?
+    </div>
+
+    <div class="delete-modal-actions">
+
+      <button
+        type="button"
+        class="btn btn-ghost"
+        (click)="showDeletePopup = false">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger"
+        (click)="confirmDeleteTotalLoss()">
+        Delete
+      </button>
+
+    </div>
+
+  </div>
+</div>
+    </div>
 
     </div>
   </div>

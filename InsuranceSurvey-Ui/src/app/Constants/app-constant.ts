@@ -20,6 +20,11 @@ export const APP_CONSTANTS = {
         "old_analytics": "10018",
         "invoice_heading": "10019",
         "invoice_date": "10020",
-        "reference_no_edit": "10021"
+        "reference_no_edit": "10021",
+        "rc_ai_extraction": "10023",
+        "dl_ai_extraction": "10022",
+        "policy_ai_extraction": "10024",
+        "ai_extraction": "10025",
+        "windshield_crack_detection": "10026",
     }
 }

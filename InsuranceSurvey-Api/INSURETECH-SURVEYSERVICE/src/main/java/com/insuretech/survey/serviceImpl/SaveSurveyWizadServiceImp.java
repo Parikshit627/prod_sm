@@ -59,6 +59,7 @@ import com.insuretech.survey.entity.Status;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.entity.UserViewStatus;
 import com.insuretech.survey.entity.VehicleDetails;
+import com.insuretech.survey.entity.ilaform;
 import com.insuretech.survey.model.AssemblyDetailsModel;
 import com.insuretech.survey.model.CalculationLabourAssessmentProModel;
 import com.insuretech.survey.model.CalculationPartAssessmentProModel;
@@ -71,6 +72,7 @@ import com.insuretech.survey.model.DocumentData;
 import com.insuretech.survey.model.DriverParticularsDetailsModel;
 import com.insuretech.survey.model.FinalConclusionModel;
 import com.insuretech.survey.model.FinalSubmissionRequest;
+import com.insuretech.survey.model.ILAModel;
 import com.insuretech.survey.model.ImageData;
 import com.insuretech.survey.model.LabourAssessmentProJson;
 import com.insuretech.survey.model.LabourAssessmentProModel;
@@ -3357,6 +3359,7 @@ if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 
 	        entity.setReferenceNo(model.getReferenceNo());
 
+	        entity.setReportDate(model.getReportDate());
 	        entity.setLicenseNumber(model.getLicenseNumber());
 	        entity.setLicenseValidity(model.getLicenseValidity());
 	        entity.setPhoneNo(model.getPhoneNo());
@@ -3472,6 +3475,226 @@ if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 	}
 	///ayush chnges end
 
+	@Override
+	public ResponseModel saveILA(ILAModel model) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+	        if (model == null
+	                || model.getReferenceNo() == null
+	                || model.getReferenceNo().trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Reference No is required");
+	            return response;
+	        }
+
+	        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+	        // Find existing ILA record for update
+	        ilaform entity =
+	                ilaFormRepository
+	                    .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAsset(
+	                        model.getCompanyGenId(),
+	                        model.getInsurenceGenId(),
+	                        model.getReferenceNo(),
+	                        model.getAsset()
+	                    );
+
+	        if (entity == null) {
+	            entity = new ilaform();
+	            entity.setCreatedDtm(now);
+
+	            response.setName("CREATE");
+	            response.setMessage("ILA created successfully");
+	        } else {
+	            response.setName("UPDATE");
+	            response.setMessage("ILA updated successfully");
+	        }
+
+	        // Model -> Entity
+	        entity.setReferenceNo(model.getReferenceNo());
+	        entity.setReportDate(model.getReportDate());
+	        entity.setLicenseNumber(model.getLicenseNumber());
+	        entity.setLicenseValidity(model.getLicenseValidity());
+	        entity.setPhoneNo(model.getPhoneNo());
+	        entity.setCompanyEmail(model.getCompanyEmail());
+	        entity.setOtherRefNo(model.getOtherRefNo());
+
+	        entity.setInsurer(model.getInsurer());
+	        entity.setDeputingAddress(model.getDeputingAddress());
+	        entity.setInsuredName(model.getInsuredName());
+	        entity.setPolicyNo(model.getPolicyNo());
+	        entity.setClaimNo(model.getClaimNo());
+	        entity.setAsset(model.getAsset());
+
+	        entity.setChassisNo(model.getChassisNo());
+	        entity.setMotorNo(model.getMotorNo());
+	        entity.setMakeVariant(model.getMakeVariant());
+	        entity.setModel(model.getModel());
+
+	        entity.setDateOfLoss(model.getDateOfLoss());
+	        entity.setAddress(model.getAddress());
+	        entity.setWorkshop(model.getWorkshop());
+	        entity.setDateOfIntimation(model.getDateOfIntimation());
+	        entity.setPermitValidity(model.getPermitValidity());
+
+	        entity.setSurveyorName(model.getSurveyorName());
+	        entity.setSurveyorContact(model.getSurveyorContact());
+
+
+entity.setPartsEstimated(model.getPartsEstimated());
+entity.setPartsToSettle(model.getPartsToSettle());
+entity.setPartsRemark(model.getPartsRemark());
+
+entity.setLabourEstimated(model.getLabourEstimated());
+entity.setLabourToSettle(model.getLabourToSettle());
+entity.setLabourRemark(model.getLabourRemark());
+
+entity.setPaintEstimated(model.getPaintEstimated());
+entity.setPaintToSettle(model.getPaintToSettle());
+entity.setPaintRemark(model.getPaintRemark());
+
+entity.setTotalEstimated(model.getTotalEstimated());
+entity.setTotalToSettle(model.getTotalToSettle());
+
+entity.setAllowedSurveyor(model.getAllowedSurveyor());
+entity.setDemandedWorkshop(model.getDemandedWorkshop());
+
+
+entity.setShare_token(
+    model.getShare_token() != null
+        ? model.getShare_token()
+        : entity.getShare_token()
+);
+
+entity.setWorkshop_status(
+    model.getWorkshop_status() != null
+        ? model.getWorkshop_status()
+        : entity.getWorkshop_status()
+);
+
+if (model.getWorkshopRepresentativeName() != null) {
+    entity.setWorkshopRepresentativeName(model.getWorkshopRepresentativeName());
+}
+
+if (model.getWorkshopManagerDesignation() != null) {
+    entity.setWorkshopManagerDesignation(
+        model.getWorkshopManagerDesignation()
+    );
+}
+
+if (model.getWorkshopManagerMobile() != null) {
+    entity.setWorkshopManagerMobile(model.getWorkshopManagerMobile());
+}
+
+if (model.getWorkshopConfirmation() != null) {
+    entity.setWorkshopConfirmation(model.getWorkshopConfirmation());
+}
+
+if (model.getWorkshopResponseDateTime() != null) {
+    entity.setWorkshopResponseDateTime(
+        model.getWorkshopResponseDateTime()
+    );
+}
+
+
+if (model.getWorkshopConfirmation() != null) {
+    entity.setWorkshopConfirmation(model.getWorkshopConfirmation());
+}
+
+if (model.getWorkshopResponseNote() != null) {
+    entity.setWorkshopResponseNote(
+        model.getWorkshopResponseNote()
+    );
+}
+// Preserve existing status when the request doesn't supply one
+if (model.getIlaStatus() != null
+        && !model.getIlaStatus().trim().isEmpty()) {
+    entity.setIlaStatus(model.getIlaStatus());
+} else if (entity.getIlaStatus() == null
+        || entity.getIlaStatus().trim().isEmpty()) {
+    entity.setIlaStatus("SURVEYOR_SAVED");
+}
+
+entity.setSignatureImage(model.getSignatureImage());
+entity.setJasperHtml(model.getJasperHtml());
+
+	        entity.setCompanyGenId(model.getCompanyGenId());
+	        entity.setInsurenceGenId(model.getInsurenceGenId());
+	        entity.setUpdatedDtm(now);
+
+	        ilaform savedEntity = ilaFormRepository.saveAndFlush(entity);
+
+	        response.setData(savedEntity);
+	        response.setHttpStatus(HttpStatus.OK);
+
+	    } catch (Exception e) {
+	        log.error("Error while saving ILA", e);
+
+	        response.setName("ERROR");
+	        response.setMessage("Error while saving ILA: " + e.getMessage());
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setData(null);
+	    }
+
+	    return response;
+	}
+
+
+@Override
+public ResponseModel getILA(
+        String companyGenId,
+        Long insurenceGenId,
+        String referenceNo,
+        String assetNumber) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (companyGenId == null || companyGenId.trim().isEmpty()
+                || insurenceGenId == null
+                || referenceNo == null || referenceNo.trim().isEmpty()
+                || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Required parameters are missing");
+            return response;
+        }
+
+        ilaform entity =
+            ilaFormRepository
+            .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAsset(
+                    companyGenId,
+                    insurenceGenId,
+                    referenceNo,
+                    assetNumber
+                );
+
+        if (entity == null) {
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage("ILA record not found");
+            response.setData(null);
+            return response;
+        }
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setName("GET");
+        response.setMessage("ILA fetched successfully");
+        response.setData(entity);
+
+    } catch (Exception e) {
+        log.error("Error while fetching ILA", e);
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while fetching ILA");
+        response.setData(null);
+    }
+
+    return response;
+}
+
+	
 	
 
 }

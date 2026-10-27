@@ -25,7 +25,11 @@ import { TrimDirective } from '../directives/trim.directive';
 import { AssessmentSmComponent } from './assessment-sm/assessment-sm.component';
 import { SurveyPreviewComponent } from './survey-preview/survey-preview.component';
 import { PagesModule } from '../Pages/pages.module';
+import { AiPhotoAnalysisComponent } from './ai-photo-analysis/ai-photo-analysis.component';
+import { DocumentAiExtractComponent } from './shared/document-ai-extract/document-ai-extract.component';
 import { TotalLossCalculatorComponent } from './total-loss-calculator/total-loss-calculator.component';
+import { WorkApprovalComponent } from './ILA/work-approval.component';
+import { WindshieldCrackDetectionComponent } from './windshield-crack-detection/windshield-crack-detection.component';//abhi
 
 @NgModule({
     declarations: [
@@ -43,12 +47,15 @@ import { TotalLossCalculatorComponent } from './total-loss-calculator/total-loss
         RichTextEditorComponent,
         TrimDirective,
         AssessmentSmComponent,
-        SurveyPreviewComponent
+        SurveyPreviewComponent,
+        DocumentAiExtractComponent,
+        WindshieldCrackDetectionComponent,
+        
         
        
         
     
-        
+    
     ],
     imports: [
         CommonModule,
@@ -62,8 +69,9 @@ import { TotalLossCalculatorComponent } from './total-loss-calculator/total-loss
         FormsModule,
         ReactiveFormsModule,
         PagesModule,
-        TotalLossCalculatorComponent
-
+        TotalLossCalculatorComponent,
+        AiPhotoAnalysisComponent,
+        WorkApprovalComponent//abhi
     ],
     exports: [
         BasicDetailsComponent,
