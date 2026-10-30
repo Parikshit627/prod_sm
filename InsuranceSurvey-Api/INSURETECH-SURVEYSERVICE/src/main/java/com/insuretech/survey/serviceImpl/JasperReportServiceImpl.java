@@ -1059,6 +1059,9 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 					companyGenId);
 			List<Map<String, Object>> mapImtListBean = jasperDataRepo.getComImtListTableData(insurenceGenId,
 					companyGenId);
+			
+			List<Map<String, Object>> mapLabourChargesListBean = jasperDataRepo.getComLabourChargesListTableData(insurenceGenId,
+					companyGenId);
 
 			// Load jrxml file
 			InputStream inputStreamReport = getClass().getResourceAsStream(com_assessment_report);
@@ -1074,6 +1077,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 			JRBeanCollectionDataSource tablePartDatasource = new JRBeanCollectionDataSource(mapPartListBean);
 			JRBeanCollectionDataSource tableLabourDatasource = new JRBeanCollectionDataSource(mapLabourListBean);
 			JRBeanCollectionDataSource tableImtDatasource = new JRBeanCollectionDataSource(mapImtListBean);
+			JRBeanCollectionDataSource tableLabourChargesDatasource = new JRBeanCollectionDataSource(mapLabourChargesListBean);
 
 			String regBefore = null;
 			Date dateOfLoss = (Date) mapListBean.get(0).get("dateOfLoss");
@@ -1132,7 +1136,15 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 			parameters.put("tableLabourDatasource", tableLabourDatasource);
 			parameters.put("regBefore", regBefore);
 			parameters.put("sign", signInputStream);
+			parameters.put("tableLabourChargesDatasource", tableLabourChargesDatasource);
 			parameters.put("tableImtDatasource", tableImtDatasource);
+			
+			Boolean syncParts=false;
+			if(mapListBean.get(0).get("is_sync_part_to_labour") != null) {
+				syncParts=(Boolean) mapListBean.get(0).get("is_sync_part_to_labour");
+			}
+			
+			parameters.put("syncParts", syncParts);
 
 			JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
 
