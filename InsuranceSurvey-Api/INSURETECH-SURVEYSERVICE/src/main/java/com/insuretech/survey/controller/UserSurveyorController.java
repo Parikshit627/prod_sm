@@ -367,6 +367,73 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
 
     
     
+    @GetMapping("/getInsurerSurveyorDashboard")
+    public ResponseModel getInsurerSurveyorDashboard(@RequestParam String userSurveyorLoginId, @RequestParam(required = false) String companyRegGenId, @RequestParam List<String> roleId, @RequestParam(required = false) List<String> dashboardRange, @RequestParam String dashboardType , @RequestParam String branchId,@RequestParam String fullName,@RequestParam(required = false) List<String> assignedCompanyGenIds) {
+        String methodName = "getInsurerSurveyorDashboard";
+        try {
+            log.info("Request : Finding Insurer all request data by userSurveyorLoginId: " + userSurveyorLoginId
+                    + " And companyRegGenId: "+ companyRegGenId
+                    + " and role Id: " + roleId + " dashboardRange: " + dashboardRange + " dashboardType: " + dashboardType 
+                    + " and branchId: " + branchId + " Method Name" + methodName + " Class : " + this.getClass());
+
+            return userSurveyorService.getInsurerSurveyorDashboard(userSurveyorLoginId,companyRegGenId, roleId, dashboardRange, dashboardType, branchId, fullName,assignedCompanyGenIds);
+
+        } catch (Exception e) {
+            log.error("An error occurred while Finding Insurer all request data by userSurveyorLoginId: "
+                    + userSurveyorLoginId+ " And companyRegGenId: "+ companyRegGenId
+                    + e);
+            return null;
+        }
+    }
+    
+    @GetMapping("/getInsurerAllDashboardDataBySearch")
+    public ResponseModel getInsurerAllDashboardDataBySearch(@RequestParam String userSurveyorLoginId, @RequestParam(required = false) String companyRegGenId, @RequestParam List<String> roleId, @RequestParam String branchId, @RequestParam String searchText,@RequestParam String fullName, @RequestParam(required = false, defaultValue = "") String searchCriteria,@RequestParam(required = false) List<String> assignedCompanyGenIds) {
+        String methodName = "getInsurerAllDashboardDataBySearch";
+        try {
+            log.info("Request : Finding All Dashboard Data By Search by userSurveyorLoginId: " + userSurveyorLoginId
+                    + " And companyRegGenId: "+ companyRegGenId
+                    + " and role Id: " + roleId + " for text: " + searchText
+                    + " and branchId: " + branchId + " Method Name" + methodName + " Class : " + this.getClass());
+
+            return userSurveyorService.getInsurerAllDashboardDataBySearch(userSurveyorLoginId,companyRegGenId, roleId, branchId, searchText, fullName,searchCriteria,assignedCompanyGenIds);
+
+        } catch (Exception e) {
+            log.error("An error occurred while Finding All Dashboard Data By Search by userSurveyorLoginId: "
+                    + userSurveyorLoginId+ " And companyRegGenId: "+ companyRegGenId
+                    + e);
+            return null;
+        }
+    }
+    
+
+    // Insurer Company Mapping API - Start
+
+    @GetMapping("/getInsurerCompanyMapping")
+    public ResponseModel getInsurerCompanyMapping(
+            @RequestParam String insurerAbbreviation) {
+
+        try {
+            log.info("Fetching assigned companies for insurer: {}",
+                    insurerAbbreviation);
+
+            return userSurveyorService
+                    .getInsurerCompanyMapping(insurerAbbreviation);
+
+        } catch (Exception e) {
+            log.error("Error fetching insurer company mapping for: "
+                    + insurerAbbreviation, e);
+
+            ResponseModel response = new ResponseModel();
+            response.setMessage("Failed to fetch insurer company mapping");
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+
+            return response;
+        }
+    }
+
+    // Insurer Company Mapping API - End
+
+    
 
 }
 

@@ -8,7 +8,8 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { HttpParams } from '@angular/common/http';
-
+import { HttpClient } from '@angular/common/http';
+import { EmailExtractorService } from 'src/app/service/email-extractor/email-extractor.service';
 export class MaxDateErrorMatcher implements ErrorStateMatcher {
   isErrorState(control: any, form: any): boolean {
     return (control?.hasError('maxDate') || control?.hasError('notWithinPolicyPeriod') || control?.hasError('intimationBeforeLoss')) && control.touched;
@@ -65,11 +66,38 @@ export class BasicDetailsComponent implements OnInit {
   rowData: any = {};
 
   today = new Date();
+  //email kishore extract
+  emailText = '';
+  isExtractingEmail = false;
+  emailExtractError = '';
+  emailExtractSuccess = '';
+  showEmailConfirmation = false;
+  showEmailPreview = false;
+
+
+pendingEmailPreview: { label: string; value: string }[] = [];
+
+pendingEmailPatch: Record<string, any> = {};
+pendingEmailFields: string[] = [];
+
+private emailFieldLabels: Record<string, string> = {
+  policyNo: 'Policy Number',
+  claimNo: 'Claim Number',
+  asset: 'Vehicle Number',
+  insuredName: 'Insured Name',
+  insuredMobile: 'Insured Mobile',
+  dateOfloss: 'Date of Loss',
+  estimateAmount: 'Estimated Loss',
+  surveyLocationAddress: 'Workshop Address'
+};
+
 
   constructor(
     private fb: FormBuilder,
     private route: Router,
     private service: CommonService,
+    private http: HttpClient,
+    private emailExtractor: EmailExtractorService,
     private dialog: MatDialog
   ) { }
 
@@ -881,6 +909,268 @@ export class BasicDetailsComponent implements OnInit {
       this.claimForm.get('surveyor')?.setValue('');
     }
   }
+
+  //kishore email extract start
+
+private emailSuccessTimer: ReturnType<typeof setTimeout> | undefined;
+
+// Fetch copied email and extract fields locally in Angular.
+async extractEmailAndFillForm(): Promise<void> {
+  if (this.isExtractingEmail) {
+    return;
+  }
+
+  this.isExtractingEmail = true;
+  this.emailExtractError = '';
+  this.emailExtractSuccess = '';
+  this.showEmailPreview = false;
+  this.pendingEmailPatch = {};
+  this.pendingEmailPreview = [];
+
+  try {
+    // Read the email copied to the clipboard.
+    const emailText = await navigator.clipboard.readText();
+
+    if (!emailText.trim()) {
+      this.openConfirmationPopup('warning','No email content found. Please copy the correct insurance claim email and try again.');
+      return;
+    }
+    
+
+    // Run the parser locally. No HTTP request is made.
+    
+    const result = this.emailExtractor.parse(emailText);
+
+const extracted: Record<string, string> = {};
+
+// Collect only fields containing actual values.
+for (const field of result.fields ?? []) {
+  if (typeof field.value === 'string' && field.value.trim()) {
+    extracted[field.key] = field.value.trim();
+  }
+}
+
+const subjectMatterMatch = result.text.match(
+  /^\s*[-*]\s*Subject\s*:\s*([A-Z0-9-]+)\s*$/im
+);
+
+if (subjectMatterMatch) {
+  extracted['subjectMatter'] = subjectMatterMatch[1].trim();
+}
+if (extracted['aadhaarNumber']) {
+  extracted['aadhaarNumber'] =
+    extracted['aadhaarNumber'].replace(/\s/g, '');
+}
+
+    // Map extracted field keys to existing Angular form controls.
+    const mapping: Record<string, string> = {
+      policyNumber: 'policyNo',
+      claimNumber: 'claimNo',
+      vehicleNumber: 'asset',
+      insuredName: 'insuredName',
+      mobileNumber: 'insuredMobile',
+      accidentDate: 'dateOfloss',
+      estimatedLoss: 'estimateAmount',
+      workshopAddress: 'surveyLocationAddress',
+      subjectMatter: 'asset',
+      dateOfIntimation: 'dateOfIntimation',
+      timeOfLoss: 'timeOfloss',
+      policyStartDate: 'policyStartDate',
+      policyEndDate: 'policyEndDate',
+      insuredAddress: 'insuredAddress',
+      insuredEmail: 'insuredEmail',
+      workshopName: 'surveyLocationName',
+      natureOfLoss: 'natureOfLoss',
+      // Additional fields
+      gstNumber: 'gstNo',
+      aadhaarNumber: 'addharNo',
+      panNumber: 'panNo',
+      bankName: 'bankName',
+      bankAccountNumber: 'accountNo',
+      ifscCode: 'ifscCode',
+      provisionAmount: 'provisionAmount',
+
+      // Do not map placeOfLoss to surveyLocationAddress:
+      // these are different pieces of information.
+      // Insurer and surveyor fields need their existing
+      // lookup/selection logic.
+    };
+
+    const dateControls = [
+      'dateOfloss',
+      'dateOfIntimation',
+      'policyStartDate',
+      'policyEndDate'
+    ];
+
+    const patch: Record<string, any> = {};
+
+    for (const [sourceKey, targetKey] of Object.entries(mapping)) {
+      const value = extracted[sourceKey];
+
+      // Skip empty values and controls that do not exist.
+      if (!value || !this.claimForm.get(targetKey)) {
+        continue;
+      }
+
+      if (dateControls.includes(targetKey)) {
+        const parsedDate = this.parseEmailDate(value);
+
+        if (!parsedDate) {
+          console.warn(
+            `Could not parse ${sourceKey}:`,
+            value
+          );
+          continue;
+        }
+
+        patch[targetKey] = parsedDate;
+      } else {
+        patch[targetKey] = value;
+      }
+    }
+
+    // Do not open an empty preview.
+    if (Object.keys(patch).length === 0) {
+      this.openConfirmationPopup('warning','Unable to extract claim details. Please copy the correct insurance claim email and try again.');
+      return;
+    }
+
+    // Prepare preview data without modifying the form.
+    this.pendingEmailPatch = { ...patch };
+
+    this.pendingEmailPreview = Object.entries(patch).map(
+      ([key, value]) => ({
+        label: this.emailFieldLabels[key] ?? key,
+        value:
+          value instanceof Date
+            ? value.toLocaleDateString('en-GB')
+            : String(value)
+      })
+    );
+
+    // Display the Yes/No confirmation popup.
+    this.showEmailPreview = true;
+    this.emailExtractError = '';
+    this.emailExtractSuccess = '';
+
+    console.log('Local extraction result:', result);
+    console.log('Fields awaiting confirmation:', patch);
+
+  } catch (error) {
+    console.error('Email extraction failed:', error);
+
+    this.openConfirmationPopup('error','Unable to process the copied email. Please try again.');
+
+  } finally {
+    // Always reset the loading indicator.
+    this.isExtractingEmail = false;
+  }
+}
+
+
+// Called when the user clicks "Yes, Auto-fill".
+confirmEmailAutoFill(): void {
+  if (
+    !this.showEmailPreview ||
+    Object.keys(this.pendingEmailPatch).length === 0
+  ) {
+    return;
+  }
+
+  const fieldsToFill = Object.keys(this.pendingEmailPatch);
+  const count = fieldsToFill.length;
+
+  // Fill the existing Angular form only after confirmation.
+  this.claimForm.patchValue(this.pendingEmailPatch);
+  this.claimForm.updateValueAndValidity();
+
+  this.showEmailPreview = false;
+  this.emailExtractError = '';
+
+  // Clear any previous success-message timer.
+  if (this.emailSuccessTimer) {
+    clearTimeout(this.emailSuccessTimer);
+  }
+
+  this.emailExtractSuccess =
+    `Successfully filled ${count} field${count === 1 ? '' : 's'}.`;
+
+  // Automatically hide the success message after 3 seconds.
+  this.emailSuccessTimer = setTimeout(() => {
+    this.emailExtractSuccess = '';
+    this.emailSuccessTimer = undefined;
+  }, 3000);
+
+  this.pendingEmailPatch = {};
+  this.pendingEmailPreview = [];
+
+  console.log('Auto-filled form controls:', fieldsToFill);
+}
+
+
+// Called when the user clicks "No, Cancel".
+cancelEmailAutoFill(): void {
+  this.showEmailPreview = false;
+  this.pendingEmailPatch = {};
+  this.pendingEmailPreview = [];
+}
+
+
+// Supports dates such as 27-OCT-26, 27/10/2026 and 27-10-2026.
+private parseEmailDate(value: string): Date | null {
+  const months: Record<string, number> = {
+    JAN: 0, FEB: 1, MAR: 2, APR: 3,
+    MAY: 4, JUN: 5, JUL: 6, AUG: 7,
+    SEP: 8, OCT: 9, NOV: 10, DEC: 11
+  };
+
+  const match = value.trim().match(
+    /^(\d{1,2})[-/ ]([A-Za-z]{3}|\d{1,2})[-/ ](\d{2}|\d{4})$/i
+  );
+
+  if (!match) {
+    return null;
+  }
+
+  const day = Number(match[1]);
+  const monthText = match[2].toUpperCase();
+
+  const month = /^\d+$/.test(monthText)
+    ? Number(monthText) - 1
+    : months[monthText];
+
+  let year = Number(match[3]);
+
+  if (year < 100) {
+    year += year <= 49 ? 2000 : 1900;
+  }
+
+  if (
+    !Number.isInteger(month) ||
+    month < 0 ||
+    month > 11 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+
+  const date = new Date(year, month, day);
+
+  // Reject invalid dates such as 31-Feb-2026.
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+//kishore email extract end
 
   onAssistantChange(event: any): void {
     const selectedAssistant = event.value;

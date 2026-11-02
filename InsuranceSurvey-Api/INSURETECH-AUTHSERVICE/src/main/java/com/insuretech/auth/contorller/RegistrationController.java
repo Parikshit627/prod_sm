@@ -357,4 +357,26 @@ public class RegistrationController {
 	    }
 	}
 	
+	
+	//change --aayush -- start 30-10-2026
+	@GetMapping("/getUsersByMultipleCompanyGenIds")
+	public ResponseModel getUsersByMultipleCompanyGenIds(
+	        @RequestParam List<String> companyGenIds,
+	        @RequestParam String professionalType) {
+
+	    String methodName = "getUsersByMultipleCompanyGenIds";
+
+	    try {
+	        log.info("Request: Fetching users for multiple companies. Method: " + methodName);
+
+	        return registrationService.getUsersByMultipleCompanyGenIds(
+	                companyGenIds, professionalType);
+
+	    } catch (Exception e) {
+	        log.error("Error fetching users: " + e.getMessage(), e);
+	        return null;
+	    }
+	}
+		 //change --aayush -- end 30-10-2026
+	
 }

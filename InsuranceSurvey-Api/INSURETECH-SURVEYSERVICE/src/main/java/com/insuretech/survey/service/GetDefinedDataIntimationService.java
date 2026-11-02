@@ -1,6 +1,7 @@
 package com.insuretech.survey.service;
 
 import java.sql.Date;
+import java.util.List;
 
 import com.insuretech.survey.model.ResponseModel;
 
@@ -51,5 +52,9 @@ ResponseModel getPolicyTypes();
     ResponseModel getRto();
     
     ResponseModel getAnalyticDashboardData(String companyGenId);
+    
+    ///aayush chnges 30/10/216
+    ResponseModel getBranchMasterDetailsByMultipleCompanyGenIds(
+            List<String> companyGenIds, String branchName);
     
 }

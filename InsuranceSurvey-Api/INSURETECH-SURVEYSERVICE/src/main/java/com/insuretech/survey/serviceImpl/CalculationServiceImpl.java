@@ -851,5 +851,185 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
 
 	    return response;
 	}
+	
+	
+	@Override
+	public ResponseModel insurerDashboardRequestStatus(String userLoginId, String companyRegGenId, List<String> roleId, String branchId,String fullName, List<String> assignedCompanyGenIds) {
+	    String methodName = "dashboardRequestStatus";
+	    ResponseModel response = new ResponseModel();
+	    try {
+	        // boolean isAdmin = roleId.contains(CommonConstants.ADMIN_ROLE);
+	        // boolean isInitiator = roleId.contains(CommonConstants.INITIATOR_ROLE);
+	        // boolean isIndividualSurveyor = roleId.contains(CommonConstants.INDIVIDUAL_SURVEYOR_ROLE);
+	    	if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
+	    	    Map<String, Long> counts = new HashMap<>();
+	    	    counts.put("cancelled_count", 0L);
+	    	    counts.put("closed_count", 0L);
+	    	    counts.put("pending_count", 0L);
+	    	    counts.put("today_count", 0L);
+	    	    counts.put("all_count", 0L);
+	    	    counts.put("motor_count", 0L);
+
+	    	    response.setData(counts);
+	    	    response.setHttpStatus(HttpStatus.OK);
+	    	    response.setMessage("No assigned companies found");
+	    	    return response;
+	    	}
+	        LocalDate today = LocalDate.now();
+	        LocalDateTime startOfToday = today.atStartOfDay();
+	        LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
+
+	        // Base query conditions
+	        String motorBase =
+	        	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+	        	    + " AND u.companyGenId IN :assignedCompanyGenIds ";
+
+	        	String cattleBase =
+	        	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+	        	    + " AND u.companyGenId IN :assignedCompanyGenIds ";
+
+	        // boolean useLoginId = false;
+	        // if (isInitiator || isIndividualSurveyor) {
+	        //     motorBase += " AND u.createdBy = :loginId ";
+	        //     cattleBase += " AND u.createdBy = :loginId ";
+	        //     useLoginId = true;
+	        // } else if (!isAdmin) {
+	        //     motorBase += " AND u.assignTo = :loginId ";
+	        //     cattleBase += " AND u.assignTo = :loginId ";
+	        //     useLoginId = true;
+	        // }
+
+	       if (branchId != null
+        && !branchId.trim().isEmpty()
+        && !branchId.equalsIgnoreCase("null")) {
+
+    motorBase += " AND u.branchId = :branchId ";
+    cattleBase += " AND u.branchId = :branchId ";
+}
+	       long cancelled = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus = 30",
+	    	        cattleBase + " AND u.currentStatus = 30",
+	    	        fullName, branchId, assignedCompanyGenIds
+	    	);
+
+	    	long closed = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus = 26",
+	    	        cattleBase + " AND u.currentStatus = 26",
+	    	        fullName, branchId, assignedCompanyGenIds
+	    	);
+
+	    	long pending = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus NOT IN (26,30)",
+	    	        cattleBase + " AND u.currentStatus NOT IN (26,30)",
+	    	        fullName, branchId, assignedCompanyGenIds
+	    	);
+
+	    	long totalToday = getInsurerMergedCount(
+	    	        motorBase + " AND u.createdDate >= :start AND u.createdDate < :end",
+	    	        cattleBase + " AND u.createdDtm >= :start AND u.createdDtm < :end",
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        startOfToday, startOfTomorrow
+	    	);
+
+	    	long totalGlobalCount = getInsurerMergedCount(
+	    	        motorBase, cattleBase,
+	    	        fullName, branchId, assignedCompanyGenIds
+	    	);
+
+	    	long motorCount = getInsurerMotorCount(
+	    	        motorBase, fullName, branchId, assignedCompanyGenIds
+	    	);
+
+	        Map<String, Long> counts = new HashMap<>();
+	        counts.put("cancelled_count", cancelled);
+	        counts.put("closed_count", closed);
+	        counts.put("pending_count", pending);
+	        counts.put("today_count", totalToday);
+	        
+	        counts.put("all_count", totalGlobalCount); 
+	        counts.put("motor_count", motorCount);
+
+	        response.setData(counts);
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Data found");
+
+	    } catch (Exception e) {
+	        log.error("Error in dashboardRequestStatus: " + e.getMessage());
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+	    return response;
+	}
+
+
+	
+private long getInsurerMergedCount(
+        String motorSubQuery,
+        String cattleSubQuery,
+        String fullName,
+        String branchId,
+        List<String> assignedCompanyGenIds,
+        Object... times) {
+
+    Query motorQuery = entityManager.createQuery(
+        "SELECT COUNT(u) FROM UserSurveyorBasicDetails u " + motorSubQuery
+    );
+
+    Query cattleQuery = entityManager.createQuery(
+        "SELECT COUNT(u) FROM CattleIntimationDetails u " + cattleSubQuery
+    );
+
+    motorQuery.setParameter("fullName", fullName);
+    cattleQuery.setParameter("fullName", fullName);
+
+    motorQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+    cattleQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (branchId != null
+            && !branchId.trim().isEmpty()
+            && !branchId.equalsIgnoreCase("null")) {
+        motorQuery.setParameter("branchId", branchId);
+        cattleQuery.setParameter("branchId", branchId);
+    }
+
+    if (times.length > 0) {
+        motorQuery.setParameter("start", times[0]);
+        motorQuery.setParameter("end", times[1]);
+
+        cattleQuery.setParameter("start", times[0]);
+        cattleQuery.setParameter("end", times[1]);
+    }
+
+    long motorCount =
+        ((Number) motorQuery.getSingleResult()).longValue();
+
+    long cattleCount =
+        ((Number) cattleQuery.getSingleResult()).longValue();
+
+    return motorCount + cattleCount;
+}
+
+private long getInsurerMotorCount(
+        String motorSubQuery,
+        String fullName,
+        String branchId,
+        List<String> assignedCompanyGenIds) {
+
+    Query query = entityManager.createQuery(
+        "SELECT COUNT(u) FROM UserSurveyorBasicDetails u " + motorSubQuery
+    );
+
+    query.setParameter("fullName", fullName);
+    query.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (branchId != null
+            && !branchId.trim().isEmpty()
+            && !branchId.equalsIgnoreCase("null")) {
+        query.setParameter("branchId", branchId);
+    }
+
+    return ((Number) query.getSingleResult()).longValue();
+}
+
+
 
 }

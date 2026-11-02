@@ -23,6 +23,7 @@ export class HeaderBarComponent implements OnInit, OnDestroy {
   services: string[] = [];
   sidebarOpen = false;
   isDropdownOpen: boolean = false;
+  isInsurerDashboard = false;//abhi
   currentTime: string = '';
   isVisible: boolean = true;
   private timeSubscription: Subscription | undefined;
@@ -48,6 +49,12 @@ export class HeaderBarComponent implements OnInit, OnDestroy {
     this.reactApplicationLink = `${API_PATH.reactApplicationLink}`;
     this.analyticsApplicationLink = `${API_PATH.analyticsApplicationLink}`;
     this.companyGenId = localStorage.getItem('companyGenId');
+   // Insurer login identification
+this.isInsurerDashboard =
+  localStorage.getItem('loginType') === 'insurer';
+
+console.log('Login Type:', localStorage.getItem('loginType'));
+console.log('Is Insurer Dashboard:', this.isInsurerDashboard);
     if (this.logoUUID) {
       const request = `${this.logoUUID}&regAbbreviation=${this.regAbbreviation}&uploadType=logo`
 

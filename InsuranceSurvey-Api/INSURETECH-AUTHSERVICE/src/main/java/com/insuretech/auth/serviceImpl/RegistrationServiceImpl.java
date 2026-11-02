@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1338,4 +1340,102 @@ public class RegistrationServiceImpl extends AbstractMasterRepository implements
 //		return response;
 //	}
 
+	
+	@Override
+	public ResponseModel getUsersByMultipleCompanyGenIds(
+	        List<String> companyGenIds,
+	        String professionalType) {
+
+	    String methodName = "getUsersByMultipleCompanyGenIds";
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+	        log.info("Fetching users for multiple companies: " + methodName);
+
+	        // Validate parameters
+	        if (companyGenIds == null || companyGenIds.isEmpty()
+	                || professionalType == null
+	                || professionalType.trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Invalid Parameter");
+	            return response;
+	        }
+
+	        // Remove null, empty and duplicate IDs
+	        List<String> validCompanyIds = companyGenIds.stream()
+	                .filter(id -> id != null && !id.trim().isEmpty())
+	                .map(String::trim)
+	                .distinct()
+	                .collect(Collectors.toList());
+
+	        if (validCompanyIds.isEmpty()) {
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Invalid Company IDs");
+	            return response;
+	        }
+
+	        // Create dynamic placeholders
+	        String placeholders = IntStream.range(0, validCompanyIds.size())
+	                .mapToObj(i -> ":companyId" + i)
+	                .collect(Collectors.joining(","));
+
+	        String sql =
+	                "SELECT DISTINCT r.reg_id, r.full_name, r.email_id, " +
+	                "r.professional_type, r.phone_no, c.full_name AS company_name, r.locked " +
+	                "FROM insuredb.registered r " +
+	                "LEFT JOIN insuredb.user_branch ub ON r.reg_id = ub.reg_id " +
+	                "LEFT JOIN insuredb.company_registered c " +
+	                "ON r.company_reg_gen_id = c.company_gen_id " +
+	                "WHERE ub.company_reg_gen_id IN (" + placeholders + ") " +
+	                "AND LOWER(r.professional_type) = LOWER(:professionalType)";
+
+	        Query query = entityManager.createNativeQuery(sql);
+
+	        // Set company IDs
+	        for (int i = 0; i < validCompanyIds.size(); i++) {
+	            query.setParameter("companyId" + i, validCompanyIds.get(i));
+	        }
+
+	        query.setParameter("professionalType", professionalType.trim());
+
+	        List<Object[]> results = query.getResultList();
+
+	        List<Object> userList = new ArrayList<>();
+
+	        for (Object[] row : results) {
+
+	            Map<String, Object> userDetails = new HashMap<>();
+
+	            userDetails.put("regId", row[0]);
+	            userDetails.put("fullName", row[1]);
+	            userDetails.put("emailId", row[2]);
+	            userDetails.put("professionalType", row[3]);
+	            userDetails.put("phoneNo", row[4]);
+	            userDetails.put("companyName", row[5]);
+	            userDetails.put("locked", row[6]);
+
+	            userList.add(userDetails);
+	        }
+
+	        if (userList.isEmpty()) {
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("No data found");
+	            return response;
+	        }
+
+	        response.setData(userList);
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Data Found");
+
+	    } catch (Exception e) {
+	        log.error("Error fetching users by multiple company IDs: "
+	                + e.getMessage(), e);
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
 }

@@ -222,6 +222,15 @@ Save_RI_Report: `${api}/surveyWizad/saveRIReport`,
 Get_RI_Report: `${api}/surveyWizad/getRIReport?referenceNo=`,
 Save_ILA: `${api}/surveyWizad/saveILA`,
 Get_ILA: `${api}/surveyWizad/getILA?companyGenId=`,
+
+
+Insurer_Dashboard_Details: `${api}/userSurveyor/getInsurerSurveyorDashboard?`,
+ Insurer_Dasboard_Count_Data: `${api}/calc/insurerDashboardRequestStatus`,
+  getInsurerAllDashboardDataBySearch: `${api}/userSurveyor/getInsurerAllDashboardDataBySearch?`,
+  Insurer_Company_Mapping: `${api}/userSurveyor/getInsurerCompanyMapping`,
+Get_Users_By_Multiple_Company_Gen_Ids:`${api}/registration/getUsersByMultipleCompanyGenIds`,
+Get_Branch_Master_Details_By_Multiple_Company_Gen_Ids:
+  `${api}/defineDataIntimation/getBranchMasterDetailsByMultipleCompanyGenIds`,
 }
 /////////////
 

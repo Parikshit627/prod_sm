@@ -245,4 +245,25 @@ public class CalculationController {
 	    }
 	}
 		//chnges aayush end
+	
+	
+//	Change -- Aayush -- Start
+	@GetMapping("/insurerDashboardRequestStatus")
+	public ResponseModel insurerDashboardRequestStatus(@RequestParam String userLoginId,
+			@RequestParam(required = false) String companyRegGenId, @RequestParam List<String> roleId,
+			@RequestParam String branchId,@RequestParam String fullName, @RequestParam(required = false) List<String> assignedCompanyGenIds) {
+		String methodName = "dashboardRequestStatus";
+		try {
+			log.info("Request : Finding All Dashboard data for LoginId: " + userLoginId + " And companyRegGenId: "
+					+ companyRegGenId + " and role Id: " + roleId + " and branchId: " + branchId + "  Method Name"
+					+ methodName + " Class : " + this.getClass());
+
+			return calculationService.insurerDashboardRequestStatus(userLoginId, companyRegGenId, roleId, branchId, fullName,assignedCompanyGenIds);
+
+		} catch (Exception e) {
+			log.error("An error occurred while Finding All Dashboard data for dashboardRequestStatus: ", e);
+			return null;
+		}
+	}
+//	Change -- Aaayush -- End
 }

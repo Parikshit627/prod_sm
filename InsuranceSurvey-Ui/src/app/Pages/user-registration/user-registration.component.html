@@ -34,10 +34,22 @@
 
     <!-- Right Panel -->
     <div class="right-panel">
-      <a routerLink="/" class="back-home-btn">
-        <i class="fas fa-arrow-left"></i>
-        <span>Back to Home</span>
-      </a>
+     
+<div class="login-top-actions">
+  <a routerLink="/" class="back-home-btn">
+    <i class="fas fa-arrow-left"></i>
+    <span>Back to Home</span>
+  </a>
+
+  <button
+    type="button"
+    class="insurer-login-btn"
+    routerLink="/insurer-login">
+    <i class="fas fa-building"></i>
+    <span>Insurer Login</span>
+  </button>
+</div>
+
       <h2>Login</h2>
       <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
         <div class="input-group">

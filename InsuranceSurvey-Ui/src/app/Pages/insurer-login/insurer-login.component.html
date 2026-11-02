@@ -1,0 +1,102 @@
+
+<div class="full-container">
+  <div class="glass-wrapper">
+
+    <div class="left-panel">
+      <h1>Citizen Corner</h1>
+      <p>
+        Access resources, submit inquiries, and explore services to support our
+        community.
+      </p>
+
+      <div class="menu-grid">
+        <a routerLink="/home/Vechile_Status" class="menu-card">
+          <i class="fas fa-car"></i>
+          <span>Status</span>
+        </a>
+
+        <a routerLink="/home/bookshell" class="menu-card">
+          <i class="fas fa-book"></i>
+          <span>Knowledge Centre</span>
+        </a>
+
+        <a routerLink="/services" class="menu-card">
+          <i class="fas fa-cogs"></i>
+          <span>Services</span>
+        </a>
+
+        <a routerLink="/community" class="menu-card">
+          <i class="fas fa-users"></i>
+          <span>Community</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <a routerLink="/login" class="back-home-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back</span>
+      </a>
+
+      <h2>Insurer Login</h2>
+
+      <form (ngSubmit)="onInsurerLogin()" #insurerForm="ngForm">
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input
+            type="text"
+            name="userId"
+            placeholder="Insurer User ID"
+            [(ngModel)]="userId"
+            required
+          />
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            [(ngModel)]="password"
+            required
+          />
+        </div>
+
+        <div class="login-options">
+          <label>
+            <input
+              type="checkbox"
+              name="rememberMe"
+              [(ngModel)]="rememberMe"
+            />
+            Remember Me
+          </label>
+        </div>
+
+        <div class="error-msg" *ngIf="loginError">
+          {{ loginError }}
+        </div>
+
+        <button
+          type="submit"
+          class="login-btn"
+          [disabled]="insurerForm.invalid">
+          Insurer Login
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<footer class="footer">
+  <p>
+    Technical Partner © 2025-2026 ACT Global India Pvt Ltd |
+    <a href="mailto:hr@actglobalindia.com">hr@actglobalindia.com</a> |
+    <a href="https://actglobalindia.com/" target="_blank">
+      www.actglobalindia.com
+    </a>
+    | All Rights Reserved
+  </p>
+</footer>

@@ -24,8 +24,9 @@
    import { MatChipsModule } from '@angular/material/chips';
    import {MatStepperModule} from '@angular/material/stepper';
    import {MatToolbarModule} from '@angular/material/toolbar';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';//abhi
 import { RouterModule } from '@angular/router';
+
 
    @NgModule({
       imports: [
@@ -57,6 +58,7 @@ import { RouterModule } from '@angular/router';
          MatToolbarModule,
          ReactiveFormsModule,
          RouterModule,
+         FormsModule
       ],
       exports: [
          MatButtonModule,
@@ -85,7 +87,8 @@ import { RouterModule } from '@angular/router';
          MatStepperModule,
          MatToolbarModule,
          ReactiveFormsModule,
-         RouterModule
+         RouterModule,
+         FormsModule
       ],
       providers: [
          MatDatepickerModule,

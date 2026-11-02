@@ -1,6 +1,7 @@
 package com.insuretech.survey.controller;
 
 import java.sql.Date;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -304,5 +305,25 @@ public class GetDefinedDataIntimation {
 			log.error("An error occurred while Fetching Analytic Dashboard Data for insuranceClaimId: " + companyGenId, e);
 			return null;
 		}
+	}
+	
+	@GetMapping("/getBranchMasterDetailsByMultipleCompanyGenIds")
+	public ResponseModel getBranchMasterDetailsByMultipleCompanyGenIds(
+	        @RequestParam List<String> companyGenIds,
+	        @RequestParam(required = false, defaultValue = "") String branchName) {
+
+	    String methodName = "getBranchMasterDetailsByMultipleCompanyGenIds";
+
+	    try {
+	        log.info("Request: Fetch Branch Master Details for multiple companies: "
+	                + companyGenIds);
+
+	        return getDefinedDataIntimationService
+	                .getBranchMasterDetailsByMultipleCompanyGenIds(companyGenIds, branchName);
+
+	    } catch (Exception e) {
+	        log.error("Error fetching Branch Master Details: " + e.getMessage());
+	        return null;
+	    }
 	}
 }

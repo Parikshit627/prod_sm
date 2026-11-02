@@ -401,4 +401,23 @@ public interface UserSurveyorBasicDetailsRepo extends JpaRepository<UserSurveyor
              // change --parikshit -- end -09-04-2026
              
              boolean existsByReferenceNo(String referenceNo);
+             
+             
+ /////////////////aayush chnges 28/10/26            
+
+
+@Query("SELECT u FROM UserSurveyorBasicDetails u " +
+       "WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
+       "AND (:branchId IS NULL OR u.branchId = :branchId) " +
+       "AND (" +
+       "LOWER(COALESCE(u.insuredName, '')) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
+       "OR CAST(u.insuranceClaimId AS string) LIKE CONCAT('%', :searchText, '%')" +
+       ") " +
+       "ORDER BY u.insuranceClaimId DESC")
+List<UserSurveyorBasicDetails> findInsurerDashboardDataBySearch(
+        @Param("fullName") String fullName,
+        @Param("branchId") Long branchId,
+        @Param("searchText") String searchText);
+
+
 }                   

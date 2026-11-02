@@ -1,5 +1,7 @@
 package com.insuretech.auth.service;
 
+import java.util.List;
+
 import com.insuretech.auth.model.AllModuleRequestsModel;
 import com.insuretech.auth.model.GuestUserModel;
 import com.insuretech.auth.model.ResponseModel;
@@ -47,5 +49,11 @@ public interface RegistrationService {
 		//change --aayush -- end 14-08-2026
 	 
 	 
+	 //change --aayush -- start 30-10-2026
+	 ResponseModel getUsersByMultipleCompanyGenIds(
+			    List<String> companyGenIds,
+			    String professionalType
+			);
+	 //change --aayush -- end 30-10-2026
 	 
 }

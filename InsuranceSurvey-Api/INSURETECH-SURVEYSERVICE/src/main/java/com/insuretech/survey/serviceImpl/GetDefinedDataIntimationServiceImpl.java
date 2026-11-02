@@ -1101,4 +1101,81 @@ public ResponseModel getAnalyticDashboardData(String companyGenId) {
     return response;
 }
 
+	
+	@Override
+	public ResponseModel getBranchMasterDetailsByMultipleCompanyGenIds(
+	        List<String> companyGenIds, String branchName) {
+
+	    String methodName = "getBranchMasterDetailsByMultipleCompanyGenIds";
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+	        if (companyGenIds == null || companyGenIds.isEmpty()) {
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Company Gen IDs are required");
+	            return response;
+	        }
+
+	        String sql =
+	                "SELECT branch_gen_id, branch_abbreviation, branch_name, " +
+	                "branche_email, branch_address, company_gen_id, district, " +
+	                "location, pin_code, state, state_code, contact_numbers " +
+	                "FROM insuredb.branch_master " +
+	                "WHERE company_gen_id IN (:companyGenIds) ";
+
+	        if (branchName != null && !branchName.trim().isEmpty()) {
+	            sql += "AND LOWER(branch_name) LIKE LOWER(:branchName) ";
+	        }
+
+	        Query query = entityManager.createNativeQuery(sql);
+
+	        query.setParameter("companyGenIds", companyGenIds);
+
+	        if (branchName != null && !branchName.trim().isEmpty()) {
+	            query.setParameter("branchName", branchName.trim() + "%");
+	        }
+
+	        List<Object[]> results = query.getResultList();
+
+	        List<Object> branchMasterList = new ArrayList<>();
+
+	        for (Object[] row : results) {
+
+	            Map<String, Object> branchMaster = new HashMap<>();
+
+	            branchMaster.put("branchGenId", row[0]);
+	            branchMaster.put("branchAbbreviation", row[1]);
+	            branchMaster.put("branchName", row[2]);
+	            branchMaster.put("brancheEmail", row[3]);
+	            branchMaster.put("branchAddress", row[4]);
+	            branchMaster.put("companyGenId", row[5]);
+	            branchMaster.put("district", row[6]);
+	            branchMaster.put("location", row[7]);
+	            branchMaster.put("pinCode", row[8]);
+	            branchMaster.put("state", row[9]);
+	            branchMaster.put("stateCode", row[10]);
+	            branchMaster.put("contactNumbers", row[11]);
+
+	            branchMasterList.add(branchMaster);
+	        }
+
+	        if (!branchMasterList.isEmpty()) {
+	            response.setHttpStatus(HttpStatus.OK);
+	            response.setData(branchMasterList);
+	            response.setMessage("Data fetched Successfully");
+	        } else {
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("No Branch Master Details Found");
+	        }
+
+	    } catch (Exception e) {
+	        log.error("Error in " + methodName, e);
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
+	
+	
 }

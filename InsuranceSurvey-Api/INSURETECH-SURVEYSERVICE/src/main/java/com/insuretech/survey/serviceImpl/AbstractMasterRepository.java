@@ -311,4 +311,7 @@ abstract class AbstractMasterRepository {
 	ilaFormRepository ilaFormRepository;
 	
 	
+	@Autowired
+	InsurerCompanyMappingRepository insurerCompanyMappingRepo;
+	
 }

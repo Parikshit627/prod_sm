@@ -12,11 +12,12 @@
   <form [formGroup]="claimForm" (ngSubmit)="onSubmit()" class="form-container">
     <!-- Section: Type of Survey -->
     <div class="form-section">
+      
       <h3 class="form-heading">Survey Details</h3>
       <!-- // Change -- Aman -- Start  -->
 
       <div class="form-row survey-flex-row">
-
+      
         <!-- Type of Survey -->
         <div class="survey-radio-block">
           <mat-label class="survey-label">Type of Survey</mat-label>
@@ -46,7 +47,24 @@
             <mat-radio-button value="Online">Online</mat-radio-button>
           </mat-radio-group>
         </div> -->
+      <!-- Fetch Email button: immediately after Nature of Loss -->
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+          class="fetch-email-button"
+       [disabled]="isExtractingEmail"
+        (click)="extractEmailAndFillForm()"
+      >
+      <mat-spinner
+        *ngIf="isExtractingEmail"
+        diameter="18"
+      ></mat-spinner>
 
+      <mat-icon *ngIf="!isExtractingEmail">content_paste_go</mat-icon>
+
+      {{ isExtractingEmail ? 'Fetching...' : 'Fetch Email' }}
+      </button>
       </div>
     </div>
     <!-- // Change -- Aman -- End  -->
@@ -464,4 +482,90 @@
       <button mat-raised-button color="primary" type="submit">Submit</button>
     </div>
   </form>
+
+  <!-- Email extraction preview popup -->
+<div
+  class="email-preview-backdrop"
+  *ngIf="showEmailPreview"
+  (click)="cancelEmailAutoFill()"
+>
+  <div
+    class="email-preview-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="email-preview-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="email-preview-header">
+      <div class="email-preview-heading">
+        <mat-icon>mark_email_read</mat-icon>
+        <div>
+          <h2 id="email-preview-title">Extracted Claim Details</h2>
+          <p>Please review the details before filling the form.</p>
+        </div>
+      </div>
+
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Close preview"
+        (click)="cancelEmailAutoFill()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="email-preview-count">
+      {{ pendingEmailPreview.length }} fields detected
+    </div>
+
+    <div class="email-preview-table">
+      <div
+        class="email-preview-row"
+        *ngFor="let item of pendingEmailPreview"
+      >
+        <div class="email-preview-label">{{ item.label }}</div>
+        <div class="email-preview-value">{{ item.value }}</div>
+      </div>
+    </div>
+
+    <div class="email-preview-footer">
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="cancelEmailAutoFill()"
+      >
+        No, Cancel
+      </button>
+
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+        (click)="confirmEmailAutoFill()"
+      >
+        <mat-icon>check_circle</mat-icon>
+        Yes, Auto-fill
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Short success message, outside the Survey Details row -->
+<div
+  class="email-toast"
+  *ngIf="emailExtractSuccess"
+  role="status"
+>
+  <mat-icon>check_circle</mat-icon>
+  {{ emailExtractSuccess }}
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Dismiss message"
+    (click)="emailExtractSuccess = ''"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
 </div>

@@ -48,6 +48,8 @@ import { SeoLandingPageComponent } from './Pages/seo-landing-page/seo-landing-pa
 import { BookshellComponent } from './Pages/bookshell/bookshell.component';
 import { PhotoViewerComponent } from './Pages/photo-viewer/photo-viewer.component';
 import { WorkApprovalComponent } from './Forms/ILA/work-approval.component';//abhi
+import { InsurerLoginComponent } from './Pages/insurer-login/insurer-login.component';//abhi
+import { InsurerDashboardComponent } from './Pages/insurer-dashboard/insurer-dashboard.component';//abhi
 
 
 const routes: Routes = [
@@ -74,6 +76,19 @@ const routes: Routes = [
     title: 'user-registration',
     // canActivate: [AuthGuard]
   },
+
+  //insuer login route start
+  {
+  path: 'insurer-login',
+  component: InsurerLoginComponent,
+  title: 'Insurer Login'
+},
+{
+  path: 'insurer-dashboard',
+  component: InsurerDashboardComponent,
+  title: 'Insurer Dashboard'
+},
+//insurer login route end
   {
     path: 'home/forget_Passwod',
     component: FogetPasswordComponent,

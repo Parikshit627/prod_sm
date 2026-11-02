@@ -46,14 +46,24 @@ export class AppComponent implements OnInit {
       .subscribe((event: any) => {
         const currentUrl = this.router.url.split(/[?#]/)[0];
         const userName = isPlatformBrowser(this.platformId) ? localStorage.getItem('userName') : null;
-        this.isHeaderVisible = !!userName && !(
-          currentUrl.includes('home') ||
-          currentUrl === '/' ||
-          currentUrl === '/login' ||
-          currentUrl === '' ||
-          currentUrl.includes('download-center') ||
-          currentUrl.includes('apk')
-        );
+        
+const isInsurerDashboard =
+  currentUrl.includes('insurer-dashboard');
+
+const isLoginPage =
+  currentUrl.includes('login');
+
+this.isHeaderVisible = isInsurerDashboard || (
+  !!userName && !(
+    currentUrl.includes('home') ||
+    currentUrl === '/' ||
+    currentUrl === '' ||
+    isLoginPage ||
+    currentUrl.includes('download-center') ||
+    currentUrl.includes('apk')
+  )
+);
+
 
         const finalUrl = event.urlAfterRedirects || currentUrl;
         this.seoService.updateForRoute(finalUrl);

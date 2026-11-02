@@ -8,56 +8,82 @@
     />
   </div>
 
-  <!-- Center: Navigation Links -->
-  <nav class="nav-links" [ngClass]="{ 'nav-open': isSidenavOpen }">
-    <a routerLink="/dashboard" class="nav-link">Dashboard</a>
+ 
+<!-- Center: Navigation Links -->
+<nav class="nav-links" [ngClass]="{ 'nav-open': isSidenavOpen }">
+  <a
+  
+  [routerLink]="isInsurerDashboard ? '/insurer-dashboard' : '/dashboard'"
+  class="nav-link"
+>
+  Dashboard
+</a>
+
+  <ng-container *ngIf="!isInsurerDashboard">
     <a
       *ngIf="services.includes(appConstant.featureCode.motor_dashboard)"
       routerLink="/moter_dashboard"
       class="nav-link"
-      >Motor</a
-    >
+    >Motor</a>
+
     <a
       *ngIf="services.includes(appConstant.featureCode.eng)"
       [href]="getReactLink('engineering')"
       class="nav-link"
-      >Engineering</a
-    >
+    >Engineering</a>
 
     <a
       *ngIf="services.includes(appConstant.featureCode.fire)"
       [href]="getReactLink('fire')"
       class="nav-link"
-      >Fire</a
-    >
+    >Fire</a>
 
     <a
       *ngIf="services.includes(appConstant.featureCode.marine)"
       [href]="getReactLink('marine')"
       class="nav-link"
-      >Marine-Cargo</a
-    >
+    >Marine-Cargo</a>
 
     <a
       *ngIf="services.includes(appConstant.featureCode.cattle)"
       [href]="getReactLink('misc')"
       class="nav-link"
-      >Cattle</a
-    >
-     <a
+    >Cattle</a>
+
+    <a
       *ngIf="services.includes(appConstant.featureCode.pi_valuation)"
       [href]="getReactLink('pi-dashboard')"
       class="nav-link"
-      >PI & Valuation</a
-    >
-    <a *ngIf="services.includes('other')" routerLink="/others" class="nav-link"
-      >Others</a
-    >
-    <a *ngIf="services.includes(appConstant.featureCode.analytics) && !services.includes(appConstant.featureCode.old_analytics)" routerLink="/Analytics_Dashboard" class="nav-link">Analytics</a>
-    <!-- <a [href]="analyticsApplicationLink" class="nav-link">Analytics</a> -->
-      <a *ngIf="services.includes(appConstant.featureCode.analytics) && services.includes(appConstant.featureCode.old_analytics)" routerLink="/analyticsHtml" class="nav-link">Analytics</a>
-    <a routerLink="/Account_Dashboard" class="nav-link">Accounts</a>
-  </nav>
+    >PI &amp; Valuation</a>
+
+    <a *ngIf="services.includes('other')" routerLink="/others" class="nav-link">
+      Others
+    </a>
+
+    <a
+      *ngIf="services.includes(appConstant.featureCode.analytics) &&
+             !services.includes(appConstant.featureCode.old_analytics)"
+      routerLink="/Analytics_Dashboard"
+      class="nav-link"
+    >Analytics</a>
+
+    <a
+      *ngIf="services.includes(appConstant.featureCode.analytics) &&
+             services.includes(appConstant.featureCode.old_analytics)"
+      routerLink="/analyticsHtml"
+      class="nav-link"
+    >Analytics</a>
+  </ng-container>
+
+  <a
+  *ngIf="!isInsurerDashboard"
+  routerLink="/Account_Dashboard"
+  class="nav-link"
+>
+  Accounts
+</a>
+</nav>
+
 
   <!-- Right: Company Profile Avatar with Dropdown -->
   <div class="company-profile" (click)="toggleDropdown()">
@@ -114,11 +140,11 @@
         </button>
       </div>
       <ul class="nav-list">
-        <li>
-          <a routerLink="/dashboard" (click)="toggleSidebar()">
-            <mat-icon>dashboard</mat-icon> Dashboard
-          </a>
-        </li>
+       <li *ngIf="!isInsurerDashboard">
+  <a routerLink="/dashboard" (click)="toggleSidebar()">
+    <mat-icon>dashboard</mat-icon> Dashboard
+  </a>
+</li>
         <li>
           <a routerLink="/moter_dashboard" (click)="toggleSidebar()">
             <mat-icon>directions_car</mat-icon> Motor
@@ -149,11 +175,11 @@
             <mat-icon>analytics</mat-icon> Analytics
           </a>
         </li>
-        <li>
-          <a routerLink="/Account_Dashboard" (click)="toggleSidebar()">
-            <mat-icon>account_balance</mat-icon> Accounts
-          </a>
-        </li>
+      <li *ngIf="!isInsurerDashboard">
+  <a routerLink="/Account_Dashboard" (click)="toggleSidebar()">
+    <mat-icon>account_balance</mat-icon> Accounts
+  </a>
+</li>
       </ul>
     </div>
   </div>

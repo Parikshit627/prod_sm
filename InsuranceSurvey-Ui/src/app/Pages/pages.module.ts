@@ -47,6 +47,11 @@ import { BookshellComponent } from './bookshell/bookshell.component';
 import { PricingSectionComponent } from './pricing-section/pricing-section.component';
 import { ContactDialogComponent } from './contact-dialog/contact-dialog.component';
 import { PhotoViewerComponent } from './photo-viewer/photo-viewer.component';
+import { InsurerLoginComponent } from './insurer-login/insurer-login.component';//abhi
+import { InsurerDashboardComponent } from './insurer-dashboard/insurer-dashboard.component';//abhi
+import { ReactiveFormsModule } from '@angular/forms';
+import { ShareWizardComponent } from '../Dashboard/share-wizard/share-wizard.component';//abhi
+import { DashboardModule } from '../Dashboard/dashboard.module';//abhi
 
 
 @NgModule({
@@ -87,7 +92,9 @@ import { PhotoViewerComponent } from './photo-viewer/photo-viewer.component';
     BookshellComponent,
     PricingSectionComponent,
     ContactDialogComponent,
-    PhotoViewerComponent
+    PhotoViewerComponent,
+    InsurerLoginComponent,
+    InsurerDashboardComponent
   ],
   imports: [
     CommonModule,
@@ -100,7 +107,9 @@ import { PhotoViewerComponent } from './photo-viewer/photo-viewer.component';
     FormsModule,
     MatMenuModule,
     MatDialogModule,
-    RouterModule
+    RouterModule,
+    ReactiveFormsModule,
+    DashboardModule
   ],
   exports: [
     UserRegistrationComponent,

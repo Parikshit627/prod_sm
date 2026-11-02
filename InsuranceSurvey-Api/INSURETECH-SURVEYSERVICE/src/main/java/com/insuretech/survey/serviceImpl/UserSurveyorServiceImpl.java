@@ -26,6 +26,7 @@ import com.insuretech.survey.constant.CommonConstants;
 import com.insuretech.survey.entity.DamageDetails;
 import com.insuretech.survey.entity.Efficiency;
 import com.insuretech.survey.entity.FeatureMaster;
+import com.insuretech.survey.entity.InsurerCompanyMapping;
 import com.insuretech.survey.entity.LinkGeneratedHistory;
 import com.insuretech.survey.entity.PhotoPendingAi;
 import com.insuretech.survey.entity.PolicyDetails;
@@ -1312,5 +1313,361 @@ public ResponseModel updateBasicDetails(
 		}
 
 		return response;
+	}
+	
+	@Override
+	public ResponseModel getInsurerSurveyorDashboard(
+	        String userSurveyorLoginId,
+	        String companyRegGenId,
+	        List<String> roleId,
+	        List<String> dashboardRange,
+	        String dashboardType,
+	        String branchId,
+	        String fullName,
+	        List<String> assignedCompanyGenIds) {
+	    String methodName = "getUserSurveyorDashboard";
+	    ResponseModel response = new ResponseModel();
+	    List<AllModuleRequestResponseModel> combinedList = new ArrayList<>();
+
+	    try {
+	        // Filter by insurer name across all companies
+// No assigned companies: do not return any requests
+if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
+    Map<String, Object> result = new HashMap<>();
+    result.put("data", new ArrayList<>());
+    result.put("totalCount", 0);
+
+    response.setData(result);
+    response.setHttpStatus(HttpStatus.OK);
+    response.setMessage("No companies assigned to this insurer");
+    return response;
+}
+
+// Keep only requests belonging to assigned companies
+StringBuilder motorWhere = new StringBuilder(
+    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
+    " AND u.companyGenId IN :assignedCompanyGenIds "
+);
+
+StringBuilder cattleWhere = new StringBuilder(
+    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
+    " AND u.companyGenId IN :assignedCompanyGenIds "
+);
+
+ if (branchId != null
+&& !branchId.trim().isEmpty()
+&& !"null".equalsIgnoreCase(branchId.trim())) {
+
+motorWhere.append(" AND u.branchId = :branchId");
+cattleWhere.append(" AND u.branchId = :branchId");
+}
+if (dashboardType != null) {
+    if (dashboardType.equalsIgnoreCase("closed")) {
+        motorWhere.append(" AND u.currentStatus = 26 ");
+        cattleWhere.append(" AND u.currentStatus = 26 ");
+    } else if (dashboardType.equalsIgnoreCase("cancel")) {
+        motorWhere.append(" AND u.currentStatus = 30 ");
+        cattleWhere.append(" AND u.currentStatus = 30 ");
+    } else if (dashboardType.equalsIgnoreCase("pending")) {
+        motorWhere.append(" AND u.currentStatus NOT IN (26, 30) ");
+        cattleWhere.append(" AND u.currentStatus NOT IN (26, 30) ");
+    }
+}
+
+	        // 1. Fetch Motor Data
+	        TypedQuery<AllModuleRequestResponseModel> mQuery = entityManager.createQuery(QueryConstants.MOTER_QUERY + motorWhere.toString(), AllModuleRequestResponseModel.class);
+	        mQuery.setParameter("fullName", fullName);
+					mQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+combinedList.addAll(mQuery.getResultList());
+
+	        // 2. Fetch Cattle Data
+	        TypedQuery<AllModuleRequestResponseModel> cQuery = entityManager.createQuery(QueryConstants.CATTLE_QUERY + cattleWhere.toString(), AllModuleRequestResponseModel.class);
+	        cQuery.setParameter("fullName", fullName);
+					cQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+	        combinedList.addAll(cQuery.getResultList());
+
+	        // 3. Calculate Count
+	        Query mCountQuery = entityManager.createQuery(QueryConstants.MOTER_COUNT_QUERY + motorWhere.toString());
+	        mCountQuery.setParameter("fullName", fullName);
+					mCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+	        // if (useLoginId) mCountQuery.setParameter("loginId", userSurveyorLoginId);
+	        long mCount = (long) mCountQuery.getSingleResult();
+	                        
+	        Query cCountQuery = entityManager.createQuery(QueryConstants.CATTLE_COUNT_QUERY + cattleWhere.toString());
+	        cCountQuery.setParameter("fullName", fullName);
+					cCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+	        // if (useLoginId) cCountQuery.setParameter("loginId", userSurveyorLoginId);
+	        long cCount = (long) cCountQuery.getSingleResult();
+
+	        // 4. Sort and Paginate
+	        combinedList.sort(Comparator.comparing(AllModuleRequestResponseModel::getCreatedDate).reversed());
+	        int start = Integer.parseInt(dashboardRange.get(0));
+	        int end = Integer.parseInt(dashboardRange.get(1));
+	        int limit = Math.min(end, combinedList.size());
+	        List<AllModuleRequestResponseModel> pagedList = (start < combinedList.size()) ? combinedList.subList(start, limit) : new ArrayList<>();
+
+	        Map<String, Object> result = new HashMap<>();
+	        result.put("data", pagedList);
+	        result.put("totalCount", mCount + cCount);
+
+	        response.setData(result);
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Global Dashboard Data Found");
+
+	    } catch (Exception e) {
+	        log.error("Error in getUserSurveyorDashboard: " + e.getMessage());
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+	    return response;
+	}
+	
+	@Override
+	public ResponseModel getInsurerAllDashboardDataBySearch(
+	        String userSurveyorLoginId,
+	        String companyRegGenId,
+	        List<String> roleId,
+	        String branchId,
+	        String searchText,
+	        String fullName,
+	        String searchCriteria,
+	        List<String> assignedCompanyGenIds) {
+		String methodName = "getInsurerAllDashboardDataBySearch";
+		ResponseModel response = new ResponseModel();
+		List<AllModuleRequestResponseModel> userSurveyorBasicDetailsListRespond = new ArrayList<>();
+		try {
+			if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
+			    response.setMessage("No companies assigned to this insurer");
+			    response.setData(new ArrayList<>());
+			    response.setHttpStatus(HttpStatus.OK);
+			    return response;
+			}
+			
+Long branchIdLong = null;
+
+if (branchId != null
+        && !branchId.trim().isEmpty()
+        && !"null".equalsIgnoreCase(branchId.trim())) {
+    branchIdLong = Long.parseLong(branchId.trim());
+}
+
+// Build common insurer filter for Motor and Cattle
+StringBuilder motorWhere = new StringBuilder(
+	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
+	    " AND u.companyGenId IN :assignedCompanyGenIds "
+	);
+
+	StringBuilder cattleWhere = new StringBuilder(
+	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
+	    " AND u.companyGenId IN :assignedCompanyGenIds "
+	);
+
+
+// Optional branch filter
+if (branchIdLong != null) {
+    motorWhere.append(" AND u.branchId = :branchId ");
+    cattleWhere.append(" AND u.branchId = :branchId ");
+}
+
+String criteria = searchCriteria == null
+        ? ""
+        : searchCriteria.trim().toLowerCase();
+
+String selectedValue = searchText == null
+        ? ""
+        : searchText.trim();
+
+boolean isDepartmentFilter = "department".equals(criteria);
+boolean isTypeFilter = "type".equals(criteria);
+
+String departmentType = selectedValue.toLowerCase();
+
+// Department filter
+if (!selectedValue.isEmpty() && isDepartmentFilter) {
+
+    if ("MOTOR".equalsIgnoreCase(selectedValue)) {
+        motorWhere.append(
+            " AND UPPER(TRIM(COALESCE(u.department, ''))) = 'MOTOR' "
+        );
+    } else {
+        if ("ENGINEERING".equalsIgnoreCase(selectedValue)) {
+            departmentType = "liability";
+        }
+
+        cattleWhere.append(
+            " AND LOWER(TRIM(COALESCE(u.nonMotorType, ''))) = :departmentType "
+        );
+    }
+
+}
+// Type filter
+else if (!selectedValue.isEmpty() && isTypeFilter) {
+
+    motorWhere.append(
+        " AND LOWER(TRIM(COALESCE(v.vehicleType, ''))) = LOWER(:filterValue) "
+    );
+
+    cattleWhere.append(
+        " AND LOWER(TRIM(COALESCE(u.nonMotorType, ''))) = LOWER(:filterValue) "
+    );
+
+}
+// Normal text search
+else if (!selectedValue.isEmpty()) {
+
+    motorWhere.append(
+        " AND (LOWER(COALESCE(u.referenceNo, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.insuredName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.policyNo, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.asset, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingOfficeName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingOfficeAddress, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingOfficeCode, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingOfficeName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingOfficeAddress, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingOfficeCode, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.surveyor, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.branch, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.department, '')) LIKE LOWER(:searchText))"
+    );
+
+    cattleWhere.append(
+        " AND (LOWER(COALESCE(u.referenceNo, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.insuredName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.policyNo, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.assetDetail, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingOfficeName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingOffice, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.deputingAddress, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingOfficeName, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingOffice, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.underwritingAddress, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.surveyor, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.branch, '')) LIKE LOWER(:searchText)"
+      + " OR LOWER(COALESCE(u.nonMotorType, '')) LIKE LOWER(:searchText))"
+    );
+}
+
+// MOTOR QUERY
+boolean fetchMotor = !isDepartmentFilter
+        || "MOTOR".equalsIgnoreCase(selectedValue);
+
+if (fetchMotor) {
+
+    TypedQuery<AllModuleRequestResponseModel> motorQuery =
+            entityManager.createQuery(
+                    QueryConstants.MOTER_QUERY + motorWhere,
+                    AllModuleRequestResponseModel.class
+            );
+
+    motorQuery.setParameter("fullName", fullName);
+    motorQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (branchIdLong != null) {
+        motorQuery.setParameter("branchId", branchIdLong);
+    }
+
+    if (isTypeFilter && !selectedValue.isEmpty()) {
+        motorQuery.setParameter("filterValue", selectedValue);
+    } else if (!isDepartmentFilter && !isTypeFilter
+            && !selectedValue.isEmpty()) {
+        motorQuery.setParameter("searchText", "%" + selectedValue + "%");
+    }
+
+    userSurveyorBasicDetailsListRespond.addAll(motorQuery.getResultList());
+}
+
+// CATTLE / NON-MOTOR QUERY
+boolean fetchCattle = !isDepartmentFilter
+        || !"MOTOR".equalsIgnoreCase(selectedValue);
+
+if (fetchCattle) {
+
+    TypedQuery<AllModuleRequestResponseModel> cattleQuery =
+            entityManager.createQuery(
+                    QueryConstants.CATTLE_QUERY + cattleWhere,
+                    AllModuleRequestResponseModel.class
+            );
+
+    cattleQuery.setParameter("fullName", fullName);
+    cattleQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (branchIdLong != null) {
+        cattleQuery.setParameter("branchId", branchIdLong);
+    }
+
+    if (isDepartmentFilter && !selectedValue.isEmpty()) {
+        cattleQuery.setParameter("departmentType", departmentType);
+    } else if (isTypeFilter && !selectedValue.isEmpty()) {
+        cattleQuery.setParameter("filterValue", selectedValue);
+    } else if (!isDepartmentFilter && !isTypeFilter
+            && !selectedValue.isEmpty()) {
+        cattleQuery.setParameter("searchText", "%" + selectedValue + "%");
+    }
+
+    userSurveyorBasicDetailsListRespond.addAll(cattleQuery.getResultList());
+}
+
+// Sort combined results by creation date, newest first
+userSurveyorBasicDetailsListRespond.sort(
+        Comparator.comparing(
+                AllModuleRequestResponseModel::getCreatedDate,
+                Comparator.nullsLast(Comparator.naturalOrder())
+        ).reversed()
+);
+
+response.setMessage("Data found");
+response.setData(userSurveyorBasicDetailsListRespond);
+response.setHttpStatus(HttpStatus.OK);
+
+
+			log.info("Respond : data founded successfully for All Dashboard Data By Search by userSurveyorLoginId: "
+					+ userSurveyorLoginId + " And companyRegGenId: " + companyRegGenId + " and role Id: " + roleId
+					+ " for text: " + searchText + " and branchId: " + branchId + "  Method Name" + methodName
+					+ " Class : " + this.getClass());
+
+		} catch (Exception e) {
+			log.error("An error occurred while Finding All Dashboard Data By Search by userSurveyorLoginId: "
+					+ e.getMessage(), "  Method Name" + methodName + " Class : " + this.getClass());
+			response.setMessage("Error : " + e.getLocalizedMessage());
+		}
+		return response;
+	}
+	
+	@Override
+	public ResponseModel getInsurerCompanyMapping(String insurerAbbreviation) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+	        if (insurerAbbreviation == null
+	                || insurerAbbreviation.trim().isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Insurer abbreviation is required");
+	            return response;
+	        }
+
+	        List<InsurerCompanyMapping> mappingList =
+	                insurerCompanyMappingRepo
+	                        .findByInsurerAbbreviationIgnoreCase(
+	                                insurerAbbreviation.trim());
+
+	        response.setData(mappingList);
+	        response.setHttpStatus(HttpStatus.OK);
+
+	        if (mappingList.isEmpty()) {
+	            response.setMessage("No company mapping found");
+	        } else {
+	            response.setMessage("Data found");
+	        }
+
+	    } catch (Exception e) {
+	        log.error("Error fetching insurer company mapping", e);
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
 	}
 }

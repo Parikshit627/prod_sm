@@ -31,7 +31,8 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
         BrowserAnimationsModule
     ],
     exports: [
-       DashboardComponent
+       DashboardComponent,
+        ShareWizardComponent//abhi
     ],
     providers: [DatePipe] 
 })
