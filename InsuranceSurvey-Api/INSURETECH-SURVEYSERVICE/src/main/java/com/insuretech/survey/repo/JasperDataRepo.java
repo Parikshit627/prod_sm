@@ -203,10 +203,26 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
                                                      @Param("companyGenId") String companyGenId); 
     
     
-    @Query(value="select lb.s_no,lb.parts_name,lb.paint_estimate,lb.allowed,lb.paint25part,lb.paint75labour,lb.lab_gst from insuredb.labour_assessment_pro lb \r\n"
-    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId order by lb.id ",nativeQuery=true)
-    List<Map<String, Object>>  getComLabourListTableData(@Param("insurenceGenId") Long insurenceGenId,
-                                                     @Param("companyGenId") String companyGenId);
+//    @Query(value="select lb.s_no,lb.parts_name,lb.paint_estimate,lb.allowed,lb.paint25part,lb.paint75labour,lb.lab_gst from insuredb.labour_assessment_pro lb \r\n"
+//    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId and lb.paint_estimatelb.paint_estimate <> null && lb.paint_estimate!=0 order by lb.id ",nativeQuery=true)
+//    List<Map<String, Object>>  getComLabourListTableData(@Param("insurenceGenId") Long insurenceGenId,
+//                                                     @Param("companyGenId") String companyGenId);
+    
+    @Query(value = "SELECT lb.s_no, lb.parts_name, lb.paint_estimate, lb.allowed, " +
+            "lb.paint25part, lb.paint75labour, lb.lab_gst " +
+            "FROM insuredb.labour_assessment_pro lb " +
+            "WHERE lb.insurence_gen_id = :insurenceGenId " +
+            "AND lb.company_gen_id = :companyGenId " +
+            "AND ( " +
+            "   (lb.paint_estimate IS NOT NULL AND lb.paint_estimate <> 0) " +
+            "   OR " +
+            "   (lb.allowed IS NOT NULL AND lb.allowed <> 0) " +
+            ") " +
+            "ORDER BY lb.id",
+            nativeQuery = true)
+    List<Map<String, Object>> getComLabourListTableData(
+            @Param("insurenceGenId") Long insurenceGenId,
+            @Param("companyGenId") String companyGenId);
     
     @Query(value="select lb.s_no,parts_name as description, lb.estimated, lb.remarks,lb.allowed_labourt as allowed,lb.repair_gst,lb.replace_gst from insuredb.labour_assessment_pro lb \r\n"
     		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId order by lb.s_no ",nativeQuery=true)
