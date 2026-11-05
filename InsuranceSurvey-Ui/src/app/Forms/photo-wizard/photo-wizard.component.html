@@ -204,7 +204,7 @@
       >
         <mat-icon>file_download</mat-icon> Download PDF
       </button>
-      <!-- <button
+      <button
       mat-raised-button
       color="primary"
       class="ai-analysis-btn"
@@ -212,9 +212,9 @@
       (click)="openAiPhotoAnalysis()">
       <mat-icon>auto_awesome</mat-icon>
         AI Damage Detection
-      </button> -->
+      </button>
 
-      <!-- <button
+      <button
        mat-raised-button
        color="primary"
        class="ai-analysis-btn"
@@ -222,7 +222,7 @@
        (click)="openWindshieldDetection()">
        <mat-icon>car_crash</mat-icon>
          Windshield Crack Detection
-      </button> -->
+      </button>
       <mat-menu #pdfMenu="matMenu">
         <button mat-menu-item (click)="downloadAsPDF('standard')">
           <mat-icon>compress</mat-icon>
@@ -259,7 +259,7 @@
 </div>
 </div>
 <!-- NEW AI COMPONENT -->
-<!-- <app-ai-photo-analysis
+<app-ai-photo-analysis
   *ngIf="showAiPhotoAnalysis && services.includes(appConstant.featureCode.ai_extraction)"
   [vehicleNumber]="vechileNo"
   [insuranceGenId]="insurenceGenId"
@@ -267,7 +267,7 @@
   [referenceNo]="referenceNo"
   [initialPhotos]="aiPhotosForAnalysis"
   (close)="closeAiPhotoAnalysis()">
-</app-ai-photo-analysis> -->
+</app-ai-photo-analysis>
 <!-- NEW Windshield Crack Detection COMPONENT -->
 <!-- <app-windshield-crack-detection
   *ngIf="showWindshieldCrackDetection && services.includes(appConstant.featureCode.windshield_crack_detection)"

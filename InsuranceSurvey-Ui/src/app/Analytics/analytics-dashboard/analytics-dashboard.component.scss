@@ -481,3 +481,81 @@ td {
     font-size: 11px;
   }
 }
+
+// select company dropdown
+.company-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+
+  label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #344563;
+    white-space: nowrap;
+  }
+
+  select {
+    width: 280px;
+    min-width: 280px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #fff;
+    color: #344563;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s ease;
+
+
+    &:hover {
+      border-color: #3985f7;
+    }
+
+    &:focus {
+      border-color: #3985f7;
+      box-shadow: 0 0 0 3px rgba(57, 133, 247, 0.12);
+    }
+  }
+}
+
+// reset filter button insurer analytics
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filters-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.reset-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #fff;
+  color: #1b1a1a;
+  border: 1px solid #b1a9aa;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: 20px !important;
+}
+
+.reset-filter-btn:hover {
+  background: #dc3545;
+  color: #fff;
+}

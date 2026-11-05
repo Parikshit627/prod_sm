@@ -231,6 +231,12 @@ Insurer_Dashboard_Details: `${api}/userSurveyor/getInsurerSurveyorDashboard?`,
 Get_Users_By_Multiple_Company_Gen_Ids:`${api}/registration/getUsersByMultipleCompanyGenIds`,
 Get_Branch_Master_Details_By_Multiple_Company_Gen_Ids:
   `${api}/defineDataIntimation/getBranchMasterDetailsByMultipleCompanyGenIds`,
+
+  getAnalyticDashboardDataByInsurer: `${api}/defineDataIntimation/getAnalyticDashboardDataByInsurer`,
+  Save_Workshop_Parts: `${api}/surveyWizad/saveWorkshopParts`,
+
+Get_Workshop_Parts:  `${api}/surveyWizad/getWorkshopParts?`,
+Generate_Request_Letter: `${api}/report/generateRequestLetter?insurenceGenId=`,
 }
 /////////////
 

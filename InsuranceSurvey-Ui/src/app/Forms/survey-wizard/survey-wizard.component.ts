@@ -7655,12 +7655,24 @@ window.open(url, '_blank');
       }
       console.log('Documents fetched successfully:', this.reportDocumnets);
 
-      // ▼ CHANGE: Spot/Final ho aur report exist karti ho to Total Loss check ke saath preview
-      if (reportType == 'report' && this.reportDocumnets.docUuid) {
-        this.previewReportWithTotalLoss(this.reportDocumnets.docUuid, totalLossCheck);
-      } else {
-        this.PreviewReport(this.reportDocumnets.docUuid);   // pehle jaisa
-      }
+     if (reportType === 'report' && this.reportDocumnets?.docUuid) {
+  this.previewReportWithTotalLoss(
+    this.reportDocumnets.docUuid,
+    totalLossCheck
+  );
+} else if (this.reportDocumnets?.docUuid) {
+  this.PreviewReport(this.reportDocumnets.docUuid);
+} else {
+  const message = reportType === 'request_letter_report'
+    ? 'Please generate Request Letter first.'
+    : 'Please generate the report first.';
+
+  this.snackBar.open(message, 'Close', {
+    duration: 3000,
+    horizontalPosition: 'right',
+    verticalPosition: 'bottom'
+  });
+}
     },
     error: (error: any) => {
       console.error('Error fetching documents:', error);
@@ -7867,6 +7879,13 @@ window.open(url, '_blank');
       }
       request = `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}`;
     }
+    else if (reportType == 'request_letter_report') {
+  url = this.apiConstant.Generate_Request_Letter;
+
+  request =
+    `${Number(this.insurenceGenId)}` +
+    `&companyGenId=${encodeURIComponent(this.companyGenId)}`;
+}
 const totalLossCheck: Promise<any> =
   reportType == 'report' ? this.fetchSavedTotalLoss() : Promise.resolve(null);
     return new Promise<String>((resolve, reject) => {

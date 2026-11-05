@@ -150,4 +150,20 @@ public class JasperReportController {
    			return null;
    		}
    	}
+    
+    @PostMapping("/generateRequestLetter")
+   	public ResponseModel generateRequestLetter(@RequestParam Long insurenceGenId,
+                                             @RequestParam String companyGenId) {
+   		String methodName = "generateRequestLetter";
+   		try {
+               log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
+                                       + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
+                                       + this.getClass());
+   			return jasperReportService.generateRequestLetter(insurenceGenId, companyGenId);
+
+   		} catch (Exception e) {
+   			log.error("An error occurred while generating the Jasper report: ", e);
+   			return null;
+   		}
+   	}
 }

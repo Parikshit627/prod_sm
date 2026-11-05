@@ -50,10 +50,40 @@
 
     <!-- Filters Section -->
     <div class="filters-card animate__animated animate__fadeInUp">
-      <div class="filters-header">
-        <i class="fas fa-filter"></i>
-        <span>Advanced Filters</span>
-      </div>
+     <div class="filters-header">
+  <div class="filters-title">
+    <i class="fas fa-filter"></i>
+    <span>Advanced Filters</span>
+  </div>
+
+  <!-- Reset Filters Button start -->
+   <button
+      *ngIf="isInsurerLogin"
+      type="button"
+      class="reset-filter-btn"
+      (click)="resetInsurerFilters()">
+      <i class="fas fa-undo-alt"></i>
+      Reset Filters
+    </button>
+<!-- Reset Filters Button end -->
+  <div class="company-filter" *ngIf="isInsurerLogin">
+    <label>Select Company</label>
+
+    <select
+  [(ngModel)]="selectedCompanyGenId"
+  (ngModelChange)="onCompanyChange($event)"
+>
+  <option value="ALL">All</option>
+
+  <option
+    *ngFor="let company of assignedCompanies"
+    [value]="company.companyGenId"
+  >
+    {{ company.companyName }}
+  </option>
+</select>
+  </div>
+</div>
       
       <div class="filters-grid">
         <!-- Date Filters -->
@@ -172,12 +202,16 @@
        <div class="filter-group">
   <label>Insurer</label>
 
-  <input
-    type="text"
-    [(ngModel)]="insurerFilter"
-    (input)="onInsurerInput($event)"
-    [matAutocomplete]="autoInsurer"
-    placeholder="Type insurer abbreviation..." />
+ 
+<input
+  type="text"
+  [(ngModel)]="insurerFilter"
+  [readonly]="isInsurerLogin"
+  (input)="onInsurerInput($event)"
+  [matAutocomplete]="autoInsurer"
+  [placeholder]="isInsurerLogin ? 'Insurer' : 'Type insurer abbreviation...'"
+/>
+
 
   <mat-autocomplete
     #autoInsurer="matAutocomplete"

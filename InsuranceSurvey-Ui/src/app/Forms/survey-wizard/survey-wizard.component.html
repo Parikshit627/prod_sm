@@ -42,6 +42,9 @@
       <button mat-menu-item (click)="generateMergeReport()">
         Merge Report
       </button>
+      <button mat-menu-item (click)="getDocuments('request_letter_report')">
+  Request Letter
+</button>
     </mat-menu>
 
     <button
@@ -90,6 +93,9 @@
       <button mat-menu-item (click)="generateMergeReport()">
         Merge Report
       </button>
+      <button mat-menu-item (click)="generateReport('request_letter_report')">
+  Request Letter
+</button>
     </mat-menu>
   </div>
 </div>
@@ -310,14 +316,14 @@
               </div>
             </fieldset>
             <div class="buttons">
-              <!-- <app-document-ai-extract
+              <app-document-ai-extract
                 [file]="policyFile"
                 category="policy"
                 buttonLabel="Extract Policy AI"
                 *ngIf="services.includes(appConstant.featureCode.policy_ai_extraction)"
                 (autoSetDetails)="onPolicyAutoSet($event)"
               >
-              </app-document-ai-extract> -->
+              </app-document-ai-extract>
 
               <div class="save-next-buttons">
                 <button
@@ -776,14 +782,14 @@
             <div class="buttons-container">
               <!-- Left Side: Extract AI -->
               <div class="left-buttons">
-                <!-- <app-document-ai-extract
+                <app-document-ai-extract
                   [file]="vehicleFile"
                   category="vehicle"
                   buttonLabel="Extract Vehicle AI"
                  *ngIf="services.includes(appConstant.featureCode.rc_ai_extraction)"
                   (autoSetDetails)="onVehicleAutoSet($event)"
                 >
-                </app-document-ai-extract> -->
+                </app-document-ai-extract>
               </div>
 
               <!-- Right Side: Action Buttons -->
@@ -1175,14 +1181,14 @@
           </fieldset>
 
           <div class="buttons">
-            <!-- <app-document-ai-extract
+            <app-document-ai-extract
               [file]="driverFile"
               [category]="'driver'"
               buttonLabel="Extract Driver AI"
               *ngIf="services.includes(appConstant.featureCode.dl_ai_extraction)"
               (autoSetDetails)="onDriverAutoSet($event)"
             >
-            </app-document-ai-extract> -->
+            </app-document-ai-extract>
             <div class="verify-left-container">
               <button
                 mat-raised-button

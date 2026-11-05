@@ -86,6 +86,7 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
   filteredInsurers: any[] = [];
   insurerAbbreviation: string = '';
   filteredDeputingOfficeList: string[] = [];
+  claimProcessingOffices: any[] = [];//abhi
 
   //////////////////////////////////////////
   branchIdList: any[] = [];
@@ -115,16 +116,43 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
 
   apiConstant = API_PATH;
   companyGenId: any;
+  // insurer analytic
+  isInsurerLogin = false;
+assignedCompanies: any[] = [];
+selectedCompanyGenId: string = '';
+insurerBranchList: any[] = [];
+insurerSurveyorList: any[] = [];
+//insurer analytic
 
   constructor(private router: Router, private service: CommonService, private dialog: MatDialog) { }
   ngOnInit() {
-    this.populateDropdownOptions();
+  this.populateDropdownOptions();
+
+  this.isInsurerLogin =
+    localStorage.getItem('loginType') === 'insurer' &&
+    this.router.url.includes('/insurer-analytics');
+
+  if (this.isInsurerLogin) {
+      // Insurer abbreviation automatically set
+  this.insurerAbbreviation =
+    localStorage.getItem('regAbbreviation') || '';
+    //
+       // HTML input mein abbreviation show karne ke liye
+    this.insurerFilter = this.insurerAbbreviation;
+    //
+     // Claim Processing Office API
+  this.getInsurerClaimProcessingOffice();
+    this.getInsurerCompanyMapping();
+  } else {
+    // Original Analytics Dashboard - unchanged flow
     this.companyGenId = localStorage.getItem('companyGenId');
+
     this.getBranchList(this.companyGenId);
     this.getSurveyorList();
     this.getBackOfficeList();
     this.getAnalyticDashboardData();
   }
+}
 
   ngAfterViewInit() {
     // Render initially once canvas references are available
@@ -225,9 +253,9 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
     if (this.deputingOfficeFilter) {
       data = data.filter(x => x.deputing_office_name === this.deputingOfficeFilter);
     }
-    if (this.insurerFilter) {
-      data = data.filter(x => x.insurer_name === this.insurerFilter);
-    }
+    if (this.insurerFilter && !this.isInsurerLogin) {
+  data = data.filter(x => x.insurer_name === this.insurerFilter);
+}
     if (this.surveyTypeFilter) {
       data = data.filter(x => x.survey_type === this.surveyTypeFilter);
     }
@@ -254,11 +282,57 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
     this.currentPage = 1;
     this.updatePaginatedData();
 
-    if (this.paginatedData.length > 0) {
+    /*if (this.paginatedData.length > 0) {
       this.tableHeaders = Object.keys(this.paginatedData[0]);
     } else {
       this.tableHeaders = [];
-    }
+    }*/
+   //hide the table name abhi start
+   if (this.paginatedData.length > 0) {
+  const columnsToRemove = [
+    'SURVEYOR_ROLE',
+    'BACKOFFICE_ROLE',
+    'BACKOFFICE_REG_ID',
+    'BACKOFFICE_EMAIL',
+    'INITIATOR_USER_NAME',
+    'UPDATE_DATE',
+    'SURVEYOR_REG_ID',
+    'INITIATOR_ROLE',
+    'BRANCH_ID',
+     // Newly added columns
+  'INSURANCE_CLAIM_ID',
+  'INITIATOR_REG_ID',
+  'SURVEYOR_USER_NAME',
+  'SURVEYOR_EMAIL',
+  'CURRENT_STATUS',
+  'BACKOFFICE_USER_NAME',
+  'INITIATOR_EMAIL'
+  ];
+
+  this.tableHeaders = Object.keys(this.paginatedData[0]).filter(
+    col => !columnsToRemove.includes(col.toUpperCase())
+  );
+//abhi end 
+} else {
+  this.tableHeaders = [];
+}
+// Move REFERENCE_NO before DATE_OF_LOSS
+const referenceIndex = this.tableHeaders.findIndex(
+  col => col.toUpperCase() === 'REFERENCE_NO'
+);
+
+const dateOfLossIndex = this.tableHeaders.findIndex(
+  col => col.toUpperCase() === 'DATE_OF_LOSS'
+);
+
+if (
+  referenceIndex !== -1 &&
+  dateOfLossIndex !== -1 &&
+  referenceIndex > dateOfLossIndex
+) {
+  const [referenceColumn] = this.tableHeaders.splice(referenceIndex, 1);
+  this.tableHeaders.splice(dateOfLossIndex, 0, referenceColumn);
+}
 
     this.updateCharts(data);
   }
@@ -565,6 +639,391 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
 
     return value;
   }
+  //insurer analytic
+
+getInsurerCompanyMapping(): void {
+  const insurerAbbreviation =
+    localStorage.getItem('regAbbreviation') || '';
+
+  if (!insurerAbbreviation) {
+    console.error('Insurer abbreviation not found.');
+    return;
+  }
+
+  const request =
+    '?insurerAbbreviation=' +
+    encodeURIComponent(insurerAbbreviation);
+
+  this.service.getService(
+    this.apiConstant.Insurer_Company_Mapping,
+    request
+  ).subscribe({
+    next: (res: any) => {
+      console.log('Insurer Company Mapping:', res);
+
+    if (res?.httpStatus === 'OK' && Array.isArray(res.data)) {
+
+  this.assignedCompanies = res.data;
+
+  this.selectedCompanyGenId = 'ALL';
+
+  // API 3: All mapped companies ki branches
+  this.getInsurerBranches('ALL');
+
+  // API 4: All mapped companies ka analytics data
+  this.getInsurerAnalyticsData();
+
+} else {
+
+  this.assignedCompanies = [];
+  this.branchIdList = [];
+  this.surveyorList = [];
+  this.assistantList = [];
+
+}
+    },
+    error: (error: any) => {
+      console.error('Insurer Company Mapping API Error:', error);
+      this.assignedCompanies = [];
+    }
+  });
+}
+
+
+getInsurerClaimProcessingOffice(): void {
+
+  const officeCode =
+    this.insurerAbbreviation ||
+    localStorage.getItem('regAbbreviation') ||
+    '';
+
+  if (!officeCode) {
+    console.error('Insurer Office Code not found');
+    return;
+  }
+
+  this.service.getService(
+    this.apiConstant.Basic_Office_Code,
+    encodeURIComponent(officeCode)
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('Claim Processing Office API Response:', res);
+
+      const offices = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.data)
+          ? res.data.data
+          : [];
+
+      this.claimProcessingOffices = offices;
+
+      this.filteredDeputingOfficeList = offices
+        .map((office: any) => office.office_name)
+        .filter((name: any) => name);
+
+      console.log(
+        'Insurer Claim Processing Offices:',
+        this.claimProcessingOffices
+      );
+
+    },
+
+    error: (error: any) => {
+
+      console.error(
+        'Claim Processing Office API Error:',
+        error
+      );
+
+      this.claimProcessingOffices = [];
+      this.filteredDeputingOfficeList = [];
+
+    }
+
+  });
+}
+
+
+
+onCompanyChange(companyGenId: string): void {
+  this.selectedCompanyGenId = companyGenId || 'ALL';
+
+  // Insurer Analytics only
+  if (this.isInsurerLogin) {
+    this.branchFilter = '';
+    this.surveyorFilter = '';
+
+    // Company change par old lists clear
+    this.branchIdList = [];
+    this.surveyorList = [];
+
+    // Selected company ki branches aur surveyors load
+    this.getInsurerBranches(
+      this.selectedCompanyGenId
+    );
+
+    this.getInsurerSurveyors(
+      this.selectedCompanyGenId
+    );
+    this.getInsurerBackOfficeList(this.selectedCompanyGenId);
+
+    // Selected company ka analytics data
+    if (this.selectedCompanyGenId === 'ALL') {
+      this.getInsurerAnalyticsData();
+    } else {
+      this.getInsurerAnalyticsData(
+        this.selectedCompanyGenId
+      );
+    }
+  }
+}
+
+//insurer analytic abhi
+
+
+
+getInsurerAnalyticsData(selectedCompanyGenId?: string): void {
+
+  const insurerAbbreviation =
+    localStorage.getItem('regAbbreviation') || '';
+
+  if (!insurerAbbreviation || !this.assignedCompanies?.length) {
+    console.error('Insurer abbreviation or companies missing');
+    return;
+  }
+
+  // ALL ya koi selection nahi = sabhi companies
+  const companyIds =
+    !selectedCompanyGenId || selectedCompanyGenId === 'ALL'
+      ? this.assignedCompanies.map((company: any) => company.companyGenId)
+      : [selectedCompanyGenId];
+
+  const companyParams = companyIds
+    .map(id => `companyGenIds=${encodeURIComponent(id)}`)
+    .join('&');
+
+  const request =
+    `?insurerAbbreviation=${encodeURIComponent(insurerAbbreviation)}&${companyParams}`;
+
+  console.log('Analytics Request:', request);
+
+  this.service.getService(
+    this.apiConstant.getAnalyticDashboardDataByInsurer,
+    request
+  ).subscribe({
+    next: (res: any) => {
+
+      console.log('Analytics Response:', res);
+
+      this.fullData = res?.data || [];
+
+      this.populateDropdownOptions();
+      this.applyFilters();
+    },
+    error: (error: any) => {
+      console.error('Analytics API Error:', error);
+    }
+  });
+}
+
+//
+
+getInsurerBranches(selectedCompanyGenId: string = 'ALL'): void {
+
+  const companyIds =
+    selectedCompanyGenId === 'ALL'
+      ? this.assignedCompanies.map(
+          (company: any) => company.companyGenId
+        )
+      : [selectedCompanyGenId];
+
+  if (!companyIds.length) {
+    this.branchIdList = [];
+    return;
+  }
+
+  const params = companyIds
+    .map(id => `companyGenIds=${encodeURIComponent(id)}`)
+    .join('&') + '&branchName=';
+
+  this.service.getService(
+    this.apiConstant.Get_Branch_Master_Details_By_Multiple_Company_Gen_Ids,
+    '?' + params
+  ).subscribe({
+    next: (res: any) => {
+      console.log('Insurer Branch API Response:', res);
+
+      this.branchIdList = Array.isArray(res?.data)
+        ? res.data.map((branch: any) => ({
+            branchGenId: branch.branchGenId,
+            branchName: branch.branchName,
+            branchAbbreviation: branch.branchAbbreviation,
+            companyGenId: branch.companyGenId
+          }))
+        : [];
+
+      console.log('Insurer Branch List:', this.branchIdList);
+    },
+    error: (error: any) => {
+      console.error('Insurer Branch API Error:', error);
+      this.branchIdList = [];
+    }
+  });
+}
+
+//
+
+getInsurerSurveyors(selectedCompanyGenId: string = 'ALL'): void {
+
+  const companyIds =
+    selectedCompanyGenId === 'ALL'
+      ? this.assignedCompanies.map(
+          (company: any) => company.companyGenId
+        )
+      : [selectedCompanyGenId];
+
+  if (!companyIds.length) {
+    this.surveyorList = [];
+    return;
+  }
+
+  const params = companyIds
+    .map(id => `companyGenIds=${encodeURIComponent(id)}`)
+    .join('&') + '&professionalType=Surveyor';
+
+  this.service.getService(
+    this.apiConstant.Get_Users_By_Multiple_Company_Gen_Ids,
+    '?' + params
+  ).subscribe({
+    next: (res: any) => {
+      console.log('Insurer Surveyor API Response:', res);
+
+      this.surveyorList = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.data)
+          ? res.data.data
+          : [];
+
+      console.log('Insurer Surveyor List:', this.surveyorList);
+    },
+    error: (error: any) => {
+      console.error('Insurer Surveyor API Error:', error);
+      this.surveyorList = [];
+    }
+  });
+}
+
+
+getInsurerBackOfficeList(selectedCompanyGenId: string = 'ALL'): void {
+
+  const companyIds =
+    selectedCompanyGenId === 'ALL'
+      ? this.assignedCompanies.map(
+          (company: any) => company.companyGenId
+        )
+      : [selectedCompanyGenId];
+
+  this.allAssistantList = [];
+  this.assistantList = [];
+
+  if (!companyIds.length) {
+    return;
+  }
+
+  let completedRequests = 0;
+  let allBackOfficers: any[] = [];
+
+  companyIds.forEach((companyGenId: string) => {
+
+    const request =
+      `${encodeURIComponent(companyGenId)}` +
+      `&professionalType=back-office`;
+
+    this.service.getService(
+      this.apiConstant.Get_Added_User_List,
+      request
+    ).subscribe({
+
+      next: (response: any) => {
+
+        console.log('Insurer Backoffice Response:', response);
+
+        if (response?.httpStatus === 'OK' &&
+            Array.isArray(response.data)) {
+
+          allBackOfficers = [
+            ...allBackOfficers,
+            ...response.data
+          ];
+        }
+
+        completedRequests++;
+
+        if (completedRequests === companyIds.length) {
+          this.allAssistantList = allBackOfficers;
+          this.assistantList = [...allBackOfficers];
+
+          console.log(
+            'Insurer Backoffice List:',
+            this.assistantList
+          );
+        }
+      },
+
+      error: (error: any) => {
+
+        console.error('Insurer Backoffice API Error:', error);
+
+        completedRequests++;
+
+        if (completedRequests === companyIds.length) {
+          this.allAssistantList = allBackOfficers;
+          this.assistantList = [...allBackOfficers];
+        }
+      }
+    });
+  });
+}
+
+
+
+// reset filter start
+resetInsurerFilters(): void {
+  // Reset date filters
+  this.fromDate = '';
+  this.toDate = '';
+  this.daysFrom = null;
+  this.daysTo = null;
+
+  // Reset dropdown filters
+  this.statusFilter = '';
+  this.branchFilter = '';
+  this.surveyorFilter = '';
+  this.createdByFilter = '';
+  this.backOfficerFilter = '';
+  this.deputingOfficeFilter = '';
+  this.surveyTypeFilter = '';
+
+  // Reset text filters
+  this.insuredFilter = '';
+  this.claimFilter = '';
+  this.policyFilter = '';
+  this.refFilter = '';
+
+  // Reset company selection
+  this.selectedCompanyGenId = 'ALL';
+
+  // Maintain insurer abbreviation
+  this.insurerFilter =
+    localStorage.getItem('regAbbreviation') || '';
+
+  // Reload all insurer analytics data
+  this.getInsurerAnalyticsData();
+}
+// reset filter end
+
   ///////////////////////////////////////////chnges by Aayush start/////////////////////////////
   getAnalyticDashboardData() {
     this.service.getService(
@@ -718,6 +1177,104 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
   }
 
   onBranchChange(branchName: any): void {
+      // INSURER ANALYTICS: Branch aur Surveyor dropdown independent rahenge
+  
+
+if (this.isInsurerLogin) {
+
+  this.surveyorFilter = '';
+  this.backOfficerFilter = '';
+
+  const selectedBranch = this.branchIdList.find(
+    (x: any) => x.branchName === branchName
+  );
+
+  this.branchFilter = selectedBranch
+    ? selectedBranch.branchName
+    : '';
+
+  // Purani values clear karo
+  this.surveyorList = [];
+  this.allSurveyorList = [];
+  this.assistantList = [];
+  this.allAssistantList = [];
+
+  this.applyFilters();
+
+  // All Branches select hone par API call nahi hogi
+  if (!selectedBranch) {
+    return;
+  }
+
+  const branchId = selectedBranch.branchGenId;
+  const companyGenId = selectedBranch.companyGenId;
+
+  // 1. Branch Wise Surveyor API
+  const surveyorRequest =
+    `${branchId}` +
+    `&companyGenId=${encodeURIComponent(companyGenId)}` +
+    `&professionalType=Surveyor`;
+
+  console.log('Surveyor Request:', surveyorRequest);
+
+  this.service.getService(
+    this.apiConstant.Get_Add_User_List,
+    surveyorRequest
+  ).subscribe({
+    next: (response: any) => {
+
+      console.log('Branch Wise Surveyor Response:', response);
+
+      this.surveyorList =
+        response?.httpStatus === 'OK'
+          ? response.data || []
+          : [];
+
+      this.allSurveyorList = [...this.surveyorList];
+
+    },
+    error: (error: any) => {
+      console.error('Surveyor API Error:', error);
+      this.surveyorList = [];
+      this.allSurveyorList = [];
+    }
+  });
+
+  // 2. Branch Wise Back Office API
+  const backOfficeRequest =
+    `${branchId}` +
+    `&companyGenId=${encodeURIComponent(companyGenId)}` +
+    `&professionalType=back-office`;
+
+  console.log('Back Office Request:', backOfficeRequest);
+
+  this.service.getService(
+    this.apiConstant.Get_Add_User_List,
+    backOfficeRequest
+  ).subscribe({
+    next: (response: any) => {
+
+      console.log('Branch Wise Back Office Response:', response);
+
+      this.assistantList =
+        response?.httpStatus === 'OK'
+          ? response.data || []
+          : [];
+
+      this.allAssistantList = [...this.assistantList];
+
+    },
+    error: (error: any) => {
+      console.error('Back Office API Error:', error);
+      this.assistantList = [];
+      this.allAssistantList = [];
+    }
+  });
+
+  return;
+}
+
+
 
     this.surveyorFilter = '';
     this.backOfficerFilter = '';

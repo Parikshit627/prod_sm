@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.21.3.final using JasperReports Library version 6.21.3-4a3078d20785ebe464f18037d738d12fc98c13cf  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Blank_A4" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="efe9974a-03a1-4163-95f5-497f4ed53df1">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="One Empty Record"/>
+	<parameter name="titleParam" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false">
+		<defaultValueExpression><![CDATA["Survey Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="detailBand2" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tableDatasource" class="net.sf.jasperreports.engine.JRDataSource" isForPrompting="false">
+		<defaultValueExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource(1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="sign" class="java.io.InputStream" isForPrompting="false">
+		<defaultValueExpression><![CDATA[(java.io.InputStream) null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="logo" class="java.io.InputStream" isForPrompting="false">
+		<defaultValueExpression><![CDATA[(java.io.InputStream) null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="qr_link" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+	</parameter>
+	<queryString>
+		<![CDATA[]]>
+	</queryString>
+	<field name="claim_no" class="java.lang.String"/>
+	<field name="date_of_loss" class="java.sql.Timestamp"/>
+	<field name="survey_type" class="java.lang.String"/>
+	<field name="current_status" class="java.lang.Integer"/>
+	<field name="policy_no" class="java.lang.String"/>
+	<field name="reg_no" class="java.lang.String"/>
+	<field name="insurer" class="java.lang.String"/>
+	<field name="insurer_address" class="java.lang.String"/>
+	<field name="title_phone_no" class="java.lang.Long"/>
+	<field name="branch_name" class="java.lang.String"/>
+	<field name="branch_abbreviation" class="java.lang.String"/>
+	<field name="full_name" class="java.lang.String"/>
+	<field name="title_email_id" class="java.lang.String"/>
+	<field name="title_license_number" class="java.lang.String"/>
+	<field name="title_pan_card" class="java.lang.String"/>
+	<field name="title_address" class="java.lang.String"/>
+	<field name="title_license_validity" class="java.lang.String"/>
+	<field name="title_gst_no" class="java.lang.String"/>
+	<field name="title_other_phone_no" class="java.lang.Long"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="170" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="-5" width="555" height="110" uuid="6b9ee6bd-049c-4012-878d-68228558b903">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<subreportParameter name="title_email_id">
+					<subreportParameterExpression><![CDATA[$F{title_email_id}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_license_number">
+					<subreportParameterExpression><![CDATA[$F{title_license_number}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_phone_no">
+					<subreportParameterExpression><![CDATA[$F{title_phone_no} == null ? "" : String.valueOf($F{title_phone_no})]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_license_validity">
+					<subreportParameterExpression><![CDATA[$F{title_license_validity}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_address">
+					<subreportParameterExpression><![CDATA[$F{title_address}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="logo">
+					<subreportParameterExpression><![CDATA[$P{logo}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_pan_card">
+					<subreportParameterExpression><![CDATA[$F{title_pan_card}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_gst_no">
+					<subreportParameterExpression><![CDATA[$F{title_gst_no}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="full_name">
+					<subreportParameterExpression><![CDATA[$F{full_name}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="qr_link">
+					<subreportParameterExpression><![CDATA[$P{qr_link}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_other_phone_no">
+					<subreportParameterExpression><![CDATA[$F{title_other_phone_no} == null ? "" : String.valueOf($F{title_other_phone_no})]]></subreportParameterExpression>
+				</subreportParameter>
+				<dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource()]]></dataSourceExpression>
+				<subreportExpression><![CDATA[$P{titleParam}]]></subreportExpression>
+			</subreport>
+			<frame>
+				<reportElement x="0" y="105" width="555" height="61" uuid="07b628ec-42b0-4081-a0c6-d9d4e798f89a"/>
+				<staticText>
+					<reportElement x="169" y="4" width="234" height="21" uuid="cc63a681-b463-4004-ae92-a597b6b19ea5"/>
+					<textElement textAlignment="Center" verticalAlignment="Middle">
+						<font size="11" isBold="true"/>
+					</textElement>
+					<text><![CDATA[REQUEST LETTER]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="12" y="25" width="529" height="13" uuid="fa9bbf75-936d-4a65-9b2e-2a60e62bd069"/>
+					<textElement textAlignment="Right">
+						<font size="9"/>
+					</textElement>
+					<text><![CDATA[
+
+[Privileged for the use of concerned insurer & their legal advisors only]
+
+        ]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="12" y="39" width="529" height="23" uuid="167448d4-cfce-4010-9215-2d004a9f7484"/>
+					<textElement textAlignment="Right" verticalAlignment="Top">
+						<font size="9"/>
+					</textElement>
+					<text><![CDATA[
+
+This report is issued by us as Licensed Corp Surveyor without prejudice & bias, in respect of cause, nature & extent of loss, subject to the terms & conditions of the issued insurance policy.
+
+        ]]></text>
+				</staticText>
+			</frame>
+		</band>
+	</title>
+	<detail>
+		<band height="528" splitType="Stretch">
+			<staticText>
+				<reportElement x="181" y="80" width="210" height="20" uuid="46da7675-bc3e-4736-9576-2aa42580600d"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[SUBJECT: SUBMISSION OF DOCUMENTS]]></text>
+			</staticText>
+			<line>
+				<reportElement x="181" y="91" width="200" height="1" uuid="91305d1d-d824-49a2-96d5-83217c417afe"/>
+			</line>
+			<staticText>
+				<reportElement x="27" y="190" width="500" height="110" uuid="355d1074-615f-4c37-a7b8-5cd925e6c954"/>
+				<text><![CDATA[			With reference to the captioned claim though I had frequently reminded you to submit the following documents after completing the repair works, you have not submitted the same so far. I once again request you to submit the documents at the earliest, latest within 10 days from the date of receipt of this letter and also produce the vehicle for Re-Inspection if required.                                                     														                                                                                                                           
+
+If the documents are not received within this period I shall be constrained to conclude that you are not interested in the insurance claim and the claim papers will be returned to the insurer.
+
+]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="51" y="305" width="80" height="64" uuid="ec81ba5e-e19a-48fb-b774-f79921655c7b"/>
+				<text><![CDATA[1. Claim Form
+2. Copy of RC
+3. Copy of DL
+4. Copy of Policy     5. Repair Bill]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="27" y="120" width="30" height="14" uuid="dd707c39-a4f2-4479-9425-dfd7deaa9076"/>
+				<text><![CDATA[REF : ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="110" y="120" width="68" height="29" uuid="5e2913bc-2ade-4342-8cdf-769830d09b28"/>
+				<text><![CDATA[Claim No. : Date of Loss :]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="320" y="120" width="80" height="29" uuid="dc9413bd-1b24-449c-a6f3-cbf22055a28b"/>
+				<text><![CDATA[Policy No. : Registration No. :]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="110" y="155" width="90" height="20" uuid="250a02e3-e2cd-4af1-b1f1-9aaa6cbe0078"/>
+				<text><![CDATA[Entrusted By:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="170" y="120" width="81" height="14" uuid="80525af7-0b83-4cab-8f63-1ee959952359"/>
+				<textFieldExpression><![CDATA[$F{claim_no}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="170" y="134" width="140" height="15" uuid="e1174d1d-1f75-4789-80e9-adbbd7f8fd65"/>
+				<textFieldExpression><![CDATA[$F{date_of_loss} == null ? "" : new java.text.SimpleDateFormat("dd-MM-yyyy").format($F{date_of_loss})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="400" y="120" width="81" height="13" uuid="b4d2bcf2-9747-47a3-8625-f0c2b42cfb16"/>
+				<textFieldExpression><![CDATA[$F{policy_no}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="400" y="134" width="91" height="15" uuid="959901ff-a5b7-416e-94b4-3c29bb5076cf"/>
+				<textFieldExpression><![CDATA[$F{reg_no}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="170" y="155" width="310" height="21" uuid="3fc1e6f0-d76e-417a-a07c-6292aea34f59"/>
+				<textFieldExpression><![CDATA[$F{insurer}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="27" y="410" width="52" height="45" uuid="d8a721f2-1805-4a19-81fa-52e89f3664e4"/>
+				<text><![CDATA[Place : 
+Date : ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="27" y="456" width="21" height="21" uuid="4b9a0664-216e-42f6-9353-8ff6441fc88a"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[CC]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="52" y="477" width="329" height="21" uuid="7167de23-2d1b-4968-8a1a-8018f88c14f1"/>
+				<textFieldExpression><![CDATA[$F{insurer}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="26" y="0" width="23" height="30" uuid="19a00c25-f902-4ea1-a444-cea2ea51c691"/>
+				<text><![CDATA[To,]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="25" y="60" width="23" height="30" uuid="62b8460a-ec28-4317-ac2f-500631e66a70"/>
+				<text><![CDATA[Sir,]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="369" y="410" width="152" height="30" uuid="a37e572d-4a70-454a-aec2-2f270f6db4bb"/>
+				<textFieldExpression><![CDATA[$F{full_name}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="368" y="435" width="153" height="20" uuid="a33ee8cf-84df-4af0-afe4-5121b0fecca0"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<text><![CDATA[Private Investigator & Detective]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="52" y="490" width="100" height="30" uuid="2dfcaca9-a479-492d-86d5-a19df6787405"/>
+				<textFieldExpression><![CDATA[$F{insurer_address}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

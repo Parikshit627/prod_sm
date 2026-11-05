@@ -1052,36 +1052,37 @@ public ResponseModel getAnalyticDashboardData(String companyGenId) {
 
             dataMap.put("insurance_claim_id", row[0]);
             dataMap.put("claim_no", row[1]);
-            dataMap.put("current_status", row[2]);
-            dataMap.put("status_description", row[3]);
-            dataMap.put("created_date", row[4]);
-            dataMap.put("update_date", row[5]);
-            dataMap.put("date_of_loss", row[6]);
-            dataMap.put("date_of_intimation", row[7]);
-            dataMap.put("branch_id", row[8]);
-            dataMap.put("insurer_name", row[9]);
-            dataMap.put("insured_name", row[10]);
-            dataMap.put("reference_no", row[11]);
-            dataMap.put("deputing_office_name", row[12]);
-            dataMap.put("survey_type", row[13]);
-            dataMap.put("created_by", row[14]);
-            dataMap.put("surveyor_reg_id", row[15]);
-            dataMap.put("surveyor_user_name", row[16]);
-            dataMap.put("surveyor_name", row[17]);
-            dataMap.put("surveyor_email", row[18]);
-            dataMap.put("surveyor_role", row[19]);
+            dataMap.put("policy_no", row[2]);
+            dataMap.put("current_status", row[3]);
+            dataMap.put("status_description", row[4]);
+            dataMap.put("created_date", row[5]);
+            dataMap.put("update_date", row[6]);
+            dataMap.put("date_of_loss", row[7]);
+            dataMap.put("date_of_intimation", row[8]);
+            dataMap.put("branch_id", row[9]);
+            dataMap.put("insurer_name", row[10]);
+            dataMap.put("insured_name", row[11]);
+            dataMap.put("reference_no", row[12]);
+            dataMap.put("deputing_office_name", row[13]);
+            dataMap.put("survey_type", row[14]);
+            dataMap.put("created_by", row[15]);
+            dataMap.put("surveyor_reg_id", row[16]);
+            dataMap.put("surveyor_user_name", row[17]);
+            dataMap.put("surveyor_name", row[18]);
+            dataMap.put("surveyor_email", row[19]);
+            dataMap.put("surveyor_role", row[20]);
 
-            dataMap.put("backoffice_reg_id", row[20]);
-            dataMap.put("backoffice_user_name", row[21]);
-            dataMap.put("backoffice_name", row[22]);
-            dataMap.put("backoffice_email", row[23]);
-            dataMap.put("backoffice_role", row[24]);
+            dataMap.put("backoffice_reg_id", row[21]);
+            dataMap.put("backoffice_user_name", row[22]);
+            dataMap.put("backoffice_name", row[23]);
+            dataMap.put("backoffice_email", row[24]);
+            dataMap.put("backoffice_role", row[25]);
 
-            dataMap.put("initiator_reg_id", row[25]);
-            dataMap.put("initiator_user_name", row[26]);
-            dataMap.put("initiator_name", row[27]);
-            dataMap.put("initiator_email", row[28]);
-            dataMap.put("initiator_role", row[29]);
+            dataMap.put("initiator_reg_id", row[26]);
+            dataMap.put("initiator_user_name", row[27]);
+            dataMap.put("initiator_name", row[28]);
+            dataMap.put("initiator_email", row[29]);
+            dataMap.put("initiator_role", row[30]);
 
             dashboardDataList.add(dataMap);
         }
@@ -1177,5 +1178,78 @@ public ResponseModel getAnalyticDashboardData(String companyGenId) {
 	    return response;
 	}
 	
+
+@Override
+public ResponseModel getAnalyticDashboardDataByInsurer(
+        String insurerAbbreviation, List<String> companyGenIds) {
+
+    String methodName = "getAnalyticDashboardDataByInsurer";
+    ResponseModel response = new ResponseModel();
+
+    try {
+        log.info("Fetching Analytic Dashboard Data for insurer: "
+                + insurerAbbreviation + ", companyGenIds: " + companyGenIds);
+
+        List<Object[]> results =
+                analyticDashboardDataRepo.getAnalyticDashboardDataByInsurer(
+                		insurerAbbreviation, companyGenIds);
+
+        List<Object> dashboardDataList = new ArrayList<>();
+
+        for (Object[] row : results) {
+
+            Map<String, Object> dataMap = new HashMap<>();
+
+            dataMap.put("insurance_claim_id", row[0]);
+            dataMap.put("claim_no", row[1]);
+            dataMap.put("policy_no", row[2]);
+            dataMap.put("current_status", row[3]);
+            dataMap.put("status_description", row[4]);
+            dataMap.put("created_date", row[5]);
+            dataMap.put("update_date", row[6]);
+            dataMap.put("date_of_loss", row[7]);
+            dataMap.put("date_of_intimation", row[8]);
+            dataMap.put("branch_id", row[9]);
+            dataMap.put("insurer_name", row[10]);
+            dataMap.put("insured_name", row[11]);
+            dataMap.put("reference_no", row[12]);
+            dataMap.put("deputing_office_name", row[13]);
+            dataMap.put("survey_type", row[14]);
+            dataMap.put("created_by", row[15]);
+            dataMap.put("surveyor_reg_id", row[16]);
+            dataMap.put("surveyor_user_name", row[17]);
+            dataMap.put("surveyor_name", row[18]);
+            dataMap.put("surveyor_email", row[19]);
+            dataMap.put("surveyor_role", row[20]);
+
+            dataMap.put("backoffice_reg_id", row[21]);
+            dataMap.put("backoffice_user_name", row[22]);
+            dataMap.put("backoffice_name", row[23]);
+            dataMap.put("backoffice_email", row[24]);
+            dataMap.put("backoffice_role", row[25]);
+
+            dataMap.put("initiator_reg_id", row[26]);
+            dataMap.put("initiator_user_name", row[27]);
+            dataMap.put("initiator_name", row[28]);
+            dataMap.put("initiator_email", row[29]);
+            dataMap.put("initiator_role", row[30]);
+
+            dashboardDataList.add(dataMap);
+        }
+
+        response.setData(dashboardDataList);
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Data get Successfully");
+
+    } catch (Exception e) {
+        log.error("Error while fetching analytic dashboard data by insurer", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error : " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
 	
 }

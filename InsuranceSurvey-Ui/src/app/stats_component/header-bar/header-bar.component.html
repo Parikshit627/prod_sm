@@ -19,6 +19,16 @@
   Dashboard
 </a>
 
+<!-- Insurer Analytics Button -->
+<a
+  *ngIf="isInsurerDashboard"
+  routerLink="/insurer-analytics"
+  class="nav-link"
+>
+  Analytics
+</a>
+
+
   <ng-container *ngIf="!isInsurerDashboard">
     <a
       *ngIf="services.includes(appConstant.featureCode.motor_dashboard)"

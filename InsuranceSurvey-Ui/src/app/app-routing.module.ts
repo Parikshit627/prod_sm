@@ -89,6 +89,13 @@ const routes: Routes = [
   title: 'Insurer Dashboard'
 },
 //insurer login route end
+//insurer analytic
+{
+  path: 'insurer-analytics',
+  component: AnalyticsDashboardComponent,
+  title: 'Insurer Analytics Dashboard'
+},
+//
   {
     path: 'home/forget_Passwod',
     component: FogetPasswordComponent,

@@ -326,4 +326,30 @@ public class GetDefinedDataIntimation {
 	        return null;
 	    }
 	}
+	
+	
+
+@GetMapping("/getAnalyticDashboardDataByInsurer")
+public ResponseModel getAnalyticDashboardDataByInsurer(
+        @RequestParam String insurerAbbreviation,
+        @RequestParam List<String> companyGenIds) {
+
+    String methodName = "getAnalyticDashboardDataByInsurer";
+
+    try {
+        log.info("Request: Fetching Analytic Dashboard Data for insurer: "
+                + insurerAbbreviation + ", companyGenIds: " + companyGenIds
+                + " Method Name: " + methodName);
+
+        return getDefinedDataIntimationService
+                .getAnalyticDashboardDataByInsurer(insurerAbbreviation, companyGenIds);
+
+    } catch (Exception e) {
+        log.error("Error fetching Analytic Dashboard Data for insurer: "
+                + insurerAbbreviation, e);
+
+        return null;
+    }
+}
+
 }

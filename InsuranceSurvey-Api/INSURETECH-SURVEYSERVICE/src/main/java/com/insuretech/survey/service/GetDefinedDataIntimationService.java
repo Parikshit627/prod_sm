@@ -57,4 +57,8 @@ ResponseModel getPolicyTypes();
     ResponseModel getBranchMasterDetailsByMultipleCompanyGenIds(
             List<String> companyGenIds, String branchName);
     
+    ResponseModel getAnalyticDashboardDataByInsurer(
+            String insurerAbbreviation,
+            List<String> companyGenIds
+    );
 }

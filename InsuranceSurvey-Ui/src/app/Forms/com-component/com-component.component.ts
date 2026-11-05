@@ -20,6 +20,8 @@ import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { ViewChild, TemplateRef } from '@angular/core';
 import { StatuspannelComponent } from '../statuspannel/statuspannel.component';
+import { parseClipboard } from './smart-copy/parse.js';
+import { SmartCopyDialogComponent } from './smart-copy-dialog/smart-copy-dialog.component';
 @Component({
   selector: 'app-com-component',
   templateUrl: './com-component.component.html',
@@ -1433,6 +1435,149 @@ export class ComComponentComponent implements OnInit {
       }
     }
   }
+
+  //kishore extract auto start
+extractClipboardData(): void {
+
+  if (!this.currentTable) {
+    this.openConfirmationPopup(
+      'warning',
+      'Please select Parts or Labour Assessment.'
+    );
+    return;
+  }
+
+  const dialogRef = this.dialog.open(SmartCopyDialogComponent, {
+    width: '1100px',
+    maxWidth: '95vw',
+    maxHeight: '90vh',
+    disableClose: true,
+    panelClass: 'smart-copy-dialog-container',
+    data: {
+      assessmentType: this.currentTable
+    }
+  });
+
+  dialogRef.afterClosed().subscribe((result: any) => {
+
+    if (!result?.confirmed || !Array.isArray(result.rows)) {
+      return;
+    }
+
+    if (result.assessmentType !== this.currentTable) {
+      return;
+    }
+
+    this.applySmartCopyRows(result.rows, result.assessmentType);
+  });
+}
+private applySmartCopyRows(
+  extractedRows: any[],
+  assessmentType: 'parts' | 'labour'
+): void {
+
+  if (!extractedRows.length) {
+    return;
+  }
+
+  const isParts = assessmentType === 'parts';
+
+  const existingData = isParts
+    ? this.partsData
+    : this.labourData;
+
+  const newRows = extractedRows.map((row, index) => {
+
+    const baseRow = this.createEmptyRow();
+
+    const finalRow: any = {
+      ...baseRow,
+      ...row,
+
+      sNo: existingData.length + index + 1,
+      companyGenId: this.companyGenId,
+      insurenceGenId: this.insurenceGenId,
+      isSubRow: false,
+      parentSNo: null,
+      subRowIndex: null
+    };
+
+    // Normalize numeric values without converting blank values to NaN.
+    const numericFields = isParts
+      ? ['estimated', 'allowed']
+      : ['estimated', 'repair', 'replace', 'paintEstimate', 'allowed'];
+
+    numericFields.forEach(field => {
+      const value = finalRow[field];
+
+      if (value !== undefined && value !== null && value !== '') {
+        finalRow[field] = Number(
+          String(value).replace(/,/g, '').replace(/[₹%]/g, '').trim()
+        ) || 0;
+      }
+    });
+
+    if (isParts) {
+      finalRow.hsn = String(finalRow.hsn || '').trim();
+      finalRow.partsName = String(finalRow.partsName || '').trim();
+      finalRow.type = String(finalRow.type || 'M').trim().toUpperCase();
+
+      finalRow.dep =
+        this.depMap?.get(finalRow.type) ?? '0%';
+
+      const gst = finalRow.gstRate;
+      finalRow.gstRate = gst
+        ? (String(gst).includes('%') ? String(gst) : `${gst}%`)
+        : '18%';
+
+      finalRow.qeQa = finalRow.qeQa || '01-01';
+
+      this.recalculateParts(finalRow);
+
+    } else {
+      finalRow.hsn = String(finalRow.hsn || '').trim();
+      finalRow.partsName = String(finalRow.partsName || '').trim();
+
+      this.recalculateLabour(finalRow);
+    }
+
+    return finalRow;
+  });
+
+  if (isParts) {
+
+    this.partsData = [...this.partsData, ...newRows];
+
+    this.updateMainRowNumbers();
+
+    // Preserve your existing Parts -> Labour synchronization.
+    this.syncLabourRow(-1);
+
+    this.currentData = this.partsData;
+
+  } else {
+
+    this.labourData = [...this.labourData, ...newRows];
+
+    this.updateLabourRowNumbers();
+
+    this.currentData = this.labourData;
+  }
+
+  this.gridApi?.setRowData(this.currentData);
+  this.gridApi?.refreshCells({ force: true });
+
+  setTimeout(() => {
+    this.gridApi?.sizeColumnsToFit();
+    this.updatePinnedBottomRow();
+  }, 100);
+
+  this.openConfirmationPopup(
+    'success',
+    `${newRows.length} ${assessmentType} records added successfully.`
+  );
+}
+//kishore extract auto end
   showParts() {
     this.currentHeading = 'Parts table';
     this.currentTable = 'parts';

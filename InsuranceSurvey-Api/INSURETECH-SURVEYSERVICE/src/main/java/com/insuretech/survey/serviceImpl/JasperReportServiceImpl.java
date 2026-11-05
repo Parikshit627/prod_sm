@@ -100,6 +100,9 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 	@Value("${COM_ASSESSMENT_REPORT}")
 	private String com_assessment_report;
 	
+	@Value("${REQUEST_LETTER_REPORT}")
+	private String requestLetterReport;
+	
 	@Value("${WORD_REPORT}")
 	private String reportDocPath;
 
@@ -1574,6 +1577,364 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 		}
 		return responseModel;
 	
+	}
+	
+	@Override
+	public ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId) {
+
+		String methodName = "generateRequestLetter";
+
+		ResponseModel responseModel = new ResponseModel();
+
+		InputStream signInputStream = null;
+		InputStream logoInputStream = null;
+
+		try {
+
+			log.info("Request : Finding All Details By companyGenId , insurenceGenId " + "companyGenId : "
+					+ companyGenId + ", insurenceGenId : " + insurenceGenId + " Method Name" + methodName + " Class : "
+					+ this.getClass());
+
+			List<Map<String, Object>> mapListBean = jasperDataRepo.getRequestLetterBeanData(insurenceGenId,
+					companyGenId);
+
+			log.info("mapListBean : {}", mapListBean);
+
+//			log.info("REQUEST LETTER SIGN UUID = {}", mapListBean.get(0).get("signuuid"));
+			if (mapListBean == null || mapListBean.isEmpty()) {
+				log.info("No data found for companyGenId : {}, insurenceGenId : {}", companyGenId, insurenceGenId);
+
+				responseModel.setHttpStatus(HttpStatus.NOT_FOUND);
+				responseModel.setMessage("No data found for the given parameters");
+				return responseModel;
+			}
+
+			log.info("INSURED NAME FROM QUERY = {}", mapListBean.get(0).get("insured_name"));
+			if (mapListBean != null && !mapListBean.isEmpty()) {
+
+				log.info("Request : Generating Request Letter for companyGenId , insurenceGenId " + "companyGenId : "
+						+ companyGenId + ", insurenceGenId : " + insurenceGenId + " Method Name" + methodName
+						+ " Class : " + this.getClass());
+
+				/*
+				 * Fetch Sign from DMS
+				 */
+				try {
+
+					String signUuid = mapListBean.get(0).get("signuuid") != null
+							? mapListBean.get(0).get("signuuid").toString()
+							: null;
+
+					if (signUuid != null && !signUuid.trim().isEmpty()) {
+
+						log.info("REQUEST LETTER SIGN UUID = {}", signUuid);
+
+						String referenceNo = mapListBean.get(0).get("reference_no").toString();
+						String aab = referenceNo.split("/")[1];
+
+						ResponseEntity<ApacheModel> dmsResponse = fileSystem.getFileDMS(signUuid, aab,
+								CommonConstants.DOC_TYPE_FOLDER_SIGN);
+
+						if (dmsResponse == null) {
+
+							log.error("REQUEST LETTER SIGN DMS RESPONSE IS NULL");
+
+						} else if (dmsResponse.getBody() == null) {
+
+							log.error("REQUEST LETTER SIGN DMS BODY IS NULL");
+
+						} else {
+
+							ApacheModel apacheModel = dmsResponse.getBody();
+
+							if (apacheModel.getBase64Data() == null) {
+
+								log.error("REQUEST LETTER SIGN BASE64 DATA IS NULL");
+
+							} else if (apacheModel.getBase64Data().trim().isEmpty()) {
+
+								log.error("REQUEST LETTER SIGN BASE64 DATA IS EMPTY");
+
+							} else {
+
+								String base64Data = apacheModel.getBase64Data();
+
+								log.info("REQUEST LETTER SIGN BASE64 LENGTH = {}", base64Data.length());
+
+								byte[] decodedBytes = Base64.getDecoder().decode(base64Data);
+
+								log.info("REQUEST LETTER SIGN DECODED BYTES = {}", decodedBytes.length);
+
+								signInputStream = new ByteArrayInputStream(decodedBytes);
+
+								log.info("REQUEST LETTER SIGN INPUT STREAM CREATED");
+							}
+						}
+
+					} else {
+
+						log.warn("REQUEST LETTER SIGN UUID IS NULL OR EMPTY");
+					}
+
+				} catch (Exception e) {
+
+					log.error("REQUEST LETTER SIGN FETCH FAILED", e);
+				}
+
+				/*
+				 * Fetch Logo from DMS
+				 */
+				try {
+
+					if (mapListBean.get(0).get("logouuid") != null
+							&& !mapListBean.get(0).get("logouuid").toString().trim().equals("")) {
+
+						String aab = mapListBean.get(0).get("reference_no").toString().split("/")[1];
+
+						ResponseEntity<ApacheModel> dmsResponse = fileSystem.getFileDMS(
+								mapListBean.get(0).get("logouuid").toString(), aab,
+								CommonConstants.DOC_TYPE_FOLDER_LOGO);
+
+						if (dmsResponse != null && dmsResponse.getBody() != null) {
+
+							ApacheModel apacheModel = (ApacheModel) dmsResponse.getBody();
+
+							if (apacheModel.getBase64Data() != null && !apacheModel.getBase64Data().trim().isEmpty()) {
+
+								byte[] decodedBytes = Base64.getDecoder().decode(apacheModel.getBase64Data());
+
+								logoInputStream = new ByteArrayInputStream(decodedBytes);
+
+								log.info("REQUEST LETTER LOGO STREAM CREATED = true");
+
+							} else {
+
+								log.info("REQUEST LETTER LOGO BASE64 DATA IS EMPTY");
+							}
+						}
+					}
+
+				} catch (Exception e) {
+
+					log.info("Respond :unsuccessfully fetch Logo byteStream form DMS" + " Method Name" + methodName
+							+ " Class : " + this.getClass());
+				}
+
+				/*
+				 * Load Request Letter JRXML
+				 */
+				InputStream inputStreamReport = getClass().getResourceAsStream(requestLetterReport);
+
+				if (inputStreamReport == null) {
+
+					throw new FileNotFoundException("Jasper report template file not found");
+				}
+
+				/*
+				 * Load Letter Head / Title JRXML
+				 */
+				InputStream inputStreamTitle = null;
+
+				if (mapListBean.get(0).get("title_license_number") != null
+						&& !mapListBean.get(0).get("title_license_number").toString().trim().equals("")) {
+
+					inputStreamTitle = getClass().getResourceAsStream(title_license);
+
+				} else {
+
+					inputStreamTitle = getClass().getResourceAsStream(titlePath4);
+				}
+
+				if (inputStreamTitle == null) {
+
+					throw new FileNotFoundException("Letter head / title report template file not found");
+				}
+
+				/*
+				 * Compile Request Letter Report
+				 */
+				JasperReport jasperReport = JasperCompileManager.compileReport(inputStreamReport);
+
+				/*
+				 * Compile Letter Head Report
+				 */
+				JasperReport jasperTitle = JasperCompileManager.compileReport(inputStreamTitle);
+
+				/*
+				 * Set Data Source
+				 */
+				JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(mapListBean);
+
+				/*
+				 * 
+				 * Add Parameters
+				 */
+				Map<String, Object> parameters = new HashMap<>();
+
+				// Letter head
+				parameters.put("titleParam", jasperTitle);
+
+				// Logo
+				parameters.put("logo", logoInputStream);
+
+				// QR Link
+				String qrLink = "";
+
+				if (mapListBean.get(0).get("photo_wizard_link") != null
+						&& !mapListBean.get(0).get("photo_wizard_link").toString().trim().isEmpty()) {
+
+					qrLink = mapListBean.get(0).get("photo_wizard_link").toString().trim();
+
+				} else {
+
+					qrLink = "https://surveymaster.in/misc/photowizardView" + "?assetNumber="
+							+ (mapListBean.get(0).get("reg_no") == null ? ""
+									: mapListBean.get(0).get("reg_no").toString())
+							+ "&companyGenId=" + companyGenId + "&referenceNo=" + mapListBean.get(0).get("reference_no")
+							+ "&insuranceGenId=" + insurenceGenId + "&applicationType=motor";
+				}
+
+				parameters.put("qr_link", qrLink);
+				// Sign
+				parameters.put("sign", signInputStream);
+
+				parameters.put("report_ref", mapListBean.get(0).get("reference_no") == null ? ""
+						: mapListBean.get(0).get("reference_no").toString());
+
+				parameters.put("surveyor", mapListBean.get(0).get("surveyor") == null ? ""
+						: mapListBean.get(0).get("surveyor").toString());
+
+				parameters.put("surveyor_phone_no", mapListBean.get(0).get("surveyor_phone_no") == null ? ""
+						: mapListBean.get(0).get("surveyor_phone_no").toString());
+
+				parameters.put("place", mapListBean.get(0).get("location") == null ? ""
+						: mapListBean.get(0).get("location").toString());
+				// Days
+				parameters.put("days_to_submit", "07 (Seven)");
+
+				// LOR
+				parameters.put("lor_items",
+				        "1. Claim Form (duly filled in and signed)\n"
+				      + "2. Copy of Registration Certificate (RC)\n"
+				      + "3. Copy of Driving Licence (DL)\n"
+				      + "4. Copy of Policy\n"
+				      + "5. Copy of Bill");
+
+
+				parameters.put("insured_name", mapListBean.get(0).get("insured_name") == null ? ""
+						: mapListBean.get(0).get("insured_name").toString());
+
+				parameters.put("insured_address", mapListBean.get(0).get("insured_address") == null ? ""
+						: mapListBean.get(0).get("insured_address").toString());
+
+				/*
+				 * Fill the report
+				 */
+				JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
+
+				/*
+				 * Export PDF
+				 */
+				byte[] pdfData = JasperExportManager.exportReportToPdf(jasperPrint);
+
+				/*
+				 * Save Report in DMS
+				 */
+				ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(pdfData,
+						mapListBean.get(0).get("reference_no").toString(), "report");
+
+				if (dmsResponse != null) {
+
+					log.info("Respond : Request Letter saved in DMS successfully " + " Method Name" + methodName
+							+ " Class : " + this.getClass());
+
+					ApacheModel apacheModel = (ApacheModel) dmsResponse.getBody();
+
+					/*
+					 * Find Existing Request Letter Document
+					 */
+					List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo
+							.findByCompanyGenIdAndAndInsurenceGenIdAndDocName(companyGenId, insurenceGenId,
+									"request_letter_report");
+
+					FinalDocumentSubmission doc = new FinalDocumentSubmission();
+
+					if (docList == null || docList.isEmpty()) {
+
+						doc = new FinalDocumentSubmission();
+
+					} else {
+
+						doc = docList.get(0);
+					}
+
+					/*
+					 * Set Document Details
+					 */
+					doc.setDocName("request_letter_report");
+
+					doc.setDocType("pdf");
+
+					doc.setDocUuid(apacheModel.getUuid());
+
+					doc.setDocUploadTime(new Timestamp(System.currentTimeMillis()));
+
+					if (mapListBean.get(0).get("reg_no") != null) {
+
+						doc.setVehicleNumber(mapListBean.get(0).get("reg_no").toString());
+					}
+
+					doc.setCompanyGenId(companyGenId);
+
+					doc.setInsurenceGenId(insurenceGenId);
+
+					doc.setReferenceNo(mapListBean.get(0).get("reference_no").toString());
+
+					doc.setUploadType(CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+					FinalDocumentSubmission savedDoc = finalDocumentSubmissionRepo.saveAndFlush(doc);
+
+					log.info("Respond : Request Letter doc info saved in db successfully " + " Method Name" + methodName
+							+ " Class : " + this.getClass());
+
+					responseModel.setHttpStatus(HttpStatus.OK);
+
+					responseModel.setMessage("Request Letter Generated successfully");
+
+					responseModel.setData(savedDoc);
+
+				} else {
+
+					log.info("Respond : Request Letter saved in DMS unsuccessfully " + " Method Name" + methodName
+							+ " Class : " + this.getClass());
+
+					responseModel.setHttpStatus(HttpStatus.BAD_REQUEST);
+
+					responseModel.setMessage("Request Letter could not be saved in DMS");
+				}
+
+			} else {
+
+				log.info("Respond : No data found companyGenId , insurenceGenId " + "companyGenId : " + companyGenId
+						+ ", insurenceGenId : " + insurenceGenId + " Method Name" + methodName + " Class : "
+						+ this.getClass());
+
+				responseModel.setHttpStatus(HttpStatus.NOT_FOUND);
+
+				responseModel.setMessage("No data found for the given parameters");
+			}
+
+		} catch (Exception e) {
+
+			log.error("Respond : An error occurred while generating the Request Letter: ", e);
+
+			responseModel.setHttpStatus(HttpStatus.BAD_REQUEST);
+
+			responseModel.setMessage("An error occurred while generating the Jasper report: " + " Method Name"
+					+ methodName + " Class : " + this.getClass() + e.getMessage());
+		}
+
+		return responseModel;
 	}
 
 }

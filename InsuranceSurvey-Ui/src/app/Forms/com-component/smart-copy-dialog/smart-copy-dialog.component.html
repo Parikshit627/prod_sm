@@ -1,0 +1,104 @@
+<div class="smart-copy-dialog">
+  <div class="dialog-header">
+    <div>
+      <h2>SmartCopy – Table Extraction</h2>
+      <p>{{ assessmentTitle }}</p>
+    </div>
+
+    <button type="button" class="close-btn" (click)="close()">&times;</button>
+  </div>
+
+  <div class="dialog-body">
+    <div class="instruction-box">
+      <i class="fas fa-clipboard"></i>
+      <div>
+        <strong>Copy your table before extracting</strong>
+        <p>
+          Copy a table from Excel, PDF or a webpage. SmartCopy will identify
+          supported columns automatically.
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="extract-btn"
+      [disabled]="loading"
+      (click)="extractClipboardData()"
+    >
+      <i class="fas fa-magic"></i>
+      {{ loading ? "Extracting..." : "Read Clipboard & Extract" }}
+    </button>
+
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="previewRows.length > 0" class="preview-section">
+      <div class="preview-heading">
+        <div>
+          <h3>Extracted Data Preview</h3>
+          <p>{{ previewRows.length }} rows detected</p>
+        </div>
+
+        <span class="source-label">{{ parsedSource }}</span>
+      </div>
+
+      <div class="mapping-box">
+        <strong>Mapped columns</strong>
+
+        <div class="mapping-list">
+          <span *ngFor="let field of mappedFields">
+            {{ field }}
+          </span>
+        </div>
+
+        <div *ngIf="ignoredHeaders.length > 0" class="ignored-fields">
+          <strong>Unsupported columns (will be ignored):</strong>
+          {{ ignoredHeaders.join(", ") }}
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Sr.</th>
+              <th *ngFor="let field of getPreviewFields()">
+                {{ field }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let row of previewRows; let i = index">
+              <td>{{ i + 1 }}</td>
+
+              <td *ngFor="let field of getPreviewFields()">
+                <input
+                  type="text"
+                  [value]="row[field] || ''"
+                  (input)="updateCell(i, field, $any($event.target).value)"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="cancel-btn" (click)="close()">Cancel</button>
+
+    <button
+      type="button"
+      class="confirm-btn"
+      [disabled]="previewRows.length === 0"
+      (click)="confirmImport()"
+    >
+      <i class="fas fa-check"></i>
+      Confirm & Add to Assessment
+    </button>
+  </div>
+</div>

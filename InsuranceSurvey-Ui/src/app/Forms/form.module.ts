@@ -30,7 +30,7 @@ import { DocumentAiExtractComponent } from './shared/document-ai-extract/documen
 import { TotalLossCalculatorComponent } from './total-loss-calculator/total-loss-calculator.component';
 import { WorkApprovalComponent } from './ILA/work-approval.component';
 import { WindshieldCrackDetectionComponent } from './windshield-crack-detection/windshield-crack-detection.component';//abhi
-
+import { SmartCopyDialogComponent } from './com-component/smart-copy-dialog/smart-copy-dialog.component';
 @NgModule({
     declarations: [
         BasicDetailsComponent,
@@ -50,6 +50,7 @@ import { WindshieldCrackDetectionComponent } from './windshield-crack-detection/
         SurveyPreviewComponent,
         DocumentAiExtractComponent,
         WindshieldCrackDetectionComponent,
+        SmartCopyDialogComponent,
         
         
        

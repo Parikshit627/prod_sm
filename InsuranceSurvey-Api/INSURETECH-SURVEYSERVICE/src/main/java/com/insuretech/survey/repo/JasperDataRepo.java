@@ -293,5 +293,80 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     List<Map<String, Object>>  getComReportData(@Param("insurenceGenId") Long insurenceGenId,
                                         @Param("companyGenId") String companyGenId);
     
+    @Query(value =
+            "SELECT " +
+
+            "b.reference_no, " +
+            "b.date_of_intimation, " +
+            "b.surveyor, " +
+            "b.insurer_abbreviation, " +
+            "b.address AS intimation_address, " +
+
+            "p.insurer, " +
+            "p.insured_name, " +
+            "p.address AS insured_address, " +
+            "p.deputing_address AS insurer_address, " +
+            "p.claim_no, " +
+            "p.policy_no, " +
+            "p.policy_from, " +
+            "p.policy_to, " +
+            "p.idv, " +
+
+            "v.reg_no, " +
+            "v.make_variant, " +
+            "v.company, " +
+            "v.model, " +
+            "v.chassis_no, " +
+            "v.motor_no, " +
+
+            "l.date_of_loss, " +
+            "l.location, " +
+            "l.address AS loss_address, " +
+
+            "c.full_name, " +
+            "c.sub_heading, " +
+            "c.tagline, " +
+            "c.license_number AS title_license_number, " +
+            "c.logouuid, " +
+            "c.pan_number AS title_pan_card, " +
+            "c.gst_number AS title_gst_no, " +
+            "c.license_validity AS title_license_validity, " +
+            "c.email_id AS title_email_id, " +
+            "c.phone_no AS title_phone_no, " +
+            "c.other_phone_no AS title_other_phone_no, " +
+            "CONCAT(c.location, ', ', c.state, '-', c.pin_code) AS title_address, " +
+
+            "r.signuuid, " +
+            "r.phone_no AS surveyor_phone_no, " +
+
+            "sl.photo_wizard_link " +
+
+            "FROM insuredb.user_surveyor_basic_details b " +
+
+            "LEFT JOIN insuredb.policy_details p " +
+            "ON b.insurance_claim_id = p.insurence_gen_id " +
+
+            "LEFT JOIN insuredb.vehicle_details v " +
+            "ON b.insurance_claim_id = v.insurence_gen_id " +
+
+            "LEFT JOIN insuredb.loss_details l " +
+            "ON b.insurance_claim_id = l.insurence_gen_id " +
+
+            "LEFT JOIN insuredb.company_registered c " +
+            "ON b.company_gen_id = c.company_gen_id " +
+
+            "LEFT JOIN insuredb.registered r " +
+            "ON b.surveyor_email = r.email_id " +
+
+            "LEFT JOIN insuredb.survey_links sl " +
+            "ON sl.reference_no = b.reference_no " +
+
+            "WHERE b.insurance_claim_id = :insurenceGenId " +
+            "AND b.company_gen_id = :companyGenId",
+
+            nativeQuery = true)
+    List<Map<String, Object>> getRequestLetterBeanData(
+            @Param("insurenceGenId") Long insurenceGenId,
+            @Param("companyGenId") String companyGenId); 
   
 }
