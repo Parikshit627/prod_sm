@@ -155,5 +155,25 @@ public class Authenticate {
 		}
 		return response;
 	}
+	
+	@GetMapping("/brandingDetails")
+	public ResponseModel brandingDetails() {
+		String methodName = "brandingDetails";
+		ResponseModel response = new ResponseModel();
+
+		try {
+			log.info("fetching banding details Method Name" + methodName + " Class : "
+					+ this.getClass());
+			
+			response=authenticateService.brandingDetails();
+
+		} catch (Exception e) {
+			log.error("An error occurred while fetching branding details " + e.getMessage(),
+					"  Method Name" + methodName + " Class : " + this.getClass());
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+		}
+		return response;
+	}
 
 }

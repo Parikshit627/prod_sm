@@ -166,4 +166,6 @@ public class CommonConstants {
 	public static final String ACCOUNTS_FEATURE = "10012";
 	public static final String PHOTO_MEDIA_OLD_FEATURE = "10013";
 	public static final String PHOTO_MEDIA_NEW_FEATURE = "10014";
+	
+	public static final String ORIGIN = "https://surveymaster.in";
 }

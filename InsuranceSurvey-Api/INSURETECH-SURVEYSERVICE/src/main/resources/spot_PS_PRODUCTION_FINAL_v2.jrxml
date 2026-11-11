@@ -48,6 +48,7 @@
 	<parameter name="qr_link" class="java.lang.String" isForPrompting="false">
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
+	<parameter name="brandingName" class="java.lang.String"/>
 	<field name="insurer" class="java.lang.String"/>
 	<field name="deputing_address" class="java.lang.String"/>
 	<field name="deputation_date" class="java.sql.Timestamp"/>
@@ -4123,8 +4124,8 @@
 				</textElement>
 				<text><![CDATA[]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="17" y="0" width="114" height="14" forecolor="#02034D" uuid="4acc7f90-fa69-4927-bd91-85f01c9c23b5">
+			<textField>
+				<reportElement x="17" y="0" width="114" height="14" forecolor="#02034D" uuid="b59295cd-0b93-4da0-b3f1-7c40402070cc">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<box>
@@ -4137,8 +4138,8 @@
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font fontName="Serif" isBold="false" isItalic="true"/>
 				</textElement>
-				<text><![CDATA[@-SURVEYMASTER ]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA["@ "+ (($P{brandingName} == null || $P{brandingName}.isBlank()) ? "" : $P{brandingName})]]></textFieldExpression>
+			</textField>
 			<textField evaluationTime="Page">
 				<reportElement x="493" y="1" width="23" height="13" forecolor="#02034D" uuid="a8bb5bd2-e112-475b-95b7-b41b119291d7"/>
 				<textElement textAlignment="Right" verticalAlignment="Top">

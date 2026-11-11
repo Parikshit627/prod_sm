@@ -19,5 +19,7 @@ public interface AuthenticateService {
 	ResponseModel getCreditHistory(String userName);
 
 	ResponseModel updateUserCredit(String userName, long assignedCredit);
+	
+	ResponseModel brandingDetails();
 
 }

@@ -26,13 +26,13 @@ public class JasperReportController {
 
     @PostMapping("/generatesSpotOrFinalReport")
 	public ResponseModel generatesSpotOrFinalReport(@RequestParam Long insurenceGenId,
-                                              @RequestParam String companyGenId) {
+                                              @RequestParam String companyGenId, @RequestHeader(value = "Origin", defaultValue =CommonConstants.ORIGIN,required = false) String origin) {
 		String methodName = "generateJasperReport";
 		try {
             log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
                                     + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
                                     + this.getClass());
-			return jasperReportService.generatesSpotOrFinalReport(insurenceGenId, companyGenId);
+			return jasperReportService.generatesSpotOrFinalReport(insurenceGenId, companyGenId,origin);
 
 		} catch (Exception e) {
 			log.error("An error occurred while generating the Jasper report: ", e);
@@ -105,13 +105,13 @@ public class JasperReportController {
     
     @PostMapping("/generateComDetailedAssesReport")
    	public ResponseModel generateCommericalDetailedAssessmentReport(@RequestParam Long insurenceGenId,
-                                             @RequestParam String companyGenId) {
+                                             @RequestParam String companyGenId, @RequestHeader(value = "Origin", defaultValue =CommonConstants.ORIGIN,required = false) String origin) {
    		String methodName = "generateCommericalDetailedAssessmentReport";
    		try {
                log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
                                        + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
                                        + this.getClass());
-   			return jasperReportService.generateCommericalDetailedAssessmentReport(insurenceGenId, companyGenId);
+   			return jasperReportService.generateCommericalDetailedAssessmentReport(insurenceGenId, companyGenId,origin);
 
    		} catch (Exception e) {
    			log.error("An error occurred while generating the Jasper report: ", e);
@@ -121,13 +121,14 @@ public class JasperReportController {
     
     @PostMapping("/generateComFinalReport")
    	public ResponseModel generateComFinalReport(@RequestParam Long insurenceGenId,
-			@RequestParam String companyGenId, @RequestParam(defaultValue = "pdf") String docType) {
+			@RequestParam String companyGenId, @RequestParam(defaultValue = "pdf") String docType,
+			@RequestHeader(value = "Origin", defaultValue = CommonConstants.ORIGIN, required = false) String origin) {
    		String methodName = "generateComFinalReport";
    		try {
                log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
                                        + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
                                        + this.getClass());
-   			return jasperReportService.generateComFinalReport(insurenceGenId, companyGenId,docType);
+   			return jasperReportService.generateComFinalReport(insurenceGenId, companyGenId,docType,origin);
 
    		} catch (Exception e) {
    			log.error("An error occurred while generating the Jasper report: ", e);

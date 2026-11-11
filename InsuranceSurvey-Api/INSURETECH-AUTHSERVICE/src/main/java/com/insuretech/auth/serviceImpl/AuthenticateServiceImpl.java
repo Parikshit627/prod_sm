@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.insuretech.auth.constant.CommonConstants;
+import com.insuretech.auth.entity.Branding;
 import com.insuretech.auth.entity.CommonInfo;
 import com.insuretech.auth.entity.CompanyRegistered;
 import com.insuretech.auth.entity.Efficiency;
@@ -612,6 +613,35 @@ public ResponseModel getCreditHistory(String userName) {
 
 		} catch (Exception e) {
 			log.error("An error occurred while updaing user credit by userName: " + e.getMessage(),
+					"  Method Name" + methodName + " Class : " + this.getClass());
+			response.setMessage("Error : " + e.getLocalizedMessage());
+			response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+		}
+		return response;
+	}
+
+	@Override
+	public ResponseModel brandingDetails() {
+		String methodName = "brandingDetails";
+		ResponseModel response = new ResponseModel();
+
+		try {
+			log.info("fetching banding details Method Name" + methodName + " Class : "
+					+ this.getClass());
+			
+			Branding branding=brandingRepo.findFirstByIsActiveOrderByBrandingGenIdDesc(true);
+			
+			if(branding==null) {
+				response.setMessage("No active branding details found");
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+			}
+			
+			response.setData(branding);
+			response.setMessage("Successfully fetched branding details");
+			response.setHttpStatus(HttpStatus.OK);
+			
+		} catch (Exception e) {
+			log.error("An error occurred while fetching branding details " + e.getMessage(),
 					"  Method Name" + methodName + " Class : " + this.getClass());
 			response.setMessage("Error : " + e.getLocalizedMessage());
 			response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);

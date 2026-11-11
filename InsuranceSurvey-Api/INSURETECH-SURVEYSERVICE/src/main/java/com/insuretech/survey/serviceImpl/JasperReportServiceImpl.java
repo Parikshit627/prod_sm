@@ -1,9 +1,9 @@
 package com.insuretech.survey.serviceImpl;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -27,6 +27,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.insuretech.survey.constant.CommonConstants;
+import com.insuretech.survey.entity.Branding;
 import com.insuretech.survey.entity.CompanyRegistered;
 import com.insuretech.survey.entity.FinalDocumentSubmission;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
@@ -43,6 +44,8 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+
+import java.io.ByteArrayOutputStream;
 import net.sf.jasperreports.engine.export.ooxml.JRDocxExporter;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
@@ -99,26 +102,29 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 
 	@Value("${COM_ASSESSMENT_REPORT}")
 	private String com_assessment_report;
-	
+
 	@Value("${REQUEST_LETTER_REPORT}")
 	private String requestLetterReport;
 	
 	@Value("${WORD_REPORT}")
 	private String reportDocPath;
-
 	@Autowired
 	DmsServer dmsServer;
 
 	@Autowired
 	FileSystem fileSystem;
+	
+	@Autowired
+	CalculationServiceImpl calculationServiceImpl;
 
 	@Override
-	public ResponseModel generatesSpotOrFinalReport(Long insurenceGenId, String companyGenId) {
+	public ResponseModel generatesSpotOrFinalReport(Long insurenceGenId, String companyGenId, String origin) {
 		String methodName = "generatesSpotOrFinalReport";
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
 		InputStream logoInputStream = null;
 		String services="";
+		String brandingName="";
 		try {
 			log.info("Request : Finding  All Details By companyGenId , insurenceGenId  " + "companyGenId : "
 					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
@@ -158,6 +164,12 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				}
 			
 			jasperBeanData.setServices(services);
+			
+			Branding branding = brandingRepo.findByOrigin(origin);
+
+			if (branding != null) {
+				brandingName = branding.getName();
+			}
 			
 
 //				// find observation
@@ -284,6 +296,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				parameters.put("tableDatasource", tableDataSource);
 				parameters.put("sign", signInputStream);
 				parameters.put("logo", logoInputStream);
+				parameters.put("brandingName", brandingName);
 
 				if (jasperBeanData.getPhoto_wizard_link() != null
 						&& !jasperBeanData.getPhoto_wizard_link().trim().isBlank()) {
@@ -1046,15 +1059,33 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 	}
 
 	@Override
-	public ResponseModel generateCommericalDetailedAssessmentReport(Long insurenceGenId, String companyGenId) {
+	public ResponseModel generateCommericalDetailedAssessmentReport(Long insurenceGenId, String companyGenId, String origin) {
 		String methodName = "generateCommericalDetailedAssessmentReport";
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
+		String brandingName="";
 		try {
 			log.info("Request : Finding  All Details By companyGenId , insurenceGenId " + "companyGenId : "
 					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
 			List<Map<String, Object>> mapListBean = jasperDataRepo.getComAssessmentData(insurenceGenId, companyGenId);
 			log.info("mapListBean : {}", mapListBean.toString());
+			
+			Map<String, Object> mutableMap =
+			        new HashMap<>(mapListBean.get(0));
+
+			String metalDep = calculationServiceImpl.calculateMetalDep(
+			        insurenceGenId,
+			        companyGenId
+			);
+
+			if (metalDep != null && !metalDep.isBlank()) {
+			    mutableMap.put(
+			        "metal_dep",
+			        new BigDecimal(metalDep.replace("%", "").trim())
+			    );
+			}
+
+			mapListBean.set(0, mutableMap);
 
 			List<Map<String, Object>> mapPartListBean = jasperDataRepo.getComPartListTableData(insurenceGenId,
 					companyGenId);
@@ -1133,14 +1164,21 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				log.info("Respond :unsuccessfully fecth sign byteStream form DMS" + " Method Name" + methodName
 						+ " Class : " + this.getClass());
 			}
+			
+            Branding branding=brandingRepo.findByOrigin(origin);
+			
+			if(branding!=null) {
+				brandingName=branding.getName();
+			}
 
 			Map<String, Object> parameters = new HashMap<>();
 			parameters.put("tablePartDatasource", tablePartDatasource);
 			parameters.put("tableLabourDatasource", tableLabourDatasource);
 			parameters.put("regBefore", regBefore);
 			parameters.put("sign", signInputStream);
-			parameters.put("tableLabourChargesDatasource", tableLabourChargesDatasource);
 			parameters.put("tableImtDatasource", tableImtDatasource);
+			parameters.put("tableLabourChargesDatasource", tableLabourChargesDatasource);
+			parameters.put("brandingName", brandingName);
 			
 			Boolean syncParts=false;
 			if(mapListBean.get(0).get("is_sync_part_to_labour") != null) {
@@ -1205,12 +1243,13 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 	}
 
 	@Override
-	public ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId, String type) {
+	public ResponseModel generateComFinalReport(Long insurenceGenId, String companyGenId, String type, String origin) {
 		String methodName = "generateComFinalReport";
 		ResponseModel responseModel = new ResponseModel();
 		InputStream signInputStream = null;
 		InputStream logoInputStream = null;
 		String services="";
+		String brandingName="";
 		try {
 			log.info("Request : Finding  All Details By companyGenId , insurenceGenId  " + "companyGenId : "
 					+ companyGenId + " Method Name" + methodName + " Class : " + this.getClass());
@@ -1247,6 +1286,12 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 			
 			reportData.put("services", services);
 			
+			Branding branding=brandingRepo.findByOrigin(origin);
+			
+			if(branding!=null) {
+				brandingName=branding.getName();
+			}
+
 //				// find observation
 //				List<String> observationList = observationsRepo
 //						.findDesByConclusionId((Long) mapList.get(0).get("conclusion_id"));
@@ -1393,6 +1438,7 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				parameters.put("tableDatasource", tableDataSource);
 				parameters.put("sign", signInputStream);
 				parameters.put("logo", logoInputStream);
+				parameters.put("brandingName", brandingName);
 
 
 				if (mapList.get(0).get("photo_wizard_link") != null
@@ -1578,6 +1624,8 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 		return responseModel;
 	
 	}
+
+	
 	
 	@Override
 	public ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId) {
@@ -1936,5 +1984,4 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 
 		return responseModel;
 	}
-
 }

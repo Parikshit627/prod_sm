@@ -32,6 +32,7 @@
 	<parameter name="qr_link" class="java.lang.String" isForPrompting="false">
 		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
 	</parameter>
+	<parameter name="brandingName" class="java.lang.String"/>
 	<field name="insurer" class="java.lang.String"/>
 	<field name="deputing_address" class="java.lang.String"/>
 	<field name="deputation_date" class="java.sql.Timestamp"/>
@@ -5725,8 +5726,8 @@
 				</textElement>
 				<text><![CDATA[]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="24" y="0" width="105" height="13" forecolor="#4D4D4D" uuid="4acc7f90-fa69-4927-bd91-85f01c9c23b5">
+			<textField>
+				<reportElement x="24" y="0" width="105" height="13" forecolor="#4D4D4D" uuid="0e1ca35b-bfc0-4aff-bbb1-cf39775a61df">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<box>
@@ -5739,8 +5740,8 @@
 				<textElement textAlignment="Left">
 					<font fontName="Serif" size="9" isBold="false" isItalic="false"/>
 				</textElement>
-				<text><![CDATA[ SURVEYMASTER]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[($P{brandingName} == null || $P{brandingName}.isBlank()) ? "" : $P{brandingName}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="380" y="0" width="138" height="13" uuid="a1b2c3d4-e5f6-7890-abcd-ef1234567890"/>
 				<textElement textAlignment="Right">

@@ -409,6 +409,7 @@
 	<parameter name="sign" class="java.io.InputStream" isForPrompting="false">
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
+	<parameter name="brandingName" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[]]>
 	</queryString>
@@ -4278,16 +4279,16 @@
 					<pen lineWidth="0.5" lineColor="#CCCCCC"/>
 				</graphicElement>
 			</line>
-			<staticText>
-				<reportElement x="0" y="2" width="200" height="13" forecolor="#AAAAAA" uuid="b45d06cf-5d12-4622-908b-2badfd71906a"/>
+			<textField>
+				<reportElement x="0" y="2" width="200" height="13" forecolor="#AAAAAA" uuid="2551a704-d971-45a5-bc39-3c6d7875dce3"/>
 				<box topPadding="0" leftPadding="0" bottomPadding="0" rightPadding="0">
 					<pen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font fontName="Serif" size="8" isBold="false" isItalic="true"/>
 				</textElement>
-				<text><![CDATA[® SURVEYMASTER ]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[($P{brandingName} == null || $P{brandingName}.isBlank()) ? "" : $P{brandingName}]]></textFieldExpression>
+			</textField>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="469" y="2" width="61" height="13" isRemoveLineWhenBlank="true" forecolor="#595959" uuid="5a9e54f5-7c7f-4578-96b2-a0d1bee5d9ec"/>
 				<box topPadding="0" leftPadding="0" bottomPadding="0" rightPadding="0">

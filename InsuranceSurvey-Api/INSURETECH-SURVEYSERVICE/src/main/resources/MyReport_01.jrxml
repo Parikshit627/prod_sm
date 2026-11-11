@@ -19,6 +19,7 @@
 	<parameter name="sign" class="java.io.InputStream"/>
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="qr_link" class="java.lang.String"/>
+	<parameter name="brandingName" class="java.lang.String"/>
 	<field name="insurer" class="java.lang.String"/>
 	<field name="deputing_address" class="java.lang.String"/>
 	<field name="deputation_date" class="java.sql.Timestamp"/>
@@ -3627,8 +3628,8 @@
 				</textElement>
 				<text><![CDATA[]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="0" y="0" width="139" height="13" uuid="4acc7f90-fa69-4927-bd91-85f01c9c23b5">
+			<textField>
+				<reportElement x="0" y="0" width="288" height="13" uuid="2e5b7ab8-23f0-462e-9227-3c7ca79db1b9">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<box>
@@ -3641,8 +3642,8 @@
 				<textElement textAlignment="Left">
 					<font fontName="Serif" isBold="false" isItalic="true"/>
 				</textElement>
-				<text><![CDATA[Report Created By Survey Master]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA["Report Created By "+ (($P{brandingName} == null || $P{brandingName}.isBlank()) ? "" : $P{brandingName})]]></textFieldExpression>
+			</textField>
 			<textField evaluationTime="Page">
 				<reportElement x="548" y="1" width="6" height="12" uuid="a8bb5bd2-e112-475b-95b7-b41b119291d7"/>
 				<textElement>

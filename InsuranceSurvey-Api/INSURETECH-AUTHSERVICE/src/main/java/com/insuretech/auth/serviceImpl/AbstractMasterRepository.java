@@ -2,7 +2,7 @@ package com.insuretech.auth.serviceImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.insuretech.auth.model.ResponseModel;
+import com.insuretech.auth.repo.BrandingRepo;
 import com.insuretech.auth.repo.CattleIntimationDetailsRepo;
 import com.insuretech.auth.repo.CommonInfoRepo;
 import com.insuretech.auth.repo.CompanyRegisteredRepo;
@@ -72,4 +72,7 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	UserInsurenceCompanyDetailRepo userInsurenceCompanyDetailRepo;
 			//change --aayush -- end 14-08-2026
+	
+	@Autowired
+	BrandingRepo brandingRepo;
 }

@@ -314,4 +314,6 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	InsurerCompanyMappingRepository insurerCompanyMappingRepo;
 	
+	@Autowired
+	BrandingRepo brandingRepo;
 }
