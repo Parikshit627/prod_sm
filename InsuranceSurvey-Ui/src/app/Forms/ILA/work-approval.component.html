@@ -267,63 +267,41 @@
       <div class="part-list-panel" [class.open]="showPartList">
         <div class="pl-inner">
           <div class="pl-table-scroll">
-            
-<table class="part-table">
-  <colgroup>
-    <col style="width:26px">
-    <col>
-    <col style="width:76px">
-    <col style="width:82px">
-    <col style="width:88px">
-  </colgroup>
-
-  <thead>
-    <tr>
-      <th>Sr.</th>
-      <th>Part Name</th>
-      <th class="pl-num">Estimated</th>
-      <th>Status</th>
-      <th class="pl-num">Allowed</th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <tr *ngFor="let p of parts; trackBy: trackSr"
-        [class.is-act]="p.act">
-      <td class="pl-nowrap">{{ p.sr }}</td>
-      <td class="pl-name">{{ p.name }}</td>
-      <td class="pl-nowrap pl-amount">
-        {{ rupee(p.estimated) }}
-      </td>
-      <td class="pl-nowrap">
-        <span class="pl-st"
-              [ngClass]="stClass(p)"
-              [title]="stHint(p)">
-          {{ status(p) }}
-        </span>
-      </td>
-      <td class="pl-nowrap pl-amount">
-        <span>{{ rupee(p.allowed) }}</span>
-        <small class="pl-was" *ngIf="changed(p)">
-          was {{ rupee(p.allowed) }}
-        </small>
-      </td>
-    </tr>
-  </tbody>
-
-  <tfoot>
-    <tr class="pl-total">
-      <td colspan="2">Total</td>
-      <td class="pl-amount">{{ rupee(estListTotal) }}</td>
-      <td></td>
-      <td class="pl-amount"
-          [class.is-changed]="plTotAllowedChanged">
-        {{ rupee(listTotal) }}
-      </td>
-    </tr>
-  </tfoot>
-</table>
-
+            <table class="part-table">
+              <colgroup><col style="width:26px"><col><col style="width:76px"><col style="width:82px"><col style="width:88px"><col style="width:100px"><col style="width:42px"></colgroup>
+              <thead>
+                <tr><th>Sr.</th><th>Part Name</th><th class="pl-num">Estimated</th><th>Status</th><th class="pl-num">Allowed</th><th>Repairer Comment</th><th class="pl-ctr">Action</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of parts; trackBy: trackSr" [class.is-act]="p.act">
+                  <td class="pl-nowrap">{{ p.sr }}</td>
+                  <td class="pl-name">{{ p.name }}</td>
+                  <td class="pl-nowrap pl-amount">{{ rupee(p.estimated) }}</td>
+                  <td class="pl-nowrap"><span class="pl-st" [ngClass]="stClass(p)" [title]="stHint(p)">{{ status(p) }}</span></td>
+                  <td class="pl-nowrap pl-amount">
+                    <span *ngIf="!p.act">{{ rupee(p.allowed) }}</span>
+                    <span class="pl-edit" *ngIf="p.act"><i>₹</i><input [id]="'dem-' + p.sr" class="ws-input pl-dem amt" [class.is-changed]="changed(p)" type="text" inputmode="decimal" autocomplete="off" maxlength="9"
+                      title="Up to 6 digits and 2 decimals (max 9,99,999.99)" [value]="p.dem" [attr.aria-label]="'Demanded amount for ' + p.name" [attr.aria-invalid]="errors['dem-' + p.sr] ? 'true' : null"
+                      [disabled]="!canEdit" (focus)="$any($event.target).select()" (input)="onDem($event, p)" (blur)="onDemBlur($event, p)"></span>
+                    <small class="pl-was" *ngIf="changed(p)">was {{ rupee(p.allowed) }}</small>
+                  </td>
+                  <td class="pl-ri">
+                    <textarea class="ws-input pl-cmt" [class.is-on]="p.act" rows="1" maxlength="200" [value]="p.riComment" [readOnly]="!p.act || !canEdit" [tabIndex]="p.act ? 0 : -1"
+                      [attr.placeholder]="p.act ? 'Add comment' : null" [title]="p.act ? '' : 'Tick Action to add or edit a comment'" [attr.aria-label]="'Repairer comment for ' + p.name" (input)="onCmt($event, p)"></textarea>
+                  </td>
+                  <td class="pl-act-cell"><input type="checkbox" class="ws-input pl-act" [checked]="p.act" [disabled]="!canEdit" [attr.aria-label]="'Respond to ' + p.name" (change)="onAct($event, p)"></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="pl-total">
+                  <td colspan="2">Total</td>
+                  <td class="pl-amount">{{ rupee(estListTotal) }}</td>
+                  <td></td>
+                  <td class="pl-amount" [class.is-changed]="plTotAllowedChanged">{{ rupee(listTotal) }}</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
           <div class="pl-empty" *ngIf="!parts.length">No parts to show.</div>
         </div>
@@ -680,20 +658,220 @@
   </div>
 
   <!-- toolbar -->
-  <div class="fab-row no-print">
-    <button type="button" class="reset-btn" *ngIf="role === 'workshop'" [disabled]="!canEdit" title="Restore the figures shown when this link was opened" (click)="resetFigures()">Reset</button>
-    <button type="button" class="icon-btn" title="Download PDF" aria-label="Download PDF" [disabled]="pdfBusy" (click)="download()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+ 
+<!-- Updated bottom toolbar -->
+<div class="fab-row no-print">
+<button
+  type="button"
+  class="reset-btn"
+  *ngIf="role === 'surveyor' && previewMode"
+  [disabled]="saving || deletingILA || deletingWorkshopParts"
+  (click)="openSyncPartsDialog()">
+
+  <i class="fas fa-sync-alt"></i>
+  Sync Parts
+
+</button>
+  <!-- Utility buttons -->
+  <div class="toolbar-utility">
+
+    <button
+      type="button"
+      class="reset-btn"
+      *ngIf="role === 'workshop'"
+      [disabled]="!canEdit"
+      (click)="resetFigures()">
+      Reset
     </button>
-    <button type="button" class="icon-btn" title="Print" aria-label="Print" [disabled]="pdfBusy" (click)="print()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+
+    <button
+      type="button"
+      class="icon-btn"
+      title="Download PDF"
+      aria-label="Download PDF"
+      [disabled]="pdfBusy"
+      (click)="download()">
+      <!-- Keep your existing download SVG here -->
     </button>
-    <ng-container *ngIf="role === 'surveyor'">
-      <button type="button" class="send-btn" [disabled]="saving" (click)="openPublicWorkshopShare()">Send link to workshop</button>
-      <button type="button" class="save-btn" [class.is-saved]="reportLocked" [disabled]="saving" (click)="onSaveEdit()">{{ saving ? 'Saving…' : reportLocked ? 'Edit' : 'Save' }}</button>
-    </ng-container>
+
+    <button
+      type="button"
+      class="icon-btn"
+      title="Print"
+      aria-label="Print"
+      [disabled]="pdfBusy"
+      (click)="print()">
+      <!-- Keep your existing print SVG here -->
+    </button>
+
   </div>
+
+  <ng-container *ngIf="role === 'surveyor'">
+
+    <!-- Main actions -->
+    <div class="toolbar-primary">
+
+      <button
+        type="button"
+        class="send-btn"
+        [disabled]="saving || deletingILA || deletingWorkshopParts"
+        (click)="openPublicWorkshopShare()">
+        Send link to workshop
+      </button>
+
+      <button
+        type="button"
+        class="save-btn"
+        [class.is-saved]="reportLocked"
+        [disabled]="saving || deletingILA || deletingWorkshopParts"
+        (click)="onSaveEdit()">
+        {{ saving ? 'Saving…' : reportLocked ? 'Edit' : 'Save' }}
+      </button>
+
+    </div>
+
+    <!-- Delete actions: only surveyor preview -->
+    <div class="toolbar-danger" *ngIf="previewMode">
+
+      <button
+        type="button"
+        class="delete-btn"
+        [disabled]="deletingILA || deletingWorkshopParts"
+        (click)="deleteWorkshopPartsRecord()">
+        {{ deletingWorkshopParts
+          ? 'Deleting parts…'
+          : 'Delete Workshop Parts' }}
+      </button>
+
+      <button
+        type="button"
+        class="delete-btn"
+        [disabled]="deletingILA || deletingWorkshopParts"
+        (click)="deleteILARecord()">
+        {{ deletingILA
+          ? 'Deleting ILA…'
+          : 'Delete ILA Form' }}
+      </button>
+
+    </div>
+
+  </ng-container>
+
 </div>
+
+</div>
+
+<!-- Sync Parts Selection Popup -->
+<dialog #syncPartsDialog class="decision-dlg">
+  <div class="dlg-body" style="max-width:100%;">
+
+    <h2>Sync Changed Workshop Parts</h2>
+
+    <p>
+      Only parts whose Allowed amount was changed by the workshop
+      are displayed below.
+    </p>
+
+    <div style="display:flex; justify-content:space-between;
+                align-items:center; margin:12px 0;">
+
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input
+          type="checkbox"
+          [checked]="selectedSyncPartIds.length === changedWorkshopParts.length"
+          (change)="selectAllSyncParts($event)">
+        Select All
+      </label>
+
+      <span>
+        Selected: {{ selectedSyncPartIds.length }}
+        / {{ changedWorkshopParts.length }}
+      </span>
+    </div>
+
+    <div style="overflow-x:auto; width:100%;">
+
+      <table style="width:100%; border-collapse:collapse;
+                    font-size:12px; min-width:850px;">
+
+        <thead>
+          <tr style="background:#f2e9eb;">
+            <th style="padding:10px;">Select</th>
+            <th style="padding:10px;">Sr.</th>
+            <th style="padding:10px;">Part Name</th>
+            <th style="padding:10px;">Estimated</th>
+            <th style="padding:10px;">Status</th>
+            <th style="padding:10px;">Original Allowed</th>
+            <th style="padding:10px;">Workshop Allowed</th>
+            <th style="padding:10px;">Repairer Comment</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let p of changedWorkshopParts; trackBy: trackSr"
+              style="border-bottom:1px solid #ddd;">
+
+            <td style="padding:10px; text-align:center;">
+              <input
+                type="checkbox"
+                [checked]="isSyncPartSelected(p)"
+                (change)="toggleSyncPart(p, $event)">
+            </td>
+
+            <td style="padding:10px;">{{ p.sr }}</td>
+
+            <td style="padding:10px;">{{ p.name }}</td>
+
+            <td style="padding:10px;">
+              {{ rupee(p.estimated) }}
+            </td>
+
+            <td style="padding:10px;">
+              <span class="pl-st" [ngClass]="stClass(p)">
+                {{ status(p) }}
+              </span>
+            </td>
+
+            <td style="padding:10px;">
+              {{ rupee(p.allowed) }}
+            </td>
+
+            <td style="padding:10px; color:#087443; font-weight:600;">
+              {{ rupee(effAllowed(p)) }}
+            </td>
+
+            <td style="padding:10px;">
+              {{ p.riComment || '—' }}
+            </td>
+
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+
+    <div class="dlg-actions" style="margin-top:18px;">
+
+      <button
+        type="button"
+        class="small-action"
+        (click)="closeSyncPartsDialog()">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="accept-btn"
+        [disabled]="selectedSyncPartIds.length === 0"
+        (click)="confirmSyncParts()">
+        Sync Selected
+      </button>
+
+    </div>
+
+  </div>
+</dialog>
+
 
 <!-- confirm Accept / Reject -->
 <dialog #decisionDlg class="decision-dlg" aria-labelledby="dlgTitle" aria-describedby="dlgText">
@@ -723,10 +901,7 @@
       <div>{{ claimSettled ? 'This claim is marked settled, so no further links can be issued.' : 'This link is closed. Issue a new single-use link if the workshop needs to respond again.' }}</div>
       <button *ngIf="!claimSettled" type="button" class="sh-primary" (click)="shAskIssue()">Issue new link (v{{ nextVersion }})</button>
     </div>
-    <div class="sh-confirm" *ngIf="shConfirm" role="alertdialog" aria-labelledby="cfT">
-      <h3 id="cfT">{{ shConfirm.title }}</h3><p>{{ shConfirm.text }}</p>
-      <div class="dlg-actions"><button type="button" class="small-action" (click)="shConfirm = null">Cancel</button><button type="button" class="accept-btn" [class.reject]="shConfirm.danger" (click)="shRunConfirm()">{{ shConfirm.ok }}</button></div>
-    </div>
+    
 
     <label for="shareUrl">Secure single-use link</label>
     <div class="share-copy">
@@ -810,6 +985,40 @@
     <div class="dlg-actions"><button type="button" class="accept-btn" (click)="closeShare()">Done</button></div>
   </div>
 </dialog>
+
+<!-- Delete Confirmation Popup -->
+<div
+  class="sh-confirm"
+  *ngIf="shConfirm"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="cfT"
+>
+  <div class="sh-confirm-content">
+    <h3 id="cfT">{{ shConfirm.title }}</h3>
+
+    <p>{{ shConfirm.text }}</p>
+
+    <div class="dlg-actions">
+      <button
+        type="button"
+        class="small-action"
+        (click)="shConfirm = null"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="accept-btn"
+        [class.reject]="shConfirm.danger"
+        (click)="shRunConfirm()"
+      >
+        {{ shConfirm.ok }}
+      </button>
+    </div>
+  </div>
+</div>
 
 <div class="toast no-print" *ngIf="toast" [class.bad]="toast.bad" [attr.role]="toast.bad ? 'alert' : 'status'" aria-live="polite">{{ toast.msg }}</div>
 

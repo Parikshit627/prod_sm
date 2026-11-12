@@ -409,7 +409,11 @@
       <div class="modal-header">
         <h3>
           <span *ngIf="uploadStep === 'select-category'">Select Upload Category</span>
-          <span *ngIf="uploadStep === 'select-inspection-type'">Select Inspection Document Type</span>
+          <span *ngIf="uploadStep === 'select-inspection-type'">
+  {{ currentUploadCategory === 'document'
+      ? 'Select Document Type'
+      : 'Select Inspection Document Type' }}
+</span>
           <span *ngIf="uploadStep === 'review'">Review Selected Files</span>
         </h3>
         <button class="close-modal-btn" (click)="closeUploadModal()">
@@ -422,7 +426,11 @@
 
       <!-- Step 1: Select Category -->
       <div class="modal-body" *ngIf="uploadStep === 'select-category'">
-        <p class="modal-instruction">Choose the type of media you would like to upload to this survey:</p>
+        <p class="modal-instruction">
+  {{ currentUploadCategory === 'document'
+      ? 'Choose the type of document you are uploading:'
+      : 'Choose the type of inspection document you are uploading:' }}
+</p>
         <div class="category-cards">
           <!-- Photo Option Card -->
           <div class="category-card photo-card" (click)="selectUploadCategory('photo')">
@@ -475,9 +483,15 @@
 
       <!-- Step 1.5: Select Inspection Document Type -->
       <div class="modal-body inspection-types-body" *ngIf="uploadStep === 'select-inspection-type'">
-        <p class="modal-instruction">Choose the type of inspection document you are uploading:</p>
+        <p class="modal-instruction">
+  {{ currentUploadCategory === 'document'
+      ? 'Choose the type of document you are uploading:'
+      : 'Choose the type of inspection document you are uploading:' }}
+</p>
         <div class="inspection-type-list">
-          <button class="inspection-type-btn" *ngFor="let typeObj of inspectionTypes" (click)="selectInspectionType(typeObj.type)">
+          <button class="inspection-type-btn"
+        *ngFor="let typeObj of (currentUploadCategory === 'document' ? documentTypes : inspectionTypes)"
+        (click)="selectInspectionType(typeObj.type)">
             <span>{{ typeObj.label }}</span>
             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="9 18 15 12 9 6"></polyline>
@@ -518,11 +532,13 @@
                   [class.photo-tag]="item.category === 'photo'" 
                   [class.document-tag]="item.category === 'document'"
                   [class.inspection-tag]="item.category === 'inspection'">
-                  {{ item.category === 'inspection' ? ('Inspection: ' + getInspectionLabel(item.inspectionType || '')) : (item.category | titlecase) }}
+                  {{ (item.category === 'inspection' || item.category === 'document')
+    ? getInspectionLabel(item.inspectionType || '')
+    : (item.category | titlecase) }}
                 </span>
               </div>
               <!-- Custom document name for OTHER_DOCUMENT -->
-              <div class="other-doc-input-wrapper" *ngIf="item.category === 'inspection' && item.inspectionType === 'OTHER_DOCUMENT'">
+              <div class="other-doc-input-wrapper" **ngIf="(item.category === 'inspection' || item.category === 'document') && item.inspectionType === 'OTHER_DOCUMENT'">
                 <input type="text" placeholder="Enter custom document name" [(ngModel)]="item.otherDocName" class="other-doc-name-input" />
               </div>
             </div>

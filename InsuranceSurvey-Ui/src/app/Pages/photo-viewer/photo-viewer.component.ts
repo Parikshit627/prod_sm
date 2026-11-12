@@ -132,6 +132,27 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
     { label: 'Other Document', type: 'OTHER_DOCUMENT' }
   ];
 
+  documentTypes = [
+  { label: 'Driving License', type: 'DRIVING_LICENSE' },
+  { label: 'Photographs', type: 'PHOTOGRAPHS' },
+  { label: 'Re Inspection Report', type: 'RE_INSPECTION_REPORT' },
+  { label: 'RC Book', type: 'RC_BOOK' },
+  { label: 'Invoice', type: 'INVOICE' },
+  { label: 'Discharge Voucher', type: 'DISCHARGE_VOUCHER' },
+  { label: 'Workshop Estimate', type: 'WORKSHOP_ESTIMATE' },
+  { label: 'Other', type: 'OTHER_DOCUMENT' },
+  { label: 'Intimation/Statement', type: 'INTIMATION_STATEMENT' },
+  { label: 'Insurance Policy', type: 'INSURANCE_POLICY' },
+  { label: 'PI/TP/Endossements', type: 'PI_TP_ENDOSSEMENTS' },
+  { label: 'KYC PAN/AADHAAR', type: 'KYC_PAN_AADHAAR' },
+  { label: 'Estimate', type: 'ESTIMATE' },
+  { label: 'Claimform', type: 'CLAIMFORM' },
+  { label: 'Permit/Fitness/tax', type: 'PERMIT_FITNESS_TAX' },
+  { label: 'Load Challan/E-Way Bill', type: 'LOAD_CHALLAN_E_WAY_BILL' },
+  { label: 'FIR', type: 'FIR' },
+  { label: 'FIRE Bridge', type: 'FIRE_BRIDGE' },
+  { label: 'MLC', type: 'MLC' }
+];
   private intervalId: any = null;
   companyGenId: any;
   insurenceGenId: any;
@@ -166,18 +187,18 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   }
 
   selectUploadCategory(category: 'photo' | 'document' | 'inspection'): void {
-    this.currentUploadCategory = category;
-    if (category === 'photo') {
-      this.uploadAcceptType = 'image/*,video/*';
-      this.triggerFileSelection();
-    } else if (category === 'document') {
-      this.uploadAcceptType = 'image/*,application/pdf';
-      this.triggerFileSelection();
-    } else if (category === 'inspection') {
-      this.uploadStep = 'select-inspection-type';
-      this.cdr.detectChanges();
-    }
+  this.currentUploadCategory = category;
+
+  if (category === 'photo') {
+    this.uploadAcceptType = 'image/*,video/*';
+    this.triggerFileSelection();
+  } else {
+    // Both Document and Inspection show document type list
+    this.selectedInspectionType = '';
+    this.uploadStep = 'select-inspection-type';
+    this.cdr.detectChanges();
   }
+}
 
   selectInspectionType(type: string): void {
     this.selectedInspectionType = type;
@@ -207,7 +228,11 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
       this.selectedUploadFiles.push({
         file: file,
         category: this.currentUploadCategory,
-        inspectionType: this.currentUploadCategory === 'inspection' ? this.selectedInspectionType : undefined,
+        inspectionType:
+  (this.currentUploadCategory === 'inspection' ||
+   this.currentUploadCategory === 'document')
+    ? this.selectedInspectionType
+    : undefined,
         previewUrl: previewUrl
       });
     }
@@ -225,13 +250,16 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   }
 
   addMoreFiles(): void {
-    if (this.currentUploadCategory === 'inspection') {
-      this.uploadStep = 'select-inspection-type';
-      this.cdr.detectChanges();
-    } else {
-      this.triggerFileSelection();
-    }
+  if (
+    this.currentUploadCategory === 'inspection' ||
+    this.currentUploadCategory === 'document'
+  ) {
+    this.uploadStep = 'select-inspection-type';
+    this.cdr.detectChanges();
+  } else {
+    this.triggerFileSelection();
   }
+}
 
   formatBytes(bytes: number, decimals: number = 2): string {
     if (bytes === 0) return '0 Bytes';
@@ -242,10 +270,14 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   }
 
-  getInspectionLabel(type: string): string {
-    const found = this.inspectionTypes.find(t => t.type === type);
-    return found ? found.label : type;
-  }
+ getInspectionLabel(type: string): string {
+  const list = this.currentUploadCategory === 'document'
+    ? this.documentTypes
+    : this.inspectionTypes;
+
+  const found = list.find(t => t.type === type);
+  return found ? found.label : type;
+}
 
   async submitSelectedFiles(): Promise<void> {
     if (this.selectedUploadFiles.length === 0) return;
@@ -303,13 +335,17 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
               });
             } else {
               let cleanName = file.name.replace(/\.[^/.]+$/, "").toUpperCase().replace(/\s+/g, '_');
-              if (item.category === 'inspection' && item.inspectionType) {
-                if (item.inspectionType === 'OTHER_DOCUMENT' && item.otherDocName) {
-                  cleanName = item.otherDocName.toUpperCase().replace(/\s+/g, '_');
-                } else {
-                  cleanName = item.inspectionType;
-                }
-              }
+              if (
+  (item.category === 'inspection' ||
+   item.category === 'document') &&
+  item.inspectionType
+) {
+  if (item.inspectionType === 'OTHER_DOCUMENT' && item.otherDocName) {
+    cleanName = item.otherDocName.toUpperCase().replace(/\s+/g, '_');
+  } else {
+    cleanName = item.inspectionType;
+  }
+}
               documentsPayload.push({
                 docUuid: uuid,
                 docName: cleanName,
@@ -594,10 +630,7 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
             return of(null);
           }
 
-          let docUuid: string = doc.docUuid;
-          if (!docUuid.includes('.')) {
-            docUuid = doc.docName;
-          }
+          const docUuid: string = doc.docUuid;
           let UploadType = 'document';
           if (doc.uploadType && doc.uploadType === 'photo') {
             UploadType = 'images';
@@ -615,13 +648,27 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
                 return of(null);
               }
 
-              let ext = doc.docType || '';
-              if (!ext && doc.docName) {
-                const parts = doc.docName.split('.');
-                if (parts.length > 1) {
-                  ext = parts.pop();
-                }
-              }
+             // Get actual file extension
+let ext = '';
+
+const declaredType = (doc.docType || '').toLowerCase();
+
+if (declaredType && declaredType !== 'document') {
+  ext = declaredType;
+} else {
+  // App uploaded files: extension comes from docUuid
+  ext = doc.docUuid?.split('.').pop()?.toLowerCase() || '';
+}
+
+// Fallback from docName
+if (!ext && doc.docName) {
+  const parts = doc.docName.split('.');
+  if (parts.length > 1) {
+    ext = parts.pop()?.toLowerCase() || '';
+  }
+}
+
+console.log('Document:', doc.docName, 'Extension:', ext);
 
               return new Observable(observer => {
                 try {
@@ -632,8 +679,32 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
                   }
                   cleanBase64 = cleanBase64.replace(/\s/g, '');
 
-                  const mimeType = getMimeType(ext || 'png');
-                  const blob = base64ToBlob(cleanBase64, mimeType);
+                  // Detect file type from metadata and actual file content
+const declaredType = String(
+  doc.docType || doc.mimeType || response.data.contentType || ''
+).toLowerCase();
+
+const isPdfFile =
+  declaredType.includes('pdf') ||
+  cleanBase64.startsWith('JVBERi0');
+
+const isImageFile =
+  cleanBase64.startsWith('/9j/') ||
+  cleanBase64.startsWith('iVBORw0KGgo') ||
+  cleanBase64.startsWith('R0lGOD');
+
+let mimeType: string;
+
+if (isPdfFile) {
+  mimeType = 'application/pdf';
+  ext = 'pdf';
+} else if (isImageFile) {
+  mimeType = getMimeType(ext || 'jpg');
+} else {
+  mimeType = getMimeType(ext || 'doc');
+}
+
+const blob = base64ToBlob(cleanBase64, mimeType);
 
                   const reader = new FileReader();
                   reader.onload = () => {
@@ -689,15 +760,20 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
             originalDoc: doc
           };
 
-          // Prevent duplicates
-          if (!this.galleryImages.some(img => img.url === imageObject.url)) {
-            this.galleryDocs.push({
-              documentId: doc.documentId,
-              preview: finalURL
-            });
-            this.galleryImages = [...this.galleryImages, imageObject];
-            this.cdr.detectChanges();
-          }
+          
+const alreadyExists = this.galleryImages.some(
+  img => img.originalDoc?.documentId === doc.documentId
+);
+
+if (!alreadyExists) {
+  this.galleryDocs.push({
+    documentId: doc.documentId,
+    preview: finalURL
+  });
+
+  this.galleryImages = [...this.galleryImages, imageObject];
+  this.cdr.detectChanges();
+}
         } else {
           console.warn(`Invalid file type for docUuid ${doc.docUuid}`);
         }

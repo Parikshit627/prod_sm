@@ -11,7 +11,16 @@
  */
 import { HttpClient } from '@angular/common/http';
 import {
-  ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  Output,
+  EventEmitter,
+  OnDestroy,
+  OnInit,
+  ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -56,6 +65,7 @@ export interface ReportHeader {
 
 export interface PartRow {
   sr: number;
+  assessmentPartId: number; // ADD THIS
   name: string;
   estimated: number;            // always > 0 (repairer's ask)
   allowed: number;              // surveyor's figure, 0 = Not Allowed
@@ -265,6 +275,13 @@ publicWorkshopMode = false;
   @ViewChild('selfieInput') selfieInput?: ElementRef<HTMLInputElement>;
   @ViewChild('vehInput') vehInput?: ElementRef<HTMLInputElement>;
 
+  // Sync ILA parts with Parts & Labour Assessment
+@Output() syncPartsRequested = new EventEmitter<PartRow[]>();
+
+@ViewChild('syncPartsDialog')
+syncPartsDialog!: ElementRef<HTMLDialogElement>;
+
+selectedSyncPartIds: number[] = [];
   /* ---------- view state ---------- */
   view: 'loading' | 'ready' | 'dead' = 'loading';
   deadReason: LinkStatus | 'closed' | 'invalid' | 'unreachable' = 'invalid';
@@ -298,6 +315,8 @@ switchTab(tab: 'surveyor' | 'workshop'): void {
   partListLoading = false;
 partListLoaded = false;
 registrationAddress = '';
+deletingILA = false;
+deletingWorkshopParts = false;
 
   /* ---------- surveyor editor ---------- */
   findingsHtml = '';
@@ -583,6 +602,17 @@ private loadAssessmentParts(): void {
     return;
   }
 
+  // IDs required for workshop parts GET API
+  this.companyGenId = companyGenId;
+  this.insurenceGenId = insurenceGenId;
+  this.referenceNo = this.report?.otherRefNo || '';
+  this.assetNumber = this.report?.asset || '';
+
+  if (!this.referenceNo || !this.assetNumber) {
+    console.error('Reference No or Asset Number missing');
+    return;
+  }
+
   this.partListLoading = true;
 
   const request =
@@ -593,41 +623,36 @@ private loadAssessmentParts(): void {
     this.apiConstant.Asesment_Pro_Parts_View,
     request
   ).subscribe({
-    next: (res: any) => {
+    next: async (res: any) => {
       const sourceParts = res?.data?.parts || [];
-      console.log('FULL ASSESSMENT PARTS RESPONSE:', res);
-console.log('ASSESSMENT DATA:', res?.data);
-console.log('ASSESSMENT PARTS:', res?.data?.parts);
 
-      this.parts = sourceParts
-        .filter((p: any) => Number(p.allowed ?? 0) > 0)
-        .sort((a: any, b: any) =>
-          Number(a.sNo || 0) - Number(b.sNo || 0)
-        )
-        .map((p: any, index: number) => {
-          const estimated = Number(p.estimated ?? p.allowed ?? 0);
-          const allowed = Number(p.allowed ?? 0);
+     this.parts = sourceParts
+  .sort((a: any, b: any) =>
+    Number(a.sNo || 0) - Number(b.sNo || 0)
+  )
+        .map((p: any, index: number) => ({
+          sr: index + 1,
+          assessmentPartId: Number(p.id), 
+          name: p.partsName ?? '',
+          estimated: Number(p.estimated ?? p.allowed ?? 0),
+          allowed: Number(p.allowed ?? 0),
+          remark: p.remarks === 'Not Allowed'
+            ? 'Not Allowed'
+            : 'Allowed',
+          riComment: DEFAULT_RI_COMMENT,
+          act: false,
+          dem: '',
+          stash: ''
+        } as PartRow));
 
-          return {
-            sr: index + 1,
-            name: p.partsName ?? '',
-            estimated,
-            allowed,
-            remark: p.remarks === 'Not Allowed'
-              ? 'Not Allowed'
-              : 'Allowed',
-            riComment: DEFAULT_RI_COMMENT,
-            act: false,
-            dem: '',
-            stash: ''
-          } as PartRow;
-        });
+      // Restore workshop changes from database
+      await this.loadSavedWorkshopParts();
 
-      this.partListLoaded = true;
-      this.partListLoading = false;
-      this.cdr.detectChanges();
+this.partListLoaded = true;
+this.partListLoading = false;
+this.cdr.detectChanges();
 
-      console.log('ILA backend parts:', this.parts);
+console.log('Workshop parts with saved response:', this.parts);
     },
 
     error: (error: any) => {
@@ -636,7 +661,342 @@ console.log('ASSESSMENT PARTS:', res?.data?.parts);
     }
   });
 }
+private getWorkshopPartsRequest(): string {
+  return (
+    `companyGenId=${encodeURIComponent(this.companyGenId)}` +
+    `&insurenceGenId=${encodeURIComponent(this.insurenceGenId)}` +
+    `&referenceNo=${encodeURIComponent(this.referenceNo)}` +
+    `&assetNumber=${encodeURIComponent(this.assetNumber)}`
+  );
+}
 
+
+deleteWorkshopPartsRecord(): void {
+  if (!this.previewMode || this.role !== 'surveyor') {
+    return;
+  }
+
+  if (
+    !this.companyGenId ||
+    !this.insurenceGenId ||
+    !this.referenceNo ||
+    !this.assetNumber
+  ) {
+    this.say('Required claim details are missing.', true);
+    return;
+  }
+
+  if (this.deletingWorkshopParts) return;
+
+  this.shConfirm = {
+    title: 'Delete Workshop Parts?',
+    danger: true,
+    ok: 'Delete',
+    text: 'Saved Workshop Parts will be deleted. Latest parts will be loaded again from Parts Assessment.',
+    run: () => {
+      this.performDeleteWorkshopParts();
+    }
+  };
+
+  this.cdr.detectChanges();
+}
+
+private async performDeleteWorkshopParts(): Promise<void> {
+  if (this.deletingWorkshopParts) return;
+
+  this.deletingWorkshopParts = true;
+
+  try {
+    const url =
+      `${this.apiConstant.Delete_Workshop_Parts}?` +
+      this.getWorkshopPartsRequest();
+
+    const response: any = await lastValueFrom(
+      this.http.delete(url)
+    );
+
+    if (response?.httpStatus !== 'OK') {
+      throw new Error(
+        response?.message || 'Workshop Parts deletion failed.'
+      );
+    }
+
+    this.parts = [];
+    this.partListLoaded = false;
+    this.partListLoading = false;
+
+    await new Promise<void>((resolve, reject) => {
+      const companyGenId = localStorage.getItem('companyGenId') || '';
+      const insurenceGenId = localStorage.getItem('insurenceGenId') || '';
+
+      const request =
+        `?companyGenId=${encodeURIComponent(companyGenId)}` +
+        `&insurenceGenId=${encodeURIComponent(insurenceGenId)}`;
+
+      this.partListLoading = true;
+
+      this.service.getService(
+        this.apiConstant.Asesment_Pro_Parts_View,
+        request
+      ).subscribe({
+        next: (res: any) => {
+          try {
+            const sourceParts = Array.isArray(res?.data?.parts)
+              ? res.data.parts
+              : [];
+
+            this.parts = sourceParts
+              .sort((a: any, b: any) =>
+                Number(a.sNo || 0) - Number(b.sNo || 0)
+              )
+              .map((p: any, index: number) => ({
+                sr: index + 1,
+                assessmentPartId: Number(p.id),
+                name: p.partsName ?? '',
+                estimated: Number(p.estimated ?? p.allowed ?? 0),
+                allowed: Number(p.allowed ?? 0),
+                remark: p.remarks === 'Not Allowed'
+                  ? 'Not Allowed'
+                  : 'Allowed',
+                riComment: DEFAULT_RI_COMMENT,
+                act: false,
+                dem: '',
+                stash: ''
+              } as PartRow));
+
+            this.partListLoaded = true;
+            this.partListLoading = false;
+            this.cdr.detectChanges();
+
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        },
+        error: (error: any) => {
+          this.partListLoading = false;
+          reject(error);
+        }
+      });
+    });
+
+    this.say('Workshop Parts deleted. Latest Assessment Parts loaded.');
+
+  } catch (error: any) {
+    console.error('Delete Workshop Parts failed:', error);
+
+    this.say(
+      error?.error?.message ||
+      error?.message ||
+      'Unable to delete Workshop Parts.',
+      true
+    );
+
+  } finally {
+    this.deletingWorkshopParts = false;
+    this.cdr.detectChanges();
+  }
+}
+
+// Delete only the saved ILA form.
+// Reload Survey Wizard data so the form opens with fresh/default values.
+
+
+
+deleteILARecord(): void {
+  if (!this.previewMode || this.role !== 'surveyor') {
+    return;
+  }
+
+  if (
+    !this.companyGenId ||
+    !this.insurenceGenId ||
+    !this.referenceNo ||
+    !this.assetNumber
+  ) {
+    this.say('Required claim details are missing.', true);
+    return;
+  }
+
+  if (this.deletingILA) return;
+
+  this.shConfirm = {
+    title: 'Delete ILA Form?',
+    danger: true,
+    ok: 'Delete',
+    text: 'The saved ILA form will be permanently deleted. You will need to fill and save the ILA form again.',
+    run: () => {
+      this.performDeleteILA();
+    }
+  };
+
+  this.cdr.detectChanges();
+}
+private async performDeleteILA(): Promise<void> {
+  this.deletingILA = true;
+
+  try {
+    const url =
+      `${this.apiConstant.Delete_ILA}?` +
+      this.getWorkshopPartsRequest();
+
+    const response: any = await lastValueFrom(
+      this.http.delete(url)
+    );
+
+    if (response?.httpStatus !== 'OK') {
+      throw new Error(
+        response?.message || 'ILA deletion failed.'
+      );
+    }
+
+    // Reset old ILA values in the component.
+    this.reportLocked = false;
+    this.findingsHtml = '';
+
+    this.approvalStatus = 'Pending Acceptance';
+    this.outcomeNote = '';
+    this.responseAt = 'Not recorded';
+    this.workshopSubmitPopup = false;
+
+    this.manager = {
+      name: '',
+      designation: 'Workshop Manager',
+      other: '',
+      mobile: ''
+    };
+
+    this.declaration = false;
+
+    this.settle = {
+      parts: '',
+      labour: '',
+      paint: ''
+    };
+
+    this.settlePartsEdited = false;
+
+    this.remarks = {
+      parts: DEFAULT_PARTS_REMARK,
+      labour: '',
+      paint: ''
+    };
+
+    this.estimates = {
+      parts: null,
+      labour: 0,
+      paint: 0
+    };
+
+    this.parts = [];
+    this.partListLoaded = false;
+    this.partListLoading = false;
+
+    // Re-fetch original Survey Wizard details.
+    // loadSavedILA() will find no saved ILA after successful deletion.
+    this.loadSurveyDataFromRI();
+
+    this.say('Saved ILA deleted. Fresh ILA form loaded.');
+  } catch (error: any) {
+    console.error('Delete ILA failed:', error);
+    this.say(
+      error?.error?.message || error?.message ||
+      'Unable to delete ILA.',
+      true
+    );
+  } finally {
+    this.deletingILA = false;
+    this.cdr.detectChanges();
+  }
+}
+
+private async loadSavedWorkshopParts(): Promise<void> {
+  try {
+    const response: any = await lastValueFrom(
+      this.service.getService(
+        this.apiConstant.Get_Workshop_Parts,
+        this.getWorkshopPartsRequest()
+      )
+    );
+
+    const savedRows = Array.isArray(response?.data)
+      ? response.data
+      : [];
+
+    if (!savedRows.length) {
+      return;
+    }
+
+    const savedMap = new Map<number, any>(
+  savedRows.map((row: any) => [
+    Number(row.assessmentPartId),
+    row
+  ])
+);
+
+this.parts = this.parts.map(part => {
+  const saved = savedMap.get(Number(part.assessmentPartId));
+
+      if (!saved) {
+        return part;
+      }
+
+      return {
+        ...part,
+        act: saved.action ?? false,
+        dem: saved.demandedAmount != null
+          ? Number(saved.demandedAmount).toFixed(2)
+          : '',
+        riComment: saved.repairerComment ?? DEFAULT_RI_COMMENT
+      };
+    });
+
+    this.cdr.detectChanges();
+
+    console.log('Workshop parts restored:', this.parts);
+
+  } catch (error) {
+    console.error('Workshop parts GET failed:', error);
+  }
+}
+
+private async saveWorkshopParts(): Promise<void> {
+  const payload = this.parts.map(part => ({
+    companyGenId: this.companyGenId,
+    insurenceGenId: Number(this.insurenceGenId),
+    referenceNo: this.referenceNo,
+    assetNumber: this.assetNumber,
+    srNo: part.sr,
+    assessmentPartId: part.assessmentPartId, 
+    partName: part.name,
+    estimated: part.estimated,
+    allowed: part.allowed,
+    status: statusFor(part),
+    repairerComment: part.riComment,
+    action: part.act,
+    demandedAmount: part.act
+      ? Number(part.dem || 0)
+      : null
+  }));
+
+  const response: any = await lastValueFrom(
+    this.http.post(
+      this.apiConstant.Save_Workshop_Parts,
+      payload
+    )
+  );
+
+  if (
+    response?.httpStatus &&
+    response.httpStatus !== 'OK'
+  ) {
+    throw new Error(
+      response.message || 'Workshop parts save failed'
+    );
+  }
+
+  console.log('Workshop parts saved:', response);
+}
 private loadPublicWorkshopData(): void {
   const request =
     `${encodeURIComponent(this.companyGenId)}` +
@@ -792,36 +1152,39 @@ this.responseAt = d.workshopResponseDateTime || null;
         this.apiConstant.Asesment_Pro_Parts_View,
         partsRequest
       ).subscribe({
-        next: (partsRes: any) => {
+       next: async (partsRes: any) => {
           console.log('Workshop parts API response:', partsRes);
 
           const rows = Array.isArray(partsRes?.data?.parts)
             ? partsRes.data.parts
             : [];
 
-          this.parts = rows
-            .sort((a: any, b: any) =>
-              Number(a.sNo ?? 0) - Number(b.sNo ?? 0)
-            )
-            .map((p: any, index: number) => ({
-              sr: index + 1,
-              name: p.partsName ?? '',
-              estimated: Number(p.estimated ?? p.allowed ?? 0),
-              allowed: Number(p.allowed ?? 0),
-              remark: p.remarks === 'Not Allowed'
-                ? 'Not Allowed'
-                : 'Allowed',
-              riComment: DEFAULT_RI_COMMENT,
-              act: false,
-              dem: '',
-              stash: ''
-            } as PartRow));
+         this.parts = rows
+  .sort((a: any, b: any) =>
+    Number(a.sNo ?? 0) - Number(b.sNo ?? 0)
+  )
+  .map((p: any, index: number) => ({
+    sr: index + 1,
+    assessmentPartId: Number(p.id),
+    name: p.partsName ?? '',
+    estimated: Number(p.estimated ?? p.allowed ?? 0),
+    allowed: Number(p.allowed ?? 0),
+    remark: p.remarks === 'Not Allowed'
+      ? 'Not Allowed'
+      : 'Allowed',
+    riComment: DEFAULT_RI_COMMENT,
+    act: false,
+    dem: '',
+    stash: ''
+  } as PartRow));
 
-          this.partListLoaded = true;
-          this.partListLoading = false;
-          this.cdr.detectChanges();
+          await this.loadSavedWorkshopParts();
 
-          console.log('Workshop mapped parts:', this.parts);
+this.partListLoaded = true;
+this.partListLoading = false;
+this.cdr.detectChanges();
+
+console.log('Workshop mapped parts with saved response:', this.parts);
         },
         error: (err: any) => {
           this.partListLoading = false;
@@ -1338,20 +1701,12 @@ this.role = this.previewMode
 
   //abhi start to allow edit in preview mode
  
-
 get canEdit(): boolean {
-  if (this.previewMode) {
-    return !this.submitted &&
-      !this.submitting &&
-      this.linkActive;
-  }
-
   return this.role === 'workshop' &&
     !this.submitted &&
     !this.submitting &&
     this.linkActive;
 }
-
 
 //abhi end
   get latestRevision(): Revision | null { return this.revisions.length ? this.revisions[this.revisions.length - 1] : null; }
@@ -1431,6 +1786,13 @@ get canEdit(): boolean {
   changed(p: PartRow): boolean { return isChanged(p); }
   get plMeta(): string { return ''; }
 
+  effAllowed(p: PartRow): number {
+  const value = p.act ? Number(p.dem) : null;
+
+  return value !== null && Number.isFinite(value)
+    ? value
+    : Number(p.allowed) || 0;
+}
   /* =====================================================================
      part list + settlement inputs
      ===================================================================== */
@@ -2052,28 +2414,37 @@ async submitWorkshopDetails(
   this.cdr.detectChanges();
 
   try {
-    await this.uploadWorkshopMedia();
+  // 1. Upload workshop photos and signature
+  await this.uploadWorkshopMedia();
 
-    this.responseAt = new Date().toISOString();
-    this.outcomeNote = note;
+  // 2. Save part-wise workshop response in separate table
+  await this.saveWorkshopParts();
 
-    this.saving = false;
+  // 3. Save workshop status in existing ILA table
+  this.responseAt = new Date().toISOString();
+  this.outcomeNote = note;
 
-    this.saveILA(
-      outcome === 'accept'
-        ? 'WORKSHOP_ACCEPTED'
-        : 'WORKSHOP_REJECTED',
-      note
-    );
-  } catch (error) {
-    console.error('Workshop media upload failed:', error);
-    this.saving = false;
-    this.say(
-      'Workshop photos/signature upload nahi hue. Please retry.',
-      true
-    );
-    this.cdr.detectChanges();
-  }
+  this.saving = false;
+
+  this.saveILA(
+    outcome === 'accept'
+      ? 'WORKSHOP_ACCEPTED'
+      : 'WORKSHOP_REJECTED',
+    note
+  );
+
+} catch (error) {
+  console.error('Workshop submission failed:', error);
+
+  this.saving = false;
+
+  this.say(
+    'Workshop details save nahi hue. Please retry.',
+    true
+  );
+
+  this.cdr.detectChanges();
+}
 }
 
 
@@ -2367,6 +2738,76 @@ workshop_status:
     signatureImage: this.report?.signatureImage || '',
     jasperHtml: this.findingsHtml || ''
   };
+}
+
+get changedWorkshopParts(): PartRow[] {
+  return (this.parts || []).filter(p => this.changed(p));
+}
+
+openSyncPartsDialog(): void {
+  if (!this.previewMode || this.role !== 'surveyor') {
+    return;
+  }
+
+  if (this.changedWorkshopParts.length === 0) {
+    this.say('No workshop parts have changed their allowed amount.', true);
+    return;
+  }
+
+  this.selectedSyncPartIds = [];
+  this.syncPartsDialog.nativeElement.showModal();
+}
+
+isSyncPartSelected(part: PartRow): boolean {
+  return this.selectedSyncPartIds.includes(
+    Number(part.assessmentPartId)
+  );
+}
+
+toggleSyncPart(part: PartRow, event: Event): void {
+  const checked = (event.target as HTMLInputElement).checked;
+  const id = Number(part.assessmentPartId);
+
+  if (checked && !this.selectedSyncPartIds.includes(id)) {
+    this.selectedSyncPartIds.push(id);
+  } else {
+    this.selectedSyncPartIds =
+      this.selectedSyncPartIds.filter(x => x !== id);
+  }
+}
+
+selectAllSyncParts(event: Event): void {
+  const checked = (event.target as HTMLInputElement).checked;
+
+  this.selectedSyncPartIds = checked
+    ? this.changedWorkshopParts.map(p => Number(p.assessmentPartId))
+    : [];
+}
+
+confirmSyncParts(): void {
+  const selectedParts = this.changedWorkshopParts.filter(p =>
+    this.selectedSyncPartIds.includes(Number(p.assessmentPartId))
+  );
+
+  if (!selectedParts.length) {
+    this.say('Please select at least one changed part.', true);
+    return;
+  }
+
+  this.syncPartsRequested.emit(
+    selectedParts.map(p => ({
+      ...p,
+      workshopAllowed: effAllowed(p)
+    }))
+  );
+
+  this.syncPartsDialog.nativeElement.close();
+  this.selectedSyncPartIds = [];
+}
+
+closeSyncPartsDialog(): void {
+  this.syncPartsDialog.nativeElement.close();
+  this.selectedSyncPartIds = [];
 }
   /* =====================================================================
      small utilities

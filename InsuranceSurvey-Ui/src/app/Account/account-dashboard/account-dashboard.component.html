@@ -125,6 +125,15 @@
             <td mat-cell *matCellDef="let element">{{ element.officeName }}</td>
           </ng-container>
 
+          <!-- Insured Name -->
+<ng-container matColumnDef="insuredName">
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+    Insured Name
+  </th>
+  <td mat-cell *matCellDef="let element">
+    {{ element.insuredName || 'N/A' }}
+  </td>
+</ng-container>
           <ng-container matColumnDef="gstnNo">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>GSTN No</th>
             <td mat-cell *matCellDef="let element">{{ element.gstnNo }}</td>

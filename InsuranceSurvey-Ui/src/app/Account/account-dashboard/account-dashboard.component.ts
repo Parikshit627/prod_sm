@@ -17,7 +17,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 export class AccountDashboardComponent implements AfterViewInit {
   displayedColumns: string[] = [
     'sNo', 'invoiceNo', 'invoiceDate', 'tat', 'type', 'reportRef', 'subjectMatter', 'companyName', 'companyCode','branchName',
-    'officeName', 'gstnNo', 'claimNumber',
+    'officeName','insuredName', 'gstnNo', 'claimNumber',
     'policyNumber', 'code', 'state', 'taxableAmount', 'cgst', 'sgst', 'igst',
     'finalAmount', 'tds', 'toReceive', 'received', 'dated', 'loss', 'expenses','paymentReference', 'surveyor', 'action'
   ];
@@ -94,6 +94,7 @@ export class AccountDashboardComponent implements AfterViewInit {
               companyCode: item.receiver?.officeCode || 'N/A',
               branchName: item.branch || '-',
               officeName: item.receiver?.officeName || 'N/A',
+              insuredName: item.insuranceInfo?.insuredName || 'N/A',
               gstnNo: item.receiver?.gstn || 'N/A',
               claimNumber: item.insuranceInfo?.claimNumber || 'N/A',
               policyNumber: item.insuranceInfo?.policyNumber || 'N/A',
@@ -201,6 +202,7 @@ export class AccountDashboardComponent implements AfterViewInit {
               'Company/Customer Name': item.receiver?.insurerName || 'N/A',
               'Company Code': item.receiver?.officeCode || 'N/A',
               'Office Name': item.receiver?.officeName || 'N/A',
+              'Insured Name': item.insuranceInfo?.insuredName || 'N/A',
               'GSTN No': item.receiver?.gstn || 'N/A',
               'Code': item.receiver?.stateCode || 'N/A',
               'State': item.receiver?.state || 'N/A',

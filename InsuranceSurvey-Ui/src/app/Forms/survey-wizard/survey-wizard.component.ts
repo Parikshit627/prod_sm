@@ -36,7 +36,7 @@ import { ExtractedField } from '../../service/document-ai.service';
 import { PhotoViewerComponent } from '../../Pages/photo-viewer/photo-viewer.component';
 //import { TransportVerificationDialogComponent } from '../pages/transport-verification-dialog/transport-verification-dialog.component';
 // Note: Verify the file path and Class Name match your project
-
+import { EmailExtractorService } from 'src/app/service/email-extractor/email-extractor.service';
 import { PDFDocument } from 'pdf-lib';
 @Component({
   selector: 'app-survey-wizard',
@@ -46,11 +46,25 @@ import { PDFDocument } from 'pdf-lib';
 export class SurveyWizardComponent implements OnInit {
   isPaintBifurcationEnabled: boolean = false;
   isGenerating: boolean = false;
+  // Voice Capture - START abhi
+voiceCaptureOpen = false;
+isVoiceListening = false;
+voiceText = '';
+voiceLanguage = 'en-IN';
+voiceError = '';
+
+private speechRecognition: any = null;
+private finalVoiceTranscript = '';
+// Voice Capture - END abhi
   @ViewChild('commercialConclusionRef') commercialConclusion!: AssesmentConclusionComponent;
   @ViewChildren('tableInput') tableInputs!: QueryList<ElementRef>;
   // Add this property at the top of your class
   defaultConclusionRemark: string = `Accordingly, and on the basis of the information gathered during the survey, we submit the spot report for your kind reference. Indemnification is recommended, subject to the terms and conditions of the policy. `;
+@ViewChild('partsLabourComponent')
+partsLabourComponent: any;
 
+@ViewChild('ilaApproval')
+ilaApproval: any;
   defaultNotes: string[] = [
     'Vehicle Re-inspected by undersigned & photographs of same attached with report.',
     'If Painting allowed, is as per the guidelines of the insurance and regular market practice.',
@@ -209,35 +223,39 @@ private loadExistingAiDocuments(): void {
 
       // Match using the names stored in your document list.
       const findDocument = (aliases: string[]) =>
-        documents.find((doc: any) => {
-          const name = String(doc?.docName || '')
-            .trim()
-            .toUpperCase()
-            .replace(/\.[^.]+$/, '');
+  documents.find((doc: any) => {
+    const name = String(doc?.docName || '')
+      .trim()
+      .toUpperCase()
+      .replace(/\.[^.]+$/, '')
+      .replace(/[\s-]+/g, '_');
 
-          return aliases.includes(name) && !!doc?.docUuid;
-        });
+    return aliases.includes(name) && !!doc?.docUuid;
+  });
 
-      const policyDoc = findDocument([
-        'POLICY',
-        'POLICY_DOCUMENT'
-      ]);
+// Policy Document
+const policyDoc = findDocument([
+  'POLICY',
+  'POLICY_DOCUMENT',
+  'INSURANCE_POLICY'
+]);
 
-      const rcDoc = findDocument([
-        'RC',
-        'RC_BOOK',
-        'RC_CERTIFICATE',
-        'REGISTRATION_CERTIFICATE',
-        'VEHICLE_RC'
-      ]);
+// RC Document
+const rcDoc = findDocument([
+  'RC',
+  'RC_BOOK',
+  'RC_CERTIFICATE',
+  'REGISTRATION_CERTIFICATE',
+  'VEHICLE_RC'
+]);
 
-      const dlDoc = findDocument([
-        'DL',
-        'DRIVING_LICENSE',
-        'DRIVER_LICENSE',
-        'DRIVING_LICENCE'
-      ]);
-
+// Driving License
+const dlDoc = findDocument([
+  'DL',
+  'DRIVING_LICENSE',
+  'DRIVER_LICENSE',
+  'DRIVING_LICENCE'
+]);
       if (policyDoc) {
         this.loadAiFile(policyDoc, 'policy');
       }
@@ -465,8 +483,25 @@ private loadAiFile(
   isAssessmentSMSaved = false;//abhi
   isCommercialConclusionSaved = false;//abhi
   isRIReportSaved = false;//abhi
+  
+  // Kishore start EMAIL EXTRACTION 
+  isExtractingEmail = false;
+  showSurveyEmailPreview = false;
+  surveyEmailError = '';
+  surveyEmailSuccess = '';
+  activeEmailTabName = '';
+  pendingSurveyEmailPatch: Record<string, any> = {};
+  pendingSurveyEmailPreview: {
+  controlName: string;
+  label: string;
+  value: string;
+  extracted: boolean;}[] = [];
 
+  pendingSurveyEmailTabIndex: number | null = null;
+  extractedEmailFieldCount = 0;
+  missingEmailFieldCount = 0;
   selectAllParts: boolean = false;
+  // Kishore end EMAIL EXTRACTION
 
 
   // Track tab status for color and icon
@@ -528,7 +563,7 @@ private loadAiFile(
   // Subject to handle subscription cleanup
   private destroy$ = new Subject<void>();
 
-  constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private service: CommonService, private sanitizer: DomSanitizer, private router: Router, private http: HttpClient, private dialog: MatDialog, private location: Location, private snackBar: MatSnackBar, private vcr: ViewContainerRef) {
+  constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private service: CommonService, private sanitizer: DomSanitizer, private router: Router,private emailExtractor: EmailExtractorService, private http: HttpClient, private dialog: MatDialog, private location: Location, private snackBar: MatSnackBar, private vcr: ViewContainerRef) {
     // Initialize forms
 
 
@@ -1018,19 +1053,1030 @@ private loadAiFile(
     const value = this.policyForm.get('breakIn')?.value;
     this.breakInFilled = !!value && value.trim().length > 0;
   }
-  onTabChange(event: MatTabChangeEvent): void {
-    this.selectedTabIndex = event.index;
-    localStorage.setItem('selectedTabIndex', String(event.index));
 
-   if (this.selectedTabIndex === 5) {
-  this.loadConclusion = true;
+  // kishore start of email extraction
+
+  async fetchEmailForActiveTab(sourceText?: string): Promise<void> {
+    console.log("1. Fetch Email button clicked");
+
+    console.log("2. Active tab index:", this.selectedTabIndex);
+
+    console.log("3. Clipboard API:", navigator.clipboard);
+    if (this.isExtractingEmail) {
+      return;
+    }
+
+    this.isExtractingEmail = true;
+
+    this.surveyEmailError = "";
+    this.surveyEmailSuccess = "";
+
+    this.showSurveyEmailPreview = false;
+
+    this.pendingSurveyEmailPatch = {};
+    this.pendingSurveyEmailPreview = [];
+
+    try {
+      // 1. Identify currently selected tab.
+      const tabIndex = this.selectedTabIndex;
+
+      const tabNames: Record<number, string> = {
+        0: "Policy",
+        1: "Vehicle",
+        2: "Driver",
+        3: "Loss Details",
+      };
+
+      this.activeEmailTabName = tabNames[tabIndex] || "";
+
+      if (!this.activeEmailTabName) {
+        this.surveyEmailError =
+          "Email extraction is not supported on this tab.";
+        return;
+      }
+      console.log("EMAIL EXTRACTION STARTED");
+      console.log("Active tab:", this.selectedTabIndex);
+      console.log("Clipboard available:", !!navigator.clipboard);
+      console.log("Read clipboard function:", navigator.clipboard?.readText);
+      // 2. Read copied email content.
+
+      let emailText = "";
+      if (sourceText !== undefined) {
+        emailText = sourceText;
+      } else {
+        if (!navigator.clipboard?.readText) {
+          this.showSurveyEmailMessage(
+            "error",
+            "Clipboard is not available. Please copy the email content and try again."
+          );
+           return;
+        }
+
+        emailText = await navigator.clipboard.readText();
+     }
+
+       console.log("CLIPBOARD CONTENT:", emailText);
+
+      
+      if (!emailText || !emailText.trim()) {
+        this.showSurveyEmailMessage(
+          "error",
+          "No email content found. Please copy the email first and try again."
+        );
+        return;
+      }
+      // 3. Parse email using your existing parser.
+      const result = this.emailExtractor.parse(emailText);
+      console.log("ALL PARSER FIELDS:");
+
+      console.table(
+        (result.fields ?? []).map((field: any) => ({
+          key: field.key,
+          label: field.label,
+          value: field.value,
+        })),
+      );
+      console.log("5. Parser result:", result);
+      console.log("6. Extracted fields:", result?.fields);
+
+      const extracted: Record<string, string> = {};
+
+      for (const field of result.fields ?? []) {
+        if (
+          field?.key &&
+          typeof field.value === "string" &&
+          field.value.trim()
+        ) {
+          extracted[field.key] = field.value.trim();
+        }
+      }
+      console.log("EXTRACTED OBJECT:", extracted);
+      console.log("ACTIVE TAB:", this.activeEmailTabName);
+      console.log("ACTIVE TAB MAPPING:", this.getEmailMappingForTab(tabIndex));
+      // 4. Build mapping only for the active tab.
+      const mapping = this.getEmailMappingForTab(tabIndex);
+
+      if (!mapping) {
+        this.surveyEmailError = "No mapping configured for this tab.";
+        return;
+      }
+
+      const form = this.getFormForEmailTab(tabIndex);
+      console.log("ACTIVE FORM CONTROLS:",Object.keys(form?.controls || {}));
+
+      if (!form) {
+        this.surveyEmailError = "The selected form is not initialized.";
+        return;
+      }
+
+      const patch: Record<string, any> = {};
+
+      // 5. Map extracted fields to actual form controls.
+      for (const [sourceKey, targetControl] of Object.entries(mapping)) {
+        console.log("MAPPING CHECK:", {
+          sourceKey,
+          targetControl,
+          extractedValue: extracted[sourceKey],
+          controlExists: !!form.get(targetControl),
+        });
+
+        const value = extracted[sourceKey];
+
+        if (value === undefined || value === null || !String(value).trim()) {
+          continue;
+        }
+
+        // Never patch a field that does not exist in this form.
+        if (!form.get(targetControl)) {
+          console.warn(
+            `Email mapping skipped: ${targetControl} does not exist in ${this.activeEmailTabName} form`,
+          );
+          continue;
+        }
+
+        let finalValue: any = value.trim();
+
+        // Date conversion.
+        const dateControls = [
+          "policyFrom",
+          "policyTo",
+          "dor",
+          "dob",
+          "issuedOn",
+          "validUptoNt",
+          "validUptoTv",
+          "dateOfLoss",
+          "surveyDate",
+          "pucc",
+          "fitnessUpto",
+          "taxUpto",
+          "permitValidity",
+          "permitAuthorization",
+        ];
+
+        if (dateControls.includes(targetControl)) {
+          const parsedDate = this.parseSurveyEmailDate(finalValue);
+
+          if (!parsedDate) {
+            console.warn("Invalid email date:", sourceKey, finalValue);
+            continue;
+          }
+
+          finalValue = parsedDate;
+        }
+
+        // Driver licence type is a multi-select field.
+        if (targetControl === "licenceType") {
+          finalValue = [finalValue];
+        }
+
+        // Dropdown values must match configured options.
+        if (
+          targetControl === "nilDep" ||
+          targetControl === "previousPolicy" ||
+          targetControl === "thirdPartyPolicy" ||
+          targetControl === "fuel" ||
+          targetControl === "cashless"
+        ) {
+          finalValue = this.normalizeEmailDropdownValue(
+            targetControl,
+            finalValue,
+          );
+
+          if (finalValue === null) {
+            continue;
+          }
+        }
+
+        patch[targetControl] = finalValue;
+      }
+
+      if (Object.keys(patch).length === 0) {
+  console.log("FINAL PATCH:", patch);
+  console.log("PATCH FIELD COUNT:", Object.keys(patch).length);
+
+  this.pendingSurveyEmailPreview = [];
+  this.pendingSurveyEmailPatch = {};
+  this.showSurveyEmailPreview = false;
+
+  // Check whether the copied email belongs to another tab.
+  const tabDetails = [
+    { index: 0, name: "Policy Details" },
+    { index: 1, name: "Vehicle Particulars" },
+    { index: 2, name: "Driver Particulars" },
+    { index: 3, name: "Loss Details" }
+  ];
+
+  const otherTabMatches = tabDetails
+    .filter(tab => tab.index !== tabIndex)
+    .map(tab => {
+      const otherMapping = this.getEmailMappingForTab(tab.index);
+
+      const matchedKeys = Object.keys(otherMapping || {}).filter(
+        sourceKey =>
+          !!extracted[sourceKey] &&
+          String(extracted[sourceKey]).trim() !== ""
+      );
+
+      return {
+        ...tab,
+        matchedKeys,
+        matchCount: matchedKeys.length
+      };
+    })
+    .filter(tab => tab.matchCount > 0)
+    .sort((a, b) => b.matchCount - a.matchCount);
+
+  if (otherTabMatches.length > 0) {
+    const detectedTab = otherTabMatches[0];
+    this.showSurveyEmailMessage(
+      "error",
+      `This email does not contain ${this.activeEmailTabName} details. Please copy the correct email and try again.`);
+  } else {
+    this.showSurveyEmailMessage(
+      "error",
+      `No matching ${this.activeEmailTabName} details were found in the copied email. Please copy the correct email and try again.`
+    );
+  }
+
+  return;
 }
 
-    console.log('Selected Tab Index:', this.selectedTabIndex);
-    console.log('loadConclusion : ', this.loadConclusion);
+      // 6. Build a complete preview for the active tab.
+      // Include both extracted and missing fields.
+      this.pendingSurveyEmailPatch = {};
 
+      /* this.extractedEmailFieldCount =
+  this.pendingSurveyEmailPreview.filter(item => item.extracted).length;
 
+this.missingEmailFieldCount =
+  this.pendingSurveyEmailPreview.filter(item => !item.extracted).length; */
+
+      // Keep track of which tab initiated this preview.
+      this.pendingSurveyEmailTabIndex = this.selectedTabIndex;
+
+      if (tabIndex === 2) {
+        this.pendingSurveyEmailPreview = this.getDriverEmailPreviewFields()
+          .filter((item) => !!form.get(item.controlName))
+          .map((item) => {
+            const value = item.sourceKey ? extracted[item.sourceKey] || "" : "";
+
+            return {
+              controlName: item.controlName,
+              label: item.label,
+              value: String(value).trim(),
+              extracted: !!String(value).trim(),
+            };
+          });
+      } else if (tabIndex === 1) {
+        this.pendingSurveyEmailPreview = this.getVehicleEmailPreviewFields()
+          .filter((item) => !!form.get(item.controlName))
+          .map((item) => {
+            const value = item.sourceKey ? extracted[item.sourceKey] || "" : "";
+
+            return {
+              controlName: item.controlName,
+              label: item.label,
+              value: String(value).trim(),
+              extracted: !!String(value).trim(),
+            };
+          });
+      } else {
+        // Keep the existing preview behaviour for other tabs for now.
+        this.pendingSurveyEmailPreview = Object.entries(patch).map(
+          ([controlName, value]) => ({
+            controlName,
+            label: this.getSurveyEmailFieldLabel(controlName),
+            value:
+              value instanceof Date
+                ? value.toLocaleDateString("en-GB")
+                : String(value),
+            extracted: true,
+          }),
+        );
+      }
+
+      this.extractedEmailFieldCount = this.pendingSurveyEmailPreview.filter(
+        (item) => item.extracted,
+      ).length;
+
+      this.missingEmailFieldCount = this.pendingSurveyEmailPreview.filter(
+        (item) => !item.extracted,
+      ).length;
+
+      // Do not patch the form yet.
+      // Check whether the preview contains any extracted fields.
+      const extractedCount = this.pendingSurveyEmailPreview.filter(
+        (item) => item.extracted
+      ).length;
+      if (extractedCount === 0) {
+        this.pendingSurveyEmailPreview = [];
+        this.pendingSurveyEmailPatch = {};
+        this.showSurveyEmailPreview = false;
+
+       this.showSurveyEmailMessage(
+  "error",
+  `This email does not contain ${this.activeEmailTabName} details. Please copy the correct email and try again.`
+);
+return;
+    }
+
+    this.pendingSurveyEmailPatch = { ...patch };
+
+    this.pendingSurveyEmailTabIndex = tabIndex;
+
+    console.log("COMPLETE PREVIEW:", this.pendingSurveyEmailPreview);
+    console.log("EXTRACTED COUNT:", this.extractedEmailFieldCount);
+    console.log("MISSING COUNT:", this.missingEmailFieldCount);
+
+    // Show confirmation popup only when extraction succeeds.
+    this.showSurveyEmailPreview = true;
+    this.cdr.detectChanges();
+
+    console.log("POPUP STATE:", this.showSurveyEmailPreview);
+    console.log("PREVIEW DATA:", this.pendingSurveyEmailPreview);
+    }  catch (error: any) {
+      console.error("Survey email extraction failed:", error);
+      this.showSurveyEmailPreview = false;
+      this.pendingSurveyEmailPreview = [];
+      this.pendingSurveyEmailPatch = {};
+      if (error?.name === "NotAllowedError") {
+        this.showSurveyEmailMessage("error", "Clipboard permission denied. Please allow clipboard access and try again.");
+      } else if (error?.name === "NotFoundError") {
+        this.showSurveyEmailMessage("error","No clipboard content available. Please copy the email first.");
+      } else {
+        this.showSurveyEmailMessage( "error", "Unable to read or process the email. Please try again.");
+      }
+    } finally {
+      this.isExtractingEmail = false;
+    }
   }
+  testEmailButton(): void {
+    console.log("FETCH EMAIL BUTTON CLICKED");
+    alert("Button click is working!");
+  }
+  private surveyEmailMessageTimer: any = null;
+
+private showSurveyEmailMessage(
+  type: "success" | "error",
+  message: string
+): void {
+
+  // Clear any previous message timer.
+  if (this.surveyEmailMessageTimer) {
+    clearTimeout(this.surveyEmailMessageTimer);
+    this.surveyEmailMessageTimer = null;
+  }
+
+  this.surveyEmailSuccess = "";
+  this.surveyEmailError = "";
+
+  if (type === "error") {
+    this.surveyEmailError = message;
+
+    // Show snackbar only when Voice to Text popup is closed.
+    if (!this.voiceCaptureOpen) {
+      this.snackBar.open(message, "Close", {
+        duration: 4000,
+        horizontalPosition: "end",
+        verticalPosition: "bottom",
+        panelClass: ["survey-email-error-snackbar"]
+      });
+    }
+  } else {
+    this.surveyEmailSuccess = message;
+
+    this.snackBar.open(message, "Close", {
+      duration: 4000,
+      horizontalPosition: "end",
+      verticalPosition: "bottom",
+      panelClass: ["survey-email-success-snackbar"]
+    });
+  }
+
+  // Automatically clear inline messages after 4 seconds.
+  this.surveyEmailMessageTimer = setTimeout(() => {
+    this.surveyEmailError = "";
+    this.surveyEmailSuccess = "";
+    this.surveyEmailMessageTimer = null;
+  }, 4000);
+}
+  private getDriverEmailPreviewFields(): {
+    controlName: string;
+    label: string;
+    sourceKey: string | null;
+  }[] {
+    return [
+      {
+        controlName: "dlNo",
+        label: "Driving Licence Number",
+        sourceKey: "driverLicense",
+      },
+      { controlName: "issuedOn", label: "Licence Issue Date", sourceKey: null },
+      { controlName: "dlActive", label: "DL Active Status", sourceKey: null },
+      { controlName: "rcActive", label: "RC Active Status", sourceKey: null },
+      {
+        controlName: "driverName",
+        label: "Driver Name",
+        sourceKey: "driverName",
+      },
+      { controlName: "dob", label: "Date of Birth", sourceKey: "driverDOB" },
+      {
+        controlName: "validUptoNt",
+        label: "NT Validity",
+        sourceKey: "driverLicenseExpiry",
+      },
+      { controlName: "validUptoTv", label: "TV Validity", sourceKey: null },
+      { controlName: "address", label: "Driver Address", sourceKey: null },
+      // { controlName: 'licenceType', label: 'Licence Type', sourceKey: null },
+      { controlName: "endorsement", label: "Endorsement", sourceKey: null },
+      {
+        controlName: "issuingAuthority",
+        label: "Issuing Authority",
+        sourceKey: null,
+      },
+      {
+        controlName: "remarkAccident",
+        label: "Accident Remark",
+        sourceKey: null,
+      },
+      { controlName: "remark", label: "Driver Remark", sourceKey: null },
+      {
+        controlName: "dlRemark",
+        label: "DL Verification Remark",
+        sourceKey: null,
+      },
+      {
+        controlName: "rcRemark",
+        label: "RC Verification Remark",
+        sourceKey: null,
+      },
+      { controlName: "pincode", label: "PIN Code", sourceKey: "pincode" },
+      { controlName: "city", label: "City", sourceKey: "city" },
+      { controlName: "state", label: "State", sourceKey: "state" },
+      {
+        controlName: "relationshipOfDriver",
+        label: "Relationship of Driver",
+        sourceKey: null,
+      },
+    ];
+  }
+  // =======================================
+  // TAB-SPECIFIC EMAIL FIELD MAPPING
+  // =======================================
+
+  private getEmailMappingForTab(
+    tabIndex: number,
+  ): Record<string, string> | null {
+    switch (tabIndex) {
+      // POLICY DETAILS
+      case 0:
+        return {
+          otherRefNo: "otherRefNo",
+          endorsement: "asPerPolicy",
+          idv: "idv",
+          nilDep: "nilDep",
+          breakIn: "breakIn",
+          previousPolicy: "previousPolicy",
+          thirdPartyPolicy: "thirdPartyPolicy",
+          hpa: "hpa",
+          ncb: "ncb",
+          claimSr: "claimSr",
+          comment: "comment",
+        };
+
+      // VEHICLE PARTICULARS
+      // VEHICLE PARTICULARS
+      case 1:
+        return {
+          vehicleNumber: "regNo",
+          dateOfRegistration: "dor",
+          vehicleType: "vehicleType",
+          cubicCapacity: "cubicCap",
+          preAccidentCondition: "preAccident",
+          registeredOwner: "regOwner",
+          ownerSerialNumber: "ownerSr",
+          vehicleModel: "model",
+          manufacturingYear: "mfgYear",
+          vehicleMake: "company",
+          vehicleVariant: "variant",
+          makeVariant: "makeVariant",
+          vehicleColor: "colour",
+          bodyType: "bodyType",
+          fuelType: "fuel",
+          chassisNumber: "chassisNo",
+          motorNumber: "motorNo",
+          seatingCapacity: "seatingCapacity",
+          areaOfOperation: "areaOfOperation",
+          puccExpiry: "pucc",
+          odometer: "odometer",
+          fitnessExpiry: "fitnessUpto",
+          taxExpiry: "taxUpto",
+          unladenWeight: "unladenWt",
+          ladenWeight: "ladenWt",
+          permitType: "permitType",
+          permitExpiry: "permitValidity",
+          permitAuthorization: "permitAuthorization",
+          vehicleRemark: "remark",
+          useOfVehicle: "useOfVehicle",
+          authorizationNumber: "authorizationNumber",
+          permitNumber: "permitNumber",
+          otherVehicleDetails: "others",
+        };
+
+      // DRIVER PARTICULARS
+      case 2:
+        return {
+          driverLicense: "dlNo",
+          driverName: "driverName",
+          driverDOB: "dob",
+          driverLicenseExpiry: "validUptoNt",
+          city: 'city',
+          state: 'state',
+          pincode: "pincode",
+        };
+
+      // LOSS DETAILS
+      case 3:
+        return {
+          accidentDate: "dateOfLoss",
+          timeOfLoss: "timeOfloss",
+          placeOfLoss: "location",
+          accidentDescription: "causeOfLoss",
+          spotSurvey: "spotSurvey",
+          spotSurveyRemark: "spotRemark",
+          surveyDate: "surveyDate",
+          dealerType: "dealerType",
+          dated: "dated",
+          estimated: "estimated",
+          cashless: "cashless",
+          reimbursementType: "reimbursementType",
+          amountWords: "amountWords",
+          remark: "remark",
+        };
+
+      default:
+        return null;
+    }
+  }
+  // =======================================
+  // GET FORM FOR ACTIVE TAB
+  // =======================================
+
+  private getFormForEmailTab(tabIndex: number): FormGroup | null {
+    switch (tabIndex) {
+      case 0:
+        return this.policyForm;
+
+      case 1:
+        return this.vehicleForm;
+
+      case 2:
+        return this.driverParticularsForm;
+
+      case 3:
+        return this.lossDetailsForm;
+
+      default:
+        return null;
+    }
+  }
+
+  // =======================================
+  // EMAIL DATE CONVERSION
+  // =======================================
+
+  private parseSurveyEmailDate(value: string): Date | null {
+    const text = value.trim();
+
+    const months: Record<string, number> = {
+      JAN: 0,
+      FEB: 1,
+      MAR: 2,
+      APR: 3,
+      MAY: 4,
+      JUN: 5,
+      JUL: 6,
+      AUG: 7,
+      SEP: 8,
+      OCT: 9,
+      NOV: 10,
+      DEC: 11,
+    };
+
+    // DD-MMM-YYYY or DD-MMM-YY
+    let match = text.match(/^(\d{1,2})[-/ ]([A-Za-z]{3})[-/ ](\d{2,4})$/i);
+
+    if (match) {
+      const day = Number(match[1]);
+      const month = months[match[2].toUpperCase()];
+
+      let year = Number(match[3]);
+
+      if (year < 100) {
+        year += year <= 49 ? 2000 : 1900;
+      }
+
+      const date = new Date(year, month, day);
+
+      return date.getFullYear() === year &&
+        date.getMonth() === month &&
+        date.getDate() === day
+        ? date
+        : null;
+    }
+
+    // DD/MM/YYYY or DD-MM-YYYY
+    match = text.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+
+    if (match) {
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      return date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+        ? date
+        : null;
+    }
+
+    // YYYY-MM-DD
+    match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      return date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+        ? date
+        : null;
+    }
+
+    return null;
+  }
+
+  // =======================================
+  // DROPDOWN VALUE NORMALIZATION
+  // =======================================
+
+  private normalizeEmailDropdownValue(
+    controlName: string,
+    value: string,
+  ): string | null {
+    const text = value.trim().toLowerCase();
+
+    switch (controlName) {
+      case "previousPolicy":
+      case "thirdPartyPolicy":
+      case "cashless":
+        if (["yes", "y", "true"].includes(text)) {
+          return "Yes";
+        }
+
+        if (["no", "n", "false"].includes(text)) {
+          return "No";
+        }
+
+        return null;
+
+      case "nilDep":
+        if (text.includes("nil") || text.includes("zero dep")) {
+          return "Nil Dep. Policy";
+        }
+
+        if (text.includes("regular") || text.includes("normal")) {
+          return "Regular Policy";
+        }
+
+        if (text.includes("other")) {
+          return "Others";
+        }
+
+        return null;
+
+      case "fuel":
+        const fuelOptions: Record<string, string> = {
+          petrol: "Petrol",
+          diesel: "Diesel",
+          cng: "CNG",
+          lpg: "LPG",
+          electric: "Electric",
+          ev: "Electric",
+          hybrid: "Hybrid",
+        };
+
+        return fuelOptions[text] || null;
+
+      default:
+        return value;
+    }
+  }
+  private getVehicleEmailPreviewFields(): {
+    controlName: string;
+    label: string;
+    sourceKey: string | null;
+  }[] {
+    return [
+      {
+        controlName: "regNo",
+        label: "Registration Number",
+        sourceKey: "vehicleNumber",
+      },
+      {
+        controlName: "dor",
+        label: "Date of Registration",
+        sourceKey: "dateOfRegistration",
+      },
+      {
+        controlName: "vehicleType",
+        label: "Vehicle Type",
+        sourceKey: "vehicleType",
+      },
+      {
+        controlName: "cubicCap",
+        label: "Cubic Capacity",
+        sourceKey: "cubicCapacity",
+      },
+      {
+        controlName: "preAccident",
+        label: "Pre-Accident Condition",
+        sourceKey: "preAccidentCondition",
+      },
+      {
+        controlName: "regOwner",
+        label: "Registered Owner",
+        sourceKey: "registeredOwner",
+      },
+      {
+        controlName: "ownerSr",
+        label: "Owner Serial Number",
+        sourceKey: "ownerSerialNumber",
+      },
+      { controlName: "model", label: "Model", sourceKey: "vehicleModel" },
+      {
+        controlName: "mfgYear",
+        label: "Manufacturing Year",
+        sourceKey: "manufacturingYear",
+      },
+      {
+        controlName: "company",
+        label: "Manufacturer",
+        sourceKey: "vehicleMake",
+      },
+      { controlName: "variant", label: "Variant", sourceKey: "vehicleVariant" },
+      {
+        controlName: "makeVariant",
+        label: "Make / Variant",
+        sourceKey: "makeVariant",
+      },
+      { controlName: "colour", label: "Colour", sourceKey: "vehicleColor" },
+      { controlName: "bodyType", label: "Body Type", sourceKey: "bodyType" },
+      { controlName: "fuel", label: "Fuel", sourceKey: "fuelType" },
+      {
+        controlName: "chassisNo",
+        label: "Chassis Number",
+        sourceKey: "chassisNumber",
+      },
+      {
+        controlName: "motorNo",
+        label: "Motor Number",
+        sourceKey: "motorNumber",
+      },
+      {
+        controlName: "seatingCapacity",
+        label: "Seating Capacity",
+        sourceKey: "seatingCapacity",
+      },
+      {
+        controlName: "areaOfOperation",
+        label: "Area of Operation",
+        sourceKey: "areaOfOperation",
+      },
+      { controlName: "pucc", label: "PUCC Validity", sourceKey: "puccExpiry" },
+      { controlName: "odometer", label: "Odometer", sourceKey: "odometer" },
+      {
+        controlName: "fitnessUpto",
+        label: "Fitness Validity",
+        sourceKey: "fitnessExpiry",
+      },
+      { controlName: "taxUpto", label: "Tax Validity", sourceKey: "taxExpiry" },
+      {
+        controlName: "unladenWt",
+        label: "Unladen Weight",
+        sourceKey: "unladenWeight",
+      },
+      {
+        controlName: "ladenWt",
+        label: "Laden Weight",
+        sourceKey: "ladenWeight",
+      },
+      {
+        controlName: "permitType",
+        label: "Permit Type",
+        sourceKey: "permitType",
+      },
+      {
+        controlName: "permitValidity",
+        label: "Permit Validity",
+        sourceKey: "permitExpiry",
+      },
+      { controlName: 'city', label: 'City', sourceKey: 'city' },
+      { controlName: 'state', label: 'State', sourceKey: 'state' },
+      {
+        controlName: "permitAuthorization",
+        label: "Permit Authorization",
+        sourceKey: "permitAuthorization",
+      },
+      { controlName: "remark", label: "Remark", sourceKey: "vehicleRemark" },
+      {
+        controlName: "useOfVehicle",
+        label: "Use of Vehicle",
+        sourceKey: "useOfVehicle",
+      },
+      {
+        controlName: "authorizationNumber",
+        label: "Authorization Number",
+        sourceKey: "authorizationNumber",
+      },
+      {
+        controlName: "permitNumber",
+        label: "Permit Number",
+        sourceKey: "permitNumber",
+      },
+      {
+        controlName: "others",
+        label: "Others",
+        sourceKey: "otherVehicleDetails",
+      },
+    ];
+  }
+  private getSurveyEmailFieldLabel(controlName: string): string {
+    const labels: Record<string, string> = {
+      policyNo: "Policy Number",
+      claimNo: "Claim Number",
+      policyFrom: "Policy Start Date",
+      policyTo: "Policy End Date",
+      insuredName: "Insured Name",
+      contact: "Contact Number",
+      email: "Email",
+      address: "Address",
+      asPerPolicy: "Endorsement",
+      idv: "IDV",
+      nilDep: "Nil Depreciation",
+
+      regNo: "Vehicle Number",
+      dor: "Registration Date",
+      regOwner: "Registered Owner",
+      company: "Manufacturer",
+      model: "Model",
+      makeVariant: "Variant",
+      mfgYear: "Manufacturing Year",
+      chassisNo: "Chassis Number",
+      motorNo: "Engine Number",
+      colour: "Colour",
+      fuel: "Fuel",
+      seatingCapacity: "Seating Capacity",
+
+      dlNo: "Driving Licence Number",
+      driverName: "Driver Name",
+      dob: "Date of Birth",
+      issuedOn: "Licence Issue Date",
+      validUptoNt: "NT Validity",
+      validUptoTv: "TV Validity",
+      licenceType: "Licence Type",
+      issuingAuthority: "Issuing Authority",
+
+      dateOfLoss: "Date of Loss",
+      timeOfloss: "Time of Loss",
+      location: "Place of Loss",
+      causeOfLoss: "Cause of Loss",
+      reportedTo: "Reported To",
+      injury: "Injury Details",
+      surveyDate: "Survey Date",
+    };
+
+    return labels[controlName] || controlName;
+  }
+
+  // =======================================
+  // CONFIRM EMAIL AUTO-FILL
+  // =======================================
+
+  confirmSurveyEmailAutoFill(): void {
+    if (!this.showSurveyEmailPreview) {
+      return;
+    }
+
+    // Make sure the user has not switched tabs.
+    if (this.pendingSurveyEmailTabIndex !== this.selectedTabIndex) {
+      this.cancelSurveyEmailAutoFill();
+      return;
+    }
+
+    const form =
+      this.pendingSurveyEmailTabIndex === 2
+        ? this.driverParticularsForm
+        : this.getFormForEmailTab(this.pendingSurveyEmailTabIndex);
+
+    if (!form) {
+      this.cancelSurveyEmailAutoFill();
+      return;
+    }
+
+    const patch: Record<string, any> = {};
+
+    for (const item of this.pendingSurveyEmailPreview) {
+      // IMPORTANT: Ignore empty values.
+      // Existing form values will remain unchanged.
+      const value = item.value?.trim();
+
+      if (!value) {
+        continue;
+      }
+
+      if (!form.get(item.controlName)) {
+        continue;
+      }
+
+      let finalValue: any = value;
+
+      // Convert Material datepicker values into Date objects.
+      const dateControls = ["dob", "issuedOn", "validUptoNt", "validUptoTv"];
+
+      if (
+        this.pendingSurveyEmailTabIndex === 2 &&
+        dateControls.includes(item.controlName)
+      ) {
+        const parsedDate = this.parseSurveyEmailDate(value);
+
+        if (!parsedDate) {
+          console.warn("Invalid date:", item.controlName, value);
+          continue;
+        }
+
+        finalValue = parsedDate;
+      }
+
+      patch[item.controlName] = finalValue;
+    }
+
+    if (Object.keys(patch).length === 0) {
+      this.surveyEmailError = "No values were entered for auto-fill.";
+      return;
+    }
+
+    // Only non-empty values are patched.
+    form.patchValue(patch);
+    form.updateValueAndValidity();
+
+    const count = Object.keys(patch).length;
+
+    this.showSurveyEmailPreview = false;
+    this.closeVoiceCapture();
+    this.showSurveyEmailMessage(
+      "success",
+      `Successfully filled ${count} ${this.activeEmailTabName} field(s).`,
+    );
+
+    this.pendingSurveyEmailPatch = {};
+    this.pendingSurveyEmailPreview = [];
+    this.pendingSurveyEmailTabIndex = null;
+
+    console.log("EMAIL AUTO-FILL PATCH:", patch);
+  }
+  // =======================================
+  // CANCEL EMAIL AUTO-FILL
+  // =======================================
+
+  cancelSurveyEmailAutoFill(): void {
+    this.showSurveyEmailPreview = false;
+    this.pendingSurveyEmailPatch = {};
+    this.pendingSurveyEmailPreview = [];
+    this.pendingSurveyEmailTabIndex = null;
+    this.surveyEmailError = "";
+  }
+  onTabChange(event: MatTabChangeEvent): void {
+    this.selectedTabIndex = event.index;
+    localStorage.setItem("selectedTabIndex", String(event.index));
+    // Close an old preview when changing tabs.
+    this.cancelSurveyEmailAutoFill();
+
+    if (this.selectedTabIndex === 5) {
+      this.loadConclusion = true;
+    }
+
+    console.log("Selected Tab Index:", this.selectedTabIndex);
+    console.log("loadConclusion : ", this.loadConclusion);
+  }
+  //kishore end of email extraction
 
   toggleBottomPhotoViewer(): void {
     this.showBottomPhotoViewer = !this.showBottomPhotoViewer;
@@ -3238,9 +4284,142 @@ getPolicyFile(): File | null {
     this.getLicenceTypes();
   }
 
+// ========== VOICE CAPTURE START ==========abhi
 
+openVoiceCapture(): void {
+  this.voiceCaptureOpen = true;
+  this.voiceError = '';
+}
+
+closeVoiceCapture(): void {
+  this.stopVoiceCapture();
+  this.voiceCaptureOpen = false;
+}
+
+startVoiceCapture(): void {
+  const browserWindow: any = window as any;
+
+  const SpeechRecognition =
+    browserWindow.SpeechRecognition ||
+    browserWindow.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    this.voiceError =
+      'Speech recognition is not supported. Please use Google Chrome.';
+    return;
+  }
+
+  if (this.isVoiceListening) {
+    return;
+  }
+
+  this.voiceError = '';
+  this.finalVoiceTranscript = this.voiceText;
+
+  this.speechRecognition = new SpeechRecognition();
+
+  this.speechRecognition.lang = this.voiceLanguage;
+  this.speechRecognition.continuous = true;
+  this.speechRecognition.interimResults = true;
+
+  this.speechRecognition.onstart = () => {
+    this.isVoiceListening = true;
+  };
+
+  this.speechRecognition.onresult = (event: any) => {
+    let interimTranscript = '';
+
+    for (
+      let i = event.resultIndex;
+      i < event.results.length;
+      i++
+    ) {
+      const transcript = event.results[i][0].transcript;
+
+      if (event.results[i].isFinal) {
+        this.finalVoiceTranscript += transcript + ' ';
+      } else {
+        interimTranscript += transcript;
+      }
+    }
+
+    this.voiceText =
+      this.finalVoiceTranscript + interimTranscript;
+  };
+
+  this.speechRecognition.onerror = (event: any) => {
+    this.voiceError =
+      event.error === 'not-allowed'
+        ? 'Microphone permission denied. Please allow microphone access.'
+        : 'Voice recognition error: ' + event.error;
+
+    this.isVoiceListening = false;
+  };
+
+  this.speechRecognition.onend = () => {
+    this.isVoiceListening = false;
+  };
+
+  try {
+    this.speechRecognition.start();
+  } catch (error) {
+    console.error('Voice capture error:', error);
+    this.voiceError = 'Unable to start microphone. Please try again.';
+    this.isVoiceListening = false;
+  }
+}
+
+stopVoiceCapture(): void {
+  if (this.speechRecognition) {
+    try {
+      this.speechRecognition.stop();
+    } catch (error) {
+      console.warn('Voice stop error:', error);
+    }
+  }
+
+  this.isVoiceListening = false;
+}
+
+clearVoiceText(): void {
+  this.voiceText = '';
+  this.finalVoiceTranscript = '';
+  this.surveyEmailError = '';
+  this.voiceError = '';
+}
+
+onVoiceTextChange(value: string): void {
+  this.voiceText = value;
+  this.finalVoiceTranscript = value;
+  this.surveyEmailError = '';
+}
+
+async processVoiceText(): Promise<void> {
+  const text = this.voiceText.trim();
+  this.surveyEmailError = "";
+  if (!text) {
+    this.snackBar.open(
+      'Please speak or enter some details first.',
+      'Close',
+      { duration: 2500 }
+    );
+    return;
+  }
+
+  // Stop microphone if it is still listening.
+  this.stopVoiceCapture();
+
+  // Keep Voice to Text popup open.
+  // Do not set voiceCaptureOpen = false here.
+
+  // Process the entered text.
+  await this.fetchEmailForActiveTab(text);
+}
+
+// ========== VOICE CAPTURE END ==========abhi
 
   ngOnDestroy(): void {
+     this.stopVoiceCapture();//abhi voice
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -5444,7 +6623,26 @@ console.log('Survey Wizard IDV:', this.idv);
     return this.assemblies.controls.reduce((sum, ctrl) => sum + (+ctrl.get('assessed')?.value || 0), 0);
   }
 
+syncIlaPartsToAssessment(selectedParts: any[]): void {
 
+  if (!this.partsLabourComponent) {
+    this.ilaApproval?.say(
+      'Parts & Labour component is not available.',
+      true
+    );
+    return;
+  }
+
+  const result =
+    this.partsLabourComponent.syncSelectedIlaParts(selectedParts);
+
+  this.isPartsLabourSaved = false;
+
+  this.ilaApproval?.say(
+    `Sync completed! ${result.partsUpdated} parts updated in Parts Assessment and ${result.labourUpdated} rows updated in Labour Assessment. ${result.skipped} parts could not be matched. Please save the tables.`,
+    result.partsUpdated === 0
+  );
+}
 
   //   getPartList(event: any): void {
   //   const value = event.target.value;

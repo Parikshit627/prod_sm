@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, switchMap } from 'rxjs';
+import { API_URL } from 'src/url/api.url';
 
 export interface ExtractedField {
   key: string;
@@ -32,7 +33,7 @@ export interface DocumentOcrEvent {
   providedIn: 'root',
 })
 export class DocumentAiService {
-  private readonly baseUrl = 'https://motosurvey.in:8001/api/v1';
+  private readonly baseUrl = `${API_URL.aiApi}/api/v1`;
 
   constructor(private http: HttpClient) {}
 

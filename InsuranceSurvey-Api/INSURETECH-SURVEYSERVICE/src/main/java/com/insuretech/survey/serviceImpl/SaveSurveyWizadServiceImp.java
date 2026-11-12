@@ -59,6 +59,7 @@ import com.insuretech.survey.entity.Status;
 import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.entity.UserViewStatus;
 import com.insuretech.survey.entity.VehicleDetails;
+import com.insuretech.survey.entity.WorkshopPartsResponse;
 import com.insuretech.survey.entity.ilaform;
 import com.insuretech.survey.model.AssemblyDetailsModel;
 import com.insuretech.survey.model.CalculationLabourAssessmentProModel;
@@ -89,6 +90,7 @@ import com.insuretech.survey.model.SurveyWizardModel;
 import com.insuretech.survey.model.VehicleDetailsModel;
 import com.insuretech.survey.model.VideoData;
 import com.insuretech.survey.model.WorkflowModel;
+import com.insuretech.survey.model.WorkshopPartsResponseModel;
 import com.insuretech.survey.service.SaveSurveyWizadService;
 
 import jakarta.persistence.EntityManager;
@@ -3694,7 +3696,260 @@ public ResponseModel getILA(
     return response;
 }
 
+
+//================= WORKSHOP PARTS RESPONSE =================
+
+@Override
+@Transactional
+public ResponseModel saveWorkshopParts(List<WorkshopPartsResponseModel> models) {
+
+ ResponseModel response = new ResponseModel();
+ List<WorkshopPartsResponse> savedParts = new ArrayList<>();
+
+ try {
+     if (models == null || models.isEmpty()) {
+         response.setHttpStatus(HttpStatus.BAD_REQUEST);
+         response.setMessage("Workshop parts data is required");
+         return response;
+     }
+
+     Timestamp now = new Timestamp(System.currentTimeMillis());
+
+     for (WorkshopPartsResponseModel model : models) {
+
+         if (model.getCompanyGenId() == null
+                 || model.getCompanyGenId().trim().isEmpty()
+                 || model.getInsurenceGenId() == null
+                 || model.getReferenceNo() == null
+                 || model.getReferenceNo().trim().isEmpty()
+                 || model.getAssetNumber() == null
+                 || model.getAssetNumber().trim().isEmpty()
+                 || model.getSrNo() == null) {
+
+             response.setHttpStatus(HttpStatus.BAD_REQUEST);
+             response.setMessage("Required workshop part parameters are missing");
+             return response;
+         }
+
+         // Find existing part
+         Optional<WorkshopPartsResponse> existing =
+        		 workshopPartsResponseRepo
+                 .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAssetNumberAndSrNo(
+                         model.getCompanyGenId(),
+                         model.getInsurenceGenId(),
+                         model.getReferenceNo(),
+                         model.getAssetNumber(),
+                         model.getSrNo()
+                 );
+
+         WorkshopPartsResponse entity;
+
+         if (existing.isPresent()) {
+             entity = existing.get();
+             entity.setUpdatedDtm(now);
+         } else {
+             entity = new WorkshopPartsResponse();
+             entity.setCreatedDtm(now);
+         }
+
+         // Model -> Entity
+         entity.setCompanyGenId(model.getCompanyGenId());
+         entity.setInsurenceGenId(model.getInsurenceGenId());
+         entity.setReferenceNo(model.getReferenceNo());
+         entity.setAssetNumber(model.getAssetNumber());
+
+         entity.setSrNo(model.getSrNo());
+         entity.setAssessmentPartId(model.getAssessmentPartId());
+         entity.setPartName(model.getPartName());
+         entity.setEstimated(model.getEstimated());
+         entity.setAllowed(model.getAllowed());
+         entity.setStatus(model.getStatus());
+         entity.setRepairerComment(model.getRepairerComment());
+         entity.setAction(model.getAction());
+         entity.setDemandedAmount(model.getDemandedAmount());
+
+         WorkshopPartsResponse savedEntity =
+        		 workshopPartsResponseRepo.saveAndFlush(entity);
+
+         savedParts.add(savedEntity);
+     }
+
+     response.setData(savedParts);
+     response.setHttpStatus(HttpStatus.OK);
+     response.setMessage("Workshop parts saved successfully");
+
+ } catch (Exception e) {
+
+     log.error("Error while saving workshop parts", e);
+
+     response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while saving workshop parts");
+     response.setData(e.getMessage());
+ }
+
+ return response;
+}
+
+
+//Get Workshop Parts
+@Override
+public ResponseModel getWorkshopParts(
+     String companyGenId,
+     Long insurenceGenId,
+     String referenceNo,
+     String assetNumber) {
+
+ ResponseModel response = new ResponseModel();
+
+ try {
+     if (companyGenId == null || companyGenId.trim().isEmpty()
+             || insurenceGenId == null
+             || referenceNo == null || referenceNo.trim().isEmpty()
+             || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+         response.setHttpStatus(HttpStatus.BAD_REQUEST);
+         response.setMessage("Required parameters are missing");
+         return response;
+     }
+
+     List<WorkshopPartsResponse> parts =
+             workshopPartsResponseRepo
+             .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAssetNumberOrderBySrNoAsc(
+                     companyGenId,
+                     insurenceGenId,
+                     referenceNo,
+                     assetNumber
+             );
+
+     response.setData(parts);
+     response.setHttpStatus(HttpStatus.OK);
+     response.setMessage("Workshop parts fetched successfully");
+
+ } catch (Exception e) {
+
+     log.error("Error while fetching workshop parts", e);
+
+     response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while fetching workshop parts");
+     response.setData(e.getMessage());
+ }
+
+ return response;
+}
+
+
+@Override
+@Transactional
+public ResponseModel deleteILA(
+        String companyGenId,
+        Long insurenceGenId,
+        String referenceNo,
+        String assetNumber) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (companyGenId == null || companyGenId.trim().isEmpty()
+                || insurenceGenId == null
+                || referenceNo == null || referenceNo.trim().isEmpty()
+                || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Required parameters are missing");
+            return response;
+        }
+
+        ilaform entity =
+                ilaFormRepository
+                .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAsset(
+                        companyGenId,
+                        insurenceGenId,
+                        referenceNo,
+                        assetNumber
+                );
+
+        if (entity == null) {
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage("ILA record not found");
+            return response;
+        }
+
+        ilaFormRepository.delete(entity);
+        ilaFormRepository.flush();
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setName("DELETE");
+        response.setMessage("ILA deleted successfully");
+
+    } catch (Exception e) {
+        log.error("Error while deleting ILA", e);
+
+        org.springframework.transaction.interceptor.TransactionAspectSupport
+                .currentTransactionStatus().setRollbackOnly();
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while deleting ILA");
+        response.setData(e.getMessage());
+    }
+
+    return response;
+}
 	
-	
+@Override
+@Transactional
+public ResponseModel deleteWorkshopParts(
+        String companyGenId,
+        Long insurenceGenId,
+        String referenceNo,
+        String assetNumber) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (companyGenId == null || companyGenId.trim().isEmpty()
+                || insurenceGenId == null
+                || referenceNo == null || referenceNo.trim().isEmpty()
+                || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Required parameters are missing");
+            return response;
+        }
+
+        List<WorkshopPartsResponse> parts =
+                workshopPartsResponseRepo
+                .findByCompanyGenIdAndInsurenceGenIdAndReferenceNoAndAssetNumberOrderBySrNoAsc(
+                        companyGenId,
+                        insurenceGenId,
+                        referenceNo,
+                        assetNumber
+                );
+
+        if (parts == null || parts.isEmpty()) {
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage("Workshop parts not found");
+            return response;
+        }
+
+        workshopPartsResponseRepo.deleteAll(parts);
+        workshopPartsResponseRepo.flush();
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setName("DELETE");
+        response.setMessage("Workshop parts deleted successfully");
+
+    } catch (Exception e) {
+        log.error("Error while deleting workshop parts", e);
+
+        org.springframework.transaction.interceptor.TransactionAspectSupport
+                .currentTransactionStatus().setRollbackOnly();
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while deleting workshop parts");
+        response.setData(e.getMessage());
+    }
+
+    return response;
+}
 
 }

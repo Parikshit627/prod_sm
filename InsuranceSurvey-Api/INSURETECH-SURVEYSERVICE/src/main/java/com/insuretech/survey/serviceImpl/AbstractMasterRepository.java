@@ -310,10 +310,12 @@ abstract class AbstractMasterRepository {
 	@Autowired
 	ilaFormRepository ilaFormRepository;
 	
+	@Autowired
+	BrandingRepo brandingRepo;
 	
 	@Autowired
 	InsurerCompanyMappingRepository insurerCompanyMappingRepo;
 	
 	@Autowired
-	BrandingRepo brandingRepo;
+	 WorkshopPartsResponseRepository workshopPartsResponseRepo;
 }

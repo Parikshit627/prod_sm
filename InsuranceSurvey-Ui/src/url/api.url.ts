@@ -5,7 +5,7 @@ export const API_URL = {
   // // api: 'insuretech.motosurvey.in:4001', //server
 
   // local
-  api: 'http://localhost:4001',
+  // api: 'http://localhost:4001',
   //api1: 'https://surveymaster.in:4001',
   //  apiFileSystem: 'http://localhost:4001',
 
@@ -16,8 +16,9 @@ export const API_URL = {
   //Prod server
   linkUrl: 'https://surveymaster.in',
   dmsApi: 'https://surveymaster.in:4001',
-  // api: 'https://surveymaster.in:4001',
+  api: 'https://surveymaster.in:4001',
   apiFileSystem: 'https://surveymaster.in:4001',
+  aiApi: 'https://surveymaster.in:8001',
 
   //  apiFileSystem: 'http://157.20.215.197:4004',
 
@@ -29,6 +30,7 @@ export const API_URL = {
   // api: 'https://motosurvey.in:4001',
   // dmsApi: 'https://motosurvey.in:4001',
   // apiFileSystem: 'https://motosurvey.in:4001',
+  // aiApi: 'https://motosurvey.in:8001',
 
 
   // linkUrl:'https://motosurvey.in',

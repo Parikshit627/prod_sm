@@ -237,6 +237,9 @@ Get_Branch_Master_Details_By_Multiple_Company_Gen_Ids:
 
 Get_Workshop_Parts:  `${api}/surveyWizad/getWorkshopParts?`,
 Generate_Request_Letter: `${api}/report/generateRequestLetter?insurenceGenId=`,
+
+Delete_ILA: `${api}/surveyWizad/deleteILA`,
+Delete_Workshop_Parts: `${api}/surveyWizad/deleteWorkshopParts`,
 }
 /////////////
 

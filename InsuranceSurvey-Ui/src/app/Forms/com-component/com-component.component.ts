@@ -3640,8 +3640,6 @@ console.log(
   private recalculateParts(data: any): void {
     const allowed = parseFloat(data.allowed) || 0;
     data.remarks = allowed > 0 ? 'Allowed' : 'Not Allowed';
-
-
     let gstRateStr = (data.gstRate != null) ? data.gstRate.toString() : '18%';
 
     if (gstRateStr.includes('%')) {
@@ -5930,7 +5928,140 @@ console.log(
       ? 'CGST & SGST'
       : '';
   }
+syncSelectedIlaParts(ilaParts: any[]): {
+  partsUpdated: number;
+  labourUpdated: number;
+  skipped: number;
+} {
 
+  let partsUpdated = 0;
+  let labourUpdated = 0;
+  let skipped = 0;
+
+  const normalizeName = (name: string): string =>
+    this.parsePartName(name || '')
+      .actualPartName
+      .trim()
+      .toLowerCase();
+
+  ilaParts.forEach(ilaPart => {
+
+    // 1. Match the Parts Assessment row by database ID.
+    // Fall back to exact normalized part name.
+
+    const ilaId = Number(ilaPart.assessmentPartId);
+
+    const targetPart = this.partsData.find(row =>
+      !row.isSubRow && (
+        (
+          ilaId > 0 &&
+          Number(row.id) === ilaId
+        ) ||
+        (
+          normalizeName(row.partsName) ===
+          normalizeName(ilaPart.name)
+        )
+      )
+    );
+
+    if (!targetPart) {
+      skipped++;
+      console.warn('ILA part not found in Parts Assessment:', ilaPart);
+      return;
+    }
+
+// Preserve existing Remarks
+const existingRemarks = targetPart.remarks;
+
+// Only update Allowed from ILA
+targetPart.allowed = Number(
+  ilaPart.workshopAllowed ?? ilaPart.allowed
+) || 0;
+// Recalculate dependent amounts
+this.recalculateParts(targetPart);
+
+// Restore original Remarks
+targetPart.remarks = existingRemarks;
+
+
+    partsUpdated++;
+
+    // 3. Find corresponding Labour Assessment row.
+
+    let labourRow = this.labourData.find(row =>
+      !row.isSubRow &&
+      normalizeName(row.partsName) ===
+      normalizeName(targetPart.partsName)
+    );
+
+    // Create a new row only if it does not already exist.
+
+    if (!labourRow) {
+
+      labourRow = this.createEmptyRow();
+
+      labourRow.sNo = targetPart.sNo;
+      labourRow.hsn = targetPart.hsn || '';
+      labourRow.partsName = targetPart.partsName;
+
+      labourRow.companyGenId = this.companyGenId;
+      labourRow.insurenceGenId = this.insurenceGenId;
+
+      labourRow.isSubRow = false;
+
+      this.labourData.push(labourRow);
+    }
+
+    // Update row identity/details but preserve existing labour amounts.
+
+    labourRow.sNo = targetPart.sNo;
+    labourRow.hsn = targetPart.hsn || '';
+    labourRow.partsName = targetPart.partsName;
+
+    this.recalculateLabour(labourRow);
+
+    labourUpdated++;
+
+  });
+
+  // 4. Refresh Parts grid.
+
+  this.partsData = [...this.partsData];
+
+  if (this.currentTable === 'parts') {
+
+    this.currentData = this.partsData;
+
+    this.gridApi?.setRowData(this.currentData);
+    this.gridApi?.refreshCells({ force: true });
+
+    this.updatePinnedBottomRow();
+  }
+
+  // 5. Refresh Labour grid.
+
+  this.labourData = [...this.labourData];
+
+  if (this.currentTable === 'labour') {
+
+    this.currentData = this.labourData;
+
+    this.gridApi?.setRowData(this.currentData);
+    this.gridApi?.refreshCells({ force: true });
+
+    this.updatePinnedBottomRow();
+  }
+
+  // Mark Parts & Labour as unsaved.
+
+  this.partsLabourSaved.emit(false);
+
+  return {
+    partsUpdated,
+    labourUpdated,
+    skipped
+  };
+}
 
 }
 ///

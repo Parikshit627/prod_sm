@@ -491,10 +491,27 @@ td {
 
   label {
     margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: #344563;
+    padding: 9px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-radius: 6px;
     white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(5, 150, 105, 0.2);
+      // Hover animation
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
   }
 
   select {
@@ -511,15 +528,30 @@ td {
     outline: none;
     transition: all 0.2s ease;
 
-
     &:hover {
-      border-color: #3985f7;
+      border-color: #059669;
     }
 
     &:focus {
-      border-color: #3985f7;
-      box-shadow: 0 0 0 3px rgba(57, 133, 247, 0.12);
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
     }
+
+   option {
+  background-color: #ffffff;
+  color: #262729;
+  font-weight: 600;
+
+  &:hover {
+    background-color: #059669;
+    color: #ffffff;
+  }
+
+  &:checked {
+    background-color: #ffffff;
+    color: #344563;
+  }
+}
   }
 }
 
@@ -544,18 +576,49 @@ td {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: #fff;
-  color: #1b1a1a;
-  border: 1px solid #b1a9aa;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   margin-left: 20px !important;
+  transition: all 0.25s ease;
+
+  &:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
 }
 
-.reset-filter-btn:hover {
-  background: #dc3545;
-  color: #fff;
+// sorthing feature add in analytic
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.sort-arrow {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 14px;
+  font-weight: bold;
+  color: transparent;
+}
+
+.sortable-header:hover .sort-arrow {
+  color: #64748b;
+}
+
+.sort-arrow.active-arrow {
+  color: #222;
 }

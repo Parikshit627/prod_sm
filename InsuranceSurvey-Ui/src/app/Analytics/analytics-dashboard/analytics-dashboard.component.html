@@ -285,7 +285,28 @@
           <thead>
             <tr>
               <th>S.NO.</th>
-              <th *ngFor="let col of tableHeaders">{{ col | uppercase }}</th>
+              <th
+  *ngFor="let col of tableHeaders"
+  class="sortable-header"
+  (click)="sortByColumn(col)"
+  title="Click to sort">
+
+  {{ col | uppercase }}
+
+   <span
+    class="sort-arrow"
+    [ngClass]="{
+      'active-arrow': sortColumn === col
+    }">
+    <ng-container *ngIf="sortColumn === col">
+      {{ sortDirection === 'asc' ? '↑' : '↓' }}
+    </ng-container>
+    <ng-container *ngIf="sortColumn !== col">
+      ↕
+    </ng-container>
+  </span>
+
+</th>
             </tr>
           </thead>
           <tbody>

@@ -51,6 +51,11 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
   paginatedData: SurveyRecord[] = [];
   tableHeaders: string[] = [];
 
+  // Sorting Variables
+sortColumn: string | null = null;
+sortDirection: 'asc' | 'desc' | null = null;
+private originalFilteredData: SurveyRecord[] = [];
+
   // Pagination Variables
   currentPage: number = 1;
   pageSize: number = 25;
@@ -278,9 +283,14 @@ insurerSurveyorList: any[] = [];
       data = data.filter(x => String(x.reference_no || '').toLowerCase().includes(term));
     }
 
-    this.filteredData = data;
-    this.currentPage = 1;
-    this.updatePaginatedData();
+    // Keep original filtered data for sorting reset
+this.originalFilteredData = [...data];
+
+// Apply current sorting, if selected
+this.filteredData = this.getSortedData(this.originalFilteredData);
+
+this.currentPage = 1;
+this.updatePaginatedData();
 
     /*if (this.paginatedData.length > 0) {
       this.tableHeaders = Object.keys(this.paginatedData[0]);
@@ -317,21 +327,50 @@ insurerSurveyorList: any[] = [];
   this.tableHeaders = [];
 }
 // Move REFERENCE_NO before DATE_OF_LOSS
-const referenceIndex = this.tableHeaders.findIndex(
-  col => col.toUpperCase() === 'REFERENCE_NO'
-);
+// Set column order: CREATED_DATE, REFERENCE_NO, DATE_OF_LOSS
 
-const dateOfLossIndex = this.tableHeaders.findIndex(
-  col => col.toUpperCase() === 'DATE_OF_LOSS'
+console.log('Actual Table Headers:', this.tableHeaders);
+
+const priorityColumns = [
+  'created_date',
+  'reference_no',
+  'date_of_loss'
+];
+
+const matchedColumns = priorityColumns
+  .map(name =>
+    this.tableHeaders.find(
+      col => col.trim().toLowerCase() === name
+    )
+  )
+  .filter((col): col is string => !!col);
+
+if (matchedColumns.length === 3) {
+  const existingIndexes = matchedColumns.map(
+    col => this.tableHeaders.indexOf(col)
+  );
+
+  const insertIndex = Math.min(...existingIndexes);
+
+  this.tableHeaders = this.tableHeaders.filter(
+    col => !matchedColumns.includes(col)
+  );
+
+  this.tableHeaders.splice(insertIndex, 0, ...matchedColumns);
+}
+
+console.log('Updated Table Headers:', this.tableHeaders);
+
+// Add TAT column immediately after INSURER_NAME
+const insurerIndex = this.tableHeaders.findIndex(
+  col => col.toLowerCase() === 'insurer_name'
 );
 
 if (
-  referenceIndex !== -1 &&
-  dateOfLossIndex !== -1 &&
-  referenceIndex > dateOfLossIndex
+  insurerIndex !== -1 &&
+  !this.tableHeaders.some(col => col.toUpperCase() === 'TAT (DAYS)')
 ) {
-  const [referenceColumn] = this.tableHeaders.splice(referenceIndex, 1);
-  this.tableHeaders.splice(dateOfLossIndex, 0, referenceColumn);
+  this.tableHeaders.splice(insurerIndex + 1, 0, 'TAT (DAYS)');
 }
 
     this.updateCharts(data);
@@ -619,26 +658,247 @@ if (
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   }
 
-  getRecordValue(row: any, col: string): any {
+  // Column Sorting Start
 
-    const value = row[col];
+sortByColumn(column: string): void {
 
-    if (
-      col.toLowerCase().includes('date') &&
-      value
-    ) {
+  if (this.sortColumn !== column) {
+    this.sortColumn = column;
+    this.sortDirection = 'asc';
+  }
+  else if (this.sortDirection === 'asc') {
+    this.sortDirection = 'desc';
+  }
+  else {
+    this.sortColumn = null;
+    this.sortDirection = null;
+  }
 
-      // only date format
-      return new Date(value).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
+  if (this.sortDirection === null) {
+    this.filteredData = [...this.originalFilteredData];
+  } else {
+    this.filteredData = this.getSortedData(this.originalFilteredData);
+  }
+
+  this.currentPage = 1;
+  this.updatePaginatedData();
+}
+
+
+getSortedData(data: SurveyRecord[]): SurveyRecord[] {
+
+  if (!this.sortColumn || !this.sortDirection) {
+    return [...data];
+  }
+
+  const column = this.sortColumn;
+  const direction = this.sortDirection;
+
+  return [...data].sort((a: any, b: any) => {
+
+    const valueA = column.toUpperCase() === 'TAT (DAYS)'
+  ? this.getAnalyticsTatDays(a)
+  : a[column];
+
+const valueB = column.toUpperCase() === 'TAT (DAYS)'
+  ? this.getAnalyticsTatDays(b)
+  : b[column];
+
+    // Empty values always remain at the bottom
+    const emptyA = valueA === null || valueA === undefined || valueA === '';
+    const emptyB = valueB === null || valueB === undefined || valueB === '';
+
+    if (emptyA && emptyB) return 0;
+    if (emptyA) return 1;
+    if (emptyB) return -1;
+
+    let result = 0;
+
+    // Date sorting
+    if (column.toLowerCase().includes('date')) {
+
+      const dateA = new Date(valueA).getTime();
+      const dateB = new Date(valueB).getTime();
+
+      if (isNaN(dateA) || isNaN(dateB)) {
+        result = String(valueA).localeCompare(String(valueB));
+      } else {
+        result = dateA - dateB;
+      }
 
     }
 
-    return value;
+    // Number sorting
+    else if (
+      !isNaN(Number(valueA)) &&
+      !isNaN(Number(valueB)) &&
+      String(valueA).trim() !== '' &&
+      String(valueB).trim() !== ''
+    ) {
+
+      result = Number(valueA) - Number(valueB);
+
+    }
+
+    // Text sorting
+    else {
+
+      result = String(valueA).localeCompare(
+        String(valueB),
+        undefined,
+        {
+          numeric: true,
+          sensitivity: 'base'
+        }
+      );
+
+    }
+
+    return direction === 'asc' ? result : -result;
+
+  });
+}
+
+// Column Sorting End
+
+// TAT Calculation - Same as Insurer Dashboard
+calculateAnalyticsTat(row: any): string {
+
+  const createdDate = row.created_date || row.createdDate;
+
+  if (!createdDate) {
+    return '-';
   }
+
+  const start = new Date(createdDate);
+  const today = new Date();
+
+  if (isNaN(start.getTime())) {
+    return '-';
+  }
+
+  start.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+
+  if (start > today) {
+    return '0 Days';
+  }
+
+  // Calculate Years
+  let years = today.getFullYear() - start.getFullYear();
+
+  let dateAfterYears = new Date(start);
+  dateAfterYears.setFullYear(start.getFullYear() + years);
+
+  if (dateAfterYears > today) {
+    years--;
+    dateAfterYears = new Date(start);
+    dateAfterYears.setFullYear(start.getFullYear() + years);
+  }
+
+  // Calculate Months
+  let months =
+    (today.getFullYear() - dateAfterYears.getFullYear()) * 12 +
+    today.getMonth() - dateAfterYears.getMonth();
+
+  let dateAfterMonths = new Date(dateAfterYears);
+  const originalDay = dateAfterMonths.getDate();
+
+  dateAfterMonths.setDate(1);
+  dateAfterMonths.setMonth(dateAfterMonths.getMonth() + months);
+
+  const lastDay = new Date(
+    dateAfterMonths.getFullYear(),
+    dateAfterMonths.getMonth() + 1,
+    0
+  ).getDate();
+
+  dateAfterMonths.setDate(Math.min(originalDay, lastDay));
+
+  if (dateAfterMonths > today) {
+    months--;
+    dateAfterMonths = new Date(dateAfterYears);
+
+    const adjustedMonths = dateAfterMonths.getMonth() + months;
+    dateAfterMonths.setDate(1);
+    dateAfterMonths.setMonth(adjustedMonths);
+
+    const adjustedLastDay = new Date(
+      dateAfterMonths.getFullYear(),
+      dateAfterMonths.getMonth() + 1,
+      0
+    ).getDate();
+
+    dateAfterMonths.setDate(Math.min(originalDay, adjustedLastDay));
+  }
+
+  // Calculate Remaining Days
+  const diffTime = today.getTime() - dateAfterMonths.getTime();
+  const days = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+  // Final TAT Format
+  const result: string[] = [];
+
+  if (years > 0) result.push(`${years} Year${years > 1 ? 's' : ''}`);
+  if (months > 0) result.push(`${months} Month${months > 1 ? 's' : ''}`);
+  if (days > 0) result.push(`${days} Day${days > 1 ? 's' : ''}`);
+
+  return result.length > 0 ? result.join(' ') : '0 Days';
+}
+
+
+// Numeric TAT value for sorting
+getAnalyticsTatDays(row: any): number {
+
+  const createdDate = row.created_date || row.createdDate;
+
+  const closingDate =
+    row.closing_date ||
+    row.closingDate ||
+    row.update_date ||
+    row.updateDate;
+
+  if (!createdDate) {
+    return 0;
+  }
+
+  const closing = closingDate
+    ? new Date(closingDate)
+    : new Date();
+
+  const created = new Date(createdDate);
+
+  if (isNaN(closing.getTime()) || isNaN(created.getTime())) {
+    return 0;
+  }
+
+  return Math.floor(
+    (closing.getTime() - created.getTime()) / (1000 * 3600 * 24)
+  );
+}
+//get record value
+ getRecordValue(row: any, col: string): any {
+
+  // TAT column
+  if (col.toUpperCase() === 'TAT (DAYS)') {
+    return this.calculateAnalyticsTat(row);
+  }
+
+  const value = row[col];
+
+  if (
+    col.toLowerCase().includes('date') &&
+    value
+  ) {
+    return new Date(value).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+  return value;
+}
   //insurer analytic
 
 getInsurerCompanyMapping(): void {

@@ -48,23 +48,16 @@
           </mat-radio-group>
         </div> -->
       <!-- Fetch Email button: immediately after Nature of Loss -->
-      <button
-        mat-raised-button
-        color="primary"
-        type="button"
-          class="fetch-email-button"
-       [disabled]="isExtractingEmail"
-        (click)="extractEmailAndFillForm()"
-      >
-      <mat-spinner
-        *ngIf="isExtractingEmail"
-        diameter="18"
-      ></mat-spinner>
-
-      <mat-icon *ngIf="!isExtractingEmail">content_paste_go</mat-icon>
-
-      {{ isExtractingEmail ? 'Fetching...' : 'Fetch Email' }}
-      </button>
+     <button
+  mat-raised-button
+  color="primary"
+  type="button"
+  class="fetch-email-button"
+  (click)="openVoiceCapture()"
+>
+  <mat-icon>content_paste_go</mat-icon>
+  Intelligent Copy
+</button>
       </div>
     </div>
     <!-- // Change -- Aman -- End  -->
@@ -568,4 +561,117 @@
     <mat-icon>close</mat-icon>
   </button>
 </div>
+<!-- VOICE CAPTURE POPUP Abhi START -->
+
+<div
+  class="voice-modal-overlay"
+  *ngIf="voiceCaptureOpen"
+  (click)="closeVoiceCapture()"
+>
+  <div
+    class="voice-modal"
+    (click)="$event.stopPropagation()"
+  >
+
+    <!-- Header -->
+    <div class="voice-modal-header">
+      <h3>
+        <mat-icon>mic</mat-icon>
+        Voice to Text
+      </h3>
+
+      <button
+        mat-icon-button
+        type="button"
+        (click)="closeVoiceCapture()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="voice-modal-body">
+
+      <label>Select Language</label>
+
+      <select
+        [value]="voiceLanguage"
+        (change)="voiceLanguage = $any($event.target).value"
+      >
+        <option value="en-IN">English</option>
+        <option value="hi-IN">Hindi</option>
+      </select>
+
+      <!-- Microphone -->
+      <div class="voice-mic-section">
+
+        <button
+          type="button"
+          class="voice-mic-button"
+          [class.recording]="isVoiceListening"
+          (click)="isVoiceListening ? stopVoiceCapture() : startVoiceCapture()"
+        >
+          <mat-icon>
+            {{ isVoiceListening ? 'stop' : 'mic' }}
+          </mat-icon>
+        </button>
+
+        <h4>
+          {{ isVoiceListening ? 'Listening...' : 'Tap to Speak' }}
+        </h4>
+
+        <p>
+          Speak naturally. Your words will appear below.
+        </p>
+
+      </div>
+
+      <!-- Text Area -->
+      <textarea
+        class="voice-textarea"
+        [value]="voiceText"
+        (input)="onVoiceTextChange($any($event.target).value)"
+        placeholder="Your words appear here as you speak..."
+        rows="6"
+      ></textarea>
+
+      <!-- Word Count -->
+      <div class="voice-word-count">
+        {{ voiceWordCount }} words
+      </div>
+
+      <!-- Error -->
+      <p class="voice-error" *ngIf="voiceError">
+        {{ voiceError }}
+      </p>
+
+      <!-- Footer Buttons -->
+      <div class="voice-modal-actions">
+
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="clearVoiceText()"
+        >
+          Clear
+        </button>
+
+       <button
+  mat-raised-button
+  color="primary"
+  type="button"
+  [disabled]="!voiceText || !voiceText.trim() || isExtractingEmail"
+  (click)="fillDetailsFromVoice()"
+>
+  <mat-icon>edit_note</mat-icon>
+  Intelligent preview
+</button>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- VOICE CAPTURE POPUP Abhi END -->
 </div>

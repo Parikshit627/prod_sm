@@ -169,7 +169,12 @@ function trimTrailingForeignId(value, others) {
  * @param {Array<{start:number,end:number}>} labelSpans
  * @returns {Candidate[]}
  */
-function harvestContextualIds(text, usedSpans, labelSpans) {
+function harvestContextualIds(
+  text,
+  usedSpans,
+  labelSpans,
+  explicitLabelKeys = new Set(),
+) {
   // E-mail addresses are masked out: they contain words like "policy"
   // ("policybazaar.com") and names that look like identifiers
   // ("om.prakash6@nic.co.in").
@@ -217,6 +222,9 @@ function harvestContextualIds(text, usedSpans, labelSpans) {
       }
     }
     if (!best) continue;
+    if (explicitLabelKeys.has(best.key)) {
+      continue;
+    }
 
     const field = FIELDS_BY_KEY[best.key];
     if (!field) continue;
@@ -320,8 +328,25 @@ export function parseEmail(raw, options = {}) {
   }
 
   // ---- 3. unlabelled but contextual identifiers -------------------------
-  const labelSpans = occurrences.map((o) => ({ start: o.start, end: o.end }));
-  for (const candidate of harvestContextualIds(text, usedSpans, labelSpans)) {
+  const labelSpans = occurrences.map((o) => ({
+    start: o.start,
+    end: o.end,
+  }));
+
+  // Do not contextually guess a value when that field
+  // already has an explicit label in the email.
+  // This protects empty Claim No from being populated
+  // with the following Registration Number.
+  const explicitLabelKeys = new Set(
+    occurrences.map((occurrence) => occurrence.field),
+  );
+
+  for (const candidate of harvestContextualIds(
+    text,
+    usedSpans,
+    labelSpans,
+    explicitLabelKeys,
+  )) {
     candidate.line = lineAt(candidate.start);
     byField.set(candidate.field, [
       ...(byField.get(candidate.field) ?? []),

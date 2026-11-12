@@ -16,6 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import jsPDF from 'jspdf';
+import { API_URL } from 'src/url/api.url';
 
 interface AiPhoto {
   documentId: number;
@@ -57,7 +58,7 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
   // Emit close event to parent
   @Output() close = new EventEmitter<void>();
 
-  private readonly baseUrl = 'https://motosurvey.in:4001';
+  private readonly baseUrl = API_URL.api;
 
   aiAvailablePhotos: AiPhoto[] = [];
   aiSelectedPhotos: AiPhoto[] = [];
@@ -68,7 +69,7 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
 
   // AI analysis API
   private readonly aiApiUrl =
-    'https://motosurvey.in:8001/api/v1/workflows/damage_detection';
+  `${API_URL.aiApi}/api/v1/workflows/damage_detection`;
 
   isAnalyzing = false;
   analysisError = '';

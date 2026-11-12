@@ -28,6 +28,7 @@ import com.insuretech.survey.model.ReportDocumentUploadModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.model.SurveyWizardModel;
 import com.insuretech.survey.model.WorkflowModel;
+import com.insuretech.survey.model.WorkshopPartsResponseModel;
 import com.insuretech.survey.service.SaveSurveyWizadService;
 import com.insuretech.survey.serviceImpl.SaveSurveyWizadServiceImp;
 //@CrossOrigin
@@ -645,4 +646,168 @@ public ResponseModel getILA(
     }
 }
 
+
+//================= WORKSHOP PARTS RESPONSE =================
+
+//Save Workshop Parts
+@PostMapping("/saveWorkshopParts")
+public ResponseModel saveWorkshopParts(
+     @RequestBody List<WorkshopPartsResponseModel> models) {
+
+ String methodName = "saveWorkshopParts";
+ ResponseModel response = new ResponseModel();
+
+ try {
+     log.info("Request: Saving Workshop Parts, Method Name: {}", methodName);
+
+     if (models == null || models.isEmpty()) {
+         response.setHttpStatus(HttpStatus.SC_BAD_REQUEST);
+         response.setMessage("Workshop Parts data is required");
+         return response;
+     }
+
+     return saveSurveyWizadService.saveWorkshopParts(models);
+
+ } catch (Exception e) {
+     log.error("Error while saving Workshop Parts", e);
+
+     response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while saving Workshop Parts");
+     response.setData(e.getMessage());
+
+     return response;
+ }
+}
+
+
+//Get Workshop Parts
+@GetMapping("/getWorkshopParts")
+public ResponseModel getWorkshopParts(
+     @RequestParam String companyGenId,
+     @RequestParam Long insurenceGenId,
+     @RequestParam String referenceNo,
+     @RequestParam String assetNumber) {
+
+ String methodName = "getWorkshopParts";
+ ResponseModel response = new ResponseModel();
+
+ try {
+     log.info("Request: Fetching Workshop Parts, Reference No: {}, Method Name: {}",
+             referenceNo, methodName);
+
+     return saveSurveyWizadService.getWorkshopParts(
+             companyGenId,
+             insurenceGenId,
+             referenceNo,
+             assetNumber
+     );
+
+ } catch (Exception e) {
+     log.error("Error while fetching Workshop Parts", e);
+
+     response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while fetching Workshop Parts");
+     response.setData(e.getMessage());
+
+     return response;
+ }
+}
+
+//================= DELETE ILA =================
+
+@DeleteMapping("/deleteILA")
+public ResponseModel deleteILA(
+     @RequestParam String companyGenId,
+     @RequestParam Long insurenceGenId,
+     @RequestParam String referenceNo,
+     @RequestParam String assetNumber) {
+
+ String methodName = "deleteILA";
+ ResponseModel response = new ResponseModel();
+
+ try {
+
+     log.info(
+         "Request: Deleting ILA | companyGenId: {}, insurenceGenId: {}, referenceNo: {}, assetNumber: {}",
+         companyGenId, insurenceGenId, referenceNo, assetNumber
+     );
+
+     // Validate parameters
+     if (companyGenId == null || companyGenId.trim().isEmpty()
+             || insurenceGenId == null || insurenceGenId <= 0
+             || referenceNo == null || referenceNo.trim().isEmpty()
+             || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+         response.setHttpStatus(HttpStatus.SC_BAD_REQUEST);
+         response.setMessage("Invalid or missing parameters");
+         return response;
+     }
+
+     return saveSurveyWizadService.deleteILA(
+             companyGenId,
+             insurenceGenId,
+             referenceNo,
+             assetNumber
+     );
+
+ } catch (Exception e) {
+
+     log.error("Error in {}: {}", methodName, e.getMessage(), e);
+
+     response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while deleting ILA");
+     response.setData(e.getMessage());
+
+     return response;
+ }
+}
+
+//================= DELETE WORKSHOP PARTS =================
+
+@DeleteMapping("/deleteWorkshopParts")
+public ResponseModel deleteWorkshopParts(
+     @RequestParam String companyGenId,
+     @RequestParam Long insurenceGenId,
+     @RequestParam String referenceNo,
+     @RequestParam String assetNumber) {
+
+ String methodName = "deleteWorkshopParts";
+ ResponseModel response = new ResponseModel();
+
+ try {
+
+     log.info(
+         "Request: Deleting Workshop Parts | companyGenId: {}, insurenceGenId: {}, referenceNo: {}, assetNumber: {}",
+         companyGenId, insurenceGenId, referenceNo, assetNumber
+     );
+
+     // Validate parameters
+     if (companyGenId == null || companyGenId.trim().isEmpty()
+             || insurenceGenId == null || insurenceGenId <= 0
+             || referenceNo == null || referenceNo.trim().isEmpty()
+             || assetNumber == null || assetNumber.trim().isEmpty()) {
+
+         response.setHttpStatus(HttpStatus.SC_BAD_REQUEST);
+         response.setMessage("Invalid or missing parameters");
+         return response;
+     }
+
+     return saveSurveyWizadService.deleteWorkshopParts(
+             companyGenId,
+             insurenceGenId,
+             referenceNo,
+             assetNumber
+     );
+
+ } catch (Exception e) {
+
+     log.error("Error in {}: {}", methodName, e.getMessage(), e);
+
+     response.setHttpStatus(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+     response.setMessage("Error while deleting Workshop Parts");
+     response.setData(e.getMessage());
+
+     return response;
+ }
+}
 }

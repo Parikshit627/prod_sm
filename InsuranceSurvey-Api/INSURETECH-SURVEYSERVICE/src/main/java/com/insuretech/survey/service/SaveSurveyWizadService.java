@@ -14,6 +14,7 @@ import com.insuretech.survey.model.RIReportModel;
 import com.insuretech.survey.model.ResponseModel;
 import com.insuretech.survey.model.SurveyWizardModel;
 import com.insuretech.survey.model.WorkflowModel;
+import com.insuretech.survey.model.WorkshopPartsResponseModel;
 
 public interface SaveSurveyWizadService {
 
@@ -60,5 +61,28 @@ public interface SaveSurveyWizadService {
 	ResponseModel saveILA(ILAModel model);
 
 	ResponseModel getILA(String companyGenId, Long insurenceGenId,String referenceNo,String assetNumber);
+	
+	ResponseModel saveWorkshopParts(List<WorkshopPartsResponseModel> models);
+
+	ResponseModel getWorkshopParts(
+	        String companyGenId,
+	        Long insurenceGenId,
+	        String referenceNo,
+	        String assetNumber
+	);
+	
+	ResponseModel deleteILA(
+	        String companyGenId,
+	        Long insurenceGenId,
+	        String referenceNo,
+	        String assetNumber
+	);
+
+	ResponseModel deleteWorkshopParts(
+	        String companyGenId,
+	        Long insurenceGenId,
+	        String referenceNo,
+	        String assetNumber
+	);
 	
 }

@@ -73,6 +73,16 @@ export class BasicDetailsComponent implements OnInit {
   emailExtractSuccess = '';
   showEmailConfirmation = false;
   showEmailPreview = false;
+  // VOICE CAPTURE START  abhi
+voiceCaptureOpen = false;
+isVoiceListening = false;
+voiceText = '';
+voiceLanguage = 'en-IN';
+voiceError = '';
+
+private speechRecognition: any = null;
+private finalVoiceTranscript = '';
+// VOICE CAPTURE END abhi
 
 
 pendingEmailPreview: { label: string; value: string }[] = [];
@@ -912,6 +922,378 @@ private emailFieldLabels: Record<string, string> = {
 
   //kishore email extract start
 
+  // ========== VOICE CAPTURE METHODS Abhi START ==========
+
+openVoiceCapture(): void {
+  this.voiceCaptureOpen = true;
+  this.voiceError = '';
+}
+
+closeVoiceCapture(): void {
+  this.stopVoiceCapture();
+  this.voiceCaptureOpen = false;
+}
+
+startVoiceCapture(): void {
+  const browserWindow: any = window as any;
+
+  const SpeechRecognition =
+    browserWindow.SpeechRecognition ||
+    browserWindow.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    this.voiceError =
+      'Speech recognition is not supported. Please use Google Chrome.';
+    return;
+  }
+
+  if (this.isVoiceListening) {
+    return;
+  }
+
+  this.voiceError = '';
+  this.finalVoiceTranscript = this.voiceText;
+
+  this.speechRecognition = new SpeechRecognition();
+
+  this.speechRecognition.lang = this.voiceLanguage;
+  this.speechRecognition.continuous = true;
+  this.speechRecognition.interimResults = true;
+
+  this.speechRecognition.onstart = () => {
+    this.isVoiceListening = true;
+  };
+
+  this.speechRecognition.onresult = (event: any) => {
+    let interimTranscript = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+
+      if (event.results[i].isFinal) {
+        this.finalVoiceTranscript += transcript + ' ';
+      } else {
+        interimTranscript += transcript;
+      }
+    }
+
+    this.voiceText =
+      this.finalVoiceTranscript + interimTranscript;
+  };
+
+  this.speechRecognition.onerror = (event: any) => {
+    this.voiceError =
+      event.error === 'not-allowed'
+        ? 'Microphone permission denied. Please allow microphone access.'
+        : 'Voice recognition error: ' + event.error;
+
+    this.isVoiceListening = false;
+  };
+
+  this.speechRecognition.onend = () => {
+    this.isVoiceListening = false;
+  };
+
+  try {
+    this.speechRecognition.start();
+  } catch (error) {
+    console.error('Voice capture error:', error);
+    this.voiceError = 'Unable to start microphone. Please try again.';
+    this.isVoiceListening = false;
+  }
+}
+
+stopVoiceCapture(): void {
+  if (this.speechRecognition) {
+    try {
+      this.speechRecognition.stop();
+    } catch (error) {
+      console.warn('Voice stop error:', error);
+    }
+  }
+
+  this.isVoiceListening = false;
+}
+
+clearVoiceText(): void {
+  this.voiceText = '';
+  this.finalVoiceTranscript = '';
+}
+
+onVoiceTextChange(value: string): void {
+  this.voiceText = value;
+  this.finalVoiceTranscript = value;
+  this.voiceError = '';
+}
+
+get voiceWordCount(): number {
+  return this.voiceText.trim()
+    ? this.voiceText.trim().split(/\s+/).length
+    : 0;
+}
+
+copyVoiceText(): void {
+  if (!this.voiceText.trim()) {
+    this.openConfirmationPopup(
+      'warning',
+      'No text available to copy.'
+    );
+    return;
+  }
+
+  navigator.clipboard.writeText(this.voiceText)
+    .then(() => {
+      this.openConfirmationPopup(
+        'success',
+        'Text copied successfully.'
+      );
+    })
+    .catch(() => {
+      this.openConfirmationPopup(
+        'error',
+        'Unable to copy text.'
+      );
+    });
+}
+
+// ========== VOICE CAPTURE METHODS Abhi END ==========
+
+
+fillDetailsFromVoice(): void {
+  if (!this.voiceText.trim()) {
+    this.openConfirmationPopup(
+      'warning',
+      'Please speak or enter some details first.'
+    );
+    return;
+  }
+
+  const result = this.emailExtractor.parse(this.voiceText);
+  console.log('VOICE INPUT:', this.voiceText);
+console.log('VOICE PARSER RESULT:', result);
+console.table(result?.fields ?? []);
+
+  if (!result || !result.fields?.length) {
+    this.openConfirmationPopup(
+      'warning',
+      'Unable to extract claim details from voice text.'
+    );
+    return;
+  }
+
+  // Same mapping already used in extractEmailAndFillForm()
+  const mapping: Record<string, string> = {
+    policyNumber: 'policyNo',
+    claimNumber: 'claimNo',
+    vehicleNumber: 'asset',
+    insuredName: 'insuredName',
+    mobileNumber: 'insuredMobile',
+    insuredAddress: 'insuredAddress',
+    insuredEmail: 'insuredEmail',
+    accidentDate: 'dateOfloss',
+    dateOfIntimation: 'dateOfIntimation',
+    timeOfLoss: 'timeOfloss',
+    policyStartDate: 'policyStartDate',
+    policyEndDate: 'policyEndDate',
+    estimatedLoss: 'estimateAmount',
+    placeOfLoss: 'address',
+    natureOfLoss: 'natureOfLoss',
+    insurerAbbreviation: 'insurerAbbreviation',
+    gstNumber: 'gstNo',
+    aadhaarNumber: 'addharNo',
+    panNumber: 'panNo',
+    bankName: 'bankName',
+    bankAccountNumber: 'accountNo',
+    ifscCode: 'ifscCode',
+    provisionAmount: 'provisionAmount'
+  };
+
+  const dateControls = [
+    'dateOfloss',
+    'dateOfIntimation',
+    'policyStartDate',
+    'policyEndDate'
+  ];
+
+  const extracted: Record<string, string> = {};
+
+  for (const field of result.fields) {
+    if (typeof field.value === 'string' && field.value.trim()) {
+      extracted[field.key] = field.value.trim();
+    }
+  }
+
+// Voice-specific fallback extraction.
+// The existing email parser remains unchanged.
+const voiceText = this.voiceText.trim();
+
+const captureVoiceValue = (pattern: RegExp): string => {
+  return voiceText.match(pattern)?.[1]?.trim() || '';
+};
+
+// Extract time of loss.
+if (!extracted['timeOfLoss']) {
+  extracted['timeOfLoss'] = captureVoiceValue(
+    /\b(?:time\s+of\s+loss|loss\s+time)\s*(?:was|is|at|:)?\s*(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?))\b/i
+  );
+}
+
+// Extract policy number.
+if (!extracted['policyNumber']) {
+  extracted['policyNumber'] = captureVoiceValue(
+    /\bpolicy\s+(?:number|no\.?)\s*(?:is|:)?\s*([A-Z0-9/-]+)/i
+  );
+}
+
+// Extract claim number.
+if (!extracted['claimNumber']) {
+  extracted['claimNumber'] = captureVoiceValue(
+    /\bclaim\s+(?:number|no\.?)\s*(?:is|:)?\s*([A-Z0-9/-]+)/i
+  );
+}
+
+// Extract vehicle registration number.
+if (!extracted['vehicleNumber']) {
+  extracted['vehicleNumber'] = captureVoiceValue(
+    /\b(?:vehicle|registration|reg)\s+(?:number|no\.?)\s*(?:is|:)?\s*([A-Z0-9 -]+)/i
+  ).replace(/[.,]+$/, '').trim();
+}
+
+// Extract insured name.
+if (!extracted['insuredName']) {
+  extracted['insuredName'] = captureVoiceValue(
+    /\b(?:insured\s+name|name\s+of\s+insured)\s*(?:is|:)?\s*([^,.;]+)/i
+  );
+}
+
+// Extract mobile number.
+if (!extracted['mobileNumber']) {
+  extracted['mobileNumber'] = captureVoiceValue(
+    /\b(?:mobile|phone|contact)\s+(?:number|no\.?)\s*(?:is|:)?\s*(\d{10})\b/i
+  );
+}
+
+// Extract estimated loss.
+if (!extracted['estimatedLoss']) {
+  extracted['estimatedLoss'] = captureVoiceValue(
+    /\b(?:estimated\s+loss|loss\s+amount|estimate)\s*(?:is|of|:)?\s*(?:₹|rs\.?)?\s*([\d,]+(?:\.\d+)?)/i
+  );
+}
+
+console.log('VOICE FALLBACK EXTRACTION:', extracted);
+
+
+  // Same insurer abbreviation extraction used by email parser
+  const brokerOffice = extracted['brokerAndIssuingOffice'] || '';
+
+  if (brokerOffice) {
+    const issuingOfficePart = brokerOffice.split('/').pop()?.trim() || '';
+    const abbreviationMatch = issuingOfficePart.match(/\b[A-Z]{2,8}\b/);
+
+    if (abbreviationMatch) {
+      extracted['insurerAbbreviation'] = abbreviationMatch[0];
+    }
+  }
+
+  // Extract policy start and end dates if provided as a period
+  const policyPeriod = extracted['policyPeriod'];
+
+  if (policyPeriod) {
+    const periodMatch = policyPeriod.match(
+      /(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})\s+to\s+(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i
+    );
+
+    if (periodMatch) {
+      extracted['policyStartDate'] = periodMatch[1];
+      extracted['policyEndDate'] = periodMatch[2];
+    }
+  }
+
+  if (extracted['aadhaarNumber']) {
+    extracted['aadhaarNumber'] =
+      extracted['aadhaarNumber'].replace(/\s/g, '');
+  }
+
+  const patch: Record<string, any> = {};
+
+  for (const [sourceKey, targetKey] of Object.entries(mapping)) {
+    let value = extracted[sourceKey];
+
+    if (!value || !this.claimForm.get(targetKey)) {
+      continue;
+    }
+
+    if (dateControls.includes(targetKey)) {
+      const parsedDate = this.parseEmailDate(value);
+
+      if (!parsedDate) {
+        continue;
+      }
+
+      patch[targetKey] = parsedDate;
+      continue;
+    }
+
+    if (
+      targetKey === 'estimateAmount' ||
+      targetKey === 'provisionAmount'
+    ) {
+      const numericValue = Number(
+        value.replace(/[,\s₹]/g, '')
+      );
+
+      if (!Number.isFinite(numericValue) || numericValue < 0) {
+        continue;
+      }
+
+      value = String(Math.round(numericValue));
+    }
+
+    patch[targetKey] = value;
+  }
+
+  if (Object.keys(patch).length === 0) {
+
+  // First close the Voice to Text popup.
+  this.closeVoiceCapture();
+
+  // Then display the warning.
+  this.openConfirmationPopup(
+    'warning',
+    'No matching claim details found. Please enter valid claim information and try again.'
+  );
+
+  return;
+}
+
+  // Store extracted values temporarily.
+// Do not update the actual form yet.
+this.pendingEmailPatch = { ...patch };
+
+// Prepare read-only preview.
+this.pendingEmailPreview = Object.entries(patch).map(
+  ([controlName, value]) => ({
+    label: this.emailFieldLabels[controlName] || controlName,
+    value: value instanceof Date
+      ? value.toLocaleDateString('en-GB')
+      : String(value)
+  })
+);
+
+// Close Voice popup.
+this.closeVoiceCapture();
+
+// Open existing confirmation preview popup.
+this.showEmailPreview = true;
+
+this.emailExtractError = '';
+this.emailExtractSuccess = '';
+
+  console.log('Voice extracted fields:', extracted);
+  console.log('Voice form patch:', patch);
+}
+
+
 private emailSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Fetch copied email and extract fields locally in Angular.
@@ -941,12 +1323,27 @@ async extractEmailAndFillForm(): Promise<void> {
     
     const result = this.emailExtractor.parse(emailText);
 
-const extracted: Record<string, string> = {};
+    const extracted: Record<string, string> = {};
 
-// Collect only fields containing actual values.
-for (const field of result.fields ?? []) {
-  if (typeof field.value === 'string' && field.value.trim()) {
-    extracted[field.key] = field.value.trim();
+    // Collect only fields containing actual values.
+    for (const field of result.fields ?? []) {
+     if (typeof field.value === 'string' && field.value.trim()) {
+      extracted[field.key] = field.value.trim();
+  }
+  }
+  // Extract insurer abbreviation from the issuing-office part.
+// Example: Ace Insurance Brokers Pvt Ltd / UIICL NEW DELHI
+const brokerOffice = extracted['brokerAndIssuingOffice'] || '';
+
+if (brokerOffice) {
+  const issuingOfficePart = brokerOffice.split('/').pop()?.trim() || '';
+
+  const abbreviationMatch = issuingOfficePart.match(
+    /\b[A-Z]{2,8}\b/
+  );
+
+  if (abbreviationMatch) {
+    extracted['insurerAbbreviation'] = abbreviationMatch[0];
   }
 }
 
@@ -961,39 +1358,54 @@ if (extracted['aadhaarNumber']) {
   extracted['aadhaarNumber'] =
     extracted['aadhaarNumber'].replace(/\s/g, '');
 }
+// Split combined Policy Period into Start Date and End Date.
+const policyPeriod = extracted['policyPeriod'];
 
+if (policyPeriod) {
+  const periodMatch = policyPeriod.match(
+    /(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})\s+to\s+(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i
+  );
+
+  if (periodMatch) {
+    extracted['policyStartDate'] = periodMatch[1];
+    extracted['policyEndDate'] = periodMatch[2];
+  }
+}
     // Map extracted field keys to existing Angular form controls.
     const mapping: Record<string, string> = {
       policyNumber: 'policyNo',
       claimNumber: 'claimNo',
       vehicleNumber: 'asset',
+
       insuredName: 'insuredName',
       mobileNumber: 'insuredMobile',
-      accidentDate: 'dateOfloss',
-      estimatedLoss: 'estimateAmount',
-      workshopAddress: 'surveyLocationAddress',
-      subjectMatter: 'asset',
-      dateOfIntimation: 'dateOfIntimation',
-      timeOfLoss: 'timeOfloss',
-      policyStartDate: 'policyStartDate',
-      policyEndDate: 'policyEndDate',
       insuredAddress: 'insuredAddress',
       insuredEmail: 'insuredEmail',
-      workshopName: 'surveyLocationName',
+
+      accidentDate: 'dateOfloss',
+      dateOfIntimation: 'dateOfIntimation',
+      timeOfLoss: 'timeOfloss',
+
+      policyStartDate: 'policyStartDate',
+      policyEndDate: 'policyEndDate',
+
+      estimatedLoss: 'estimateAmount',
+
+      //workshopName: 'surveyLocationName',
+      //workshopLocation: 'surveyLocationAddress',
+
+      placeOfLoss: 'address',
       natureOfLoss: 'natureOfLoss',
-      // Additional fields
+
+      insurerAbbreviation: 'insurerAbbreviation',
+
       gstNumber: 'gstNo',
       aadhaarNumber: 'addharNo',
       panNumber: 'panNo',
       bankName: 'bankName',
       bankAccountNumber: 'accountNo',
       ifscCode: 'ifscCode',
-      provisionAmount: 'provisionAmount',
-
-      // Do not map placeOfLoss to surveyLocationAddress:
-      // these are different pieces of information.
-      // Insurer and surveyor fields need their existing
-      // lookup/selection logic.
+      provisionAmount: 'provisionAmount'
     };
 
     const dateControls = [
@@ -1006,12 +1418,25 @@ if (extracted['aadhaarNumber']) {
     const patch: Record<string, any> = {};
 
     for (const [sourceKey, targetKey] of Object.entries(mapping)) {
-      const value = extracted[sourceKey];
+      let value = extracted[sourceKey];
 
-      // Skip empty values and controls that do not exist.
-      if (!value || !this.claimForm.get(targetKey)) {
-        continue;
-      }
+       // Skip empty values and controls that do not exist.
+       if (!value || !this.claimForm.get(targetKey)) {
+         continue;
+       }
+
+        // Remove commas, spaces and currency symbols from amounts.
+       if (targetKey === 'estimateAmount') {
+  const numericValue = Number(
+    String(value).replace(/[,\s₹]/g, '')
+  );
+
+  if (!Number.isFinite(numericValue) || numericValue < 0) {
+    continue;
+  }
+
+  value = String(Math.round(numericValue));
+}
 
       if (dateControls.includes(targetKey)) {
         const parsedDate = this.parseEmailDate(value);
@@ -1039,15 +1464,18 @@ if (extracted['aadhaarNumber']) {
     // Prepare preview data without modifying the form.
     this.pendingEmailPatch = { ...patch };
 
-    this.pendingEmailPreview = Object.entries(patch).map(
-      ([key, value]) => ({
-        label: this.emailFieldLabels[key] ?? key,
-        value:
-          value instanceof Date
-            ? value.toLocaleDateString('en-GB')
-            : String(value)
-      })
-    );
+    // Store only the fields that can be safely auto-filled.
+    this.pendingEmailPatch = { ...patch };
+
+    this.pendingEmailPreview = (result.fields ?? [])
+      .filter((field: any) =>
+       typeof field.value === 'string' &&
+       field.value.trim().length > 0
+      )
+     .map((field: any) => ({
+      label: field.label,
+       value: field.value.trim()
+    }));
 
     // Display the Yes/No confirmation popup.
     this.showEmailPreview = true;
@@ -1067,7 +1495,49 @@ if (extracted['aadhaarNumber']) {
     this.isExtractingEmail = false;
   }
 }
+private selectInsurerFromEmail(abbreviation: string): void {
+  if (!abbreviation) return;
 
+  this.service
+    .getService(this.apiConstant.Basic_Abbreviation, abbreviation)
+    .subscribe({
+      next: (res: any) => {
+        if (res.httpStatus !== 'OK' || !res.data?.length) {
+          console.warn('Insurer abbreviation not found:', abbreviation);
+          return;
+        }
+
+        const selectedInsurer = res.data.find(
+          (item: any) =>
+            item.abbreviation?.toUpperCase() === abbreviation.toUpperCase()
+        );
+
+        if (!selectedInsurer) {
+          console.warn('Exact insurer abbreviation not found:', abbreviation);
+          return;
+        }
+
+        this.filteredInsurers = [selectedInsurer];
+
+        this.claimForm.get('insurerAbbreviation')?.setValue(
+          selectedInsurer.abbreviation
+        );
+
+        // Reuse your existing selection logic.
+        // This automatically fills Insurer Name.
+        this.onAbbreviationSelected({
+          option: {
+            value: selectedInsurer.abbreviation
+          }
+        });
+
+        console.log('Insurer selected:', selectedInsurer);
+      },
+      error: (error: any) => {
+        console.error('Insurer lookup failed:', error);
+      }
+    });
+}
 
 // Called when the user clicks "Yes, Auto-fill".
 confirmEmailAutoFill(): void {
@@ -1082,7 +1552,21 @@ confirmEmailAutoFill(): void {
   const count = fieldsToFill.length;
 
   // Fill the existing Angular form only after confirmation.
-  this.claimForm.patchValue(this.pendingEmailPatch);
+  const emailAbbreviation =
+  this.pendingEmailPatch['insurerAbbreviation'];
+
+const formPatch = { ...this.pendingEmailPatch };
+
+// Insurer Name must come from the existing insurer lookup.
+delete formPatch['insurerAbbreviation'];
+delete formPatch['insurerName'];
+
+this.claimForm.patchValue(formPatch);
+
+// Automatically select insurer through the existing API.
+if (emailAbbreviation) {
+  this.selectInsurerFromEmail(emailAbbreviation);
+}
   this.claimForm.updateValueAndValidity();
 
   this.showEmailPreview = false;
