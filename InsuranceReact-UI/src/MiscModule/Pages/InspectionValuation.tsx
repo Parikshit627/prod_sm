@@ -115,10 +115,71 @@ export function InspectionValuation({ surveyId }: { surveyId: string }) {
   const valuationPageRef = useRef<InspectionValuationPageRef>(null);
   const communicationPageRef = useRef<MarineCommunicationPageRef>(null);
   const printContentRef = useRef<HTMLDivElement>(null);
-  const handlePrintValuation = useReactToPrint({
-    contentRef: printContentRef,
-    documentTitle: `Valuation_Report_${referenceNo || surveyId || "draft"}`,
-  });
+ const handlePrintValuation = useReactToPrint({
+  contentRef: printContentRef,
+
+  documentTitle: `Valuation_Report_${referenceNo || surveyId || "draft"}`,
+
+  pageStyle: `
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #111111 !important;
+    }
+
+    body * {
+      visibility: visible !important;
+      box-sizing: border-box !important;
+    }
+
+    .valuation-doc {
+      display: block !important;
+      width: 210mm !important;
+      color: #111111 !important;
+    }
+
+    .valuation-page {
+      display: block !important;
+      visibility: visible !important;
+      position: relative !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      padding: 8mm 11mm 7mm 11mm !important;
+      overflow: hidden !important;
+      background: #ffffff !important;
+      color: #111111 !important;
+      box-shadow: none !important;
+      break-after: page;
+      page-break-after: always;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .valuation-page:last-child {
+      break-after: auto !important;
+      page-break-after: auto !important;
+    }
+
+    .vr-notes-add,
+    .vr-notes-remove {
+      display: none !important;
+    }
+
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  `,
+});
   const nonMotorType = useSelector(
     (state: any) => state.miscIntimation.nonMotorType,
   );
@@ -1678,9 +1739,13 @@ const fetchSurveyorSignUUID = async () => {
           it and let it size itself.
         */}
         <div
-          ref={printContentRef}
-          className="w-full flex justify-center print:block overflow-x-hidden"
-        >
+  ref={printContentRef}
+  className="w-full flex justify-center print:block"
+  style={{
+    overflow: "visible",
+    background: "#ffffff",
+  }}
+>
           {activeTab === "about-claim" && (
             <InspectionValuationPage
               fieldData={fieldData}
@@ -1745,10 +1810,6 @@ const fetchSurveyorSignUUID = async () => {
               margin: 0 !important;
               padding: 0 !important;
               background: white !important;
-            }
-
-            * {
-              background: transparent !important;
             }
           }
         `,

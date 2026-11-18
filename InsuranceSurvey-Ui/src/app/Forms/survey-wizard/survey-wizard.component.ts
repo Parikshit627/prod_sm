@@ -2084,6 +2084,7 @@ private showSurveyEmailMessage(
 
   addDamageRow(): void {
     this.damagedesc.push(this.createDamageAssemblyRow());
+    this.updateDamageOrderSr();
   }
   // addPartsRow(): void {
   //   this.assemblies.push(this.createAssemblyRow());
@@ -3820,11 +3821,21 @@ getPolicyFile(): File | null {
       }
     });
   }
+
+  private updateDamageOrderSr(): void {
+  this.damagedesc.controls.forEach((control, index) => {
+    control.patchValue(
+      { orderSr: index + 1 },
+      { emitEvent: false }
+    );
+  });
+}
   //kishore end
 
 
   removeDamageRow(index: number): void {
     this.damagedesc.removeAt(index);
+    this.updateDamageOrderSr();
   }
 
   get labourList(): FormArray {
@@ -4082,12 +4093,27 @@ getPolicyFile(): File | null {
       });
     }
   }
-  createDamageAssemblyRow(partsName: string = '', description: string = ''): FormGroup {
+  /* createDamageAssemblyRow(partsName: string = '', description: string = ''): FormGroup {
     return this.fb.group({
       partsName: [partsName, Validators.required],
       description: [description],
     });
-  }
+  } */
+
+  //kishore change 17-11-2026
+  createDamageAssemblyRow(
+  partsName: string = '',
+  description: string = '',
+  sr: number | null = null,
+  orderSr: number | null = null
+): FormGroup {
+  return this.fb.group({
+    sr: [sr],
+    orderSr: [orderSr],
+    partsName: [partsName, Validators.required],
+    description: [description]
+  });
+}
 
 
 
@@ -4998,7 +5024,11 @@ async processVoiceText(): Promise<void> {
     }
 
     if (this.damageDetails.valid) {
-      allFormData.damageDetails = this.damageDetails.get('damagedesc')!.value;
+      //allFormData.damageDetails = this.damageDetails.get('damagedesc')!.value;
+      // Update order before sending to backend
+      //kishore start
+      this.updateDamageOrderSr();
+      allFormData.damageDetails = this.damagedesc.getRawValue();
     }
     else {
       this.snackBar.open('Please fill in all Parts Names in the Damage Details section.', 'Close', {
@@ -5857,7 +5887,7 @@ console.log('Survey Wizard IDV:', this.idv);
       dateOfSurvey: [data.lossDetailsForm?.dateOfSurvey || ''],
       timeOfSurvey: [data.lossDetailsForm?.timeOfSurvey || ''],
       policeAction: [data.lossDetailsForm?.policeAction || false],
-      causeOfLoss: [data.lossDetailsForm?.causeOfLoss || 'As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.'],
+      causeOfLoss: [data.lossDetailsForm?.causeOfLoss || 'As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(290)]],
       placeOfSurvey: [data.lossDetailsForm?.placeOfSurvey || data.userSurveyorBasicDetails?.surveyLocationName || ''],
       isDamageRelevant: [data.lossDetailsForm?.isDamageRelevant || ''],
       paymentInFavour: [data.lossDetailsForm?.paymentInFavour || ''],
@@ -5935,20 +5965,34 @@ console.log('Survey Wizard IDV:', this.idv);
 
     // Damage Description
     //kishore change start
-    if (data.damageDetails?.length > 0) {
-      while (this.damagedesc.length) this.damagedesc.removeAt(0);
+   // Damage Description
+// Damage Description - Load records in display order
+if (Array.isArray(data.damageDetails) && data.damageDetails.length > 0) {
 
-      const sortedDamageDetails = [...data.damageDetails].sort((a: any, b: any) => {
-        return (a.sr || 0) - (b.sr || 0);
-      });
+  // Clear existing default rows
+  while (this.damagedesc.length > 0) {
+    this.damagedesc.removeAt(0);
+  }
 
-      sortedDamageDetails.forEach((item: any) => {
-        this.damagedesc.push(this.fb.group({
-          partsName: [item.partsName || ''],
-          description: [item.description || '']
-        }));
-      });
-    }
+  // Sort using backend orderSr
+  const sortedDamageDetails = [...data.damageDetails].sort(
+    (a: any, b: any) =>
+      (a.orderSr ?? a.sr ?? 0) - (b.orderSr ?? b.sr ?? 0)
+  );
+
+  sortedDamageDetails.forEach((item: any, index: number) => {
+    this.damagedesc.push(
+      this.createDamageAssemblyRow(
+        item.partsName || '',
+        item.description || '',
+        item.sr ?? null,
+        item.orderSr ?? index + 1
+      )
+    );
+  });
+
+  console.log('Damage Details loaded:', this.damagedesc.value);
+}
     //kishore change end
     // else {
     //   this.damagedesc.push(this.createDamageAssemblyRow());

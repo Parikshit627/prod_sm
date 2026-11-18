@@ -266,17 +266,20 @@
   [companyGenId]="companyData?.companyGenId"
   [referenceNo]="referenceNo"
   [initialPhotos]="aiPhotosForAnalysis"
+  [vehicleMake]="vehicleMake"
+  [vehicleModel]="vehicleModel"
+  [vehicleSegment]="vehicleSegment"
   (close)="closeAiPhotoAnalysis()">
 </app-ai-photo-analysis>
 <!-- NEW Windshield Crack Detection COMPONENT -->
-<!-- <app-windshield-crack-detection
+<app-windshield-crack-detection
   *ngIf="showWindshieldCrackDetection && services.includes(appConstant.featureCode.windshield_crack_detection)"
   [vehicleNumber]="vechileNo"
   [insuranceGenId]="insurenceGenId"
   [companyGenId]="companyData?.companyGenId"
   [referenceNo]="referenceNo"
   (close)="closeWindshieldDetection()">
-</app-windshield-crack-detection> -->
+</app-windshield-crack-detection>
 
 <!-- Bottom photo viewer drawer visible on every tab of survey wizard -->
 <div

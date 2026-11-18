@@ -15,6 +15,9 @@ public class DamageDetailsModel {
 	
 	private Long sr;
 	
+	// Kishore ordering issue fix
+	private Integer orderSr;
+	
 	private String companyGenId;
 	private Long insurenceGenId;
 	private String workedBySurveyName;

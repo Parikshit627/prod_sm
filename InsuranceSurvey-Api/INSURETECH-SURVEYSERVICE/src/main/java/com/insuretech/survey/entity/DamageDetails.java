@@ -26,6 +26,9 @@ public class DamageDetails {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long sr;
+	// Kishore ordering issue fix
+	@Column(name = "order_sr")
+	private Integer orderSr;
 	
 	private String companyGenId;
 	private Long insurenceGenId;

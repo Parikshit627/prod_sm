@@ -79,6 +79,9 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
   @Input() theme: 'light' | 'dark' | 'glass' = 'glass';
   @Input() autoPlay: boolean = false;
   @Input() autoPlayInterval: number = 4000;
+  @Input() vehicleMake = '';
+  @Input() vehicleModel = '';
+  @Input() vehicleSegment = '';
   //kishore change start
   @Output() documentsChanged = new EventEmitter<void>();
   //kishore change end
@@ -1129,10 +1132,22 @@ if (!alreadyExists) {
     return this.groupedPhotos;
   }
 
-  photoMoveBtn() {
+  /* photoMoveBtn() {
     // localStorage.setItem('asset', this.intimationDetails.asset);
-    this.router.navigate(['/Photo_Wizard']);
-  }
+    //this.router.navigate(['/Photo_Wizard']);
+  } */
+  //kishore start
+  photoMoveBtn() {
+    const vehicleDetails = {
+      vehicleMake: this.vehicleMake || '',
+      vehicleModel: this.vehicleModel || '',
+      vehicleSegment: this.vehicleSegment || ''
+  };
+  console.log('PHOTO VIEWER - Sending vehicle details:', vehicleDetails);
+  this.router.navigate(['/Photo_Wizard'], {
+    state: { vehicleDetails }
+  });
+}
 
 }
 // ----------------------------functions-----------------------------------------------------------

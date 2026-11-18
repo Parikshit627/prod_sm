@@ -18,6 +18,7 @@ export interface CompanyRegistrationState {
   fullName?: string;
   emailId?: string;
   phoneNo?: number;
+  otherPhoneNo?: string | number;
   companyType?: string;
   panNumber?: string;
   aadharNumber?: number;
@@ -96,6 +97,9 @@ const companyRegistrationSlice = createSlice({
       if (data.fullName) state.fullName = data.fullName;
       if (data.emailId) state.emailId = data.emailId;
       if (data.phoneNo) state.phoneNo = data.phoneNo;
+      if (data.otherPhoneNo) {
+  state.otherPhoneNo = data.otherPhoneNo;
+}
       if (data.companyType) state.companyType = data.companyType;
       if (data.panNumber) state.panNumber = data.panNumber;
       if (data.aadharNumber) state.aadharNumber = data.aadharNumber;

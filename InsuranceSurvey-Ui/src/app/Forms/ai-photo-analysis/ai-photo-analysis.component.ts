@@ -16,6 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import { API_URL } from 'src/url/api.url';
 
 interface AiPhoto {
@@ -54,6 +55,10 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
   @Input() companyGenId = '';
   @Input() referenceNo = '';
   @Input() initialPhotos: AiPhoto[] | null = null;
+  @Input() vehicleMake = '';
+  @Input() vehicleModel = '';
+  @Input() vehicleSegment = '';
+  @Input() paintFinish = 'metallic';
 
   // Emit close event to parent
   @Output() close = new EventEmitter<void>();
@@ -68,8 +73,7 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
   mockAnalysisResults: any[] = [];
 
   // AI analysis API
-  private readonly aiApiUrl =
-  `${API_URL.aiApi}/api/v1/workflows/damage_detection`;
+  private readonly aiApiUrl = `${API_URL.aiApi}/api/v1/workflows/damage_detection`;
 
   isAnalyzing = false;
   analysisError = '';
@@ -347,6 +351,15 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
 
     try {
       const formData = new FormData();
+      const vehicleInfo = {
+        make: this.vehicleMake,
+        model: this.vehicleModel,
+        segment: this.vehicleSegment,
+        paint_finish: this.paintFinish || 'metallic',
+        identified: true,
+      };
+      formData.append('vehicle', JSON.stringify(vehicleInfo));
+      formData.append('vehicle_number', this.vehicleNumber || '');
 
       // 1. Prepare all selected images
       for (const photo of this.aiSelectedPhotos) {
@@ -383,6 +396,12 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
       this.analysisSessionId = response.session_id;
 
       console.log('AI session started:', this.analysisSessionId);
+
+      console.log('AI COMPONENT VEHICLE INPUTS:', {
+        make: this.vehicleMake,
+        model: this.vehicleModel,
+        segment: this.vehicleSegment,
+      });
 
       // 4. Connect to SSE to receive results
       this.connectToAnalysisStream(this.analysisSessionId);
@@ -432,6 +451,75 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
         this.isAnalyzing = false;
       }
     };
+  }
+
+  formatCostLabel(key: unknown): string {
+    const normalizedKey = String(key).toLowerCase();
+
+    if (normalizedKey === 'label') {
+      return 'Cost Range';
+    }
+
+    if (normalizedKey === 'approximate' || normalizedKey === 'mid') {
+      return 'Approximate Mid';
+    }
+
+    return String(key)
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+
+  formatEstimatedCostRange(cost: any): string {
+    if (!cost) {
+      return 'Not available';
+    }
+    const low = Number(cost.low);
+    const high = Number(cost.high);
+
+    if (Number.isFinite(low) && Number.isFinite(high)) {
+      return `₹${low.toLocaleString('en-IN')} - ₹${high.toLocaleString('en-IN')}`;
+    }
+
+    return 'Not available';
+  }
+
+  formatEstimatedCostMid(cost: any): string {
+    if (!cost || cost.mid === null || cost.mid === undefined) {
+      return 'Not available';
+    }
+
+    const mid = Number(cost.mid);
+
+    if (!Number.isFinite(mid)) {
+      return 'Not available';
+    }
+
+    return `Rs ${mid.toLocaleString('en-IN')}`;
+  }
+
+  getTotalEstimatedMid(): number {
+    return this.analysisResults.reduce((total: number, result: any) => {
+      const photoTotal = (result.damages || []).reduce(
+        (sum: number, damage: any) => {
+          const mid = Number(damage.estimated_cost?.mid);
+
+          return sum + (Number.isFinite(mid) ? mid : 0);
+        },
+        0,
+      );
+
+      return total + photoTotal;
+    }, 0);
+  }
+
+  isVehicleCostField(key: unknown): boolean {
+    const normalizedKey = String(key).toLowerCase();
+
+    return !['vehicle', 'low', 'high'].includes(normalizedKey);
+  }
+
+  getPhotoReference(index: number): string {
+    return `P${String(index + 1).padStart(2, '0')}`;
   }
 
   private handleAnalysisEvent(data: string): void {
@@ -513,6 +601,7 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
       //change
 
       // Normalize the response for the HTML template
+
       const mappedResult = {
         filename:
           event?.filename ||
@@ -521,8 +610,10 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
 
         image_type: result?.image_type || 'Not specified',
 
-        // Prefer the annotated image returned by the backend.
-        // Fall back to the original browser-accessible image.
+        vehicle_type: result?.vehicle_type || 'Not specified',
+
+        vehicle: result?.vehicle || null,
+
         image_url:
           result?.annotated_image_base64 || selectedPhoto?.imageUrl || '',
 
@@ -534,6 +625,10 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
               bbox: damage?.bbox || damage?.bounding_box || null,
             }))
           : [],
+
+        cost_summary: result?.cost_summary || null,
+
+        api_usage: result?.api_usage || null,
       };
 
       // Avoid duplicate results for the same image index
@@ -623,6 +718,95 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
 
   private getExtension(docType: string): string {
     return docType.toLowerCase().replace('.', '') || 'jpg';
+  }
+
+  // Consolidated report information
+  reportGeneratedAt = new Date();
+
+  get totalDamageCount(): number {
+    return this.analysisResults.reduce(
+      (total, result) => total + (result.damages?.length || 0),
+      0,
+    );
+  }
+
+  get totalPhotoCount(): number {
+    return this.analysisResults.length;
+  }
+
+  get totalAffectedParts(): number {
+    const parts = new Set<string>();
+
+    this.analysisResults.forEach((result) => {
+      (result.damages || []).forEach((damage: any) => {
+        if (damage.vehicle_part_id || damage.vehicle_part) {
+          parts.add(damage.vehicle_part_id || damage.vehicle_part);
+        }
+      });
+    });
+
+    return parts.size;
+  }
+  get consolidatedCostSummary(): any {
+    const summaries = this.analysisResults
+      .map((result) => result.cost_summary)
+      .filter((summary) => summary && typeof summary === 'object');
+
+    if (!summaries.length) {
+      return null;
+    }
+
+    return {
+      low: summaries.reduce(
+        (total, summary) => total + Number(summary.low || 0),
+        0,
+      ),
+      high: summaries.reduce(
+        (total, summary) => total + Number(summary.high || 0),
+        0,
+      ),
+      mid: summaries.reduce(
+        (total, summary) => total + Number(summary.mid || 0),
+        0,
+      ),
+      currency: summaries[0].currency || 'INR',
+    };
+  }
+
+  formatCurrency(value: number | null | undefined): string {
+    if (
+      value === null ||
+      value === undefined ||
+      !Number.isFinite(Number(value))
+    ) {
+      return 'N/A';
+    }
+
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(Number(value));
+  }
+
+  formatDamageName(value: string): string {
+    if (!value) return 'Unknown';
+
+    return value
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+
+  formatCostValue(value: any): string {
+    if (value === null || value === undefined) {
+      return 'N/A';
+    }
+
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+
+    return String(value);
   }
 
   // ==========================================
@@ -811,252 +995,138 @@ export class AiPhotoAnalysisComponent implements OnInit, OnDestroy {
     }
   }
 
+  getDamageSerialNumber(photoIndex: number, damageIndex: number): number {
+    const previousDamageCount = this.analysisResults
+      .slice(0, photoIndex)
+      .reduce((total, result) => total + (result.damages?.length || 0), 0);
+
+    return previousDamageCount + damageIndex + 1;
+  }
   /**
    * Generates the PDF locally from the selected AI results.
    * No backend API is called from this method.
    */
+
   private async generateDamageReportPdf(): Promise<Blob> {
+    const reportElement = document.getElementById('ai-damage-report');
+
+    if (!reportElement) {
+      throw new Error('AI damage report HTML element was not found.');
+    }
+
+    // Wait for all report images.
+    const images = Array.from(reportElement.querySelectorAll('img'));
+
+    await Promise.all(
+      images.map(async (img) => {
+        if (!img.complete) {
+          await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          });
+        }
+
+        if (img.complete && img.naturalWidth > 0 && img.decode) {
+          await img.decode().catch(() => undefined);
+        }
+      }),
+    );
+
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
       format: 'a4',
+      compress: true,
     });
 
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const margin = 8;
 
-    let y = 18;
+    const contentWidth = pageWidth - margin * 2;
+    const contentHeight = pageHeight - margin * 2;
 
-    const addTitle = (title: string): void => {
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(16);
-      pdf.text(title, pageWidth / 2, y, { align: 'center' });
-      y += 10;
-    };
+    const reportSections = Array.from(
+      reportElement.querySelectorAll('.pdf-page'),
+    ) as HTMLElement[];
 
-    const addLabelValue = (label: string, value: any): void => {
-      const safeValue =
-        value === null || value === undefined || value === ''
-          ? 'N/A'
-          : String(value);
-
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(10);
-      pdf.text(`${label}:`, 15, y);
-
-      pdf.setFont('helvetica', 'normal');
-
-      const wrappedValue = pdf.splitTextToSize(
-        safeValue,
-        pageWidth - 55,
-      ) as string[];
-
-      pdf.text(wrappedValue, 48, y);
-      y += Math.max(6, wrappedValue.length * 5);
-    };
-
-    const addSectionTitle = (title: string): void => {
-      if (y > pageHeight - 30) {
-        pdf.addPage();
-        y = 18;
-      }
-
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(12);
-      pdf.text(title, 15, y);
-      y += 7;
-    };
-
-    const addWrappedText = (
-      text: string,
-      x = 15,
-      width = pageWidth - 30,
-    ): void => {
-      const lines = pdf.splitTextToSize(String(text), width) as string[];
-
-      for (const line of lines) {
-        if (y > pageHeight - 18) {
-          pdf.addPage();
-          y = 18;
-        }
-
-        pdf.setFont('helvetica', 'normal');
-        pdf.setFontSize(9);
-        pdf.text(line, x, y);
-        y += 5;
-      }
-    };
-
-    const addDamageValue = (key: string, value: any): void => {
-      if (value === null || value === undefined || value === '') {
-        return;
-      }
-
-      const formattedValue =
-        typeof value === 'object' ? JSON.stringify(value) : String(value);
-
-      const label = key
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, (char) => char.toUpperCase());
-
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(9);
-      pdf.text(`${label}:`, 20, y);
-
-      const lines = pdf.splitTextToSize(
-        formattedValue,
-        pageWidth - 65,
-      ) as string[];
-
-      pdf.setFont('helvetica', 'normal');
-
-      for (const line of lines) {
-        if (y > pageHeight - 18) {
-          pdf.addPage();
-          y = 18;
-        }
-
-        pdf.text(line, 62, y);
-        y += 4.5;
-      }
-
-      y += 1;
-    };
-
-    // ------------------------------------------
-    // REPORT HEADER
-    // ------------------------------------------
-
-    addTitle('AI DAMAGE DETECTION REPORT');
-
-    addLabelValue('Vehicle Number', this.vehicleNumber);
-    addLabelValue('Reference Number', this.referenceNo);
-    addLabelValue('Insurance ID', this.insuranceGenId);
-    addLabelValue('Company ID', this.companyGenId);
-    addLabelValue('Generated On', new Date().toLocaleString());
-    addLabelValue('Photos Analysed', this.aiSelectedPhotos.length);
-
-    y += 3;
-
-    // ------------------------------------------
-    // IMAGE + DAMAGE DETAILS
-    // ------------------------------------------
-
-    for (let index = 0; index < this.aiSelectedPhotos.length; index++) {
-      const photo = this.aiSelectedPhotos[index];
-
-      const result = this.analysisResults.find((item) => item.index === index);
-
-      if (y > pageHeight - 65) {
-        pdf.addPage();
-        y = 18;
-      }
-
-      addSectionTitle(
-        `Photo ${index + 1}: ${
-          result?.filename || photo.docName || `Image ${index + 1}`
-        }`,
-      );
-
-      addLabelValue('Image Type', result?.image_type || 'Not specified');
-
-      const imageData =
-        result?.image_url ||
-        result?.annotated_image_base64 ||
-        photo.imageUrl ||
-        '';
-
-      if (imageData) {
-        try {
-          const normalizedImage = await this.normalizeImageForPdf(
-            imageData,
-            photo.docType,
-          );
-
-          if (normalizedImage) {
-            const imageSize = await this.getImageDimensions(normalizedImage);
-
-            const maxWidth = pageWidth - 30;
-            const maxHeight = 85;
-
-            let imageWidth = maxWidth;
-            let imageHeight = (imageSize.height / imageSize.width) * imageWidth;
-
-            if (imageHeight > maxHeight) {
-              imageHeight = maxHeight;
-              imageWidth = (imageSize.width / imageSize.height) * imageHeight;
-            }
-
-            if (y + imageHeight > pageHeight - 15) {
-              pdf.addPage();
-              y = 18;
-            }
-
-            const x = (pageWidth - imageWidth) / 2;
-
-            pdf.addImage(
-              normalizedImage,
-              this.getPdfImageFormat(normalizedImage),
-              x,
-              y,
-              imageWidth,
-              imageHeight,
-            );
-
-            y += imageHeight + 8;
-          }
-        } catch (imageError) {
-          console.error(
-            `Unable to add image ${index + 1} to report:`,
-            imageError,
-          );
-
-          addWrappedText('Image could not be embedded in the report.');
-          y += 3;
-        }
-      }
-
-      const damages = Array.isArray(result?.damages) ? result.damages : [];
-
-      addSectionTitle(`Damage Details (${damages.length})`);
-
-      if (damages.length === 0) {
-        addWrappedText('No damage details were returned for this image.');
-        y += 4;
-      } else {
-        damages.forEach((damage: any, damageIndex: number) => {
-          if (y > pageHeight - 30) {
-            pdf.addPage();
-            y = 18;
-          }
-
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(10);
-          pdf.text(`Damage ${damageIndex + 1}`, 20, y);
-          y += 6;
-
-          Object.keys(damage || {}).forEach((key) => {
-            addDamageValue(key, damage[key]);
-          });
-
-          y += 2;
-        });
-      }
-
-      y += 5;
+    if (reportSections.length === 0) {
+      throw new Error('No report sections were found.');
     }
 
-    // Footer page numbers.
-    const totalPages = pdf.getNumberOfPages();
+    let pageCount = 0;
 
-    for (let page = 1; page <= totalPages; page++) {
+    for (const section of reportSections) {
+      const canvas = await html2canvas(section, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: Math.max(
+          document.documentElement.clientWidth,
+          section.scrollWidth,
+        ),
+      });
+
+      if (!canvas.width || !canvas.height) {
+        continue;
+      }
+
+      // Scale the COMPLETE report section to fit one A4 page.
+      const scale = Math.min(
+        contentWidth / canvas.width,
+        contentHeight / canvas.height,
+      );
+
+      const imageWidth = canvas.width * scale;
+      const imageHeight = canvas.height * scale;
+
+      // Center the report on the page.
+      const x = (pageWidth - imageWidth) / 2;
+      const y = (pageHeight - imageHeight) / 2;
+
+      if (pageCount > 0) {
+        pdf.addPage();
+      }
+
+      const imageData = canvas.toDataURL('image/jpeg', 0.95);
+
+      pdf.addImage(
+        imageData,
+        'JPEG',
+        x,
+        y,
+        imageWidth,
+        imageHeight,
+        undefined,
+        'FAST',
+      );
+
+      pageCount++;
+    }
+
+    if (pageCount === 0) {
+      throw new Error('Unable to generate report pages.');
+    }
+
+    // Add page numbers.
+    for (let page = 1; page <= pageCount; page++) {
       pdf.setPage(page);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(8);
+      pdf.setTextColor(100, 100, 100);
+
       pdf.text(
-        `AI Damage Report | Page ${page} of ${totalPages}`,
+        `SURVEYMASTER AI | Page ${page} of ${pageCount}`,
         pageWidth / 2,
-        pageHeight - 8,
+        pageHeight - 4,
         { align: 'center' },
       );
     }

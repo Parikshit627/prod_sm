@@ -1,6 +1,6 @@
 <div class="ai-analysis-page">
   <!-- ================= HEADER ================= -->
-  <div class="ai-analysis-header">
+  <header class="ai-analysis-header">
     <button mat-button class="back-button" (click)="closePage()">
       <mat-icon>arrow_back</mat-icon>
       Back
@@ -8,51 +8,50 @@
 
     <div class="header-title">
       <mat-icon>auto_awesome</mat-icon>
-      <h2>AI Damage Detection</h2>
+      <div>
+        <h2>SurveyMaster AI</h2>
+        <p>AI-assisted motor claim assessment</p>
+      </div>
     </div>
 
     <div class="vehicle-info">
-      <span>Vehicle No:</span>
-      <strong>{{ vehicleNumber || "-" }}</strong>
+      <span>Vehicle Registration</span>
+      <strong>{{ vehicleNumber || "N/A" }}</strong>
     </div>
-  </div>
+  </header>
 
-  <!-- ================= ERROR MESSAGE ================= -->
+  <!-- ================= ERRORS ================= -->
   <div class="ai-error" *ngIf="aiPhotoError">
     <mat-icon>error_outline</mat-icon>
     <span>{{ aiPhotoError }}</span>
-
     <button mat-button color="primary" (click)="retryFetch()">Retry</button>
   </div>
 
-  <!-- ================= LOADING STATE ================= -->
+  <!-- ================= LOADING ================= -->
   <div class="ai-loading" *ngIf="isLoadingAiPhotos">
     <mat-spinner diameter="40"></mat-spinner>
-    <h3>Loading photos...</h3>
-    <p>Please wait while we fetch your survey photos.</p>
+    <h3>Loading survey photos...</h3>
+    <p>Please wait while we fetch your vehicle photographs.</p>
   </div>
 
-  <!-- ================= MAIN CONTENT ================= -->
+  <!-- ======================================================
+       PHOTO SELECTION WORKSPACE
+  ======================================================= -->
   <div class="ai-analysis-layout" *ngIf="!isLoadingAiPhotos && !aiPhotoError">
-    <!-- ================= LEFT: PHOTO GALLERY ================= -->
-    <div class="ai-gallery-panel">
+    <!-- LEFT: AVAILABLE PHOTOS -->
+    <section class="ai-gallery-panel">
       <div class="panel-header">
         <div>
           <h3>
             <mat-icon>photo_library</mat-icon>
-            Available Photos
+            Available Survey Photos
           </h3>
-          <p>
-            Drag photos into the workspace. Maximum 4 photos can be selected.
-          </p>
+          <p>Select the photographs for AI damage assessment.</p>
         </div>
 
-        <span class="photo-count">
-          {{ aiAvailablePhotos.length }}
-        </span>
+        <span class="photo-count">{{ aiAvailablePhotos.length }}</span>
       </div>
 
-      <!-- PHOTO GALLERY -->
       <div
         class="ai-gallery-list"
         cdkDropList
@@ -71,7 +70,6 @@
           [class.selected]="isPhotoSelected(photo)"
           (click)="togglePhotoSelection(photo)"
         >
-          <!-- PHOTO IMAGE -->
           <div class="ai-photo-image">
             <div class="image-loading" *ngIf="photo.imageLoading">
               <mat-spinner diameter="28"></mat-spinner>
@@ -90,13 +88,11 @@
             </div>
           </div>
 
-          <!-- SELECTED BADGE -->
           <div class="selected-badge" *ngIf="isPhotoSelected(photo)">
             <mat-icon>check_circle</mat-icon>
             Selected
           </div>
 
-          <!-- DRAG HINT -->
           <div class="drag-hint">
             <mat-icon>drag_indicator</mat-icon>
             Drag to workspace
@@ -104,26 +100,23 @@
         </div>
       </div>
 
-      <!-- EMPTY GALLERY -->
       <div class="ai-empty-state" *ngIf="aiAvailablePhotos.length === 0">
         <mat-icon>photo_library</mat-icon>
         <h3>No Photos Found</h3>
-        <p>No survey photos are available for this vehicle.</p>
+        <p>No survey photographs are available for this vehicle.</p>
       </div>
-    </div>
+    </section>
 
-    <!-- ================= RIGHT: WORKSPACE ================= -->
-    <div class="ai-workspace-panel">
+    <!-- RIGHT: AI WORKSPACE -->
+    <section class="ai-workspace-panel">
       <div class="panel-header">
         <div>
           <h3>
             <mat-icon>auto_awesome</mat-icon>
             AI Analysis Workspace
           </h3>
-          <p>
-            Choose the photos you want to send for AI analysis. Maximum 4
-            photos.
-          </p>
+          <p>Choose up to {{ MAX_AI_PHOTOS }} photographs for analysis.</p>
+
           <div class="ai-selection-warning" *ngIf="aiSelectionWarning">
             <mat-icon>warning</mat-icon>
             <span>{{ aiSelectionWarning }}</span>
@@ -135,7 +128,6 @@
         </span>
       </div>
 
-      <!-- DROP ZONE -->
       <div
         class="ai-drop-zone"
         cdkDropList
@@ -145,27 +137,22 @@
         (cdkDropListDropped)="onAiPhotoDrop($event)"
         [class.has-photos]="aiSelectedPhotos.length > 0"
       >
-        <!-- PLACEHOLDER -->
         <div class="ai-drop-placeholder" *ngIf="aiSelectedPhotos.length === 0">
           <div class="placeholder-icon">
             <mat-icon>add_photo_alternate</mat-icon>
           </div>
 
           <h3>Drag Photos Here</h3>
-
           <p>
-            Drag photos from the left gallery into this area to select them for
-            AI analysis.
+            Drag photographs from the gallery to select them for AI assessment.
           </p>
         </div>
 
-        <!-- SELECTED PHOTO GRID -->
         <div class="ai-selected-grid" *ngIf="aiSelectedPhotos.length > 0">
           <div
             class="ai-selected-card"
             *ngFor="let photo of aiSelectedPhotos; let i = index"
           >
-            <!-- IMAGE WITH OVERLAY CONTROLS -->
             <div class="selected-image-wrapper">
               <img
                 [src]="photo.imageUrl"
@@ -173,12 +160,8 @@
                 draggable="false"
               />
 
-              <!-- PHOTO NUMBER -->
-              <span class="selected-number">
-                {{ i + 1 }}
-              </span>
+              <span class="selected-number">{{ i + 1 }}</span>
 
-              <!-- REMOVE BUTTON -->
               <button
                 type="button"
                 mat-icon-button
@@ -205,11 +188,10 @@
         </span>
       </div>
 
-      <!-- WORKSPACE FOOTER -->
       <div class="ai-workspace-footer">
         <div class="selection-info">
           <mat-icon>photo</mat-icon>
-          <span> {{ aiSelectedPhotos.length }} photo(s) selected </span>
+          <span>{{ aiSelectedPhotos.length }} photo(s) selected</span>
         </div>
 
         <div class="workspace-actions">
@@ -225,7 +207,6 @@
             (click)="analyzeAiPhotos()"
           >
             <mat-spinner *ngIf="isAnalyzing" diameter="20"></mat-spinner>
-
             <mat-icon *ngIf="!isAnalyzing">auto_awesome</mat-icon>
 
             {{
@@ -252,225 +233,508 @@
         <mat-icon>check_circle</mat-icon>
         <span>{{ reportSuccess }}</span>
       </div>
+
       <div class="ai-analysis-loading" *ngIf="isAnalyzing">
         <mat-spinner diameter="32"></mat-spinner>
-
         <div>
-          <h3>Analyzing your photos...</h3>
+          <h3>Analyzing your photographs...</h3>
           <p>
-            AI is detecting vehicle damage. Please wait until the analysis is
+            AI is detecting vehicle damage. Please wait until the assessment is
             complete.
           </p>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </div>
 
-<!-- ==========================================================
-     AI ANALYSIS RESULTS
-========================================================== -->
+<!-- ======================================================
+     AI DAMAGE ASSESSMENT REPORT
+======================================================= -->
 
-<div class="analysis-results" *ngIf="analysisResults.length > 0">
+<div
+  class="analysis-results"
+  id="ai-damage-report"
+  *ngIf="analysisResults.length > 0"
+>
+  <!-- REPORT TOOLBAR -->
   <div class="results-header">
     <div>
+      <span class="report-eyebrow"
+        >SURVEYMASTER AI | MOTOR CLAIM ASSESSMENT</span
+      >
       <h2>
         <mat-icon>analytics</mat-icon>
-        AI Analysis Results
+        Vehicle Damage Assessment
       </h2>
-      <p>Detected vehicle damage and recommended actions.</p>
+      <p>AI-generated preliminary assessment pending surveyor review.</p>
     </div>
 
-    <span class="results-count"> {{ analysisResults.length }} result(s) </span>
+    <span class="results-count">
+      {{ analysisResults.length }} photo(s) analysed
+    </span>
   </div>
 
-  <!-- REPORT ERROR -->
   <div class="ai-report-message ai-report-error" *ngIf="reportError">
     <mat-icon>error_outline</mat-icon>
     <span>{{ reportError }}</span>
   </div>
 
-  <!-- REPORT SUCCESS -->
   <div class="ai-report-message ai-report-success" *ngIf="reportSuccess">
     <mat-icon>check_circle</mat-icon>
     <span>{{ reportSuccess }}</span>
   </div>
 
-  <!-- RESULT CARD -->
-  <div
-    class="analysis-result-card"
-    *ngFor="let result of analysisResults; let i = index"
-  >
-    <!-- RESULT HEADER -->
-    <div class="result-card-header">
-      <div class="result-title">
-        <span class="result-number">
-          {{ i + 1 }}
-        </span>
+  <!-- ==================================================
+       REPORT PAGE 1: VEHICLE AND CASE DETAILS
+  =================================================== -->
 
+  <section class="assessment-report-page pdf-page">
+    <div class="report-brand-header">
+      <div class="report-brand">
+        <div class="brand-mark">
+          <mat-icon>check</mat-icon>
+        </div>
+
+        <div>
+          <h3>SURVEYMASTER</h3>
+          <span>AI-ASSISTED MOTOR CLAIM ASSESSMENT</span>
+        </div>
+      </div>
+
+      <div class="report-brand-right">
+        <strong>AI DAMAGE DETECTION</strong>
+        <span>CONSOLIDATED DAMAGE ASSESSMENT</span>
+      </div>
+    </div>
+
+    <!-- REPORT TITLE BANNER -->
+    <div class="report-title-banner">
+      <div class="report-title-main">
+        <span>AI DAMAGE DETECTION</span>
+        <h1>VEHICLE DAMAGE ASSESSMENT</h1>
+        <p>AI-GENERATED | PRELIMINARY | PENDING SURVEYOR REVIEW</p>
+      </div>
+
+      <div class="report-registration">
+        <span>VEHICLE REGISTRATION</span>
+        <strong>{{ vehicleNumber || "N/A" }}</strong>
+        <small>REF: {{ referenceNo || "N/A" }}</small>
+      </div>
+    </div>
+
+    <!-- CASE DETAILS -->
+    <div class="report-section">
+      <div class="report-section-heading">
+        <h3>CASE DETAILS</h3>
+      </div>
+
+      <div class="case-details-grid">
+        <div class="case-detail">
+          <span>Vehicle Make</span>
+          <strong>{{ vehicleMake || "N/A" }}</strong>
+        </div>
+
+        <div class="case-detail">
+          <span>Vehicle Model</span>
+          <strong>{{ vehicleModel || "N/A" }}</strong>
+        </div>
+
+        <div class="case-detail">
+          <span>Vehicle Segment</span>
+          <strong>{{ vehicleSegment || "N/A" }}</strong>
+        </div>
+
+        <div class="case-detail">
+          <span>Insurance ID</span>
+          <strong>{{ insuranceGenId || "N/A" }}</strong>
+        </div>
+
+        <div class="case-detail">
+          <span>Company Account</span>
+          <strong>{{ companyGenId || "N/A" }}</strong>
+        </div>
+
+        <div class="case-detail">
+          <span>Generated</span>
+          <strong>{{ reportGeneratedAt | date: "dd/MM/yyyy, h:mm a" }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT STATISTICS -->
+    <div class="report-statistics">
+      <div class="report-stat-card">
+        <strong>{{ analysisResults.length | number: "2.0-0" }}</strong>
+        <span>PHOTOS ANALYSED</span>
+      </div>
+
+      <div class="report-stat-card">
+        <strong>{{ totalDamageCount | number: "2.0-0" }}</strong>
+        <span>AI OBSERVATIONS</span>
+      </div>
+
+      <div class="report-stat-card">
+        <strong>{{ totalAffectedParts | number: "2.0-0" }}</strong>
+        <span>PROVISIONAL PART ENTRIES</span>
+      </div>
+    </div>
+
+    <!-- CONSOLIDATED DAMAGE TABLE -->
+    <div class="report-section consolidated-damage-section">
+      <div class="report-table-heading">
+        <h3>CONSOLIDATED LIST OF DAMAGED PARTS</h3>
+        <span>AI SUGGESTION - SURVEYOR TO CONFIRM</span>
+      </div>
+
+      <div class="report-table-wrapper">
+        <table class="consolidated-damage-table">
+          <thead>
+            <tr>
+              <th>S/N</th>
+              <th>DAMAGED PART</th>
+              <th>DAMAGE / SEVERITY</th>
+              <th>AI SUGGESTION</th>
+              <th>COST RANGE</th>
+              <th>APPROXIMATE MID</th>
+              <th>PHOTO REF.</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <ng-container *ngFor="let result of analysisResults; let i = index">
+              <tr *ngFor="let damage of result.damages; let j = index">
+                <td>
+                  <span class="table-index">{{
+                    getDamageSerialNumber(i, j)
+                  }}</span>
+                </td>
+
+                <td>
+                  <strong>
+                    {{
+                      formatDamageName(
+                        damage.vehicle_part || damage.car_part || "Unknown Part"
+                      )
+                    }}
+                  </strong>
+                </td>
+
+                <td>
+                  <span class="table-damage-type">
+                    {{
+                      formatDamageName(
+                        damage.damage_type || damage.type || "Not specified"
+                      )
+                    }}
+                  </span>
+
+                  <small>
+                    {{ damage.severity || "Severity not specified" }}
+                  </small>
+                </td>
+
+                <td>
+                  <strong class="table-action">
+                    {{ damage.replace_or_repair || "Pending review" }}
+                  </strong>
+                </td>
+
+                <td>
+                  <strong class="table-cost">
+                    {{ formatEstimatedCostRange(damage.estimated_cost) }}
+                  </strong>
+                </td>
+
+                <td>
+                  <strong class="table-cost">
+                    {{ formatEstimatedCostMid(damage.estimated_cost) }}
+                  </strong>
+                </td>
+
+                <td>{{ getPhotoReference(i) }}</td>
+              </tr>
+            </ng-container>
+            <tr class="total-estimated-row" *ngIf="totalDamageCount > 0">
+              <td colspan="5">TOTAL ESTIMATED DAMAGE COST</td>
+
+              <td>Rs {{ getTotalEstimatedMid() | number: "1.0-0" }}</td>
+
+              <td></td>
+            </tr>
+
+            <tr *ngIf="totalDamageCount === 0">
+              <td colspan="7" class="table-empty">
+                No damage observations were returned by the AI.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="report-disclaimer">
+        Note: AI-generated damage observations and cost estimates are
+        preliminary and must be verified by the appointed surveyor.
+      </p>
+    </div>
+  </section>
+
+  <!-- PAGE 2: COST AND SURVEYOR REVIEW -->
+  <section class="assessment-cost-page pdf-page">
+    <div class="report-brand-header">
+      <div class="report-brand">
+        <div class="brand-mark">
+          <mat-icon>check</mat-icon>
+        </div>
+        <div>
+          <h3>SURVEYMASTER</h3>
+          <span>AI-ASSISTED MOTOR CLAIM ASSESSMENT</span>
+        </div>
+      </div>
+
+      <div class="report-brand-right">
+        <strong>AI DAMAGE DETECTION</strong>
+        <span>REPAIR COST ASSESSMENT</span>
+      </div>
+    </div>
+
+    <!-- COST SUMMARY BY PHOTO -->
+    <div class="report-section report-cost-section">
+      <div class="report-section-heading">
         <h3>
-          {{ result.filename || result.image_name || "Image " + (i + 1) }}
+          <mat-icon>currency_rupee</mat-icon>
+          ESTIMATED REPAIR COST ASSESSMENT
         </h3>
       </div>
 
-      <span class="result-status">
-        <mat-icon>check_circle</mat-icon>
-        Analyzed
-      </span>
-    </div>
+      <div
+        class="report-photo-cost"
+        *ngFor="let result of analysisResults; let i = index"
+      >
+        <div class="photo-cost-heading">
+          <strong>{{ getPhotoReference(i) }}</strong>
+          <span>{{ result.filename }}</span>
+        </div>
 
-    <div class="result-card-body">
-      <!-- IMAGE TYPE -->
-      <div class="result-image-type">
-        <span class="result-label">Image Type</span>
-        <span class="image-type-badge">
-          {{ result.image_type || "Not specified" }}
-        </span>
+        <div class="cost-summary-grid" *ngIf="result.cost_summary as summary">
+          <ng-container *ngFor="let item of summary | keyvalue">
+            <div class="cost-summary-item" *ngIf="isVehicleCostField(item.key)">
+              <span>{{ formatCostLabel(item.key) }}</span>
+              <strong>{{ formatCostValue(item.value) }}</strong>
+            </div>
+          </ng-container>
+        </div>
+
+        <p class="cost-not-available" *ngIf="!result.cost_summary">
+          Cost summary was not returned for this photograph.
+        </p>
       </div>
 
-      <!-- IMAGE AND BOUNDING BOXES -->
-      <div class="result-image-section">
-        <div class="result-section-heading">
-          <h4>
-            <mat-icon>image</mat-icon>
-            Damage Detection
-          </h4>
+      <p class="report-disclaimer">
+        Cost estimates are indicative AI outputs. Final repair costs, parts
+        prices and labour charges are subject to surveyor verification.
+      </p>
+    </div>
 
-          <span class="damage-count">
-            {{ result.damages?.length || 0 }} damage(s)
+    <!-- SURVEYOR CONFIRMATION -->
+    <div class="surveyor-confirmation-section">
+      <h3>SURVEYOR CHECK - ITEMS REQUIRING CONFIRMATION</h3>
+
+      <p>
+        1. Confirm the correct identity and position of each damaged vehicle
+        part.
+      </p>
+
+      <p>
+        2. Verify damage type and severity against the original photographs.
+      </p>
+
+      <p>
+        3. Confirm repairability or replacement recommendation and validate the
+        estimated repair costs.
+      </p>
+    </div>
+
+    <!-- SURVEYOR REVIEW -->
+    <div class="surveyor-review-section">
+      <div class="surveyor-review-heading">
+        <h3>SURVEYOR REVIEW</h3>
+        <span>Part identity [ ]</span>
+        <span>Damage / severity [ ]</span>
+        <span>Repairability [ ]</span>
+        <span>Cost [ ]</span>
+      </div>
+
+      <div class="surveyor-signature-row">
+        <span>Reviewed by: ______________________________</span>
+        <span>Date: __________________</span>
+      </div>
+
+      <div class="surveyor-remarks">
+        <strong>Surveyor remarks:</strong>
+        <div></div>
+        <div></div>
+      </div>
+    </div>
+
+    <div class="report-page-footer">
+      <span>CONFIDENTIAL | FOR SURVEYOR ASSESSMENT</span>
+      <span>{{ vehicleNumber || "N/A" }} | ASSESSMENT</span>
+    </div>
+  </section>
+
+  <!-- ==================================================
+       REPORT PAGE 2: PHOTO-WISE AI FINDINGS
+  =================================================== -->
+
+  <section class="photo-wise-report-page pdf-page">
+    <div class="report-brand-header">
+      <div class="report-brand">
+        <div class="brand-mark">
+          <mat-icon>check</mat-icon>
+        </div>
+
+        <div>
+          <h3>SURVEYMASTER</h3>
+          <span>AI-ASSISTED MOTOR CLAIM ASSESSMENT</span>
+        </div>
+      </div>
+
+      <div class="report-brand-right">
+        <strong>AI DAMAGE DETECTION</strong>
+        <span>PHOTO-WISE AI FINDINGS</span>
+      </div>
+    </div>
+
+    <div class="photo-report-heading">
+      <h2>PHOTO-WISE AI FINDINGS</h2>
+      <p>
+        Original source photographs with the detection overlays retained.
+        Findings correspond to the consolidated damage assessment.
+      </p>
+    </div>
+
+    <!-- PHOTO-WISE FINDINGS -->
+    <div class="photo-findings-grid">
+      <article
+        class="photo-finding-card"
+        *ngFor="let result of analysisResults; let i = index"
+      >
+        <div class="photo-finding-header">
+          <strong>{{ getPhotoReference(i) }}</strong>
+
+          <span class="image-type-badge">
+            {{ result.image_type || "IMAGE" }}
           </span>
         </div>
 
-        <div class="result-image-stage">
-          <!--
-            If the backend already returns an annotated image,
-            show it directly.
-          -->
+        <div class="photo-filename">
+          {{ result.filename || "Vehicle photograph" }}
+        </div>
+
+        <!-- ANNOTATED IMAGE -->
+        <div class="photo-finding-image">
           <img
-            class="result-main-image"
             [src]="
               result.annotated_image_base64 ||
               result.annotated_image ||
               result.image_url
             "
-            [alt]="result.filename || 'Analyzed vehicle image'"
+            [alt]="result.filename || 'AI analyzed vehicle photograph'"
           />
+        </div>
 
-          <!--
-            Draw bounding boxes only when an annotated image
-            is not already supplied by the backend.
-          -->
-          <div
-            class="bounding-box-layer"
-            *ngIf="!result.annotated_image_base64 && !result.annotated_image"
-          >
-            <ng-container *ngFor="let damage of result.damages">
-              <div
-                class="damage-bounding-box"
-                *ngIf="damage.bounding_box as bbox"
-                [style.left.%]="bbox.x"
-                [style.top.%]="bbox.y"
-                [style.width.%]="bbox.width"
-                [style.height.%]="bbox.height"
-              >
-                <span class="bounding-box-label">
-                  {{ damage.vehicle_part || damage.car_part || "Damage" }}
-                </span>
-              </div>
-            </ng-container>
+        <div class="photo-findings-count">
+          {{ result.damages?.length || 0 }}
+          AI FINDING(S)
+        </div>
+
+        <!-- INDIVIDUAL FINDINGS -->
+        <div
+          class="photo-finding-item"
+          *ngFor="let damage of result.damages; let j = index"
+        >
+          <strong class="finding-id"> F{{ j + 1 | number: "2.0-0" }} </strong>
+
+          <div class="finding-description">
+            <strong>
+              {{
+                formatDamageName(
+                  damage.vehicle_part || damage.car_part || "Unknown Part"
+                )
+              }}
+            </strong>
+
+            <span>
+              {{
+                formatDamageName(
+                  damage.damage_type || damage.type || "Damage not specified"
+                )
+              }}
+              -
+              {{ damage.severity || "Unknown severity" }}
+            </span>
+
+            <span class="finding-action">
+              {{ damage.replace_or_repair || "Pending review" }}
+            </span>
+
+            <span
+              class="finding-cost"
+              *ngIf="
+                damage.estimated_cost !== null &&
+                damage.estimated_cost !== undefined
+              "
+            >
+              Cost Range:
+              {{ formatEstimatedCostRange(damage.estimated_cost) }}
+            </span>
+
+            <span
+              class="finding-cost"
+              *ngIf="
+                damage.estimated_cost?.mid !== null &&
+                damage.estimated_cost?.mid !== undefined
+              "
+            >
+              Approximate Mid:
+              {{ formatEstimatedCostMid(damage.estimated_cost) }}
+            </span>
           </div>
         </div>
 
-        <p class="image-caption">
-          Detected damage areas are highlighted on the image.
-        </p>
-      </div>
-
-      <!-- DETECTED DAMAGE LIST -->
-      <div class="detected-damages-section">
-        <div class="result-section-heading">
-          <h4>
-            <mat-icon>car_crash</mat-icon>
-            Detected Damages
-          </h4>
-        </div>
-
-        <!-- NO DAMAGE -->
         <div
           class="no-damage-state"
           *ngIf="!result.damages || result.damages.length === 0"
         >
-          <mat-icon>check_circle</mat-icon>
-          <span>No damage details were returned for this image.</span>
+          No damage findings were returned for this photograph.
         </div>
-
-        <!-- DAMAGE ITEMS -->
-        <div
-          class="damage-item"
-          *ngFor="let damage of result.damages; let j = index"
-        >
-          <div class="damage-item-header">
-            <div class="damage-item-title">
-              <span class="damage-index">
-                {{ j + 1 }}
-              </span>
-
-              <h4>
-                {{ damage.vehicle_part || damage.car_part || "Vehicle Part" }}
-              </h4>
-            </div>
-
-            <span
-              class="severity-badge"
-              [ngClass]="(damage.severity || 'unknown').toLowerCase()"
-            >
-              {{ damage.severity || "Unknown severity" }}
-            </span>
-          </div>
-
-          <div class="damage-details-grid">
-            <div class="damage-detail">
-              <span class="detail-label">Damage Type</span>
-              <strong>
-                {{ damage.damage_type || damage.type || "Not specified" }}
-              </strong>
-            </div>
-
-            <div class="damage-detail">
-              <span class="detail-label">Panel Type</span>
-              <strong>
-                {{ damage.panel_type || "Not specified" }}
-              </strong>
-            </div>
-
-            <div class="damage-detail">
-              <span class="detail-label">Repair or Replace</span>
-              <strong
-                class="repair-badge"
-                [ngClass]="(damage.replace_or_repair || '').toLowerCase()"
-              >
-                {{ damage.replace_or_repair || "Not specified" }}
-              </strong>
-            </div>
-          </div>
-
-          <div class="damage-description" *ngIf="damage.description">
-            <span class="detail-label">Description</span>
-            <p>{{ damage.description }}</p>
-          </div>
-        </div>
-      </div>
+      </article>
     </div>
-  </div>
 
-  <!-- PRINT / SAVE REPORT ACTION -->
+    <p class="photo-report-note">
+      NOTE: Red detection outlines and labels are reproduced from the source AI
+      output. All findings require surveyor verification.
+    </p>
+
+    <div class="report-page-footer">
+      <span>CONFIDENTIAL | FOR SURVEYOR ASSESSMENT</span>
+      <span>{{ vehicleNumber || "N/A" }} | PHOTO-WISE FINDINGS</span>
+    </div>
+  </section>
+
+  <!-- ==================================================
+       REPORT ACTIONS
+  =================================================== -->
+
   <div class="results-report-actions">
-    <!-- <div class="report-summary">
+    <div class="report-summary">
       <mat-icon>description</mat-icon>
       <span>
-        {{ analysisResults.length }} AI result(s) ready for the report.
+        {{ analysisResults.length }} photo(s) and {{ totalDamageCount }} damage
+        observation(s) ready for reporting.
       </span>
-    </div> -->
+    </div>
 
     <button
       mat-raised-button

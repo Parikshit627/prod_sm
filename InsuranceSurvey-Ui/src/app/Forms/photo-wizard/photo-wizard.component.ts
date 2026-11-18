@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, Input ,ChangeDetectorRef } from '@angular/core';
 import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
@@ -53,6 +53,11 @@ export class PhotoWizardComponent implements OnInit {
 
   aiPhotosForAnalysis: any[] = [];
 
+  //kishore ai start
+  @Input() vehicleMake = '';
+  @Input() vehicleModel = '';
+  @Input() vehicleSegment = '';
+
   constructor(
     private fb: FormBuilder,
     private service: CommonService,
@@ -71,6 +76,21 @@ export class PhotoWizardComponent implements OnInit {
     this.referenceNo = localStorage.getItem('referenceNo');
     this.surveyType = localStorage.getItem('surveyType')?.toUpperCase();
     this.services = localStorage.getItem('service')?.split(',') || [];
+
+    //kishore start
+    const navigationState = history.state;
+    console.log('STEP 2 - PHOTO WIZARD STATE:', navigationState);
+    const vehicleDetails = navigationState?.vehicleDetails;
+    this.vehicleMake = vehicleDetails?.vehicleMake || '';
+    this.vehicleModel = vehicleDetails?.vehicleModel || '';
+    this.vehicleSegment = vehicleDetails?.vehicleSegment || '';
+    console.log('STEP 3 - PHOTO WIZARD VALUES:', {
+      make: this.vehicleMake,
+      model: this.vehicleModel,
+      segment: this.vehicleSegment
+    });
+   //kishore end
+    
 
     this.fetchMediaFiles();
 

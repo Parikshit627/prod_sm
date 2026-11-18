@@ -1,1373 +1,3751 @@
 :host {
+
   display: block;
+
   width: 100%;
+
   box-sizing: border-box;
+
 }
 
+
+
 /* ==========================================================
+
    PAGE
-========================================================== */
+
+\========================================================== */
+
+
 
 .ai-analysis-page {
+
   min-height: 75vh;
+
   padding: 20px;
+
   background: #f4f6fb;
+
   box-sizing: border-box;
+
   color: #172033;
+
 }
 
+
+
 /* ==========================================================
+
    HEADER
-========================================================== */
+
+\========================================================== */
+
+
 
 .ai-analysis-header {
+
   display: flex;
+
   align-items: center;
+
   gap: 24px;
+
   padding: 18px 24px;
+
   margin-bottom: 20px;
+
   background: #214fc4;
+
   color: #fff;
+
   border-radius: 12px;
+
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
 }
+
+
 
 .back-button {
+
   color: #fff;
+
   display: flex;
+
   align-items: center;
+
   gap: 6px;
+
   flex-shrink: 0;
+
 }
+
+
 
 .header-title {
+
   display: flex;
+
   align-items: center;
+
   gap: 12px;
+
   flex: 1;
+
   min-width: 0;
+
 }
+
+
 
 .header-title mat-icon {
+
   font-size: 28px;
+
   width: 28px;
+
   height: 28px;
+
 }
+
+
 
 .header-title h2 {
+
   font-size: 24px;
+
   font-weight: 600;
+
   margin: 0;
+
 }
+
+
 
 .vehicle-info {
+
   display: flex;
+
   flex-direction: column;
+
   align-items: flex-end;
+
   gap: 5px;
+
   font-size: 13px;
+
 }
+
+
 
 .vehicle-info strong {
+
   font-size: 16px;
+
 }
 
+
+
 /* ==========================================================
+
    MAIN LAYOUT
-========================================================== */
+
+\========================================================== */
+
+
 
 .ai-analysis-layout {
+
   display: grid;
+
   grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+
   gap: 20px;
+
   align-items: start;
+
 }
 
+
+
 .ai-gallery-panel,
+
 .ai-workspace-panel {
+
   background: #fff;
+
   border-radius: 14px;
+
   padding: 20px;
+
   box-shadow: 0 4px 16px rgba(15, 35, 80, 0.07);
+
   min-width: 0;
+
   box-sizing: border-box;
+
+}
+
+
+
+/* ==========================================================
+
+   PANEL HEADERS
+
+\========================================================== */
+
+
+
+.panel-header {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+
+}
+
+
+
+.panel-header h3 {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  color: #172033;
+
+  font-size: 19px;
+
+  font-weight: 600;
+
+  margin: 0 0 8px;
+
+}
+
+
+
+.panel-header h3 mat-icon {
+
+  color: #3156c4;
+
+}
+
+
+
+.panel-header p {
+
+  margin: 0;
+
+  color: #7b8496;
+
+  font-size: 13px;
+
+  line-height: 1.5;
+
+}
+
+
+
+.photo-count {
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  min-width: 36px;
+
+  height: 36px;
+
+  padding: 0 8px;
+
+  border-radius: 50px;
+
+  background: #e9efff;
+
+  color: #214fc4;
+
+  font-weight: 600;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   LEFT PHOTO GALLERY
+
+\========================================================== */
+
+
+
+.ai-gallery-list {
+
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 14px;
+
+  align-content: start;
+
+  min-height: 200px;
+
+}
+
+
+
+.ai-photo-card {
+
+  position: relative;
+
+  border: 1px solid #dce2ee;
+
+  border-radius: 12px;
+
+  background: #fff;
+
+  overflow: hidden;
+
+  cursor: grab;
+
+  transition:
+
+    box-shadow 0.2s ease,
+
+    border-color 0.2s ease;
+
+}
+
+
+
+.ai-photo-card:hover {
+
+  border-color: #9aafe8;
+
+  box-shadow: 0 4px 14px rgba(33, 79, 196, 0.12);
+
+}
+
+
+
+.ai-photo-card.selected {
+
+  border: 2px solid #3156c4;
+
+}
+
+
+
+.ai-photo-card:active {
+
+  cursor: grabbing;
+
+}
+
+
+
+.ai-photo-image {
+
+  position: relative;
+
+  height: 145px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  background: #eef1f6;
+
+  overflow: hidden;
+
+}
+
+
+
+.ai-photo-image img {
+
+  width: 100%;
+
+  height: 100%;
+
+  object-fit: contain;
+
+}
+
+
+
+/* ==========================================================
+
+   IMAGE LOADING / ERROR
+
+\========================================================== */
+
+
+
+.image-loading,
+
+.image-error {
+
+  position: absolute;
+
+  inset: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 8px;
+
+  color: #7c8799;
+
+  font-size: 12px;
+
+  background: #eef1f6;
+
+}
+
+
+
+.image-error mat-icon {
+
+  font-size: 30px;
+
+  width: 30px;
+
+  height: 30px;
+
+}
+
+
+
+/* ==========================================================
+
+   PHOTO DETAILS IN GALLERY
+
+\========================================================== */
+
+
+
+.ai-photo-details {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 5px;
+
+  padding: 12px 10px 8px;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+.ai-photo-details strong {
+
+  font-size: 14px;
+
+  color: #172033;
+
+  line-height: 1.4;
+
+}
+
+
+
+.ai-photo-details small {
+
+  color: #7c8799;
+
+  font-size: 12px;
+
+}
+
+
+
+.selected-badge {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 4px;
+
+  padding: 0 10px 8px;
+
+  color: #16803d;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+}
+
+
+
+.selected-badge mat-icon {
+
+  font-size: 17px;
+
+  width: 17px;
+
+  height: 17px;
+
+}
+
+
+
+.drag-hint {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 4px;
+
+  padding: 8px 10px;
+
+  background: #f7f9fd;
+
+  color: #7a87a0;
+
+  font-size: 11px;
+
+  border-top: 1px solid #edf0f6;
+
+}
+
+
+
+.drag-hint mat-icon {
+
+  font-size: 17px;
+
+  width: 17px;
+
+  height: 17px;
+
+}
+
+
+
+/* ==========================================================
+
+   RIGHT WORKSPACE
+
+\========================================================== */
+
+
+
+.ai-drop-zone {
+
+  min-height: 480px;
+
+  padding: 20px;
+
+  border: 2px dashed #b9c8e5;
+
+  border-radius: 12px;
+
+  background: #f9faff;
+
+  box-sizing: border-box;
+
+  transition:
+
+    background 0.2s ease,
+
+    border-color 0.2s ease;
+
+}
+
+
+
+.ai-drop-zone.cdk-drop-list-receiving {
+
+  background: #edf2ff;
+
+  border-color: #3156c4;
+
+}
+
+
+
+.ai-drop-zone.has-photos {
+
+  background: #fff;
+
+  border-style: solid;
+
+  border-color: #dce2ee;
+
+}
+
+
+
+/* ==========================================================
+
+   EMPTY DROP PLACEHOLDER
+
+\========================================================== */
+
+
+
+.ai-drop-placeholder {
+
+  min-height: 435px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: center;
+
+  align-items: center;
+
+  text-align: center;
+
+  color: #8290aa;
+
+}
+
+
+
+.placeholder-icon {
+
+  width: 90px;
+
+  height: 90px;
+
+  border-radius: 50%;
+
+  background: #eaf0ff;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  margin-bottom: 18px;
+
+}
+
+
+
+.placeholder-icon mat-icon {
+
+  font-size: 46px;
+
+  width: 46px;
+
+  height: 46px;
+
+  color: #3156c4;
+
+}
+
+
+
+.ai-drop-placeholder h3 {
+
+  color: #33415c;
+
+  font-size: 20px;
+
+  margin: 0 0 10px;
+
+}
+
+
+
+.ai-drop-placeholder p {
+
+  max-width: 340px;
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+  margin: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   SELECTED PHOTO GRID
+
+\========================================================== */
+
+
+
+.ai-selected-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+
+  gap: 16px;
+
+  align-content: start;
+
+}
+
+
+
+.ai-selected-card {
+
+  position: relative;
+
+  min-width: 0;
+
+  border: 1px solid #dce2ee;
+
+  border-radius: 12px;
+
+  background: #fff;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+
+}
+
+
+
+/* ==========================================================
+
+   SELECTED IMAGE
+
+   The selected card displays only the image.
+
+\========================================================== */
+
+
+
+.selected-image-wrapper {
+
+  position: relative;
+
+  width: 100%;
+
+  height: 175px;
+
+  background: #eef1f6;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  border-radius: 11px;
+
+  overflow: hidden;
+
+}
+
+
+
+.selected-image-wrapper img {
+
+  display: block;
+
+  width: 100%;
+
+  height: 100%;
+
+  object-fit: contain;
+
+}
+
+
+
+/* ==========================================================
+
+   PHOTO NUMBER BADGE
+
+\========================================================== */
+
+
+
+.selected-number {
+
+  position: absolute;
+
+  top: 10px;
+
+  left: 10px;
+
+  z-index: 2;
+
+  min-width: 30px;
+
+  height: 30px;
+
+  padding: 0 6px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #214fc4;
+
+  color: #fff;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+
+  box-sizing: border-box;
+
+}
+
+
+
+/* ==========================================================
+
+   REMOVE BUTTON
+
+   Fixed inside the image's top-right corner.
+
+\========================================================== */
+
+
+
+.remove-photo-btn {
+
+  position: absolute !important;
+
+  top: 8px;
+
+  right: 8px;
+
+  z-index: 5;
+
+  width: 36px !important;
+
+  height: 36px !important;
+
+  min-width: 36px !important;
+
+  padding: 0 !important;
+
+  display: flex !important;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 50% !important;
+
+  background: rgba(255, 255, 255, 0.96) !important;
+
+  color: #d32f2f !important;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+
+  line-height: 1;
+
+  transition:
+
+    background 0.2s ease,
+
+    transform 0.2s ease;
+
+}
+
+
+
+.remove-photo-btn:hover {
+
+  background: #fff !important;
+
+  transform: scale(1.06);
+
+}
+
+
+
+.remove-photo-btn mat-icon {
+
+  width: 20px;
+
+  height: 20px;
+
+  font-size: 20px;
+
+  line-height: 20px;
+
+  margin: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   WORKSPACE FOOTER
+
+\========================================================== */
+
+
+
+.ai-workspace-footer {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 16px;
+
+  margin-top: 20px;
+
+  padding-top: 18px;
+
+  border-top: 1px solid #e9edf5;
+
+}
+
+
+
+.selection-info {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  color: #67738a;
+
+  font-size: 14px;
+
+}
+
+
+
+.selection-info mat-icon {
+
+  color: #3156c4;
+
+}
+
+
+
+.analyze-button {
+
+  min-width: 210px;
+
+  min-height: 50px;
+
+  border-radius: 10px;
+
+  font-weight: 600;
+
+  font-size: 15px;
+
+}
+
+
+
+.analyze-button mat-icon {
+
+  margin-right: 6px;
+
+}
+
+
+
+/* ==========================================================
+
+   LOADING STATE
+
+\========================================================== */
+
+
+
+.ai-loading {
+
+  min-height: 350px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 12px;
+
+  color: #64748b;
+
+}
+
+
+
+.ai-loading h3 {
+
+  margin: 10px 0 0;
+
+  color: #33415c;
+
+}
+
+
+
+.ai-loading p {
+
+  margin: 0;
+
+  font-size: 14px;
+
+}
+
+
+
+/* ==========================================================
+
+   ERROR STATE
+
+\========================================================== */
+
+
+
+.ai-error {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 16px;
+
+  margin-bottom: 20px;
+
+  border-radius: 10px;
+
+  background: #fff0f0;
+
+  color: #b42318;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+.ai-error mat-icon {
+
+  flex-shrink: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   EMPTY GALLERY STATE
+
+\========================================================== */
+
+
+
+.ai-empty-state {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  text-align: center;
+
+  padding: 50px 15px;
+
+  color: #8290aa;
+
+}
+
+
+
+.ai-empty-state mat-icon {
+
+  font-size: 48px;
+
+  width: 48px;
+
+  height: 48px;
+
+}
+
+
+
+.ai-empty-state h3 {
+
+  color: #33415c;
+
+  margin: 16px 0 8px;
+
+}
+
+
+
+.ai-empty-state p {
+
+  font-size: 14px;
+
+}
+
+
+
+/* ==========================================================
+
+   AI ANALYSIS RESULTS
+
+\========================================================== */
+
+
+
+.analysis-results {
+
+  padding: 24px;
+
+  margin: 24px 20px;
+
+  background: #fff;
+
+  border-radius: 16px;
+
+  box-shadow: 0 4px 18px rgba(15, 35, 80, 0.08);
+
+  box-sizing: border-box;
+
+  min-width: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   RESULTS HEADER
+
+\========================================================== */
+
+
+
+.results-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 16px;
+
+  margin-bottom: 24px;
+
+}
+
+
+
+.results-header h2 {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  margin: 0 0 8px;
+
+  color: #172033;
+
+  font-size: 24px;
+
+  font-weight: 700;
+
+}
+
+
+
+.results-header h2 mat-icon {
+
+  color: #3156c4;
+
+  font-size: 28px;
+
+  width: 28px;
+
+  height: 28px;
+
+}
+
+
+
+.results-header p {
+
+  margin: 0;
+
+  color: #7b8496;
+
+  font-size: 14px;
+
+  line-height: 1.5;
+
+}
+
+
+
+.results-count {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 8px 14px;
+
+  border-radius: 20px;
+
+  background: #eaf0ff;
+
+  color: #214fc4;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+}
+
+
+
+/* ==========================================================
+
+   RESULT CARD
+
+\========================================================== */
+
+
+
+.analysis-result-card {
+
+  margin-bottom: 24px;
+
+  border: 1px solid #dce2ee;
+
+  border-radius: 14px;
+
+  background: #fff;
+
+  overflow: hidden;
+
+}
+
+
+
+.analysis-result-card:last-child {
+
+  margin-bottom: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   RESULT CARD HEADER
+
+\========================================================== */
+
+
+
+.result-card-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 16px 20px;
+
+  background: #f7f9fd;
+
+  border-bottom: 1px solid #e5eaf3;
+
+}
+
+
+
+.result-title {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  min-width: 0;
+
+}
+
+
+
+.result-title h3 {
+
+  margin: 0;
+
+  color: #172033;
+
+  font-size: 17px;
+
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+.result-number {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  min-width: 30px;
+
+  height: 30px;
+
+  padding: 0 6px;
+
+  border-radius: 50%;
+
+  background: #214fc4;
+
+  color: #fff;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  box-sizing: border-box;
+
+}
+
+
+
+.result-status {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 5px;
+
+  padding: 6px 10px;
+
+  border-radius: 20px;
+
+  background: #e8f7ed;
+
+  color: #16803d;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+}
+
+
+
+.result-status mat-icon {
+
+  font-size: 17px;
+
+  width: 17px;
+
+  height: 17px;
+
+}
+
+
+
+/* ==========================================================
+
+   RESULT BODY
+
+\========================================================== */
+
+
+
+.result-card-body {
+
+  padding: 20px;
+
+  min-width: 0;
+
+}
+
+
+
+/* ==========================================================
+
+   IMAGE TYPE
+
+\========================================================== */
+
+
+
+.result-image-type {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+
+}
+
+
+
+.result-label,
+
+.detail-label {
+
+  color: #77849a;
+
+  font-size: 13px;
+
+  font-weight: 500;
+
+}
+
+
+
+.image-type-badge {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  padding: 6px 12px;
+
+  border-radius: 20px;
+
+  background: #eaf0ff;
+
+  color: #3156c4;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+}
+
+
+
+/* ==========================================================
+
+   RESULT IMAGE SECTION
+
+\========================================================== */
+
+
+
+.result-image-section {
+
+  margin-bottom: 28px;
+
+}
+
+
+
+.result-section-heading {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 14px;
+
+}
+
+
+
+.result-section-heading h4 {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin: 0;
+
+  color: #26354d;
+
+  font-size: 17px;
+
+  font-weight: 600;
+
+}
+
+
+
+.result-section-heading h4 mat-icon {
+
+  color: #3156c4;
+
+}
+
+
+
+.damage-count {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  padding: 6px 10px;
+
+  border-radius: 20px;
+
+  background: #f0f3fa;
+
+  color: #52617a;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+}
+
+
+
+/* ==========================================================
+
+   IMAGE STAGE AND BOUNDING BOX OVERLAY
+
+\========================================================== */
+
+
+
+.result-image-stage {
+
+  position: relative;
+
+  width: 100%;
+
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  overflow: hidden;
+
+  border: 1px solid #dce2ee;
+
+  border-radius: 12px;
+
+  background: #eef1f6;
+
+  line-height: 0;
+
+}
+
+
+
+.result-main-image {
+
+  display: block;
+
+  width: 100%;
+
+  height: auto;
+
+  max-height: 650px;
+
+  object-fit: contain;
+
+  margin: 0 auto;
+
+}
+
+
+
+/*
+
+  The bounding-box layer covers the same area as the image.
+
+  The image must preserve its aspect ratio so percentage
+
+  coordinates align with the displayed image.
+
+*/
+
+
+
+.bounding-box-layer {
+
+  position: absolute;
+
+  inset: 0;
+
+  pointer-events: none;
+
+  overflow: hidden;
+
+}
+
+
+
+/* Individual detected damage box */
+
+
+
+.damage-bounding-box {
+
+  position: absolute;
+
+  box-sizing: border-box;
+
+  border: 3px solid #ff3b30;
+
+  background: rgba(255, 59, 48, 0.08);
+
+  border-radius: 2px;
+
+}
+
+
+
+/* Label displayed above the bounding box */
+
+
+
+.bounding-box-label {
+
+  position: absolute;
+
+  left: -3px;
+
+  top: -28px;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  max-width: 220px;
+
+  padding: 5px 9px;
+
+  background: #e52b24;
+
+  color: #fff;
+
+  border-radius: 5px 5px 5px 0;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  line-height: 1.3;
+
+  white-space: nowrap;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+
+}
+
+
+
+/* ==========================================================
+
+   IMAGE CAPTION
+
+\========================================================== */
+
+
+
+.image-caption {
+
+  margin: 10px 0 0;
+
+  text-align: center;
+
+  color: #8994a7;
+
+  font-size: 12px;
+
+  line-height: 1.5;
+
+}
+
+
+
+/* ==========================================================
+
+   DETECTED DAMAGES
+
+\========================================================== */
+
+
+
+.detected-damages-section {
+
+  margin-top: 24px;
+
+}
+
+
+
+.no-damage-state {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 18px;
+
+  border-radius: 10px;
+
+  background: #f0faf3;
+
+  color: #16803d;
+
+  font-size: 14px;
+
+}
+
+
+
+.no-damage-state mat-icon {
+
+  color: #16803d;
+
+}
+
+
+
+/* ==========================================================
+
+   INDIVIDUAL DAMAGE ITEM
+
+\========================================================== */
+
+
+
+.damage-item {
+
+  padding: 18px;
+
+  margin-bottom: 14px;
+
+  border: 1px solid #e1e7f0;
+
+  border-radius: 12px;
+
+  background: #f9faff;
+
+}
+
+
+
+.damage-item:last-child {
+
+  margin-bottom: 0;
+
+}
+
+
+
+.damage-item-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 18px;
+
+}
+
+
+
+.damage-item-title {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  min-width: 0;
+
+}
+
+
+
+.damage-item-title h4 {
+
+  margin: 0;
+
+  color: #26354d;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+.damage-index {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  min-width: 28px;
+
+  height: 28px;
+
+  padding: 0 5px;
+
+  border-radius: 50%;
+
+  background: #e9efff;
+
+  color: #3156c4;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  box-sizing: border-box;
+
+}
+
+
+
+/* ==========================================================
+
+   SEVERITY BADGES
+
+\========================================================== */
+
+
+
+.severity-badge {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 6px 12px;
+
+  border-radius: 20px;
+
+  background: #edf0f5;
+
+  color: #52617a;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  text-transform: capitalize;
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+
+}
+
+
+
+.severity-badge.minor,
+
+.severity-badge.low {
+
+  background: #fff0d8;
+
+  color: #9a5b00;
+
+}
+
+
+
+.severity-badge.moderate,
+
+.severity-badge.medium {
+
+  background: #fff0d8;
+
+  color: #a15b00;
+
+}
+
+
+
+.severity-badge.severe,
+
+.severity-badge.high,
+
+.severity-badge.critical {
+
+  background: #ffe5e5;
+
+  color: #c62828;
+
+}
+
+
+
+/* ==========================================================
+
+   DAMAGE DETAILS GRID
+
+\========================================================== */
+
+
+
+.damage-details-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 14px;
+
+  margin-bottom: 16px;
+
+}
+
+
+
+.damage-detail {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+
+  min-width: 0;
+
+  padding: 12px;
+
+  border-radius: 8px;
+
+  background: #fff;
+
+  border: 1px solid #edf0f6;
+
+}
+
+
+
+.damage-detail strong {
+
+  color: #26354d;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+/* ==========================================================
+
+   REPAIR / REPLACE BADGES
+
+\========================================================== */
+
+
+
+.repair-badge {
+
+  display: inline-flex;
+
+  align-self: flex-start;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 5px 10px;
+
+  border-radius: 20px;
+
+  background: #edf0f5;
+
+  color: #52617a;
+
+  font-size: 12px !important;
+
+  font-weight: 600 !important;
+
+  text-transform: uppercase;
+
+}
+
+
+
+.repair-badge.repair {
+
+  background: #e3f7e9;
+
+  color: #16803d;
+
+}
+
+
+
+.repair-badge.replace {
+
+  background: #ffe5e5;
+
+  color: #c62828;
+
+}
+
+
+
+/* ==========================================================
+
+   DAMAGE DESCRIPTION
+
+\========================================================== */
+
+
+
+.damage-description {
+
+  padding: 14px;
+
+  border-radius: 8px;
+
+  background: #fff;
+
+  border: 1px solid #edf0f6;
+
+}
+
+
+
+.damage-description p {
+
+  margin: 8px 0 0;
+
+  color: #52617a;
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+/* ==========================================================
+
+   RESPONSIVE: TABLET
+
+\========================================================== */
+
+
+
+@media (max-width: 1100px) {
+
+  .ai-analysis-layout {
+
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+
+  }
+
+
+
+  .ai-gallery-list {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+
+
+  .ai-drop-zone {
+
+    min-height: 400px;
+
+  }
+
+
+
+  .ai-drop-placeholder {
+
+    min-height: 355px;
+
+  }
+
+
+
+  .damage-details-grid {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+}
+
+
+
+/* ==========================================================
+
+   RESPONSIVE: SMALL TABLET
+
+\========================================================== */
+
+
+
+@media (max-width: 850px) {
+
+  .ai-analysis-layout {
+
+    grid-template-columns: 1fr;
+
+  }
+
+
+
+  .ai-gallery-list {
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  }
+
+
+
+  .ai-analysis-header {
+
+    flex-wrap: wrap;
+
+  }
+
+
+
+  .vehicle-info {
+
+    margin-left: auto;
+
+  }
+
+
+
+  .analysis-results {
+
+    margin: 20px;
+
+  }
+
+}
+
+
+
+/* ==========================================================
+
+   RESPONSIVE: MOBILE
+
+\========================================================== */
+
+
+
+@media (max-width: 600px) {
+
+  .ai-analysis-page {
+
+    padding: 10px;
+
+  }
+
+
+
+  .ai-analysis-header {
+
+    gap: 12px;
+
+    padding: 14px;
+
+  }
+
+
+
+  .header-title h2 {
+
+    font-size: 19px;
+
+  }
+
+
+
+  .vehicle-info {
+
+    width: 100%;
+
+    align-items: flex-start;
+
+    margin-left: 0;
+
+  }
+
+
+
+  .ai-gallery-panel,
+
+  .ai-workspace-panel {
+
+    padding: 14px;
+
+  }
+
+
+
+  .ai-gallery-list {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+
+
+  .ai-photo-image {
+
+    height: 120px;
+
+  }
+
+
+
+  .ai-drop-zone {
+
+    min-height: 320px;
+
+    padding: 12px;
+
+  }
+
+
+
+  .ai-drop-placeholder {
+
+    min-height: 280px;
+
+  }
+
+
+
+  .ai-selected-grid {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+  }
+
+
+
+  .selected-image-wrapper {
+
+    height: 130px;
+
+  }
+
+
+
+  .selected-number {
+
+    top: 7px;
+
+    left: 7px;
+
+    min-width: 26px;
+
+    height: 26px;
+
+    font-size: 11px;
+
+  }
+
+
+
+  .remove-photo-btn {
+
+    top: 6px;
+
+    right: 6px;
+
+    width: 32px !important;
+
+    height: 32px !important;
+
+    min-width: 32px !important;
+
+  }
+
+
+
+  .remove-photo-btn mat-icon {
+
+    width: 18px;
+
+    height: 18px;
+
+    font-size: 18px;
+
+    line-height: 18px;
+
+  }
+
+
+
+  .ai-workspace-footer {
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+  }
+
+
+
+  .analyze-button {
+
+    width: 100%;
+
+  }
+
+
+
+  /* RESULTS */
+
+
+
+  .analysis-results {
+
+    margin: 12px 10px;
+
+    padding: 14px;
+
+    border-radius: 12px;
+
+  }
+
+
+
+  .results-header {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+
+
+  .results-header h2 {
+
+    font-size: 21px;
+
+  }
+
+
+
+  .result-card-header {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+    padding: 14px;
+
+  }
+
+
+
+  .result-card-body {
+
+    padding: 14px;
+
+  }
+
+
+
+  .result-title h3 {
+
+    font-size: 15px;
+
+  }
+
+
+
+  .result-section-heading h4 {
+
+    font-size: 15px;
+
+  }
+
+
+
+  .result-image-stage {
+
+    border-radius: 8px;
+
+  }
+
+
+
+  .damage-details-grid {
+
+    grid-template-columns: 1fr;
+
+    gap: 10px;
+
+  }
+
+
+
+  .damage-item {
+
+    padding: 12px;
+
+  }
+
+
+
+  .damage-item-header {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+
+
+  .damage-item-title h4 {
+
+    font-size: 15px;
+
+  }
+
+
+
+  .damage-description {
+
+    padding: 12px;
+
+  }
+
+
+
+  .bounding-box-label {
+
+    max-width: 150px;
+
+    font-size: 10px;
+
+    padding: 4px 6px;
+
+  }
+
+
+
+  .damage-bounding-box {
+
+    border-width: 2px;
+
+  }
+
+}
+
+
+
+/* ==========================================================
+
+   RESPONSIVE: VERY SMALL MOBILE
+
+\========================================================== */
+
+
+
+@media (max-width: 380px) {
+
+  .ai-selected-grid {
+
+    grid-template-columns: 1fr;
+
+  }
+
+
+
+  .selected-image-wrapper {
+
+    height: 180px;
+
+  }
+
+
+
+  .ai-gallery-list {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+
+
+  .panel-header h3 {
+
+    font-size: 16px;
+
+  }
+
+
+
+  .panel-header p {
+
+    font-size: 12px;
+
+  }
+
+}
+
+
+
+/* Gallery cards show only the photo */
+
+.ai-photo-card {
+
+  overflow: hidden;
+
+}
+
+
+
+.ai-photo-image {
+
+  width: 100%;
+
+  height: 180px;
+
+  overflow: hidden;
+
+  background: #eef2f7;
+
+}
+
+
+
+.ai-photo-image img {
+
+  width: 100%;
+
+  height: 100%;
+
+  object-fit: contain;
+
+}
+
+
+
+/* Workspace selected photos */
+
+.ai-selected-card {
+
+  position: relative;
+
+  overflow: hidden;
+
+}
+
+
+
+.selected-image-wrapper {
+
+  position: relative;
+
+  width: 100%;
+
+  height: 180px;
+
+  overflow: hidden;
+
+  border-radius: 10px;
+
+}
+
+
+
+.selected-image-wrapper img {
+
+  width: 100%;
+
+  height: 100%;
+
+  object-fit: contain;
+
+}
+
+
+
+/* Remove any leftover filename spacing */
+
+.ai-photo-details,
+
+.selected-photo-details {
+
+  display: none;
+
+}
+
+
+
+
+
+.ai-analysis-loading {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 16px;
+
+  padding: 24px;
+
+  margin-top: 16px;
+
+  background: #eff6ff;
+
+  border: 1px solid #bfdbfe;
+
+  border-radius: 12px;
+
+}
+
+
+
+.ai-analysis-loading h3 {
+
+  margin: 0 0 6px;
+
+  font-size: 16px;
+
+}
+
+
+
+.ai-analysis-loading p {
+
+  margin: 0;
+
+  color: #64748b;
+
+}
+
+.results-report-actions {
+
+  display: flex;
+
+  justify-content: flex-end;
+
+  align-items: center;
+
+  width: 100%;
+
+}
+
+
+
+.result-vehicle-info,
+
+.result-cost-summary {
+
+  margin-top: 18px;
+
+  padding: 16px;
+
+  border: 1px solid #e0e0e0;
+
+  border-radius: 8px;
+
+  background: #fff;
+
+}
+
+
+
+.result-cost-summary {
+
+  background: #f8fafc;
+
+}
+
+
+
+.result-vehicle-info .result-section-heading,
+
+.result-cost-summary .result-section-heading {
+
+  margin-bottom: 12px;
+
+}
+
+
+
+.result-cost-summary .damage-detail strong {
+
+  color: #1565c0;
+
 }
 
 /* ==========================================================
-   PANEL HEADERS
+   SURVEYMASTER AI REPORT - NEW REPORT LAYOUT
+   Added without removing the existing gallery/workspace styles.
 ========================================================== */
 
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
+.ai-analysis-page,
+.analysis-results {
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-.panel-header h3 {
+.ai-analysis-header {
+  background: linear-gradient(110deg, #142b50 0%, #214fc4 100%);
+}
+
+.header-title p {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+}
+
+.ai-photo-card {
+  min-width: 0;
+}
+
+.ai-photo-card img,
+.ai-selected-card img {
+  user-select: none;
+}
+
+.ai-selection-warning {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  color: #172033;
-  font-size: 19px;
-  font-weight: 600;
-  margin: 0 0 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f4d28a;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #8a5a00;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.panel-header h3 mat-icon {
-  color: #3156c4;
+.ai-selection-warning mat-icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
 }
 
-.panel-header p {
-  margin: 0;
-  color: #7b8496;
+.footer-warning {
+  margin-top: 12px;
+}
+
+.ai-report-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  border-radius: 8px;
   font-size: 13px;
   line-height: 1.5;
 }
 
-.photo-count {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 50px;
-  background: #e9efff;
-  color: #214fc4;
-  font-weight: 600;
-  box-sizing: border-box;
-  flex-shrink: 0;
+.ai-report-error {
+  border: 1px solid #f2b8b5;
+  background: #fff1f0;
+  color: #a52822;
 }
 
-/* ==========================================================
-   LEFT PHOTO GALLERY
-========================================================== */
-
-.ai-gallery-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-content: start;
-  min-height: 200px;
+.ai-report-success {
+  border: 1px solid #b7e2c3;
+  background: #effaf2;
+  color: #176b35;
 }
 
-.ai-photo-card {
-  position: relative;
-  border: 1px solid #dce2ee;
-  border-radius: 12px;
-  background: #fff;
-  overflow: hidden;
-  cursor: grab;
-  transition:
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+.ai-report-message mat-icon {
+  flex: 0 0 auto;
 }
-
-.ai-photo-card:hover {
-  border-color: #9aafe8;
-  box-shadow: 0 4px 14px rgba(33, 79, 196, 0.12);
-}
-
-.ai-photo-card.selected {
-  border: 2px solid #3156c4;
-}
-
-.ai-photo-card:active {
-  cursor: grabbing;
-}
-
-.ai-photo-image {
-  position: relative;
-  height: 145px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #eef1f6;
-  overflow: hidden;
-}
-
-.ai-photo-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* ==========================================================
-   IMAGE LOADING / ERROR
-========================================================== */
-
-.image-loading,
-.image-error {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: #7c8799;
-  font-size: 12px;
-  background: #eef1f6;
-}
-
-.image-error mat-icon {
-  font-size: 30px;
-  width: 30px;
-  height: 30px;
-}
-
-/* ==========================================================
-   PHOTO DETAILS IN GALLERY
-========================================================== */
-
-.ai-photo-details {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 12px 10px 8px;
-  overflow-wrap: anywhere;
-}
-
-.ai-photo-details strong {
-  font-size: 14px;
-  color: #172033;
-  line-height: 1.4;
-}
-
-.ai-photo-details small {
-  color: #7c8799;
-  font-size: 12px;
-}
-
-.selected-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 10px 8px;
-  color: #16803d;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.selected-badge mat-icon {
-  font-size: 17px;
-  width: 17px;
-  height: 17px;
-}
-
-.drag-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 10px;
-  background: #f7f9fd;
-  color: #7a87a0;
-  font-size: 11px;
-  border-top: 1px solid #edf0f6;
-}
-
-.drag-hint mat-icon {
-  font-size: 17px;
-  width: 17px;
-  height: 17px;
-}
-
-/* ==========================================================
-   RIGHT WORKSPACE
-========================================================== */
-
-.ai-drop-zone {
-  min-height: 480px;
-  padding: 20px;
-  border: 2px dashed #b9c8e5;
-  border-radius: 12px;
-  background: #f9faff;
-  box-sizing: border-box;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.ai-drop-zone.cdk-drop-list-receiving {
-  background: #edf2ff;
-  border-color: #3156c4;
-}
-
-.ai-drop-zone.has-photos {
-  background: #fff;
-  border-style: solid;
-  border-color: #dce2ee;
-}
-
-/* ==========================================================
-   EMPTY DROP PLACEHOLDER
-========================================================== */
-
-.ai-drop-placeholder {
-  min-height: 435px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  color: #8290aa;
-}
-
-.placeholder-icon {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: #eaf0ff;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 18px;
-}
-
-.placeholder-icon mat-icon {
-  font-size: 46px;
-  width: 46px;
-  height: 46px;
-  color: #3156c4;
-}
-
-.ai-drop-placeholder h3 {
-  color: #33415c;
-  font-size: 20px;
-  margin: 0 0 10px;
-}
-
-.ai-drop-placeholder p {
-  max-width: 340px;
-  font-size: 14px;
-  line-height: 1.7;
-  margin: 0;
-}
-
-/* ==========================================================
-   SELECTED PHOTO GRID
-========================================================== */
-
-.ai-selected-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 16px;
-  align-content: start;
-}
-
-.ai-selected-card {
-  position: relative;
-  min-width: 0;
-  border: 1px solid #dce2ee;
-  border-radius: 12px;
-  background: #fff;
-  overflow: visible;
-  box-sizing: border-box;
-}
-
-/* ==========================================================
-   SELECTED IMAGE
-   The selected card displays only the image.
-========================================================== */
-
-.selected-image-wrapper {
-  position: relative;
-  width: 100%;
-  height: 175px;
-  background: #eef1f6;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: 11px;
-  overflow: hidden;
-}
-
-.selected-image-wrapper img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* ==========================================================
-   PHOTO NUMBER BADGE
-========================================================== */
-
-.selected-number {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 2;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #214fc4;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  box-sizing: border-box;
-}
-
-/* ==========================================================
-   REMOVE BUTTON
-   Fixed inside the image's top-right corner.
-========================================================== */
-
-.remove-photo-btn {
-  position: absolute !important;
-  top: 8px;
-  right: 8px;
-  z-index: 5;
-  width: 36px !important;
-  height: 36px !important;
-  min-width: 36px !important;
-  padding: 0 !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  color: #d32f2f !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  line-height: 1;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-
-.remove-photo-btn:hover {
-  background: #fff !important;
-  transform: scale(1.06);
-}
-
-.remove-photo-btn mat-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-  line-height: 20px;
-  margin: 0;
-}
-
-/* ==========================================================
-   WORKSPACE FOOTER
-========================================================== */
-
-.ai-workspace-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid #e9edf5;
-}
-
-.selection-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #67738a;
-  font-size: 14px;
-}
-
-.selection-info mat-icon {
-  color: #3156c4;
-}
-
-.analyze-button {
-  min-width: 210px;
-  min-height: 50px;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.analyze-button mat-icon {
-  margin-right: 6px;
-}
-
-/* ==========================================================
-   LOADING STATE
-========================================================== */
-
-.ai-loading {
-  min-height: 350px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  color: #64748b;
-}
-
-.ai-loading h3 {
-  margin: 10px 0 0;
-  color: #33415c;
-}
-
-.ai-loading p {
-  margin: 0;
-  font-size: 14px;
-}
-
-/* ==========================================================
-   ERROR STATE
-========================================================== */
-
-.ai-error {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  margin-bottom: 20px;
-  border-radius: 10px;
-  background: #fff0f0;
-  color: #b42318;
-  overflow-wrap: anywhere;
-}
-
-.ai-error mat-icon {
-  flex-shrink: 0;
-}
-
-/* ==========================================================
-   EMPTY GALLERY STATE
-========================================================== */
-
-.ai-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 50px 15px;
-  color: #8290aa;
-}
-
-.ai-empty-state mat-icon {
-  font-size: 48px;
-  width: 48px;
-  height: 48px;
-}
-
-.ai-empty-state h3 {
-  color: #33415c;
-  margin: 16px 0 8px;
-}
-
-.ai-empty-state p {
-  font-size: 14px;
-}
-
-/* ==========================================================
-   AI ANALYSIS RESULTS
-========================================================== */
 
 .analysis-results {
   padding: 24px;
   margin: 24px 20px;
-  background: #fff;
+  border: 1px solid #e1e7f0;
   border-radius: 16px;
+  background: #f3f6fb;
   box-shadow: 0 4px 18px rgba(15, 35, 80, 0.08);
   box-sizing: border-box;
   min-width: 0;
 }
 
-/* ==========================================================
-   RESULTS HEADER
-========================================================== */
-
 .results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
+  padding: 4px 2px 20px;
+  border-bottom: 1px solid #dce3ef;
+}
+
+.report-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #3156c4;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
 }
 
 .results-header h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0 0 8px;
-  color: #172033;
-  font-size: 24px;
+  color: #172b4d;
+  font-size: 25px;
   font-weight: 700;
-}
-
-.results-header h2 mat-icon {
-  color: #3156c4;
-  font-size: 28px;
-  width: 28px;
-  height: 28px;
 }
 
 .results-header p {
   margin: 0;
-  color: #7b8496;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.results-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 14px;
-  border-radius: 20px;
-  background: #eaf0ff;
-  color: #214fc4;
+  color: #6b7890;
   font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
-/* ==========================================================
-   RESULT CARD
-========================================================== */
-
-.analysis-result-card {
-  margin-bottom: 24px;
-  border: 1px solid #dce2ee;
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.analysis-result-card:last-child {
-  margin-bottom: 0;
-}
-
-/* ==========================================================
-   RESULT CARD HEADER
-========================================================== */
-
-.result-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  background: #f7f9fd;
-  border-bottom: 1px solid #e5eaf3;
-}
-
-.result-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.result-title h3 {
-  margin: 0;
-  color: #172033;
-  font-size: 17px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.result-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: 50%;
-  background: #214fc4;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  box-sizing: border-box;
-}
-
-.result-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background: #e8f7ed;
-  color: #16803d;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.result-status mat-icon {
-  font-size: 17px;
-  width: 17px;
-  height: 17px;
-}
-
-/* ==========================================================
-   RESULT BODY
-========================================================== */
-
-.result-card-body {
-  padding: 20px;
-  min-width: 0;
-}
-
-/* ==========================================================
-   IMAGE TYPE
-========================================================== */
-
-.result-image-type {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.result-label,
-.detail-label {
-  color: #77849a;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.image-type-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  border-radius: 20px;
-  background: #eaf0ff;
-  color: #3156c4;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* ==========================================================
-   RESULT IMAGE SECTION
-========================================================== */
-
-.result-image-section {
-  margin-bottom: 28px;
-}
-
-.result-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.result-section-heading h4 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: #26354d;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.result-section-heading h4 mat-icon {
-  color: #3156c4;
-}
-
-.damage-count {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background: #f0f3fa;
-  color: #52617a;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* ==========================================================
-   IMAGE STAGE AND BOUNDING BOX OVERLAY
-========================================================== */
-
-.result-image-stage {
-  position: relative;
+.assessment-report-page,
+.assessment-cost-page,
+.photo-wise-report-page {
   width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  overflow: hidden;
-  border: 1px solid #dce2ee;
-  border-radius: 12px;
-  background: #eef1f6;
-  line-height: 0;
-}
-
-.result-main-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 650px;
-  object-fit: contain;
-  margin: 0 auto;
-}
-
-/*
-  The bounding-box layer covers the same area as the image.
-  The image must preserve its aspect ratio so percentage
-  coordinates align with the displayed image.
-*/
-
-.bounding-box-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/* Individual detected damage box */
-
-.damage-bounding-box {
-  position: absolute;
-  box-sizing: border-box;
-  border: 3px solid #ff3b30;
-  background: rgba(255, 59, 48, 0.08);
-  border-radius: 2px;
-}
-
-/* Label displayed above the bounding box */
-
-.bounding-box-label {
-  position: absolute;
-  left: -3px;
-  top: -28px;
-  display: inline-flex;
-  align-items: center;
-  max-width: 220px;
-  padding: 5px 9px;
-  background: #e52b24;
-  color: #fff;
-  border-radius: 5px 5px 5px 0;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-}
-
-/* ==========================================================
-   IMAGE CAPTION
-========================================================== */
-
-.image-caption {
-  margin: 10px 0 0;
-  text-align: center;
-  color: #8994a7;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* ==========================================================
-   DETECTED DAMAGES
-========================================================== */
-
-.detected-damages-section {
-  margin-top: 24px;
-}
-
-.no-damage-state {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 18px;
-  border-radius: 10px;
-  background: #f0faf3;
-  color: #16803d;
-  font-size: 14px;
-}
-
-.no-damage-state mat-icon {
-  color: #16803d;
-}
-
-/* ==========================================================
-   INDIVIDUAL DAMAGE ITEM
-========================================================== */
-
-.damage-item {
-  padding: 18px;
-  margin-bottom: 14px;
-  border: 1px solid #e1e7f0;
-  border-radius: 12px;
-  background: #f9faff;
-}
-
-.damage-item:last-child {
-  margin-bottom: 0;
-}
-
-.damage-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.damage-item-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.damage-item-title h4 {
-  margin: 0;
-  color: #26354d;
-  font-size: 16px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.damage-index {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 5px;
-  border-radius: 50%;
-  background: #e9efff;
-  color: #3156c4;
-  font-size: 12px;
-  font-weight: 600;
-  box-sizing: border-box;
-}
-
-/* ==========================================================
-   SEVERITY BADGES
-========================================================== */
-
-.severity-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 12px;
-  border-radius: 20px;
-  background: #edf0f5;
-  color: #52617a;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: capitalize;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.severity-badge.minor,
-.severity-badge.low {
-  background: #fff0d8;
-  color: #9a5b00;
-}
-
-.severity-badge.moderate,
-.severity-badge.medium {
-  background: #fff0d8;
-  color: #a15b00;
-}
-
-.severity-badge.severe,
-.severity-badge.high,
-.severity-badge.critical {
-  background: #ffe5e5;
-  color: #c62828;
-}
-
-/* ==========================================================
-   DAMAGE DETAILS GRID
-========================================================== */
-
-.damage-details-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.damage-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px;
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 30px;
+  border: 1px solid #dce3ed;
   border-radius: 8px;
   background: #fff;
-  border: 1px solid #edf0f6;
+  color: #172033;
+  box-shadow: 0 5px 20px rgba(20, 43, 80, 0.07);
+  box-sizing: border-box;
 }
 
-.damage-detail strong {
-  color: #26354d;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
+.report-brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 3px solid #17365f;
+}
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 8px;
+  background: #17365f;
+  color: #fff;
+}
+
+.brand-mark mat-icon {
+  width: 25px;
+  height: 25px;
+  font-size: 25px;
+}
+
+.report-brand h3 {
+  margin: 0;
+  color: #17365f;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.report-brand span {
+  display: block;
+  margin-top: 4px;
+  color: #758198;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.report-brand-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+}
+
+.report-brand-right strong {
+  color: #17365f;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+}
+
+.report-brand-right span {
+  color: #758198;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.report-title-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 20px 0;
+  padding: 20px 22px;
+  border-radius: 8px;
+  background: #edf3fb;
+  border-left: 5px solid #214fc4;
+}
+
+.report-title-main > span {
+  color: #3156c4;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.report-title-main h1 {
+  margin: 7px 0;
+  color: #17365f;
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.report-title-main p {
+  margin: 0;
+  color: #687790;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+.report-registration {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 180px;
+  padding: 12px 14px;
+  border: 1px solid #d7e1ef;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.report-registration span,
+.report-registration small {
+  color: #718098;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.report-registration strong {
+  color: #17365f;
+  font-size: 17px;
   overflow-wrap: anywhere;
 }
 
-/* ==========================================================
-   REPAIR / REPLACE BADGES
-========================================================== */
+.report-section {
+  margin-top: 22px;
+}
 
-.repair-badge {
+.report-section-heading,
+.report-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #dce3ed;
+}
+
+.report-section-heading h3,
+.report-table-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #17365f;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.report-section-heading mat-icon {
+  color: #3156c4;
+}
+
+.report-table-heading span {
+  color: #7b879b;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.case-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid #e0e6ef;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.case-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-right: 1px solid #e8edf4;
+  border-bottom: 1px solid #e8edf4;
+}
+
+.case-detail span {
+  color: #7a879b;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.case-detail strong {
+  color: #26354d;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.report-statistics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.report-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px;
+  border: 1px solid #dce5f1;
+  border-radius: 7px;
+  background: #f7f9fd;
+}
+
+.report-stat-card strong {
+  color: #17365f;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.report-stat-card span {
+  color: #718098;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.report-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.consolidated-damage-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 11px;
+}
+
+.consolidated-damage-table thead {
+  background: #17365f;
+  color: #fff;
+}
+
+.consolidated-damage-table th {
+  padding: 11px 9px;
+  font-size: 9px;
+  font-weight: 800;
+  text-align: left;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.consolidated-damage-table td {
+  padding: 11px 9px;
+  border-bottom: 1px solid #e5eaf1;
+  color: #34435b;
+  vertical-align: top;
+}
+
+.consolidated-damage-table tbody tr:nth-child(even) {
+  background: #f7f9fc;
+}
+
+.consolidated-damage-table td strong {
+  color: #26354d;
+  font-size: 11px;
+}
+
+.consolidated-damage-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #7b879b;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.table-index {
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
   justify-content: center;
-  padding: 5px 10px;
-  border-radius: 20px;
-  background: #edf0f5;
-  color: #52617a;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #eaf0ff;
+  color: #214fc4;
+  font-weight: 700;
+}
+
+.table-action {
+  color: #3156a5 !important;
   text-transform: uppercase;
 }
 
-.repair-badge.repair {
-  background: #e3f7e9;
-  color: #16803d;
+.table-cost {
+  color: #176b45 !important;
 }
 
-.repair-badge.replace {
-  background: #ffe5e5;
-  color: #c62828;
+.table-empty {
+  padding: 24px !important;
+  color: #7b879b !important;
+  text-align: center;
 }
 
-/* ==========================================================
-   DAMAGE DESCRIPTION
-========================================================== */
+.report-disclaimer {
+  margin: 10px 0 0;
+  color: #7b879b;
+  font-size: 10px;
+  line-height: 1.5;
+  font-style: italic;
+}
 
-.damage-description {
+.report-photo-cost {
+  margin-top: 12px;
   padding: 14px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid #edf0f6;
+  border: 1px solid #e0e6ef;
+  border-radius: 7px;
+  background: #fbfcfe;
 }
 
-.damage-description p {
-  margin: 8px 0 0;
-  color: #52617a;
-  font-size: 14px;
-  line-height: 1.7;
+.photo-cost-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.photo-cost-heading strong {
+  color: #17365f;
+  font-size: 12px;
+}
+
+.photo-cost-heading span {
+  color: #718098;
+  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
-/* ==========================================================
-   RESPONSIVE: TABLET
-========================================================== */
-
-@media (max-width: 1100px) {
-  .ai-analysis-layout {
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-  }
-
-  .ai-gallery-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ai-drop-zone {
-    min-height: 400px;
-  }
-
-  .ai-drop-placeholder {
-    min-height: 355px;
-  }
-
-  .damage-details-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.cost-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-/* ==========================================================
-   RESPONSIVE: SMALL TABLET
-========================================================== */
-
-@media (max-width: 850px) {
-  .ai-analysis-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .ai-gallery-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ai-analysis-header {
-    flex-wrap: wrap;
-  }
-
-  .vehicle-info {
-    margin-left: auto;
-  }
-
-  .analysis-results {
-    margin: 20px;
-  }
+.cost-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e4eaf2;
+  border-radius: 6px;
+  background: #fff;
 }
 
-/* ==========================================================
-   RESPONSIVE: MOBILE
-========================================================== */
-
-@media (max-width: 600px) {
-  .ai-analysis-page {
-    padding: 10px;
-  }
-
-  .ai-analysis-header {
-    gap: 12px;
-    padding: 14px;
-  }
-
-  .header-title h2 {
-    font-size: 19px;
-  }
-
-  .vehicle-info {
-    width: 100%;
-    align-items: flex-start;
-    margin-left: 0;
-  }
-
-  .ai-gallery-panel,
-  .ai-workspace-panel {
-    padding: 14px;
-  }
-
-  .ai-gallery-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ai-photo-image {
-    height: 120px;
-  }
-
-  .ai-drop-zone {
-    min-height: 320px;
-    padding: 12px;
-  }
-
-  .ai-drop-placeholder {
-    min-height: 280px;
-  }
-
-  .ai-selected-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .selected-image-wrapper {
-    height: 130px;
-  }
-
-  .selected-number {
-    top: 7px;
-    left: 7px;
-    min-width: 26px;
-    height: 26px;
-    font-size: 11px;
-  }
-
-  .remove-photo-btn {
-    top: 6px;
-    right: 6px;
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-  }
-
-  .remove-photo-btn mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    line-height: 18px;
-  }
-
-  .ai-workspace-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .analyze-button {
-    width: 100%;
-  }
-
-  /* RESULTS */
-
-  .analysis-results {
-    margin: 12px 10px;
-    padding: 14px;
-    border-radius: 12px;
-  }
-
-  .results-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .results-header h2 {
-    font-size: 21px;
-  }
-
-  .result-card-header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 14px;
-  }
-
-  .result-card-body {
-    padding: 14px;
-  }
-
-  .result-title h3 {
-    font-size: 15px;
-  }
-
-  .result-section-heading h4 {
-    font-size: 15px;
-  }
-
-  .result-image-stage {
-    border-radius: 8px;
-  }
-
-  .damage-details-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .damage-item {
-    padding: 12px;
-  }
-
-  .damage-item-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .damage-item-title h4 {
-    font-size: 15px;
-  }
-
-  .damage-description {
-    padding: 12px;
-  }
-
-  .bounding-box-label {
-    max-width: 150px;
-    font-size: 10px;
-    padding: 4px 6px;
-  }
-
-  .damage-bounding-box {
-    border-width: 2px;
-  }
+.cost-summary-item span {
+  color: #7b879b;
+  font-size: 10px;
+  text-transform: capitalize;
 }
 
-/* ==========================================================
-   RESPONSIVE: VERY SMALL MOBILE
-========================================================== */
-
-@media (max-width: 380px) {
-  .ai-selected-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .selected-image-wrapper {
-    height: 180px;
-  }
-
-  .ai-gallery-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .panel-header h3 {
-    font-size: 16px;
-  }
-
-  .panel-header p {
-    font-size: 12px;
-  }
+.cost-summary-item strong {
+  color: #176b45;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
-/* Gallery cards show only the photo */
-.ai-photo-card {
-  overflow: hidden;
+.cost-not-available {
+  margin: 0;
+  color: #8994a7;
+  font-size: 11px;
+  font-style: italic;
 }
 
-.ai-photo-image {
+.surveyor-confirmation-section {
+  margin-top: 22px;
+  padding: 15px 17px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+  background: #f7f9fc;
+}
+
+.surveyor-confirmation-section h3,
+.surveyor-review-section h3 {
+  margin: 0 0 10px;
+  color: #17365f;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.surveyor-confirmation-section p {
+  margin: 6px 0;
+  color: #52617a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.surveyor-review-section {
+  margin-top: 15px;
+  padding: 15px 17px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+}
+
+.surveyor-review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+}
+
+.surveyor-review-heading h3 {
   width: 100%;
-  height: 180px;
-  overflow: hidden;
-  background: #eef2f7;
 }
 
-.ai-photo-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.surveyor-review-heading span,
+.surveyor-signature-row {
+  color: #52617a;
+  font-size: 10px;
 }
 
-/* Workspace selected photos */
-.ai-selected-card {
-  position: relative;
-  overflow: hidden;
+.surveyor-signature-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e5eaf1;
 }
 
-.selected-image-wrapper {
-  position: relative;
-  width: 100%;
-  height: 180px;
-  overflow: hidden;
-  border-radius: 10px;
+.surveyor-remarks {
+  margin-top: 16px;
+  color: #52617a;
+  font-size: 10px;
 }
 
-.selected-image-wrapper img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.surveyor-remarks div {
+  height: 22px;
+  border-bottom: 1px solid #dce3ed;
 }
 
-/* Remove any leftover filename spacing */
-.ai-photo-details,
-.selected-photo-details {
-  display: none;
+.report-page-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid #dce3ed;
+  color: #8994a7;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
 }
 
+.photo-report-heading {
+  margin: 22px 0 16px;
+}
 
-.ai-analysis-loading {
+.photo-report-heading h2 {
+  margin: 0 0 7px;
+  color: #17365f;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.photo-report-heading p {
+  margin: 0;
+  color: #718098;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.photo-findings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.photo-finding-card {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  background: #fff;
+  break-inside: avoid;
+}
+
+.photo-finding-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.photo-finding-header > strong {
+  color: #17365f;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.photo-filename {
+  margin: 7px 0 10px;
+  color: #718098;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.photo-finding-image {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 24px;
-  margin-top: 16px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 12px;
+  min-height: 170px;
+  max-height: 320px;
+  overflow: hidden;
+  border: 1px solid #e0e6ef;
+  border-radius: 6px;
+  background: #f1f4f8;
 }
 
-.ai-analysis-loading h3 {
-  margin: 0 0 6px;
-  font-size: 16px;
+.photo-finding-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
-.ai-analysis-loading p {
-  margin: 0;
-  color: #64748b;
+.photo-findings-count {
+  margin: 12px 0 8px;
+  color: #3156c4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
 }
+
+.photo-finding-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #e8edf4;
+  border-radius: 6px;
+  background: #f8fafd;
+  break-inside: avoid;
+}
+
+.finding-id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 29px;
+  height: 29px;
+  border-radius: 5px;
+  background: #eaf0ff;
+  color: #214fc4;
+  font-size: 10px;
+}
+
+.finding-description {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.finding-description strong {
+  color: #26354d;
+  font-size: 11px;
+}
+
+.finding-description span {
+  color: #687790;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.finding-description .finding-action {
+  color: #3156a5;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.finding-description .finding-cost {
+  color: #176b45;
+  font-weight: 700;
+}
+
+.photo-report-note {
+  margin: 18px 0 0;
+  color: #7b879b;
+  font-size: 10px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
 .results-report-actions {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px auto 0;
+  max-width: 1100px;
+  padding: 16px 18px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.report-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #65738a;
+  font-size: 12px;
+}
+
+.report-summary mat-icon {
+  color: #3156c4;
+}
+
+.print-report-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 7px;
+  font-weight: 700;
+}
+
+.print-report-button mat-icon {
+  margin-right: 7px;
+}
+
+@media (max-width: 850px) {
+  .assessment-report-page,
+  .photo-wise-report-page {
+    padding: 20px;
+  }
+
+  .case-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .photo-findings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .analysis-results {
+    margin: 12px 10px;
+    padding: 12px;
+  }
+
+  .assessment-report-page,
+  .photo-wise-report-page {
+    margin: 14px auto;
+    padding: 14px;
+  }
+
+  .report-brand-header,
+  .report-title-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .report-brand-right {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .report-registration {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .report-title-main h1 {
+    font-size: 19px;
+  }
+
+  .case-details-grid,
+  .report-statistics,
+  .cost-summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .report-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .report-table-heading span {
+    text-align: left;
+  }
+
+  .surveyor-signature-row,
+  .report-page-footer,
+  .results-report-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .results-report-actions {
+    padding: 14px;
+  }
+
+  .print-report-button {
+    width: 100%;
+  }
+}
+
+/* Print styling for the on-screen report preview.
+   The PDF generator still needs its own matching update. */
+@media print {
+  :host {
+    display: block;
+    background: #fff;
+  }
+
+  .ai-analysis-page,
+  .results-header,
+  .results-report-actions,
+  .ai-report-message {
+    display: none !important;
+  }
+
+  .analysis-results {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .assessment-report-page,
+  .photo-wise-report-page {
+    max-width: none;
+    margin: 0;
+    padding: 12mm;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .photo-finding-card,
+  .photo-finding-item,
+  .report-photo-cost,
+  .surveyor-confirmation-section,
+  .surveyor-review-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .consolidated-damage-table thead {
+    display: table-header-group;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .report-brand-header,
+  .report-title-banner,
+  .report-stat-card,
+  .cost-summary-item,
+  .photo-finding-card {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+.pdf-page {
   width: 100%;
+  max-width: 1100px;
+  margin: 0 auto 24px;
+  padding: 30px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.pdf-page .report-brand-header {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-page .report-photo-cost,
+.pdf-page .surveyor-confirmation-section,
+.pdf-page .surveyor-review-section,
+.pdf-page .photo-finding-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+
+.consolidated-damage-table {
+  th {
+    font-size: 10px;
+    padding: 9px 8px;
+  }
+
+  td {
+    font-size: 10px;
+    padding: 8px;
+  }
+
+  .table-cost {
+    font-size: 10px;
+  }
+
+  .total-estimated-row {
+    background: #eef3fa;
+    font-weight: 700;
+
+    td {
+      font-size: 11px;
+      padding: 11px 8px;
+      border-top: 2px solid #193b63;
+    }
+  }
 }

@@ -1462,21 +1462,31 @@
                 >
                 <input matInput formControlName="remarksLoss" />
               </mat-form-field>
-
+              <!----  change end by kishore on 17/11/26-->
               <mat-form-field
-                appearance="outline"
-                class="full-width cause-of-loss-field"
+              appearance="outline"
+              class="full-width cause-of-loss-field">
+              <mat-label>
+                <i class="fas fa-exclamation-circle"></i> Cause of Loss
+              </mat-label>
+              <textarea
+              matInput
+              formControlName="causeOfLoss"
+              rows="3"
+              maxlength="290"
+              placeholder="Enter cause of loss (maximum 290 characters)"
+              ></textarea>
+
+              <mat-hint align="end">
+                {{ lossDetailsForm.get('causeOfLoss')?.value?.length || 0 }}/290
+              </mat-hint>
+
+              <mat-error
+                *ngIf="lossDetailsForm.get('causeOfLoss')?.hasError('maxlength')"
               >
-                <mat-label
-                  ><i class="fas fa-exclamation-circle"></i> Cause of
-                  Loss</mat-label
-                >
-                <textarea
-                  matInput
-                  formControlName="causeOfLoss"
-                  rows="2"
-                ></textarea>
-              </mat-form-field>
+              Maximum 290 characters allowed.
+              </mat-error>
+            </mat-form-field>
             </div>
           </fieldset>
 
@@ -6586,6 +6596,6 @@
     }}</mat-icon>
   </div>
   <div class="drawer-content" *ngIf="showBottomPhotoViewer" style="position: relative; z-index: 2;">
-    <app-photo-viewer [isSmallSection]="true" (documentsChanged)="refreshAiDocuments()" [theme]="'glass'"></app-photo-viewer>
+    <app-photo-viewer [isSmallSection]="true" (documentsChanged)="refreshAiDocuments()" [theme]="'glass'" [vehicleMake]="vehicleForm.get('company')?.value || ''" [vehicleModel]="vehicleForm.get('model')?.value || ''" [vehicleSegment]="vehicleForm.get('bodyType')?.value || ''"></app-photo-viewer>
   </div>
 </div>

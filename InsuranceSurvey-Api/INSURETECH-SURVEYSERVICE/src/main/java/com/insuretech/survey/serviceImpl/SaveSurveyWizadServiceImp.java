@@ -526,81 +526,109 @@ public class SaveSurveyWizadServiceImp extends AbstractMasterRepository implemen
 				log.info("Respond : data save successfully Survey Wizad for  : " + CommonConstants.SAVE_FOR_LABOUR_DATA
 						+ "  Method Name" + methodName + " Class : " + this.getClass());
 			}
-			if ((surveyWizardModel.getDamageDetails() != null && !surveyWizardModel.getDamageDetails().isEmpty())
-					&& surveyWizardModel.getFlag() == 5) {
-				log.info("Request : Saving Survey Wizad for : " + CommonConstants.SAVE_FOR_DAMAGE_DATA + "  Method Name"
-						+ methodName + " Class : " + this.getClass());
-				saveFor = CommonConstants.SAVE_FOR_DAMAGE_DATA;
+			if (surveyWizardModel.getDamageDetails() != null
+			        && surveyWizardModel.getFlag() == 5) {
 
-				List<DamageDetailsModel> damageFormList = surveyWizardModel.getDamageDetails();
-				List<DamageDetails> damageDetailsList = damageDetailsRepo
-						.findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
+			    log.info("Saving Damage Details for insuranceGenId: {} and companyGenId: {}",
+			            insurenceGenId, companyGenId);
 
-				DamageDetailsModel damageForm = null;
-				DamageDetails damageDetails = null;
+			    saveFor = CommonConstants.SAVE_FOR_DAMAGE_DATA;
 
-				List<DamageDetails> savedDamageDetailsList = new ArrayList<>();
+			    List<DamageDetailsModel> damageFormList = surveyWizardModel.getDamageDetails();
 
-				if (damageDetailsList != null && !damageDetailsList.isEmpty()) {
-					int i;
-					for (i = 0; i < damageDetailsList.size(); i++) {
-						damageForm = damageFormList.get(i);
-						damageDetails = damageDetailsList.get(i);
-						BeanUtils.copyProperties(damageForm, damageDetails, "sr");
-						damageDetails.setInsurenceGenId(insurenceGenId);
-						damageDetails.setCompanyGenId(companyGenId);
-						damageDetails.setWorkedBySurveyName(workedBySurveyName);
-						damageDetails.setWorkedByUserId(workedByUserId);
-						damageDetails.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
-						DamageDetails savedDamageDetails = damageDetailsRepo.saveAndFlush(damageDetails);
+			    // 1. Fetch all existing records for this insurance and company
+			    List<DamageDetails> existingDamageDetails = damageDetailsRepo
+			            .findByInsurenceGenIdAndCompanyGenId(insurenceGenId, companyGenId);
 
-						savedDamageDetailsList.add(savedDamageDetails);
+			    if (existingDamageDetails == null) {
+			        existingDamageDetails = new ArrayList<>();
+			    }
 
-					}
+			    // 2. Create a lookup using database sr
+			    Map<Long, DamageDetails> existingBySr = new HashMap<>();
 
-					for (; i < damageFormList.size(); i++) {
-						damageForm = damageFormList.get(i);
-						damageDetails = new DamageDetails();
-						BeanUtils.copyProperties(damageForm, damageDetails, "sr");
-						damageDetails.setInsurenceGenId(insurenceGenId);
-						damageDetails.setCompanyGenId(companyGenId);
-						damageDetails.setWorkedBySurveyName(workedBySurveyName);
-						damageDetails.setWorkedByUserId(workedByUserId);
-						damageDetails.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
-						DamageDetails savedDamageDetails = damageDetailsRepo.saveAndFlush(damageDetails);
-						savedDamageDetailsList.add(savedDamageDetails);
-					}
+			    for (DamageDetails existing : existingDamageDetails) {
+			        existingBySr.put(existing.getSr(), existing);
+			    }
 
-				} else {
-					for (DamageDetailsModel damageForm1 : damageFormList) {
+			    // 3. Validate submitted IDs before changing anything
+			    Set<Long> submittedSrs = new HashSet<>();
 
-						damageDetails = new DamageDetails();
-						BeanUtils.copyProperties(damageForm1, damageDetails, "sr");
-						damageDetails.setInsurenceGenId(insurenceGenId);
-						damageDetails.setCompanyGenId(companyGenId);
-						damageDetails.setWorkedBySurveyName(workedBySurveyName);
-						damageDetails.setWorkedByUserId(workedByUserId);
-						damageDetails.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
-						DamageDetails savedDamageDetails = damageDetailsRepo.saveAndFlush(damageDetails);
+			    for (DamageDetailsModel form : damageFormList) {
 
-						savedDamageDetailsList.add(savedDamageDetails);
-					}
-				}
+			        if (form.getSr() != null) {
 
-				map.put("damageDetails", savedDamageDetailsList);
+			            if (!existingBySr.containsKey(form.getSr())) {
+			                throw new IllegalArgumentException(
+			                        "Invalid Damage Details sr: " + form.getSr());
+			            }
 
-				// Change -- Aman -- Start
-				if (currentStatus == CommonConstants.LOSS_DETAILS_FILLED) {
-					userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DAMAGE_DETAILS_FILLED);
-				}
-//					Change -- Aman -- End
+			            if (!submittedSrs.add(form.getSr())) {
+			                throw new IllegalArgumentException(
+			                        "Duplicate Damage Details sr: " + form.getSr());
+			            }
+			        }
+			    }
 
-				response.setData(map);
-				response.setHttpStatus(HttpStatus.OK);
-				response.setMessage("Data get Successfully");
+			    // 4. Insert new records and update existing records
+			    List<DamageDetails> savedDamageDetailsList = new ArrayList<>();
 
-				log.info("Respond : data save successfully Survey Wizad for  : " + CommonConstants.SAVE_FOR_DAMAGE_DATA
-						+ "  Method Name" + methodName + " Class : " + this.getClass());
+			    for (int i = 0; i < damageFormList.size(); i++) {
+
+			        DamageDetailsModel damageForm = damageFormList.get(i);
+
+			        DamageDetails damageDetails;
+			        boolean isNew = damageForm.getSr() == null;
+
+			        if (isNew) {
+			            damageDetails = new DamageDetails();
+			            damageDetails.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+			        } else {
+			            damageDetails = existingBySr.get(damageForm.getSr());
+			        }
+
+			        // Copy form values but preserve database identity
+			        BeanUtils.copyProperties(damageForm, damageDetails, "sr");
+
+			        // Display order is based on the submitted list position
+			        damageDetails.setOrderSr(i + 1);
+
+			        // Set trusted ownership and user details
+			        damageDetails.setInsurenceGenId(insurenceGenId);
+			        damageDetails.setCompanyGenId(companyGenId);
+			        damageDetails.setWorkedBySurveyName(workedBySurveyName);
+			        damageDetails.setWorkedByUserId(workedByUserId);
+
+			        if (!isNew) {
+			            damageDetails.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+			        }
+
+			        DamageDetails savedDamageDetails = damageDetailsRepo.saveAndFlush(damageDetails);
+
+			        savedDamageDetailsList.add(savedDamageDetails);
+			    }
+
+			    // 5. Delete records removed from the submitted form
+			    for (DamageDetails existing : existingDamageDetails) {
+
+			        if (!submittedSrs.contains(existing.getSr())) {
+			            damageDetailsRepo.delete(existing);
+			        }
+			    }
+
+			    // 6. Return saved records
+			    map.put("damageDetails", savedDamageDetailsList);
+
+			    if (currentStatus == CommonConstants.LOSS_DETAILS_FILLED) {
+			        userSurveyorBasicDetails.setCurrentStatus(CommonConstants.DAMAGE_DETAILS_FILLED);
+			    }
+
+			    response.setData(map);
+			    response.setHttpStatus(HttpStatus.OK);
+			    response.setMessage("Damage Details saved successfully");
+
+			    log.info("Damage Details saved successfully for insuranceGenId: {} and companyGenId: {}",
+			            insurenceGenId, companyGenId);
 			}
 			if (surveyWizardModel.getConclusionForm() != null) {
 				log.info("Request : Saving Survey Wizad for : " + CommonConstants.SAVE_FOR_CONCLUSION_DATA
@@ -1103,8 +1131,9 @@ if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 					.findByInsurenceGenIdAndCompanyGenIdOrderByOrderSrAsc(insurenceGenId, companyGenId);
 			List<LabourDetails> labourDetails = labourDetailsRepo
 					.findByInsurenceGenIdAndCompanyGenIdOrderByOrderSrAsc(insurenceGenId, companyGenId);
-			List<DamageDetails> damageDetails = damageDetailsRepo.findByInsurenceGenIdAndCompanyGenId(insurenceGenId,
-					companyGenId);
+			// Kishore ordering issue fix
+			List<DamageDetails> damageDetails = damageDetailsRepo
+			        .findByInsurenceGenIdAndCompanyGenIdOrderByOrderSrAsc(insurenceGenId, companyGenId);
 
 			CompanyRegistered companyDetails = companyRegisteredRepo.findByCompanyGenId(companyGenId);
 			Registered register = null;

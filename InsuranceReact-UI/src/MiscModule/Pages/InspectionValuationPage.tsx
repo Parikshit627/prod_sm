@@ -345,9 +345,19 @@ const [showValuation, setShowValuation] = React.useState(true);
           licenseNumber: companyRegistration.licenseNumber || 'NA',
           licenseValidity: formatLicenseValidity(companyRegistration.licenseValidity) || 'NA',
           registeredOffice: buildOfficeAddress(companyRegistration, '[InspectionValuationPage]') || 'NA',
-          mobile: companyRegistration.phoneNo
-            ? `+91${companyRegistration.phoneNo}`
-            : (localStorage.getItem('phoneNo') ? `+91${localStorage.getItem('phoneNo')}` : 'NA'),
+          mobile: [
+  companyRegistration.phoneNo
+    ? `+91${companyRegistration.phoneNo}`
+    : localStorage.getItem('phoneNo')
+      ? `+91${localStorage.getItem('phoneNo')}`
+      : null,
+
+  companyRegistration.otherPhoneNo
+    ? `+91${companyRegistration.otherPhoneNo}`
+    : null
+]
+  .filter(Boolean)
+  .join(' / '),
           email:
             companyRegistration.emailId ||
             localStorage.getItem('emailId') ||
