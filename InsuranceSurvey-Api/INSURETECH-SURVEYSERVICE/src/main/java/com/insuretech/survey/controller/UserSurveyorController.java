@@ -435,6 +435,23 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
 
     
 
+    @PostMapping("/sendFirstLoginEmail")
+    public ResponseModel sendFirstLoginEmail(@RequestBody CommonMailModel commonMailModel) {
+        ResponseModel response = new ResponseModel();
+
+        try {
+            response = emailServiceImpl.sendEmail(commonMailModel);
+
+            log.info("First login email response: {}", response.getMessage());
+
+        } catch (Exception e) {
+            log.error("Error sending first login email", e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("failure");
+        }
+
+        return response;
+    }
 }
 
 

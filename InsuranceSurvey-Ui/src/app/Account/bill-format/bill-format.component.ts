@@ -900,7 +900,12 @@ if (invoiceData.paymentInfo && this.bankAccounts.length > 0) {
         this.underwritingOfficeCode = invoiceData.consignee.officeCode || '';
         this.pan = invoiceData.receiver.pan || '';
         this.gst = invoiceData.receiver.gst || '';
-        this.refrenceNo = invoiceData.insuranceInfo.reportRefNumber || '';
+        this.refrenceNo =
+  invoiceData.referenceNumber ||
+  invoiceData.insuranceInfo?.reportRefNumber ||
+  '';
+
+this.referenceNumber = this.refrenceNo;
         this.policyType = invoiceData.insuranceInfo.policyNumber || '';
         this.policyStartDate = invoiceData.insuranceInfo.policyStartDate || '';
         this.claimNo = invoiceData.insuranceInfo.claimNumber || '';
@@ -1046,7 +1051,7 @@ this.shippedToOption =
 
         }
         this.invoiceForm.patchValue({
-          referenceNumber: this.refrenceNo,
+  referenceNumber: this.referenceNumber,
           subjectMatter: this.insuredName,
           billToOption: this.billToOption,
           shippedToOption: this.shippedToOption
@@ -1432,11 +1437,6 @@ get invoiceDateForInput(): string {
       this.updateSummary();
     }
 
-    // Ensure office data is present
-    if (!this.claimProcessdata || !this.underWrittingData) {
-      this.openConfirmationPopup('warning', 'Office data missing. Using default values.');
-      this.initializeDefaults();
-    }
 
     const invoicePayload = {
       userId: this.userId,
@@ -1444,7 +1444,12 @@ get invoiceDateForInput(): string {
       companyGenId: this.companyGenId,
       invoiceNo: this.invoiceData.invoiceNo,
       date: this.invoiceData.date,
-      referenceNumber: this.invoiceForm.get('referenceNumber')?.value,
+     referenceNumber: (
+  this.invoiceForm.get('referenceNumber')?.value ||
+  this.referenceNumber ||
+  this.refrenceNo ||
+  ''
+).trim(),
       // subjectMatter: this.invoiceForm.get('subjectMatter')?.value,
       subjectMatter: this.asset,
       billToOption: this.billToOption,

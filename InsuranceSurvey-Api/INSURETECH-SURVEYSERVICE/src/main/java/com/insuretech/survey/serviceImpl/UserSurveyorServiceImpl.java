@@ -1330,9 +1330,11 @@ public ResponseModel updateBasicDetails(
 	    List<AllModuleRequestResponseModel> combinedList = new ArrayList<>();
 
 	    try {
-	        // Filter by insurer name across all companies
-// No assigned companies: do not return any requests
-if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
+	       boolean isRole008 = roleId != null && roleId.contains("008");
+
+if (!isRole008 &&
+        (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty())) {
+
     Map<String, Object> result = new HashMap<>();
     result.put("data", new ArrayList<>());
     result.put("totalCount", 0);
@@ -1343,16 +1345,28 @@ if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
     return response;
 }
 
-// Keep only requests belonging to assigned companies
-StringBuilder motorWhere = new StringBuilder(
-    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
-    " AND u.companyGenId IN :assignedCompanyGenIds "
-);
+boolean hasInsurerName = fullName != null
+        && !fullName.trim().isEmpty()
+        && !"null".equalsIgnoreCase(fullName.trim());
 
-StringBuilder cattleWhere = new StringBuilder(
-    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
-    " AND u.companyGenId IN :assignedCompanyGenIds "
-);
+StringBuilder motorWhere = new StringBuilder(" WHERE 1=1 ");
+StringBuilder cattleWhere = new StringBuilder(" WHERE 1=1 ");
+
+if (!isRole008) {
+
+    motorWhere.append(" AND u.companyGenId IN :assignedCompanyGenIds ");
+    cattleWhere.append(" AND u.companyGenId IN :assignedCompanyGenIds ");
+
+    if (hasInsurerName) {
+        motorWhere.append(
+            " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+        );
+
+        cattleWhere.append(
+            " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+        );
+    }
+}
 
  if (branchId != null
 && !branchId.trim().isEmpty()
@@ -1374,30 +1388,80 @@ if (dashboardType != null) {
     }
 }
 
-	        // 1. Fetch Motor Data
-	        TypedQuery<AllModuleRequestResponseModel> mQuery = entityManager.createQuery(QueryConstants.MOTER_QUERY + motorWhere.toString(), AllModuleRequestResponseModel.class);
-	        mQuery.setParameter("fullName", fullName);
-					mQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+	        TypedQuery<AllModuleRequestResponseModel> mQuery =
+    entityManager.createQuery(
+        QueryConstants.MOTER_QUERY + motorWhere.toString(),
+        AllModuleRequestResponseModel.class
+    );
+
+if (!isRole008) {
+    mQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (hasInsurerName) {
+        mQuery.setParameter("fullName", fullName.trim());
+    }
+}
+if (branchId != null && !branchId.trim().isEmpty()
+        && !"null".equalsIgnoreCase(branchId.trim())) {
+    mQuery.setParameter("branchId", branchId.trim());
+}
+
 combinedList.addAll(mQuery.getResultList());
 
-	        // 2. Fetch Cattle Data
-	        TypedQuery<AllModuleRequestResponseModel> cQuery = entityManager.createQuery(QueryConstants.CATTLE_QUERY + cattleWhere.toString(), AllModuleRequestResponseModel.class);
-	        cQuery.setParameter("fullName", fullName);
-					cQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
-	        combinedList.addAll(cQuery.getResultList());
+	        TypedQuery<AllModuleRequestResponseModel> cQuery =
+    entityManager.createQuery(
+        QueryConstants.CATTLE_QUERY + cattleWhere.toString(),
+        AllModuleRequestResponseModel.class
+    );
 
-	        // 3. Calculate Count
-	        Query mCountQuery = entityManager.createQuery(QueryConstants.MOTER_COUNT_QUERY + motorWhere.toString());
-	        mCountQuery.setParameter("fullName", fullName);
-					mCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
-	        // if (useLoginId) mCountQuery.setParameter("loginId", userSurveyorLoginId);
-	        long mCount = (long) mCountQuery.getSingleResult();
+if (!isRole008) {
+    cQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (hasInsurerName) {
+        cQuery.setParameter("fullName", fullName.trim());
+    }
+}
+if (branchId != null && !branchId.trim().isEmpty()
+        && !"null".equalsIgnoreCase(branchId.trim())) {
+    cQuery.setParameter("branchId", branchId.trim());
+}
+
+combinedList.addAll(cQuery.getResultList());
+
+	       Query mCountQuery = entityManager.createQuery(
+    QueryConstants.MOTER_COUNT_QUERY + motorWhere.toString()
+);
+
+if (!isRole008) {
+    mCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (hasInsurerName) {
+        mCountQuery.setParameter("fullName", fullName.trim());
+    }
+}if (branchId != null && !branchId.trim().isEmpty()
+        && !"null".equalsIgnoreCase(branchId.trim())) {
+    mCountQuery.setParameter("branchId", branchId.trim());
+}
+
+long mCount = ((Number) mCountQuery.getSingleResult()).longValue();
 	                        
-	        Query cCountQuery = entityManager.createQuery(QueryConstants.CATTLE_COUNT_QUERY + cattleWhere.toString());
-	        cCountQuery.setParameter("fullName", fullName);
-					cCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
-	        // if (useLoginId) cCountQuery.setParameter("loginId", userSurveyorLoginId);
-	        long cCount = (long) cCountQuery.getSingleResult();
+	        Query cCountQuery = entityManager.createQuery(
+    QueryConstants.CATTLE_COUNT_QUERY + cattleWhere.toString()
+);
+
+if (!isRole008) {
+    cCountQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+
+    if (hasInsurerName) {
+        cCountQuery.setParameter("fullName", fullName.trim());
+    }
+}
+if (branchId != null && !branchId.trim().isEmpty()
+        && !"null".equalsIgnoreCase(branchId.trim())) {
+    cCountQuery.setParameter("branchId", branchId.trim());
+}
+
+long cCount = ((Number) cCountQuery.getSingleResult()).longValue();
 
 	        // 4. Sort and Paginate
 	        combinedList.sort(Comparator.comparing(AllModuleRequestResponseModel::getCreatedDate).reversed());
@@ -1436,12 +1500,16 @@ combinedList.addAll(mQuery.getResultList());
 		ResponseModel response = new ResponseModel();
 		List<AllModuleRequestResponseModel> userSurveyorBasicDetailsListRespond = new ArrayList<>();
 		try {
-			if (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty()) {
-			    response.setMessage("No companies assigned to this insurer");
-			    response.setData(new ArrayList<>());
-			    response.setHttpStatus(HttpStatus.OK);
-			    return response;
-			}
+			boolean isRole008 = roleId != null && roleId.contains("008");
+
+if (!isRole008 &&
+        (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty())) {
+
+    response.setMessage("No companies assigned to this insurer");
+    response.setData(new ArrayList<>());
+    response.setHttpStatus(HttpStatus.OK);
+    return response;
+}
 			
 Long branchIdLong = null;
 
@@ -1451,17 +1519,35 @@ if (branchId != null
     branchIdLong = Long.parseLong(branchId.trim());
 }
 
-// Build common insurer filter for Motor and Cattle
-StringBuilder motorWhere = new StringBuilder(
-	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
-	    " AND u.companyGenId IN :assignedCompanyGenIds "
-	);
+boolean hasInsurerName = fullName != null
+        && !fullName.trim().isEmpty()
+        && !"null".equalsIgnoreCase(fullName.trim());
 
-	StringBuilder cattleWhere = new StringBuilder(
-	    " WHERE LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) " +
-	    " AND u.companyGenId IN :assignedCompanyGenIds "
-	);
+StringBuilder motorWhere = new StringBuilder(" WHERE 1=1 ");
 
+StringBuilder cattleWhere = new StringBuilder(" WHERE 1=1 ");
+
+if (!isRole008) {
+
+    motorWhere.append(
+        " AND u.companyGenId IN :assignedCompanyGenIds "
+    );
+
+    cattleWhere.append(
+        " AND u.companyGenId IN :assignedCompanyGenIds "
+    );
+
+    if (hasInsurerName) {
+
+        motorWhere.append(
+            " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+        );
+
+        cattleWhere.append(
+            " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
+        );
+    }
+}
 
 // Optional branch filter
 if (branchIdLong != null) {
@@ -1559,10 +1645,16 @@ if (fetchMotor) {
                     QueryConstants.MOTER_QUERY + motorWhere,
                     AllModuleRequestResponseModel.class
             );
+if (!isRole008) {
 
-    motorQuery.setParameter("fullName", fullName);
-    motorQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+    motorQuery.setParameter(
+        "assignedCompanyGenIds", assignedCompanyGenIds
+    );
 
+    if (hasInsurerName) {
+        motorQuery.setParameter("fullName", fullName.trim());
+    }
+}
     if (branchIdLong != null) {
         motorQuery.setParameter("branchId", branchIdLong);
     }
@@ -1589,8 +1681,16 @@ if (fetchCattle) {
                     AllModuleRequestResponseModel.class
             );
 
-    cattleQuery.setParameter("fullName", fullName);
-    cattleQuery.setParameter("assignedCompanyGenIds", assignedCompanyGenIds);
+  if (!isRole008) {
+
+    cattleQuery.setParameter(
+        "assignedCompanyGenIds", assignedCompanyGenIds
+    );
+
+    if (hasInsurerName) {
+        cattleQuery.setParameter("fullName", fullName.trim());
+    }
+}
 
     if (branchIdLong != null) {
         cattleQuery.setParameter("branchId", branchIdLong);

@@ -69,5 +69,9 @@ public class Registered implements Serializable {
     private String otherPhoneNo;
     
     private String invoiceHeading;
+    
+    
+    private Boolean undertakingAccepted = false;
+    private Boolean undertakingEmailSent = false;
 	
 }

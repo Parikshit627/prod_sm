@@ -329,20 +329,25 @@ public class GetDefinedDataIntimation {
 	
 	
 
+
 @GetMapping("/getAnalyticDashboardDataByInsurer")
 public ResponseModel getAnalyticDashboardDataByInsurer(
         @RequestParam String insurerAbbreviation,
-        @RequestParam List<String> companyGenIds) {
+        @RequestParam List<String> companyGenIds,
+        @RequestParam(required = false, defaultValue = "0") int offset,
+        @RequestParam(required = false, defaultValue = "300") int limit) {
 
     String methodName = "getAnalyticDashboardDataByInsurer";
 
     try {
         log.info("Request: Fetching Analytic Dashboard Data for insurer: "
                 + insurerAbbreviation + ", companyGenIds: " + companyGenIds
+                + ", offset: " + offset + ", limit: " + limit
                 + " Method Name: " + methodName);
 
         return getDefinedDataIntimationService
-                .getAnalyticDashboardDataByInsurer(insurerAbbreviation, companyGenIds);
+                .getAnalyticDashboardDataByInsurer(
+                        insurerAbbreviation, companyGenIds, offset, limit);
 
     } catch (Exception e) {
         log.error("Error fetching Analytic Dashboard Data for insurer: "
@@ -351,5 +356,47 @@ public ResponseModel getAnalyticDashboardDataByInsurer(
         return null;
     }
 }
+
+
+@GetMapping("/searchInsurerAnalytics")
+public ResponseModel searchInsurerAnalytics(
+        @RequestParam String insurerAbbreviation,
+        @RequestParam List<String> companyGenIds,
+        @RequestParam(required = false) String insuredName,
+        @RequestParam(required = false) String claimNo,
+        @RequestParam(required = false) String policyNo,
+        @RequestParam(required = false) String referenceNo,
+        @RequestParam(required = false, defaultValue = "0") int offset,
+        @RequestParam(required = false, defaultValue = "10") int limit) {
+
+    String methodName = "searchInsurerAnalytics";
+
+    try {
+        log.info("Searching Insurer Analytics: insurer: "
+                + insurerAbbreviation
+                + ", companyGenIds: " + companyGenIds
+                + ", insuredName: " + insuredName
+                + ", claimNo: " + claimNo
+                + ", policyNo: " + policyNo
+                + ", referenceNo: " + referenceNo
+                + ", offset: " + offset
+                + ", limit: " + limit);
+
+        return getDefinedDataIntimationService.searchInsurerAnalytics(
+                insurerAbbreviation,
+                companyGenIds,
+                insuredName,
+                claimNo,
+                policyNo,
+                referenceNo,
+                offset,
+                limit);
+
+    } catch (Exception e) {
+        log.error("Error searching Insurer Analytics", e);
+        return null;
+    }
+}
+
 
 }

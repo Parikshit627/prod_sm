@@ -38,4 +38,8 @@ public class AuthDetailModel{
 	private String applicationType;
 	
 	private Timestamp commonInterfaceDate;
+	private Boolean undertakingAccepted = false;
+
+	private Boolean undertakingRequired = false;
+	private Boolean undertakingEmailSent;
 }

@@ -3329,7 +3329,7 @@
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#999797"/>
 				</box>
 				<textElement textAlignment="Left" verticalAlignment="Top">
-					<font fontName="Serif" size="10.5" isBold="false"/>
+					<font fontName="Serif" size="9.5" isBold="false"/>
 					<paragraph lineSpacing="Single" lineSpacingSize="0.0" tabStopWidth="40"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{cause_of_loss}]]></textFieldExpression>

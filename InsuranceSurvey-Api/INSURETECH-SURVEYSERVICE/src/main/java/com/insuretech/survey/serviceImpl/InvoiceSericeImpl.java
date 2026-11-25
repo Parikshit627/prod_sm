@@ -57,7 +57,7 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 //				}
 		       
 		        
-		        Invoice invoice = invoiceRepository.findByReferenceNumber(invoiceModel.getReferenceNumber());
+ Invoice invoice = invoiceRepository.findByReferenceNumber(invoiceModel.getReferenceNumber());
 		        
 		        boolean isUpdate = true;
 		        
@@ -126,51 +126,33 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        invoice.setPaymentInfo(invoiceModel.getPaymentInfo());
 		        invoice.setUserCompanyCode(invoiceModel.getUserCompanyCode());
 
-		        // 2️⃣ Consigner
-		        Consigner consigner = invoice.getConsigner() != null ? invoice.getConsigner() : new Consigner();
-		        consigner.setName(invoiceModel.getConsigner().getName());
-		        consigner.setAddress(invoiceModel.getConsigner().getAddress());
-		        consigner.setEmail(invoiceModel.getConsigner().getEmail());
-		        consigner.setContact(invoiceModel.getConsigner().getContact());
-		        consigner.setPhone(invoiceModel.getConsigner().getPhone());
-		        consigner.setGstin(invoiceModel.getConsigner().getGstin());
-		        consigner.setState(invoiceModel.getConsigner().getState());
-		        consigner.setStateCode(invoiceModel.getConsigner().getStateCode());
-		        invoice.setConsigner(consigner);
+		        
+		        if (invoiceModel.getConsigner() != null) {
+		            Consigner consigner = new Consigner();
+		            BeanUtils.copyProperties(invoiceModel.getConsigner(), consigner);
+		            invoice.setConsigner(consigner);
+		        }
 
-		        // 3️⃣ Receiver
-		        Receiver receiver = invoice.getReceiver() != null ? invoice.getReceiver() : new Receiver();
-		        receiver.setInsurerName(invoiceModel.getReceiver().getInsurerName());
-		        receiver.setOfficeName(invoiceModel.getReceiver().getOfficeName());
-		        receiver.setOfficeCode(invoiceModel.getReceiver().getOfficeCode());
-		        receiver.setAddress(invoiceModel.getReceiver().getAddress());
-		        receiver.setGstn(invoiceModel.getReceiver().getGstn());
-		        receiver.setStateCode(invoiceModel.getReceiver().getStateCode());
-		        receiver.setPan(invoiceModel.getReceiver().getPan());
-		        receiver.setGst(invoiceModel.getReceiver().getGst());
-		        receiver.setState(invoiceModel.getReceiver().getState());
-		        invoice.setReceiver(receiver);
+		     // Receiver
+		        if (invoiceModel.getReceiver() != null) {
+		            Receiver receiver = new Receiver();
+		            BeanUtils.copyProperties(invoiceModel.getReceiver(), receiver);
+		            invoice.setReceiver(receiver);
+		        }
 
-		        // 4️⃣ Consignee
-		        Consignee consignee = invoice.getConsignee() != null ? invoice.getConsignee() : new Consignee();
-		        consignee.setInsurerName(invoiceModel.getConsignee().getInsurerName());
-		        consignee.setOfficeName(invoiceModel.getConsignee().getOfficeName());
-		        consignee.setOfficeCode(invoiceModel.getConsignee().getOfficeCode());
-		        consignee.setAddress(invoiceModel.getConsignee().getAddress());
-		        consignee.setGstn(invoiceModel.getConsignee().getGstn());
-		        consignee.setStateCode(invoiceModel.getConsignee().getStateCode());
-		        consignee.setState(invoiceModel.getConsignee().getState());
-		        invoice.setConsignee(consignee);
+		     // Consignee
+		        if (invoiceModel.getConsignee() != null) {
+		            Consignee consignee = new Consignee();
+		            BeanUtils.copyProperties(invoiceModel.getConsignee(), consignee);
+		            invoice.setConsignee(consignee);
+		        }
 
 		        // 5️⃣ Insurance Info
-		        InsuranceInfo insuranceInfo = invoice.getInsuranceInfo() != null ? invoice.getInsuranceInfo() : new InsuranceInfo();
-		        insuranceInfo.setReportRefNumber(invoiceModel.getInsuranceInfo().getReportRefNumber());
-		        insuranceInfo.setInsuredName(invoiceModel.getInsuranceInfo().getInsuredName());
-		        insuranceInfo.setPolicyNumber(invoiceModel.getInsuranceInfo().getPolicyNumber());
-		        insuranceInfo.setPolicyStartDate(invoiceModel.getInsuranceInfo().getPolicyStartDate());
-		        insuranceInfo.setClaimNumber(invoiceModel.getInsuranceInfo().getClaimNumber());
-		        insuranceInfo.setDateOfLoss(invoiceModel.getInsuranceInfo().getDateOfLoss());
-		        invoice.setInsuranceInfo(insuranceInfo);
+		        if (invoiceModel.getInsuranceInfo() != null) {
+		            InsuranceInfo insuranceInfo = new InsuranceInfo();
+		            BeanUtils.copyProperties(invoiceModel.getInsuranceInfo(), insuranceInfo);
+		            invoice.setInsuranceInfo(insuranceInfo);
+		        }
 		        invoice.setInvoiceType(invoiceModel.getInvoiceType());
 		        invoice.setInsurenceGenId(invoiceModel.getInsurenceGenId());
 		        
@@ -283,6 +265,51 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        savedModel.setEstimate(saved.getEstimate());
 		        savedModel.setAssessment(saved.getAssessment());
 
+		     // Set nested objects in response
+		     // Set nested objects in response - ENTITY TO MODEL
+
+		     // Consigner
+		     if (saved.getConsigner() != null) {
+		         com.insuretech.survey.model.Consigner consignerModel =
+		                 new com.insuretech.survey.model.Consigner();
+
+		         BeanUtils.copyProperties(saved.getConsigner(), consignerModel);
+
+		         savedModel.setConsigner(consignerModel);
+		     }
+
+		     // Receiver
+		     if (saved.getReceiver() != null) {
+		         com.insuretech.survey.model.Receiver receiverModel =
+		                 new com.insuretech.survey.model.Receiver();
+
+		         BeanUtils.copyProperties(saved.getReceiver(), receiverModel);
+
+		         savedModel.setReceiver(receiverModel);
+		     }
+
+		     // Consignee
+		     if (saved.getConsignee() != null) {
+		         com.insuretech.survey.model.Consignee consigneeModel =
+		                 new com.insuretech.survey.model.Consignee();
+
+		         BeanUtils.copyProperties(saved.getConsignee(), consigneeModel);
+
+		         savedModel.setConsignee(consigneeModel);
+		     }
+
+		     // InsuranceInfo
+		     if (saved.getInsuranceInfo() != null) {
+		         com.insuretech.survey.model.InsuranceInfo insuranceInfoModel =
+		                 new com.insuretech.survey.model.InsuranceInfo();
+
+		         BeanUtils.copyProperties(saved.getInsuranceInfo(), insuranceInfoModel);
+
+		         savedModel.setInsuranceInfo(insuranceInfoModel);
+		     }
+
+		        // Set branch
+		        savedModel.setBranch(saved.getBranch());
 		        savedModel.setSubtotal(saved.getSubtotal());
 		        savedModel.setSgst(saved.getSgst());
 		        savedModel.setCgst(saved.getCgst());

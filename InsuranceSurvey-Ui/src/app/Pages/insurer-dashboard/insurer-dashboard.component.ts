@@ -89,6 +89,7 @@ surveyorCompanies: any[] = [];
 officeFilterValues: any[] = [];//abhi
 claimProcessingOffices: any[] = [];//abhi
 underwritingOffices: any[] = [];//abhi
+insurerSearchText: string = '';//abhi
 selectedSurveyorCompanyGenId: string = '';
 showMoreColumns = false;
 professionalType: string = '';
@@ -103,6 +104,8 @@ surveyors: any[] = [];
 selectedSurveyor: string = '';
 branchFilterList: any[] = [];
 selectedBranchFilterId: string = '';
+insurerDetails: any[] = [];//abhi
+insurerOptions: any[] = [];//abhi
 
   statusHints: { status: string, colorClass: string, description: string }[] = [
     { status: 'Policy Details Filled', colorClass: 'status-policy-details', description: 'Policy details have been completed.' },
@@ -164,6 +167,13 @@ if (savedCompanyIds) {
     // Change -- Aman -- End
 
   }
+  //
+  // Only Admin Role ID 008 can access Insurer filter
+get canShowInsurerFilter(): boolean {
+  return this.roleId?.includes('008') &&
+         !this.roleId?.includes('007');
+}
+//
 
 applyFilter(
   searchText: string | null,
@@ -258,6 +268,7 @@ applyFilter(
   this.selectedCriteria = '';
   this.selectedFilterValue = '';
   this.filterValues = [];
+  this.insurerSearchText = '';//abhi
 this.isFilteredView = false;
 this.pageSize = Number(localStorage.getItem('pageSize')) || 50;
   this.dashboardTabCount = 0;
@@ -386,8 +397,21 @@ dashboardTotalRequestStatus(branchId: any): void {
 //abhi new
 
 onCriteriaChange(): void {
+   // NIC Role 007  Insurer filter block
+  if (
+    this.selectedCriteria === 'insurerAbbreviation' &&
+    !this.canShowInsurerFilter
+  ) {
+    this.selectedCriteria = '';
+    this.selectedFilterValue = '';
+    this.insurerDetails = [];
+    this.insurerOptions = [];
+    this.insurerSearchText = '';
+    return;
+  }
   this.selectedFilterValue = '';
   this.filterValues = [];
+    this.insurerSearchText = '';//abhi
 if (this.selectedCriteria === 'surveyor') {
 
   const companyIds = this.assignedCompanyGenIds || [];
@@ -551,6 +575,50 @@ if (this.selectedCriteria === 'department') {
   ];
   return;
 }
+
+
+// Insurer Details API - Call when Insurer criteria is selected
+if (this.selectedCriteria === 'insurerAbbreviation') {
+
+  this.service.getService(
+    this.apiConstant.Basic_Abbreviation
+  ).subscribe({
+    next: (res: any) => {
+
+      console.log('Complete Insurer API Response:', res);
+
+      this.insurerDetails = Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+     // Unique Insurer Abbreviation with Full Name
+this.insurerOptions = [
+  ...new Map(
+    this.insurerDetails
+      .filter((item: any) => item.abbreviation && item.insurer)
+      .map((item: any) => [
+        String(item.abbreviation).trim().toUpperCase(),
+        {
+          abbreviation: String(item.abbreviation).trim(),
+          insurer: String(item.insurer).trim()
+        }
+      ])
+  ).values()
+];
+
+console.log('Insurer Options:', this.insurerOptions);
+      console.log('All Insurer Abbreviations:', this.filterValues);
+    },
+    error: (error: any) => {
+      console.error('Insurer API Failed:', error);
+      this.insurerDetails = [];
+      this.filterValues = [];
+    }
+  });
+
+  return;
+}
+
   // Existing criteria: use currently loaded dashboard rows
   const values = this.dataSource.data
     .map((row: any) => row[this.selectedCriteria])
@@ -564,7 +632,57 @@ if (this.selectedCriteria === 'department') {
   this.filterValues = [...new Set(values)].sort();
 }
 
+get filteredInsurerOptions(): any[] {
+  const search = this.insurerSearchText.toLowerCase().trim();
 
+  return this.insurerOptions.filter(item =>
+    item.abbreviation.toLowerCase().includes(search) ||
+    item.insurer.toLowerCase().includes(search)
+  );
+}
+//
+// Insurer server-side search API
+onInsurerSearchChange(searchText: string): void {
+
+    // NIC Role 007 Insurer Search API block
+  if (!this.canShowInsurerFilter) {
+    return;
+  }
+
+  this.insurerSearchText = searchText;
+
+  this.service.getService(
+    this.apiConstant.Basic_Abbreviation,
+    encodeURIComponent(searchText.trim())
+  ).subscribe({
+    next: (res: any) => {
+
+      console.log('Insurer Search API Response:', res);
+
+      this.insurerDetails = Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+      this.filterValues = [
+        ...new Set(
+          this.insurerDetails
+            .map((item: any) => item.abbreviation)
+            .filter((value: any) =>
+              value !== null &&
+              value !== undefined &&
+              String(value).trim() !== ''
+            )
+            .map((value: any) => String(value).trim())
+        )
+      ].sort();
+
+    },
+    error: (error: any) => {
+      console.error('Insurer Search API Error:', error);
+      this.filterValues = [];
+    }
+  });
+}
 
 //abhi
 getFilterDisplay(value: string): string {
@@ -1277,8 +1395,35 @@ if (response.httpStatus === 'NO_CONTENT') {
     this.applyFilter(this.selectedFilterValue, 'department');
     return;
   }
+// // Insurer Details API
+// if (this.selectedCriteria === 'insurerAbbreviation') {
 
+//   const abbreviation = this.selectedFilterValue;
 
+//   this.service.getService(
+//     this.apiConstant.Basic_Abbreviation,
+//     encodeURIComponent(abbreviation)
+//   ).subscribe({
+//     next: (res: any) => {
+
+//       console.log('Insurer Details API Response:', res);
+
+//       this.insurerDetails = Array.isArray(res?.data)
+//         ? res.data
+//         : [];
+
+//       console.log('Selected Insurer Details:', this.insurerDetails);
+//     },
+//     error: (error: any) => {
+
+//       console.error('Insurer Details API Failed:', error);
+
+//       this.insurerDetails = [];
+//     }
+//   });
+
+//   return;
+// }
   this.applyFilter(this.selectedFilterValue);
 }
 

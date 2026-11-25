@@ -50,16 +50,22 @@ export class AnalyticsDashboardComponent implements OnInit, AfterViewInit {
   filteredData: SurveyRecord[] = [];
   paginatedData: SurveyRecord[] = [];
   tableHeaders: string[] = [];
+  // Normal Analytics Pagination
+currentPage: number = 1;
+pageSize: number = 25;
+pageSizeOptions: number[] = [10, 25, 50, 100, 250];
 
   // Sorting Variables
 sortColumn: string | null = null;
 sortDirection: 'asc' | 'desc' | null = null;
 private originalFilteredData: SurveyRecord[] = [];
 
-  // Pagination Variables
-  currentPage: number = 1;
-  pageSize: number = 25;
-  pageSizeOptions: number[] = [10, 25, 50, 100, 250];
+ // Insurer Analytics Server Pagination
+insurerPageSize = 10;
+insurerOffset = 0;
+insurerTotalCount = 0;
+insurerLoading = false;
+
 
   // Filter Variables
   fromDate: string = '';
@@ -265,23 +271,38 @@ insurerSurveyorList: any[] = [];
       data = data.filter(x => x.survey_type === this.surveyTypeFilter);
     }
 
-    if (this.insuredFilter) {
-      const term = this.insuredFilter.toLowerCase();
-      data = data.filter(x => String(x.insured_name || '').toLowerCase().includes(term));
-    }
+    // Normal Analytics: Local text filtering
+// Insurer Analytics: Search handled by backend API
+if (!this.isInsurerLogin) {
 
-    if (this.claimFilter) {
-      const term = this.claimFilter.toLowerCase();
-      data = data.filter(x => String(x.claim_no || '').toLowerCase().includes(term));
-    }
-    if (this.policyFilter) {
-      const term = this.policyFilter.toLowerCase();
-      data = data.filter(x => String(x.policy_no || '').toLowerCase().includes(term));
-    }
-    if (this.refFilter) {
-      const term = this.refFilter.toLowerCase();
-      data = data.filter(x => String(x.reference_no || '').toLowerCase().includes(term));
-    }
+  if (this.insuredFilter) {
+    const term = this.insuredFilter.toLowerCase();
+    data = data.filter(x =>
+      String(x.insured_name || '').toLowerCase().includes(term)
+    );
+  }
+
+  if (this.claimFilter) {
+    const term = this.claimFilter.toLowerCase();
+    data = data.filter(x =>
+      String(x.claim_no || '').toLowerCase().includes(term)
+    );
+  }
+
+  if (this.policyFilter) {
+    const term = this.policyFilter.toLowerCase();
+    data = data.filter(x =>
+      String(x.policy_no || '').toLowerCase().includes(term)
+    );
+  }
+
+  if (this.refFilter) {
+    const term = this.refFilter.toLowerCase();
+    data = data.filter(x =>
+      String(x.reference_no || '').toLowerCase().includes(term)
+    );
+  }
+}
 
     // Keep original filtered data for sorting reset
 this.originalFilteredData = [...data];
@@ -289,7 +310,14 @@ this.originalFilteredData = [...data];
 // Apply current sorting, if selected
 this.filteredData = this.getSortedData(this.originalFilteredData);
 
-this.currentPage = 1;
+if (this.isInsurerLogin) {
+  this.currentPage = Math.floor(
+    this.insurerOffset / this.insurerPageSize
+  ) + 1;
+} else {
+  this.currentPage = 1;
+}
+
 this.updatePaginatedData();
 
     /*if (this.paginatedData.length > 0) {
@@ -447,7 +475,28 @@ if (
     if (!this.statusChartRef || !this.statusChartRef.nativeElement) return;
 
     const statusData = this.groupCount(data, "status_description");
-    const branchData = this.groupCount(data, "branch_id");
+    const branchCountMap = new Map<string, number>();
+
+data.forEach((row: any) => {
+
+  const branch = this.branchIdList.find(
+    (b: any) =>
+      Number(b.branchGenId) === Number(row.branch_id)
+  );
+
+  const branchName = branch?.branchName || `Branch ${row.branch_id}`;
+
+  branchCountMap.set(
+    branchName,
+    (branchCountMap.get(branchName) || 0) + 1
+  );
+
+});
+
+const branchData = Array.from(
+  branchCountMap,
+  ([label, value]) => ({ label, value })
+);
     const survData = this.groupCount(data, "surveyor_name");
     const backData = this.groupCount(data, "backoffice_name");
     const pendData = this.pendingBuckets(data);
@@ -489,6 +538,7 @@ if (
       data: {
         labels: branchData.map(x => x.label),
         datasets: [{
+           label: 'Branches',
           data: branchData.map(x => x.value),
           backgroundColor: this.generateColors(branchData.length),
           hoverBorderWidth: 3,
@@ -583,80 +633,294 @@ if (
     });
   }
 
-  exportToExcel() {
-    if (this.filteredData.length === 0) {
-      alert("No data to export");
+
+
+exportToExcel(): void {
+
+  // Insurer Analytics: Export ALL records, ignoring text search filters
+  if (this.isInsurerLogin) {
+
+    const insurerAbbreviation =
+      localStorage.getItem('regAbbreviation') || '';
+
+    const companyIds =
+      !this.selectedCompanyGenId ||
+      this.selectedCompanyGenId === 'ALL'
+        ? this.assignedCompanies.map(
+            (company: any) => company.companyGenId
+          )
+        : [this.selectedCompanyGenId];
+
+    if (!companyIds.length) {
+      alert('No company selected for export');
       return;
     }
 
-    const ws = XLSX.utils.json_to_sheet(this.filteredData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Filtered_Data");
-    XLSX.writeFile(wb, "Survey_Filtered_Report.xlsx");
+    const companyParams = companyIds
+      .map(id => `companyGenIds=${encodeURIComponent(id)}`)
+      .join('&');
+
+    const pageLimit = 300;
+    let allRecords: any[] = [];
+
+    // Fetch records page by page
+    const fetchNextPage = (
+      offset: number,
+      totalCount: number | null
+    ): void => {
+
+      const request =
+        `?insurerAbbreviation=${encodeURIComponent(insurerAbbreviation)}` +
+        `&${companyParams}` +
+        `&offset=${offset}` +
+        `&limit=${pageLimit}`;
+
+      this.service.getService(
+        this.apiConstant.getAnalyticDashboardDataByInsurer,
+        request
+      ).subscribe({
+
+        next: (res: any) => {
+
+          const pageData = Array.isArray(res?.data)
+            ? res.data
+            : res?.data?.data;
+
+          if (!Array.isArray(pageData) || pageData.length === 0) {
+            downloadExcel();
+            return;
+          }
+
+          allRecords = [...allRecords, ...pageData];
+
+          const serverTotal = Number(
+            res?.data?.totalCount ??
+            res?.totalCount ??
+            totalCount ??
+            allRecords.length
+          );
+
+          console.log('Export progress:', allRecords.length, '/', serverTotal);
+
+          // All records fetched
+          if (
+            allRecords.length >= serverTotal ||
+            pageData.length < pageLimit
+          ) {
+            downloadExcel();
+            return;
+          }
+
+          // Fetch next page automatically
+          fetchNextPage(
+            offset + pageData.length,
+            serverTotal
+          );
+        },
+
+        error: (error: any) => {
+          console.error('Export API Error:', error);
+          alert('Export failed while fetching records. Please try again.');
+        }
+      });
+    };
+
+    // Download one Excel file after all pages are fetched
+    const downloadExcel = (): void => {
+
+      if (allRecords.length === 0) {
+        alert('No data available to export');
+        return;
+      }
+
+      const ws = XLSX.utils.json_to_sheet(allRecords);
+      const wb = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(
+        wb,
+        ws,
+        'Insurer_Analytics'
+      );
+
+      XLSX.writeFile(
+        wb,
+        'Insurer_Analytics_Report.xlsx'
+      );
+
+      console.log(
+        'Total records exported:',
+        allRecords.length
+      );
+    };
+
+    // Start from first page
+    fetchNextPage(0, null);
+
+    return;
   }
 
-  // Pagination Helpers
-  get totalPages(): number {
-    return Math.ceil(this.filteredData.length / this.pageSize);
+  // Normal Analytics: Existing export unchanged
+  if (this.filteredData.length === 0) {
+    alert('No data to export');
+    return;
   }
 
-  get startIndex(): number {
-    return (this.currentPage - 1) * this.pageSize;
+  const ws = XLSX.utils.json_to_sheet(this.filteredData);
+  const wb = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Filtered_Data');
+
+  XLSX.writeFile(wb, 'Survey_Filtered_Report.xlsx');
+}
+
+
+
+// Pagination Helpers
+
+get totalPages(): number {
+  if (this.isInsurerLogin) {
+    return Math.ceil(this.insurerTotalCount / this.insurerPageSize);
   }
 
-  get endIndex(): number {
-    return Math.min(this.startIndex + this.pageSize, this.filteredData.length);
+  return Math.ceil(this.filteredData.length / this.pageSize);
+}
+
+get startIndex(): number {
+  if (this.isInsurerLogin) {
+    return this.insurerTotalCount > 0 ? this.insurerOffset : 0;
   }
 
-  updatePaginatedData() {
-    this.paginatedData = this.filteredData.slice(this.startIndex, this.endIndex);
+  return (this.currentPage - 1) * this.pageSize;
+}
+
+get endIndex(): number {
+  if (this.isInsurerLogin) {
+    return Math.min(
+      this.insurerOffset + this.filteredData.length,
+      this.insurerTotalCount
+    );
   }
 
-  goToPage(page: number) {
-    if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.updatePaginatedData();
+  return Math.min(
+    this.startIndex + this.pageSize,
+    this.filteredData.length
+  );
+}
+
+updatePaginatedData(): void {
+  if (this.isInsurerLogin) {
+    // API already returns maximum 300 records.
+    // Do not apply local 25-record pagination.
+    this.paginatedData = [...this.filteredData];
+  } else {
+    // Original Analytics pagination unchanged.
+    this.paginatedData = this.filteredData.slice(
+      this.startIndex,
+      this.endIndex
+    );
+  }
+}
+
+goToPage(page: number): void {
+  if (this.isInsurerLogin) {
+    if (
+      page >= 1 &&
+      page <= this.totalPages &&
+      !this.insurerLoading
+    ) {
+      this.insurerOffset = (page - 1) * this.insurerPageSize;
+      this.getInsurerAnalyticsData(
+        this.selectedCompanyGenId,
+        false
+      );
     }
+    return;
   }
 
-  nextPage() {
-    if (this.currentPage < this.totalPages) {
-      this.currentPage++;
-      this.updatePaginatedData();
-    }
-  }
-
-  prevPage() {
-    if (this.currentPage > 1) {
-      this.currentPage--;
-      this.updatePaginatedData();
-    }
-  }
-
-  onPageSizeChange() {
-    this.currentPage = 1;
+  if (page >= 1 && page <= this.totalPages) {
+    this.currentPage = page;
     this.updatePaginatedData();
   }
+}
 
-  get visiblePages(): number[] {
-    const total = this.totalPages;
-    const current = this.currentPage;
-    const maxVisible = 5;
-
-    if (total <= maxVisible) {
-      return Array.from({ length: total }, (_, i) => i + 1);
+nextPage(): void {
+  if (this.isInsurerLogin) {
+    if (
+      !this.insurerLoading &&
+      this.insurerOffset + this.insurerPageSize < this.insurerTotalCount
+    ) {
+      this.insurerOffset += this.insurerPageSize;
+      this.getInsurerAnalyticsData(
+        this.selectedCompanyGenId,
+        false
+      );
     }
-
-    let start = Math.max(current - Math.floor(maxVisible / 2), 1);
-    let end = start + maxVisible - 1;
-
-    if (end > total) {
-      end = total;
-      start = Math.max(end - maxVisible + 1, 1);
-    }
-
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    return;
   }
+
+  if (this.currentPage < this.totalPages) {
+    this.currentPage++;
+    this.updatePaginatedData();
+  }
+}
+
+prevPage(): void {
+  if (this.isInsurerLogin) {
+    if (!this.insurerLoading && this.insurerOffset > 0) {
+      this.insurerOffset = Math.max(
+        0,
+        this.insurerOffset - this.insurerPageSize
+      );
+
+      this.getInsurerAnalyticsData(
+        this.selectedCompanyGenId,
+        false
+      );
+    }
+    return;
+  }
+
+  if (this.currentPage > 1) {
+    this.currentPage--;
+    this.updatePaginatedData();
+  }
+}
+
+onPageSizeChange(): void {
+  if (this.isInsurerLogin) {
+    return;
+  }
+
+  this.currentPage = 1;
+  this.updatePaginatedData();
+}
+
+get visiblePages(): number[] {
+  const total = this.totalPages;
+  const current = this.currentPage;
+  const maxVisible = 5;
+
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  let start = Math.max(
+    current - Math.floor(maxVisible / 2),
+    1
+  );
+
+  let end = start + maxVisible - 1;
+
+  if (end > total) {
+    end = total;
+    start = Math.max(end - maxVisible + 1, 1);
+  }
+
+  return Array.from(
+    { length: end - start + 1 },
+    (_, i) => start + i
+  );
+}
 
   // Column Sorting Start
 
@@ -680,8 +944,11 @@ sortByColumn(column: string): void {
     this.filteredData = this.getSortedData(this.originalFilteredData);
   }
 
+  if (!this.isInsurerLogin) {
   this.currentPage = 1;
-  this.updatePaginatedData();
+}
+
+this.updatePaginatedData();
 }
 
 
@@ -1042,9 +1309,25 @@ onCompanyChange(companyGenId: string): void {
 
 //insurer analytic abhi
 
+onInsurerSearchChange(): void {
+  if (!this.isInsurerLogin) {
+    return;
+  }
 
+  // Search change hone par first page se result load hoga
+  this.insurerOffset = 0;
 
-getInsurerAnalyticsData(selectedCompanyGenId?: string): void {
+  this.getInsurerAnalyticsData(
+    this.selectedCompanyGenId,
+    true
+  );
+}
+//
+
+getInsurerAnalyticsData(
+  selectedCompanyGenId?: string,
+  resetPage: boolean = true
+): void {
 
   const insurerAbbreviation =
     localStorage.getItem('regAbbreviation') || '';
@@ -1054,7 +1337,10 @@ getInsurerAnalyticsData(selectedCompanyGenId?: string): void {
     return;
   }
 
-  // ALL ya koi selection nahi = sabhi companies
+  if (resetPage) {
+    this.insurerOffset = 0;
+  }
+
   const companyIds =
     !selectedCompanyGenId || selectedCompanyGenId === 'ALL'
       ? this.assignedCompanies.map((company: any) => company.companyGenId)
@@ -1064,29 +1350,92 @@ getInsurerAnalyticsData(selectedCompanyGenId?: string): void {
     .map(id => `companyGenIds=${encodeURIComponent(id)}`)
     .join('&');
 
-  const request =
-    `?insurerAbbreviation=${encodeURIComponent(insurerAbbreviation)}&${companyParams}`;
+  // Four independent search filters
+  const insuredName = this.insuredFilter.trim();
+  const claimNo = this.claimFilter.trim();
+  const policyNo = this.policyFilter.trim();
+  const referenceNo = this.refFilter.trim();
 
-  console.log('Analytics Request:', request);
+  const hasSearch =
+    !!insuredName ||
+    !!claimNo ||
+    !!policyNo ||
+    !!referenceNo;
+
+  let request =
+    `?insurerAbbreviation=${encodeURIComponent(insurerAbbreviation)}` +
+    `&${companyParams}` +
+    `&offset=${this.insurerOffset}` +
+    `&limit=${this.insurerPageSize}`;
+
+  // Add only the fields that contain search text
+  if (insuredName) {
+    request += `&insuredName=${encodeURIComponent(insuredName)}`;
+  }
+
+  if (claimNo) {
+    request += `&claimNo=${encodeURIComponent(claimNo)}`;
+  }
+
+  if (policyNo) {
+    request += `&policyNo=${encodeURIComponent(policyNo)}`;
+  }
+
+  if (referenceNo) {
+    request += `&referenceNo=${encodeURIComponent(referenceNo)}`;
+  }
+
+  // Search API when any filter is entered,
+  // otherwise use the existing pagination API
+  const apiEndpoint = hasSearch
+    ? this.apiConstant.searchInsurerAnalytics
+    : this.apiConstant.getAnalyticDashboardDataByInsurer;
+
+  this.insurerLoading = true;
 
   this.service.getService(
-    this.apiConstant.getAnalyticDashboardDataByInsurer,
+    apiEndpoint,
     request
   ).subscribe({
+
     next: (res: any) => {
 
-      console.log('Analytics Response:', res);
+      console.log('Insurer Analytics Response:', res);
 
-      this.fullData = res?.data || [];
+      const pageData = Array.isArray(res?.data)
+        ? res.data
+        : res?.data?.data;
+
+      this.fullData = Array.isArray(pageData)
+        ? pageData
+        : [];
+
+      this.insurerTotalCount = Number(
+        res?.data?.totalCount ?? this.fullData.length
+      );
+
+      console.log('Analytics Records:', this.fullData.length);
+      console.log('Total Records:', this.insurerTotalCount);
 
       this.populateDropdownOptions();
       this.applyFilters();
+
+      this.insurerLoading = false;
     },
+
     error: (error: any) => {
-      console.error('Analytics API Error:', error);
+
+      console.error('Insurer Analytics API Error:', error);
+
+      this.fullData = [];
+      this.insurerTotalCount = 0;
+
+      this.applyFilters();
+      this.insurerLoading = false;
     }
   });
 }
+
 
 //
 

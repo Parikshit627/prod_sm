@@ -266,3 +266,241 @@ body, html {
   background-color: #4d0710;
 }
 //insurer login button end
+
+
+/* Understanding Popup Overlay */
+
+/* =====================================
+   TERMS & CONDITIONS POPUP
+===================================== */
+
+.understanding-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.65);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 99999;
+  padding: 15px;
+}
+
+/* Main Modal */
+.understanding-modal {
+  width: 100%;
+  max-width: 750px;
+
+  height: 85vh;
+  max-height: 750px;
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+  animation: understandingPopup 0.3s ease;
+}
+
+/* Header */
+.understanding-header {
+  background: #173b70;
+  color: #ffffff;
+  padding: 18px 24px;
+
+  h2 {
+    margin: 0 0 5px;
+    color: #ffffff;
+    font-size: 21px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: #ffffff;
+    font-size: 13px;
+  }
+}
+
+/* SCROLLABLE CONTENT AREA */
+.understanding-body {
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+
+  padding: 22px 28px;
+
+  scrollbar-width: auto;
+  scrollbar-color: #173b70 #e8edf3;
+
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+
+  p {
+    color: #444444;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 15px;
+  }
+}
+
+/* Chrome and Edge Scrollbar */
+.understanding-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.understanding-body::-webkit-scrollbar-track {
+  background: #e8edf3;
+}
+
+.understanding-body::-webkit-scrollbar-thumb {
+  background: #173b70;
+  border-radius: 10px;
+}
+
+.understanding-body::-webkit-scrollbar-thumb:hover {
+  background: #24569b;
+}
+
+/* Service Provider */
+.service-provider {
+  margin-bottom: 20px !important;
+}
+
+/* Terms Sections */
+.terms-section {
+  margin-bottom: 20px;
+
+  h3 {
+    color: #173b70;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 7px;
+  }
+
+  p {
+    margin-bottom: 0;
+  }
+}
+
+/* Provider Footer Text */
+.terms-provider {
+  border-top: 1px solid #dddddd;
+  padding-top: 15px;
+  margin-top: 20px;
+}
+
+/* Fixed Bottom Footer */
+.understanding-footer {
+  background: #ffffff;
+  border-top: 1px solid #eeeeee;
+
+  padding: 15px 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+/* Checkbox */
+.understanding-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  cursor: pointer;
+  color: #222222;
+  font-size: 14px;
+  font-weight: 600;
+
+  input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: #173b70;
+    cursor: pointer;
+  }
+}
+
+/* Submit Button */
+.understanding-submit {
+  min-width: 140px;
+  flex-shrink: 0;
+
+  padding: 11px 20px;
+
+  background: #173b70;
+  color: #ffffff;
+
+  border: none;
+  border-radius: 6px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #24569b;
+  }
+
+  &:disabled {
+    background: #aeb8c6;
+    cursor: not-allowed;
+  }
+}
+
+/* Animation */
+@keyframes understandingPopup {
+  from {
+    opacity: 0;
+    transform: translateY(-15px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .understanding-overlay {
+    padding: 10px;
+  }
+
+  .understanding-modal {
+    width: 100%;
+    height: 90vh;
+    max-height: 90vh;
+  }
+
+  .understanding-header {
+    padding: 15px;
+  }
+
+  .understanding-body {
+    padding: 16px;
+  }
+
+  .understanding-footer {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+
+  .understanding-checkbox {
+    width: 100%;
+  }
+
+  .understanding-submit {
+    width: 100%;
+  }
+}

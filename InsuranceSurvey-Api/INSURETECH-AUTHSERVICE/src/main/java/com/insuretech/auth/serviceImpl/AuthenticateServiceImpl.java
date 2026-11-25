@@ -161,6 +161,17 @@ public class AuthenticateServiceImpl extends AbstractMasterRepository implements
 				authDetails.setUsedCredit(efficiency.getUsedCredit());
 				authDetails.setProfessionalType(registered.getProfessionalType());
 
+				// Undertaking details from registered table
+				authDetails.setUndertakingAccepted(
+				    Boolean.TRUE.equals(registered.getUndertakingAccepted())
+				);
+
+				authDetails.setUndertakingEmailSent(
+				    Boolean.TRUE.equals(registered.getUndertakingEmailSent())
+				);
+
+				authDetails.setEmail(registered.getEmailId());
+				
 //					authDetails.setPhotoDocId(registered.getPhotoGraphDocUniqueId());
 
 				log.info("Saving Credential details by IN Login History Table Method " + methodName

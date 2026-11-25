@@ -233,6 +233,7 @@ Get_Branch_Master_Details_By_Multiple_Company_Gen_Ids:
   `${api}/defineDataIntimation/getBranchMasterDetailsByMultipleCompanyGenIds`,
 
   getAnalyticDashboardDataByInsurer: `${api}/defineDataIntimation/getAnalyticDashboardDataByInsurer`,
+  searchInsurerAnalytics: `${api}/defineDataIntimation/searchInsurerAnalytics`,
   Save_Workshop_Parts: `${api}/surveyWizad/saveWorkshopParts`,
 
 Get_Workshop_Parts:  `${api}/surveyWizad/getWorkshopParts?`,
@@ -240,6 +241,8 @@ Generate_Request_Letter: `${api}/report/generateRequestLetter?insurenceGenId=`,
 
 Delete_ILA: `${api}/surveyWizad/deleteILA`,
 Delete_Workshop_Parts: `${api}/surveyWizad/deleteWorkshopParts`,
+
+Send_First_Login_Email: `${api}/email/sendFirstLoginEmail`,
 }
 /////////////
 

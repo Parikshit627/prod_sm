@@ -109,7 +109,7 @@ import { DashboardModule } from '../Dashboard/dashboard.module';//abhi
     MatDialogModule,
     RouterModule,
     ReactiveFormsModule,
-    DashboardModule
+    DashboardModule,
   ],
   exports: [
     UserRegistrationComponent,

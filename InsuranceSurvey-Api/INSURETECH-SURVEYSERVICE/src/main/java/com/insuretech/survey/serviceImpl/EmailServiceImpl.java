@@ -734,5 +734,122 @@ public class EmailServiceImpl extends AbstractMasterRepository implements EmailS
 		}
 		return response;
 	}
+	
+	
+	public ResponseModel sendFirstLoginEmail(CommonMailModel commonMailModel) {
+
+    String methodName = "sendFirstLoginEmail";
+    ResponseModel response = new ResponseModel();
+
+    try {
+        log.info("Request: Sending First Login Email to: "
+                + commonMailModel.getTo());
+
+        // Validate recipient
+        if (commonMailModel.getTo() == null
+                || commonMailModel.getTo().trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Email address is required");
+            return response;
+        }
+
+        // Validate template ID
+        if (commonMailModel.getTemplateId() == null
+                || commonMailModel.getTemplateId().trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Email Template ID is required");
+            return response;
+        }
+
+        // Validate username
+        if (commonMailModel.getUserName() == null
+                || commonMailModel.getUserName().trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Username is required");
+            return response;
+        }
+
+        // Fetch email template
+        EmailTemplate emailTemplate =
+                emailTemplateRepo.findByEmailTempId(
+                        commonMailModel.getTemplateId());
+
+        if (emailTemplate == null) {
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage("Email template not found");
+            return response;
+        }
+
+        // Process template placeholders
+        String subject = processTemplate(
+                emailTemplate.getSubject(),
+                commonMailModel.getParam());
+
+        String body = processTemplate(
+                emailTemplate.getBody(),
+                commonMailModel.getParam());
+
+        commonMailModel.setSubject(subject);
+        commonMailModel.setBody(body);
+        commonMailModel.setTemplateName(
+                emailTemplate.getTemplateName());
+
+        // STEP 1: Send email
+        response = sendDirectEmail(commonMailModel);
+
+        if (response == null
+                || !HttpStatus.OK.equals(response.getHttpStatus())) {
+
+            log.error("First login email sending failed");
+
+            return response;
+        }
+
+        // STEP 2: Update undertaking flags in Auth Service
+        // Call Auth Service API here.
+
+     // STEP 2: Update undertaking flags in registered table
+
+        int updatedRows = registeredRepo.updateUndertakingStatus(
+                commonMailModel.getUserName()
+        );
+
+        if (updatedRows == 0) {
+
+            log.error("Undertaking status update failed for user: "
+                    + commonMailModel.getUserName());
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage(
+                    "Email sent successfully but undertaking status update failed");
+
+            return response;
+        }
+
+        log.info("Undertaking flags updated successfully for user: "
+                + commonMailModel.getUserName());
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage(
+                "Email sent successfully and undertaking accepted");
+        log.info("First Login Email sent and undertaking flags updated successfully");
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Email sent successfully and undertaking accepted");
+
+    } catch (Exception e) {
+
+        log.error("Error in " + methodName, e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+	
 
 }

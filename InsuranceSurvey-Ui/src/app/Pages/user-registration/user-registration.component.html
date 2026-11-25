@@ -46,12 +46,12 @@
     class="insurer-login-btn"
     routerLink="/insurer-login">
     <i class="fas fa-building"></i>
-    <span>Insurer Login</span>
+    <span>Insurer / Admin Login</span>
   </button>
 </div>
 
       <h2>Login</h2>
-      <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
+      <form [formGroup]="loginForm" (ngSubmit)="openUnderstandingPopup()">
         <div class="input-group">
           <i class="fas fa-envelope"></i>
           <input
@@ -104,3 +104,182 @@
     | All Rights Reserved
   </p>
 </footer>
+
+<!-- Understanding Popup -->
+
+<!-- Terms & Conditions Popup -->
+<div class="understanding-overlay" *ngIf="showUnderstandingPopup">
+
+  <div class="understanding-modal">
+
+    <div class="understanding-header">
+      <div>
+        <h2>TERMS & CONDITIONS</h2>
+        <p>SurveyMaster Application – Software Usage and Billing</p>
+      </div>
+    </div>
+
+    <div class="understanding-body">
+
+      <p class="service-provider">
+        <strong>Service Provider:</strong>
+        Technoviax Technologies Private Limited
+      </p>
+
+      <section class="terms-section">
+        <h3>1. Acceptance</h3>
+        <p>
+          Accessing or using SurveyMaster, or paying the invoice,
+          constitutes acceptance of these Terms & Conditions by the
+          individual surveyor, firm, company or agency ("User").
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>2. Service Provider</h3>
+        <p>
+          SurveyMaster is a software application developed by
+          Technoviax Technologies Private Limited for managing
+          insurance survey assignments. It provides technology
+          services only and does not undertake insurance surveying
+          or professional loss assessment on the User's behalf.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>3. Billing</h3>
+        <p>
+          Charges shall be calculated according to the agreed
+          per-case rate, subscription or other commercial arrangement.
+          Billable cases and applicable rates shall be determined
+          as agreed between the User and the Service Provider.
+          Applicable GST and other statutory charges shall be
+          payable as specified in the invoice.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>4. Payment</h3>
+        <p>
+          Payment is due within 7 calendar days of the invoice date,
+          unless otherwise agreed in writing. Delayed payment may
+          result in suspension of access after reasonable notice.
+          Fees for services already rendered are non-refundable,
+          except as required by law or agreed in writing.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>5. User Responsibility</h3>
+        <p>
+          The User is solely responsible for the accuracy of uploaded
+          information and the professional review, verification and
+          approval of all survey findings, estimates and reports
+          generated through the application. The User must maintain
+          all required licences and authorisations and comply with
+          applicable laws.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>6. Data and Confidentiality</h3>
+        <p>
+          The User retains its rights in the data uploaded to
+          SurveyMaster. The User is responsible for obtaining the
+          necessary authority to upload and process such data.
+          The Service Provider shall handle the data as necessary
+          to provide the services, subject to applicable law and
+          agreed confidentiality obligations.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>7. Service Availability</h3>
+        <p>
+          The Service Provider shall make reasonable efforts to
+          maintain the application but does not guarantee
+          uninterrupted access. Maintenance, connectivity failures
+          and third-party service disruptions may affect availability.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>8. Software Rights</h3>
+        <p>
+          The User receives a limited, non-transferable right to
+          use SurveyMaster for authorised business purposes.
+          The software and its underlying intellectual property
+          remain with their respective lawful owners. Unauthorised
+          copying, resale, sublicensing or misuse is prohibited.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>9. Liability</h3>
+        <p>
+          The Service Provider is not responsible for the User's
+          professional assessments, reports, decisions or disputes
+          with insurers or other parties. Liability for service-related
+          losses shall be governed by applicable law and the agreed
+          contractual terms.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>10. Suspension and Termination</h3>
+        <p>
+          Access may be suspended or terminated for non-payment,
+          unlawful use, security risks or material breach of these
+          terms, subject to reasonable notice where practicable
+          and applicable law. Outstanding dues remain payable.
+        </p>
+      </section>
+
+      <section class="terms-section">
+        <h3>11. Governing Law</h3>
+        <p>
+          These terms shall be governed by the laws of India.
+          Subject to applicable law, disputes shall fall within
+          the jurisdiction of the competent courts at New Delhi, India.
+        </p>
+      </section>
+
+      <div class="terms-provider">
+        <p>
+          <strong>Service Provider:</strong>
+          Technoviax Technologies Private Limited
+        </p>
+        <p>
+          <strong>Application:</strong> SurveyMaster
+        </p>
+      </div>
+<div class="understanding-footer">
+
+      <label class="understanding-checkbox">
+        <input
+          type="checkbox"
+          [(ngModel)]="understandingAccepted"
+          [ngModelOptions]="{standalone: true}"
+        />
+        <span>
+          I have read and agree to the above Terms & Conditions.
+        </span>
+      </label>
+
+      <button
+        type="button"
+        class="understanding-submit"
+        [disabled]="!understandingAccepted"
+        (click)="submitUnderstanding()">
+        Agree & Submit
+      </button>
+
+    </div>
+    </div>
+
+    
+
+  </div>
+
+</div>
+

@@ -132,4 +132,23 @@ public class EmailController {
 			return null;
 		}
 	}
+	//// ayush 19/11/2026
+	@PostMapping("/sendFirstLoginEmail")
+	public ResponseModel sendFirstLoginEmail(
+	        @RequestBody CommonMailModel commonMailModel) {
+
+	    String methodName = "sendFirstLoginEmail";
+
+	    try {
+	        log.info("Request: Sending First Login Email to: "
+	                + commonMailModel.getTo()
+	                + " Method: " + methodName);
+
+	        return emailServiceImpl.sendFirstLoginEmail(commonMailModel);
+
+	    } catch (Exception e) {
+	        log.error("Error while sending First Login Email", e);
+	        return null;
+	    }
+	}
 }

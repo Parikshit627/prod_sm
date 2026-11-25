@@ -1779,3 +1779,72 @@ mat-form-field:hover {
 .table-container {
   margin-bottom: -27px !important;
 }
+
+
+
+/* Insurer Filter - Auto Expand for Full Company Name */
+.dashboard-filter-toolbar .insurer-filter-control {
+  display: flex !important;
+  align-items: center !important;
+
+  flex: 0 1 auto !important;
+  width: max-content !important;
+  min-width: 220px !important;
+  max-width: 600px !important;
+
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  box-sizing: border-box !important;
+
+  background: #ffffff !important;
+  border: 1px solid #c5d9e3 !important;
+  border-radius: 5px !important;
+}
+
+/* Select text */
+.dashboard-filter-toolbar .insurer-filter-control .mat-mdc-select {
+  width: auto !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  font-size: 13px !important;
+  color: #23344d !important;
+}
+
+/* Selected value - prevent ellipsis */
+.dashboard-filter-toolbar .insurer-filter-control .mat-mdc-select-value {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+.dashboard-filter-toolbar .insurer-filter-control .mat-mdc-select-value-text {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+/* Search dropdown */
+.insurer-select-panel {
+  min-width: 220px !important;
+}
+
+/* Search dropdown */
+.insurer-select-panel {
+  min-width: 220px !important;
+}
+
+/* Search input */
+/* Search input border fix */
+::ng-deep .insurer-select-panel .insurer-search-option input {
+  display: block !important;
+  width: 100% !important;
+  height: 32px !important;
+  padding: 5px 8px !important;
+  box-sizing: border-box !important;
+
+  border: 1px solid #c5d9e3 !important;
+  border-radius: 4px !important;
+  outline: none !important;
+  background: #ffffff !important;
+}

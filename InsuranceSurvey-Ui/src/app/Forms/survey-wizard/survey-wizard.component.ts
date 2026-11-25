@@ -693,9 +693,9 @@ private loadAiFile(
     this.lossDetailsForm = this.fb.group({
       dateOfLoss: [this.lossdate || ''],
 
-      location: [''],
+      location: ['', [Validators.maxLength(32)]],
       spotSurvey: ['Yes'],
-      causeOfLoss: ['As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.'],
+      causeOfLoss: ['As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(290)]],
       reportedTo: [' No FIR Lodged. The matter was not reported to police'],
       occupancy: ['Vehicle was occupied and driven by the specified individual'],
       injury: ['No T/P Loss or injuries reported in the claim-form'],
@@ -5891,7 +5891,7 @@ console.log('Survey Wizard IDV:', this.idv);
       placeOfSurvey: [data.lossDetailsForm?.placeOfSurvey || data.userSurveyorBasicDetails?.surveyLocationName || ''],
       isDamageRelevant: [data.lossDetailsForm?.isDamageRelevant || ''],
       paymentInFavour: [data.lossDetailsForm?.paymentInFavour || ''],
-      location: [data.lossDetailsForm?.location || data.userSurveyorBasicDetails?.surveyLocationAddress || ''],
+      location: [(data.lossDetailsForm?.location ||data.userSurveyorBasicDetails?.surveyLocationAddress ||'').slice(0, 32),[Validators.maxLength(32)]],
       spotSurvey: [data.lossDetailsForm?.spotSurvey || 'No'],
       reportedTo: [data.lossDetailsForm?.reportedTo || 'No FIR Lodged. The matter was not reported to police'],
       occupancy: [data.lossDetailsForm?.occupancy || 'Vehicle was occupied and driven by the specified individual'],

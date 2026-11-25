@@ -25,4 +25,8 @@ public interface EmailService {
 	 
 	 public ResponseModel getDocumentRequired(String vehicleType);
 	 
+	// NEW API - First Login Email
+	    public ResponseModel sendFirstLoginEmail(CommonMailModel commonMailModel);
+
+	 
 }

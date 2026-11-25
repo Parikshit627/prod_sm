@@ -22,6 +22,7 @@ public class CommonMailModel {
 	private Map<String,Object> param;
 	private boolean attachment;
 	private List<String> docUUIDList;
+	private String userName;
 	
 
 }

@@ -48,7 +48,6 @@
 	<parameter name="qr_link" class="java.lang.String" isForPrompting="false">
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
-	<parameter name="brandingName" class="java.lang.String"/>
 	<field name="insurer" class="java.lang.String"/>
 	<field name="deputing_address" class="java.lang.String"/>
 	<field name="deputation_date" class="java.sql.Timestamp"/>
@@ -3818,7 +3817,7 @@
 				<text><![CDATA[** During the survey, utmost care and caution were exercised to ensure that all damages were duly noted. However, in the event that any damage remains unnoticed or is discovered after the insured vehicle is dismantled, it is advised that the final surveyor make an appropriate decision regarding the matter. This approach emphasizes the importance of thorough assessment and allows for any unforeseen damages to be addressed accordingly.]]></text>
 			</staticText>
 			<componentElement>
-				<reportElement positionType="Float" x="13" y="0" width="530" height="50" isRemoveLineWhenBlank="true" uuid="0e79f5a0-843d-4d9c-b73c-c31a28b544e4">
+				<reportElement positionType="Float" x="13" y="0" width="530" height="50" isRemoveLineWhenBlank="true" isPrintWhenDetailOverflows="true" uuid="0e79f5a0-843d-4d9c-b73c-c31a28b544e4">
 					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.FreeLayout"/>
 					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 1_TH"/>
 					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 1_CH"/>
@@ -3896,14 +3895,10 @@
 							</staticText>
 						</jr:columnHeader>
 						<jr:detailCell style="Table 1_TD" height="30">
-							<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-								<reportElement stretchType="ContainerBottom" x="0" y="0" width="350" height="30" uuid="5ced06e2-08f7-4cc5-bd2c-a669ff3dc388">
-									<property name="com.jaspersoft.studio.unit.height" value="pixel"/>
-								</reportElement>
-								<box topPadding="1" leftPadding="2" bottomPadding="1" rightPadding="2"/>
-								<textElement textAlignment="Justified" verticalAlignment="Middle">
-									<font fontName="Arial Narrow" size="11" isBold="false"/>
-								</textElement>
+							<textField textAdjust="StretchHeight">
+								<reportElement x="0" y="0" width="350" height="30" uuid="6d711a58-2a5d-4f63-b63b-0620089c702c"/>
+								<box topPadding="1" leftPadding="1" bottomPadding="1" rightPadding="1"/>
+								<textElement verticalAlignment="Middle"/>
 								<textFieldExpression><![CDATA[$F{column2}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -3945,18 +3940,6 @@
 			</textField>
 		</band>
 		<band height="104">
-			<staticText>
-				<reportElement positionType="Float" x="13" y="90" width="530" height="14" forecolor="#1B5BA8" backcolor="#D6E8F7" uuid="570aa9b8-d037-4d76-be2d-0919b5d828b5">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
-				<box leftPadding="1" rightPadding="0">
-					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Top">
-					<font fontName="Serif" size="11" isBold="true" isItalic="true"/>
-				</textElement>
-				<text><![CDATA[Thanking You and assuring you for our unbiased services always.]]></text>
-			</staticText>
 			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="13" y="14" width="530" height="25" isRemoveLineWhenBlank="true" uuid="b5e267f3-e777-49db-b153-c7ea11719379">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
@@ -4102,6 +4085,18 @@
 				</box>
 				<imageExpression><![CDATA[$P{sign}]]></imageExpression>
 			</image>
+			<staticText>
+				<reportElement positionType="Float" x="-6" y="0" width="530" height="14" forecolor="#1B5BA8" backcolor="#D6E8F7" uuid="570aa9b8-d037-4d76-be2d-0919b5d828b5">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<box leftPadding="1" rightPadding="0">
+					<pen lineWidth="0.0" lineStyle="Solid" lineColor="#F5F2F2"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Top">
+					<font fontName="Serif" size="11" isBold="true" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Thanking You and assuring you for our unbiased services always.]]></text>
+			</staticText>
 		</band>
 	</detail>
 	<pageFooter>
@@ -4124,8 +4119,8 @@
 				</textElement>
 				<text><![CDATA[]]></text>
 			</staticText>
-			<textField>
-				<reportElement x="17" y="0" width="114" height="14" forecolor="#02034D" uuid="b59295cd-0b93-4da0-b3f1-7c40402070cc">
+			<staticText>
+				<reportElement x="17" y="0" width="114" height="14" forecolor="#02034D" uuid="4acc7f90-fa69-4927-bd91-85f01c9c23b5">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<box>
@@ -4138,8 +4133,8 @@
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font fontName="Serif" isBold="false" isItalic="true"/>
 				</textElement>
-				<textFieldExpression><![CDATA["@ "+ (($P{brandingName} == null || $P{brandingName}.isBlank()) ? "" : $P{brandingName})]]></textFieldExpression>
-			</textField>
+				<text><![CDATA[@-SURVEYMASTER ]]></text>
+			</staticText>
 			<textField evaluationTime="Page">
 				<reportElement x="493" y="1" width="23" height="13" forecolor="#02034D" uuid="a8bb5bd2-e112-475b-95b7-b41b119291d7"/>
 				<textElement textAlignment="Right" verticalAlignment="Top">

@@ -31,7 +31,7 @@ import com.insuretech.survey.service.GetDefinedDataIntimationService;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
-
+import org.springframework.data.domain.PageRequest;
 @Service
 public class GetDefinedDataIntimationServiceImpl extends AbstractMasterRepository
 		implements GetDefinedDataIntimationService {
@@ -1179,20 +1179,31 @@ public ResponseModel getAnalyticDashboardData(String companyGenId) {
 	}
 	
 
+
 @Override
 public ResponseModel getAnalyticDashboardDataByInsurer(
-        String insurerAbbreviation, List<String> companyGenIds) {
+        String insurerAbbreviation,
+        List<String> companyGenIds,
+        int offset,
+        int limit) {
 
     String methodName = "getAnalyticDashboardDataByInsurer";
     ResponseModel response = new ResponseModel();
 
     try {
-        log.info("Fetching Analytic Dashboard Data for insurer: "
-                + insurerAbbreviation + ", companyGenIds: " + companyGenIds);
+        log.info("Fetching Insurer Analytics Data. Insurer: "
+                + insurerAbbreviation + ", Offset: " + offset
+                + ", Limit: " + limit);
+
+        // Fetch only current page records
+        int safeLimit = limit > 0 ? limit : 300;
+        int safeOffset = Math.max(offset, 0);
 
         List<Object[]> results =
-                analyticDashboardDataRepo.getAnalyticDashboardDataByInsurer(
-                		insurerAbbreviation, companyGenIds);
+                analyticDashboardDataRepo.getAnalyticDashboardDataByInsurerPaginated(
+                        insurerAbbreviation,
+                        companyGenIds,
+                        PageRequest.of(safeOffset / safeLimit, safeLimit));
 
         List<Object> dashboardDataList = new ArrayList<>();
 
@@ -1221,13 +1232,11 @@ public ResponseModel getAnalyticDashboardDataByInsurer(
             dataMap.put("surveyor_name", row[18]);
             dataMap.put("surveyor_email", row[19]);
             dataMap.put("surveyor_role", row[20]);
-
             dataMap.put("backoffice_reg_id", row[21]);
             dataMap.put("backoffice_user_name", row[22]);
             dataMap.put("backoffice_name", row[23]);
             dataMap.put("backoffice_email", row[24]);
             dataMap.put("backoffice_role", row[25]);
-
             dataMap.put("initiator_reg_id", row[26]);
             dataMap.put("initiator_user_name", row[27]);
             dataMap.put("initiator_name", row[28]);
@@ -1237,15 +1246,138 @@ public ResponseModel getAnalyticDashboardDataByInsurer(
             dashboardDataList.add(dataMap);
         }
 
-        response.setData(dashboardDataList);
+        // Get total records count
+        long totalCount =
+                analyticDashboardDataRepo.countAnalyticDashboardDataByInsurer(
+                        insurerAbbreviation,
+                        companyGenIds);
+
+        // Response with pagination details
+        Map<String, Object> pageResponse = new HashMap<>();
+        pageResponse.put("data", dashboardDataList);
+        pageResponse.put("totalCount", totalCount);
+        pageResponse.put("offset", offset);
+        pageResponse.put("limit", limit);
+
+        response.setData(pageResponse);
         response.setHttpStatus(HttpStatus.OK);
-        response.setMessage("Data get Successfully");
+        response.setMessage("Data fetched successfully");
 
     } catch (Exception e) {
-        log.error("Error while fetching analytic dashboard data by insurer", e);
-
+        log.error("Error while fetching insurer analytics data", e);
         response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-        response.setMessage("Error : " + e.getLocalizedMessage());
+        response.setMessage("Error: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+
+@Override
+public ResponseModel searchInsurerAnalytics(
+        String insurerAbbreviation,
+        List<String> companyGenIds,
+        String insuredName,
+        String claimNo,
+        String policyNo,
+        String referenceNo,
+        int offset,
+        int limit) {
+
+    String methodName = "searchInsurerAnalytics";
+    ResponseModel response = new ResponseModel();
+
+    try {
+        log.info("Searching Insurer Analytics. Insurer: "
+                + insurerAbbreviation
+                + ", Insured Name: " + insuredName
+                + ", Claim No: " + claimNo
+                + ", Policy No: " + policyNo
+                + ", Reference No: " + referenceNo
+                + ", Offset: " + offset
+                + ", Limit: " + limit);
+
+        int safeLimit = limit > 0 ? limit : 10;
+        int safeOffset = Math.max(offset, 0);
+
+        String safeInsuredName = insuredName == null ? "" : insuredName.trim();
+        String safeClaimNo = claimNo == null ? "" : claimNo.trim();
+        String safePolicyNo = policyNo == null ? "" : policyNo.trim();
+        String safeReferenceNo = referenceNo == null ? "" : referenceNo.trim();
+
+        List<Object[]> results =
+                analyticDashboardDataRepo.searchInsurerAnalyticsPaginated(
+                        insurerAbbreviation,
+                        companyGenIds,
+                        safeInsuredName,
+                        safeClaimNo,
+                        safePolicyNo,
+                        safeReferenceNo,
+                        PageRequest.of(safeOffset / safeLimit, safeLimit));
+
+        List<Object> dashboardDataList = new ArrayList<>();
+
+        for (Object[] row : results) {
+            Map<String, Object> dataMap = new HashMap<>();
+
+            dataMap.put("insurance_claim_id", row[0]);
+            dataMap.put("claim_no", row[1]);
+            dataMap.put("policy_no", row[2]);
+            dataMap.put("current_status", row[3]);
+            dataMap.put("status_description", row[4]);
+            dataMap.put("created_date", row[5]);
+            dataMap.put("update_date", row[6]);
+            dataMap.put("date_of_loss", row[7]);
+            dataMap.put("date_of_intimation", row[8]);
+            dataMap.put("branch_id", row[9]);
+            dataMap.put("insurer_name", row[10]);
+            dataMap.put("insured_name", row[11]);
+            dataMap.put("reference_no", row[12]);
+            dataMap.put("deputing_office_name", row[13]);
+            dataMap.put("survey_type", row[14]);
+            dataMap.put("created_by", row[15]);
+            dataMap.put("surveyor_reg_id", row[16]);
+            dataMap.put("surveyor_user_name", row[17]);
+            dataMap.put("surveyor_name", row[18]);
+            dataMap.put("surveyor_email", row[19]);
+            dataMap.put("surveyor_role", row[20]);
+            dataMap.put("backoffice_reg_id", row[21]);
+            dataMap.put("backoffice_user_name", row[22]);
+            dataMap.put("backoffice_name", row[23]);
+            dataMap.put("backoffice_email", row[24]);
+            dataMap.put("backoffice_role", row[25]);
+            dataMap.put("initiator_reg_id", row[26]);
+            dataMap.put("initiator_user_name", row[27]);
+            dataMap.put("initiator_name", row[28]);
+            dataMap.put("initiator_email", row[29]);
+            dataMap.put("initiator_role", row[30]);
+
+            dashboardDataList.add(dataMap);
+        }
+
+        long totalCount =
+                analyticDashboardDataRepo.countSearchInsurerAnalytics(
+                        insurerAbbreviation,
+                        companyGenIds,
+                        safeInsuredName,
+                        safeClaimNo,
+                        safePolicyNo,
+                        safeReferenceNo);
+
+        Map<String, Object> pageResponse = new HashMap<>();
+        pageResponse.put("data", dashboardDataList);
+        pageResponse.put("totalCount", totalCount);
+        pageResponse.put("offset", safeOffset);
+        pageResponse.put("limit", safeLimit);
+
+        response.setData(pageResponse);
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Search data fetched successfully");
+
+    } catch (Exception e) {
+        log.error("Error while searching insurer analytics data", e);
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error: " + e.getLocalizedMessage());
     }
 
     return response;

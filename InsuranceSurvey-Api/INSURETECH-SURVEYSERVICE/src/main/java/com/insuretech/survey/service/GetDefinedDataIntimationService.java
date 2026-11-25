@@ -57,8 +57,25 @@ ResponseModel getPolicyTypes();
     ResponseModel getBranchMasterDetailsByMultipleCompanyGenIds(
             List<String> companyGenIds, String branchName);
     
-    ResponseModel getAnalyticDashboardDataByInsurer(
-            String insurerAbbreviation,
-            List<String> companyGenIds
-    );
+
+ResponseModel getAnalyticDashboardDataByInsurer(
+        String insurerAbbreviation,
+        List<String> companyGenIds,
+        int offset,
+        int limit
+);
+
+
+ResponseModel searchInsurerAnalytics(
+        String insurerAbbreviation,
+        List<String> companyGenIds,
+        String insuredName,
+        String claimNo,
+        String policyNo,
+        String referenceNo,
+        int offset,
+        int limit
+);
+
+
 }

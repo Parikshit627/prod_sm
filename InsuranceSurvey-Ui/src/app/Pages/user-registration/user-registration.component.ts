@@ -48,6 +48,9 @@ export class UserRegistrationComponent implements OnInit {
   mobileNumberTakenError: boolean = false;
   isMenuOpen = true;
   loginError: string = '';
+  showUnderstandingPopup: boolean = false;
+understandingAccepted: boolean = false;
+pendingLoginData: any = null;
 
   constructor(private fb: FormBuilder, private service: CommonService,private dialog: MatDialog, private toastr: ToastrService, private snackBar: MatSnackBar,private router: Router) {}
 
@@ -139,110 +142,204 @@ export class UserRegistrationComponent implements OnInit {
       this.registrationForm.reset(); // Optionally reset the form
     }
   }
-///submit login
-  onLogin(): void {
-    if (this.loginForm.valid) {
-      const formData = this.loginForm.value; // Correctly get the form data
-  
-      console.log('Login successful', formData);
-  
-      // Assuming your service method is making a POST request
-      this.service.postService(this.apiConstant.Login_User, formData).subscribe(
-        (res: any) => {
-          console.log(res);
-          if (res.httpStatus === "OK") {
-            this.datasave = true;
-            this.hideSubmit = true;
-            
-            // Check if res.data is an array or object
-            const userData = Array.isArray(res.data) ? res.data[0] : res.data;
-            
-            if (userData) {
-              // Store the user data (e.g., token, user info) in localStorage
-              localStorage.setItem('userName', userData.userName || userData.username || formData.userName); 
-              localStorage.setItem('fullName', userData.fullName || userData.name || '');
-              localStorage.setItem('logoUUID', userData.logouuid || userData.logoUUID || '');
-              localStorage.setItem('companyGenId', userData.companyRegGenId || userData.companyGenId || '');
-              localStorage.setItem('service', userData.service || '');
-              localStorage.setItem('regCode', userData.regCode || '');
-              localStorage.setItem('regAbbreviation', userData.regAbbreviation || '');
-              localStorage.setItem('roleId', userData.roleId || ''); 
-              localStorage.setItem('commonInterfaceDate', userData.commonInterfaceDate || '');
 
-              if (userData.roleId === "001") {
-                localStorage.setItem('role', "Admin");
-              } else if (userData.roleId === "002") {
-                localStorage.setItem('role', "Survey Management");
-              }
+openUnderstandingPopup(): void {
+  if (this.loginForm.invalid) {
+    this.loginForm.markAllAsTouched();
+    this.snackBar.open('Please enter username and password.', 'Close', {
+      duration: 3000
+    });
+    return;
+  }
 
-              // Show success snackbar
-              this.snackBar.open('Login Successful', 'Close', {
-                duration: 3000,
-                horizontalPosition: 'right',
-                verticalPosition: 'bottom',
-                panelClass: ['snackbar-success']
-              });
-    
-              // Small delay to ensure localStorage is ready and guard can read it
-              setTimeout(() => {
-                this.router.navigate(['/dashboard']).then(success => {
-                  if (!success) {
-                    console.error('Navigation to dashboard failed');
-                    // Fallback navigation if needed
-                    this.router.navigateByUrl('/dashboard');
-                  }
-                });
-              }, 100);
-            } else {
-              this.loginError = 'Invalid response from server';
-              this.snackBar.open('Login failed: Invalid server response.', 'Close', {
-                duration: 3000,
-                panelClass: ['snackbar-error']
-              });
-            }
-          } else {
-            this.loginError = 'Invalid username or password';
-            // Show error snackbar if login failed with custom class
-            this.snackBar.open('Login failed. Please try again.', 'Close', {
-              duration: 3000,
-              horizontalPosition: 'right', // Optional: Customize position
-              verticalPosition: 'bottom',
-              panelClass: ['snackbar-error'] // Custom class for error
-            });
+  // First call: Auth API
+  this.onLogin();
+}
+
+closeUnderstandingPopup(): void {
+  this.showUnderstandingPopup = false;
+  this.understandingAccepted = false;
+}
+
+onLogin(): void {
+  if (this.loginForm.invalid) {
+    return;
+  }
+
+  // Undertaking flag frontend se mat bhejna
+  const formData = {
+    userName: this.loginForm.get('userName')?.value,
+    userPassword: this.loginForm.get('userPassword')?.value
+  };
+
+  console.log('Login API Request:', formData);
+
+  this.service.postService(this.apiConstant.Login_User, formData)
+    .subscribe(
+      (res: any) => {
+        console.log('Login API Response:', res);
+
+        const userData = Array.isArray(res.data)
+          ? res.data[0]
+          : res.data;
+
+        if (
+          res.httpStatus === 'OK' &&
+          userData &&
+          userData.accessLogin === true
+        ) {
+
+          // Undertaking already accepted: direct login
+          if (userData.undertakingAccepted === true) {
+            this.completeLogin(userData);
+            return;
           }
-        },
-        (error) => {
-          console.error('Login API error:', error);
-          if (error.status === 0) {
-    // Network error (no internet / server down)
-    this.loginError = 'Server not reachable. Please check your internet.';
-  } else if (error.status >= 500) {
-    // Server error
-    this.loginError = 'Server error. Please try again later.';
-  } else {
-    // Other errors
-    this.loginError = 'Something went wrong. Please try again.';
-  }
-          this.snackBar.open(this.loginError, 'Close', {
-            duration: 3000,
-            horizontalPosition: 'right', // Optional: Customize position
-              verticalPosition: 'bottom',
-            panelClass: ['snackbar-error'] // Custom class for error
-          });
+
+          // Undertaking not accepted: show popup
+          this.pendingLoginData = userData;
+          this.understandingAccepted = false;
+          this.showUnderstandingPopup = true;
+          return;
         }
-      );
-    } else {
-      console.log(this.loginForm.value)
-      // Show warning snackbar with custom class if form is invalid
-      this.loginError = 'Invalid username or password';
-      this.snackBar.open('Please fill out the form correctly before submitting.', 'Close', {
-        duration: 3000,
-        horizontalPosition: 'right', // Optional: Customize position
-              verticalPosition: 'bottom',
-        panelClass: ['snackbar-warning'] // Custom class for warning
-      });
-    }
+
+        this.loginError = 'Invalid username or password';
+
+        this.snackBar.open('Login failed. Please try again.', 'Close', {
+          duration: 3000,
+          panelClass: ['snackbar-error']
+        });
+      },
+      (error: any) => {
+        console.error('Login API error:', error);
+
+        this.loginError = 'Something went wrong. Please try again.';
+
+        this.snackBar.open(this.loginError, 'Close', {
+          duration: 3000,
+          panelClass: ['snackbar-error']
+        });
+      }
+    );
+}
+
+// Agree & Submit button
+submitUnderstanding(): void {
+  if (!this.understandingAccepted) {
+    return;
   }
+
+  if (!this.pendingLoginData) {
+    return;
+  }
+
+  const userData = this.pendingLoginData;
+const emailId =
+  userData.emailId ||
+  userData.userName ||
+  this.loginForm.get('userName')?.value;
+
+if (!emailId || !emailId.includes('@')) {
+  console.error('Email ID missing in login response:', userData);
+
+  this.snackBar.open(
+    'Valid email ID not found. Please check login API response.',
+    'Close',
+    { duration: 4000 }
+  );
+  return;
+}
+  // Second API: Survey Service email API
+  const emailPayload = {
+  to: emailId,
+  userName: userData.userName,
+  createdBy: userData.userName,
+  companyGenId: userData.companyRegGenId || userData.companyGenId,
+  templateId: 'FIRST_LOGIN_EMAIL',
+  param: {
+    full_name: userData.fullName
+  }
+};
+  console.log('First Login Email Payload:', emailPayload);
+
+  this.service.postService(
+    this.apiConstant.Send_First_Login_Email,
+    emailPayload
+  ).subscribe(
+    (res: any) => {
+      console.log('First Login Email Response:', res);
+
+      if (res.httpStatus === 'OK') {
+        this.showUnderstandingPopup = false;
+        this.understandingAccepted = false;
+
+        // Login using the already authenticated response.
+        // Do NOT call Auth API again.
+        this.completeLogin(userData);
+      } else {
+        this.snackBar.open(
+          'Email could not be sent. Please try again.',
+          'Close',
+          { duration: 3000 }
+        );
+      }
+    },
+    (error: any) => {
+      console.error('First login email error:', error);
+
+      this.snackBar.open(
+        'Unable to complete undertaking. Please try again.',
+        'Close',
+        { duration: 3000 }
+      );
+    }
+  );
+}
+
+// Common login completion method
+completeLogin(userData: any): void {
+  this.showUnderstandingPopup = false;
+  this.datasave = true;
+  this.hideSubmit = true;
+
+  localStorage.setItem(
+    'userName',
+    userData.userName || userData.username || ''
+  );
+
+  localStorage.setItem('fullName', userData.fullName || userData.name || '');
+  localStorage.setItem('logoUUID', userData.logouuid || userData.logoUUID || '');
+  localStorage.setItem(
+    'companyGenId',
+    userData.companyRegGenId || userData.companyGenId || ''
+  );
+  localStorage.setItem('service', userData.service || '');
+  localStorage.setItem('regCode', userData.regCode || '');
+  localStorage.setItem('regAbbreviation', userData.regAbbreviation || '');
+  localStorage.setItem('roleId', userData.roleId || '');
+  localStorage.setItem('commonInterfaceDate', userData.commonInterfaceDate || '');
+
+  if (userData.roleId === '001') {
+    localStorage.setItem('role', 'Admin');
+  } else if (userData.roleId === '002') {
+    localStorage.setItem('role', 'Survey Management');
+  }
+
+  this.snackBar.open('Login Successful', 'Close', {
+    duration: 3000,
+    horizontalPosition: 'right',
+    verticalPosition: 'bottom',
+    panelClass: ['snackbar-success']
+  });
+
+  setTimeout(() => {
+    this.router.navigate(['/dashboard']).then(success => {
+      if (!success) {
+        this.router.navigateByUrl('/dashboard');
+      }
+    });
+  }, 100);
+}
+
   
 onEmailInputChange(): void {
   const emailControl = this.registrationForm.get('emailId')

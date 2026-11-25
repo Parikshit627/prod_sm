@@ -250,22 +250,26 @@
         <!-- Text Input Filters -->
         <div class="filter-group">
           <label>Insured Name</label>
-          <input type="text" placeholder="Type name..." [(ngModel)]="insuredFilter" (ngModelChange)="applyFilters()">
+         <input type="text" placeholder="Type name..." [(ngModel)]="insuredFilter"
+       (ngModelChange)="isInsurerLogin ? onInsurerSearchChange() : applyFilters()">
         </div>
 
         <div class="filter-group">
           <label>Claim No</label>
-          <input type="text" placeholder="Type claim no..." [(ngModel)]="claimFilter" (ngModelChange)="applyFilters()">
+          <input type="text" placeholder="Type claim no..." [(ngModel)]="claimFilter"
+       (ngModelChange)="isInsurerLogin ? onInsurerSearchChange() : applyFilters()">
         </div>
 
         <div class="filter-group">
           <label>Policy No</label>
-          <input type="text" placeholder="Type policy no..." [(ngModel)]="policyFilter" (ngModelChange)="applyFilters()">
+          <input type="text" placeholder="Type policy no..." [(ngModel)]="policyFilter"
+       (ngModelChange)="isInsurerLogin ? onInsurerSearchChange() : applyFilters()">
         </div>
 
         <div class="filter-group">
           <label>Reference No</label>
-          <input type="text" placeholder="Type ref no..." [(ngModel)]="refFilter" (ngModelChange)="applyFilters()">
+          <input type="text" placeholder="Type ref no..." [(ngModel)]="refFilter"
+       (ngModelChange)="isInsurerLogin ? onInsurerSearchChange() : applyFilters()">
         </div>
       </div>
     </div>
@@ -327,50 +331,96 @@
         </table>
       </div>
 
-      <!-- Integrated Pagination Footer -->
-      <div class="pagination-container" *ngIf="filteredData.length > 0">
-        <div class="pagination-info">
-          Showing <strong>{{ startIndex + 1 }}</strong> to <strong>{{ endIndex }}</strong> of <strong>{{ filteredData.length }}</strong> records
-        </div>
-        
-        <div class="pagination-controls">
-          <!-- Page Size Selector -->
-          <div class="page-size-selector">
-            <label>Rows per page:</label>
-            <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
-              <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
-            </select>
-          </div>
+    
+<!-- Integrated Pagination Footer -->
+<div class="pagination-container" *ngIf="filteredData.length > 0">
 
-          <!-- Navigation Buttons -->
-          <div class="page-buttons">
-            <button class="page-btn nav-btn" [disabled]="currentPage === 1" (click)="goToPage(1)" title="First Page">
-              <i class="fas fa-angle-double-left"></i>
-            </button>
-            
-            <button class="page-btn nav-btn" [disabled]="currentPage === 1" (click)="prevPage()" title="Previous Page">
-              <i class="fas fa-angle-left"></i>
-            </button>
-            
-            <button 
-              *ngFor="let p of visiblePages" 
-              class="page-btn" 
-              [class.active]="currentPage === p" 
-              (click)="goToPage(p)"
-            >
-              {{ p }}
-            </button>
-            
-            <button class="page-btn nav-btn" [disabled]="currentPage === totalPages" (click)="nextPage()" title="Next Page">
-              <i class="fas fa-angle-right"></i>
-            </button>
-            
-            <button class="page-btn nav-btn" [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)" title="Last Page">
-              <i class="fas fa-angle-double-right"></i>
-            </button>
-          </div>
-        </div>
-      </div>
+  <div class="pagination-info">
+    <ng-container *ngIf="isInsurerLogin; else normalPaginationInfo">
+      Showing
+      <strong>{{ startIndex + 1 }}</strong>
+      to
+      <strong>{{ endIndex }}</strong>
+      of
+      <strong>{{ insurerTotalCount }}</strong>
+      records
+    </ng-container>
+
+    <ng-template #normalPaginationInfo>
+      Showing
+      <strong>{{ startIndex + 1 }}</strong>
+      to
+      <strong>{{ endIndex }}</strong>
+      of
+      <strong>{{ filteredData.length }}</strong>
+      records
+    </ng-template>
+  </div>
+
+  <div class="pagination-controls">
+
+    <!-- Page Size Selector: Normal Analytics Only -->
+    <div class="page-size-selector" *ngIf="!isInsurerLogin">
+      <label>Rows per page:</label>
+      <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+        <option *ngFor="let opt of pageSizeOptions" [value]="opt">
+          {{ opt }}
+        </option>
+      </select>
     </div>
+
+    <!-- Navigation Buttons -->
+    <div class="page-buttons">
+
+      <!-- First Page -->
+      <button
+        class="page-btn nav-btn"
+        [disabled]="currentPage === 1 || insurerLoading"
+        (click)="goToPage(1)"
+        title="First Page">
+        <i class="fas fa-angle-double-left"></i>
+      </button>
+
+      <!-- Previous Page -->
+      <button
+        class="page-btn nav-btn"
+        [disabled]="currentPage === 1 || insurerLoading"
+        (click)="prevPage()"
+        title="Previous Page">
+        <i class="fas fa-angle-left"></i>
+      </button>
+
+      <!-- Page Numbers -->
+      <button
+        *ngFor="let p of visiblePages"
+        class="page-btn"
+        [class.active]="currentPage === p"
+        [disabled]="insurerLoading"
+        (click)="goToPage(p)">
+        {{ p }}
+      </button>
+
+      <!-- Next Page -->
+      <button
+        class="page-btn nav-btn"
+        [disabled]="currentPage === totalPages || insurerLoading"
+        (click)="nextPage()"
+        title="Next Page">
+        <i class="fas fa-angle-right"></i>
+      </button>
+
+      <!-- Last Page -->
+      <button
+        class="page-btn nav-btn"
+        [disabled]="currentPage === totalPages || insurerLoading"
+        (click)="goToPage(totalPages)"
+        title="Last Page">
+        <i class="fas fa-angle-double-right"></i>
+      </button>
+
+    </div>
+  </div>
+</div>
+
   </div>
 </div>

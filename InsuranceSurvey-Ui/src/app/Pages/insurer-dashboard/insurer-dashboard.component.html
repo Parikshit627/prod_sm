@@ -3,7 +3,9 @@
   <!-- Header -->
   <div class="header">
     <div class="header-content">
-      <h2>{{ role }} Insurer Dashboard</h2>
+      <h2>
+  {{ roleId?.includes('008') ? 'Admin Dashboard' : 'Insurer Dashboard' }}
+</h2>
       <div class="header-actions">
         <button
   mat-stroked-button
@@ -238,16 +240,61 @@
     <option value="surveyorCompany">Surveyor Company</option>
     <option value="surveyor">Surveyor</option>
     <option value="department">Department</option>
-    <!-- <option value="insurerAbbreviation">Insurer</option>
-    <option value="policyNo">Policy No.</option>
+    <option
+  *ngIf="canShowInsurerFilter"
+  value="insurerAbbreviation">
+  Insurer
+</option>
+    <!-- <option value="policyNo">Policy No.</option>
     <option value="asset">Asset / Subject Matter</option>
     <option value="insuredName">Insured</option> -->
     <option value="branch">Branch</option>
     <!-- //<option value="status">Status</option> -->
   </select>
 
- <select
-  class="toolbar-input"
+
+
+ 
+
+
+<!-- Insurer Searchable Dropdown -->
+<div
+  *ngIf="canShowInsurerFilter && selectedCriteria === 'insurerAbbreviation'"
+  class="toolbar-input filter-value-field insurer-filter-control">
+
+  <mat-select
+    [(ngModel)]="selectedFilterValue"
+    (selectionChange)="onFilterValueChange()"
+    placeholder="Select Filter Value"
+    panelClass="insurer-select-panel">
+
+   <mat-option class="insurer-search-option" disabled>
+  <input
+    type="text"
+    placeholder="Search Insurer..."
+    [(ngModel)]="insurerSearchText"
+    (ngModelChange)="onInsurerSearchChange($event)"
+    (click)="$event.stopPropagation()"
+    (keydown)="$event.stopPropagation()"
+  />
+</mat-option>
+
+    <mat-option
+      *ngFor="let item of filteredInsurerOptions"
+     [value]="item.abbreviation">
+{{ item.abbreviation }} - {{ item.insurer }}
+    </mat-option>
+
+  </mat-select>
+</div>
+
+
+
+
+<!-- Existing Dropdown for All Other Criteria -->
+<select
+  *ngIf="selectedCriteria !== 'insurerAbbreviation'"
+  class="toolbar-input filter-value-field"
   [(ngModel)]="selectedFilterValue"
   (change)="onFilterValueChange()"
   [disabled]="!selectedCriteria"
@@ -255,42 +302,41 @@
 
   <option value="">Select Filter Value</option>
 
-
-<ng-container *ngIf="selectedCriteria === 'surveyor'; else checkSurveyorCompany">
-  <option *ngFor="let user of surveyors" [value]="user.fullName">
-    {{ user.fullName }}
-  </option>
-</ng-container>
-
-<ng-template #checkSurveyorCompany>
-  <ng-container *ngIf="selectedCriteria === 'surveyorCompany'; else checkBranch">
-    <option *ngFor="let company of surveyorCompanies"
-            [value]="company.companyGenId">
-      {{ company.companyName }}
+  <ng-container *ngIf="selectedCriteria === 'surveyor'; else checkSurveyorCompany">
+    <option *ngFor="let user of surveyors" [value]="user.fullName">
+      {{ user.fullName }}
     </option>
   </ng-container>
-</ng-template>
 
+  <ng-template #checkSurveyorCompany>
+    <ng-container *ngIf="selectedCriteria === 'surveyorCompany'; else checkBranch">
+      <option
+        *ngFor="let company of surveyorCompanies"
+        [value]="company.companyGenId">
+        {{ company.companyName }}
+      </option>
+    </ng-container>
+  </ng-template>
 
- <ng-template #checkBranch>
-  <ng-container
-    *ngIf="selectedCriteria === 'branch'; else normalFilterValues"
-  >
-    <option
-      *ngFor="let branch of branchFilterList"
-      [value]="branch.branchName"
-    >
-      {{ branch.branchName }} ({{ branch.companyGenId }})
+  <ng-template #checkBranch>
+    <ng-container *ngIf="selectedCriteria === 'branch'; else normalFilterValues">
+      <option
+        *ngFor="let branch of branchFilterList"
+        [value]="branch.branchName">
+        {{ branch.branchName }} ({{ branch.companyGenId }})
+      </option>
+    </ng-container>
+  </ng-template>
+
+  <ng-template #normalFilterValues>
+    <option *ngFor="let value of filterValues" [value]="value">
+      {{ getFilterDisplay(value) }}
     </option>
-  </ng-container>
-</ng-template>
+  </ng-template>
 
-<ng-template #normalFilterValues>
-  <option *ngFor="let value of filterValues" [value]="value">
-    {{ getFilterDisplay(value) }}
-  </option>
-</ng-template>
 </select>
+
+
   <button
     type="button"
     class="toolbar-btn reset-btn"

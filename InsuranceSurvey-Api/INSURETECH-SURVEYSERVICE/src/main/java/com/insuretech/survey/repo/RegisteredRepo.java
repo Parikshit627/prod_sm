@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 import com.insuretech.survey.entity.Registered;
 import com.insuretech.survey.model.ResponseModel;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface RegisteredRepo extends JpaRepository<Registered, Long> {
 
@@ -34,7 +36,21 @@ public interface RegisteredRepo extends JpaRepository<Registered, Long> {
              "AND a.registration_by = :companyGenId",  
      nativeQuery = true)
 List<Map<String, Object>> findByCompanyRegGenIdAndRegistrationBy(@Param("companyGenId") String companyGenId);
+	 
 
 //	List<Object[]> findByCompanyRegGenIdAndRegistrationBy(String companyGenId, String companyGenId2);
+	 @Modifying
+	 @Transactional
+	 @Query(value = """
+	     UPDATE insuredb.registered
+	     SET undertaking_accepted = true,
+	         undertaking_email_sent = true
+	     WHERE user_name = :userName
+	     """, nativeQuery = true)
+	 int updateUndertakingStatus(
+	     @Param("userName") String userName
+	 );
+	 
+	 
 
 }
