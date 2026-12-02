@@ -1468,7 +1468,14 @@
                 <mat-label
                   ><i class="fas fa-pen"></i> Remarks on Loss</mat-label
                 >
-                <input matInput formControlName="remarksLoss" />
+                <textarea
+                  matInput
+                  formControlName="remarksLoss"
+                  rows="2"
+                  maxlength="255"
+                  placeholder="Maximum 255 characters"
+                ></textarea>
+                <mat-hint>Maximum 255 characters</mat-hint>
               </mat-form-field>
               <!----  change end by kishore on 17/11/26-->
               <mat-form-field
@@ -1681,8 +1688,11 @@
                         matInput
                         formControlName="description"
                         rows="3"
+                        maxlength="1200"
+                        placeholder="Maximum 1200 characters"
                         style="resize: vertical"
                       ></textarea>
+                      <mat-hint>Maximum 1200 characters</mat-hint>
                     </mat-form-field>
                   </td>
 
@@ -1765,7 +1775,7 @@
         <app-com-component
           #partsLabourComponent
   (paintBifurcationChange)="onPaintBifurcationChange($event)"
-  (partsLabourSaved)="isPartsLabourSaved = $event">
+  (partsLabourSaved)="onPartsLabourSaved($event)">
         >
         </app-com-component>
       </mat-tab>
@@ -2065,6 +2075,9 @@
                         #tableInput
                         type="text"
                         formControlName="remarks"
+                        maxlength="255"
+                        placeholder="Max 255 characters"
+                        title="Maximum 255 characters"
                         [attr.tabindex]="getTabIndex(i, 5)"
                         [attr.data-row]="i"
                         [attr.data-col]="5"
@@ -5196,6 +5209,7 @@
           [vehicleType]="'Commercial'"
           [idv]="idv"
           [lossAssessmentSaved]="isLossAssessmentSaved"
+          [partsLabourRefresh]="partsLabourRefresh"
           [paintBifurcationEnabled]="isPaintBifurcationEnabled"
           (assessmentSMSaved)="isAssessmentSMSaved = $event"
         ></app-assessment-sm>

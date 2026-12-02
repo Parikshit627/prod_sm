@@ -986,6 +986,37 @@
   </div>
 </dialog>
 
+
+<!-- Save First Popup -->
+<div class="save-first-overlay" *ngIf="showSaveFirstPopup">
+
+  <div class="save-first-modal">
+
+    <div class="save-first-icon">
+      !
+    </div>
+
+    <h3>Save Required</h3>
+
+    <p>
+      Please first save the form, then send link to workshop.
+    </p>
+
+   <div class="save-first-actions">
+  <button
+    type="button"
+    class="save-first-ok"
+    [disabled]="saving"
+    (click)="saveAndOpenWorkshopShare()">
+    {{ saving ? 'Saving...' : 'Save' }}
+  </button>
+</div>
+
+  </div>
+
+</div>
+
+
 <!-- Delete Confirmation Popup -->
 <div
   class="sh-confirm"

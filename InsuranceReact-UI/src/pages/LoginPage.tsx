@@ -12,7 +12,7 @@ import {
   setCompanyRegistrationError,
   setCompanyRegistrationData,
 } from '../store/slices/companyRegistrationSlice';
-
+import { setUserLoginInfo } from '../store/slices/userSlice';
 interface LoginFormData {
   userName: string;
   userPassword: string;
@@ -23,27 +23,21 @@ export function LoginPage() {
   console.log('[LoginPage] Component rendered');
   
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({
-    // ============================================================
-    // TEMPORARY: Default values for testing purposes
-    // TODO: Remove this entire defaultValues object before production
-    // ============================================================
-    defaultValues: {
-      userName: 'admin@allied.co.in',
-      userPassword: 'Act@123$',
-      rememberMe: true,
-    },
-    // ============================================================
-    // END TEMPORARY
-    // ============================================================
-  });
+  register,
+  handleSubmit,
+  formState: { errors },
+} = useForm<LoginFormData>({
+  defaultValues: {
+    userName: '',
+    userPassword: '',
+    rememberMe: false,
+  },
+});
 
   const onLogin = async (data: LoginFormData) => {
     console.log('[LoginPage] Login form submitted:', data);
@@ -62,11 +56,46 @@ export function LoginPage() {
 
       if (response.httpStatus === 'OK') {
         console.log('[LoginPage] Login successful, storing user data');
-        
+
+        //kishore start change
+        // Convert API service value into Redux string[]
+        const serviceList = Array.isArray(response.data.service)
+        ? response.data.service
+        : response.data.service
+        ? response.data.service.split(',').map((item) => item.trim())
+        : [];
+        // Store login information in Redux
+        dispatch(
+          setUserLoginInfo({
+            userName: response.data.userName,
+            userPassword: '',
+            token: '',
+            professionalType: null,
+            roleId: response.data.roleId,
+            fullName: response.data.fullName,
+            photoDocId: null,
+            email: null,
+            usedCredit: Number(response.data.usedCredit) || 0,
+            assignedCredit: Number(response.data.assignedCredit) || 0,
+            companyGenId: response.data.companyGenId,
+            logouuid: response.data.logouuid || '',
+            signUUID: response.data.signUUID || '',
+            signName: response.data.signName || '',
+            insurenceGenId: null,
+            regAbbreviation: response.data.regAbbreviation || '',
+            service: serviceList,
+            regCode: response.data.regCode || '',
+            accessLogin: true,
+          })
+        );
+        console.log('[LoginPage] Redux login information updated:',response.data);
+        //kishore end change 26-11-2026     
         // Store user data in localStorage
         localStorage.setItem('userName', response.data.userName);
         localStorage.setItem('fullName', response.data.fullName);
         localStorage.setItem('logoUUID', response.data.logouuid);
+        localStorage.setItem('signUUID', response.data.signUUID || '');
+        localStorage.setItem('signName', response.data.signName || '');
         localStorage.setItem('companyGenId', response.data.companyGenId);
         localStorage.setItem('creditUsed', response.data.usedCredit);
         localStorage.setItem('creditAssigned', response.data.assignedCredit);
@@ -84,6 +113,12 @@ export function LoginPage() {
 
         console.log('[LoginPage] User data stored, showing success toast');
         toast.success('Login Successful');
+        console.log('[LOGIN SIGNATURE DEBUG]', {
+  logoUUID: response.data.logouuid,
+  signUUID: response.data.signUUID,
+  signName: response.data.signName,
+});
+
 
         console.log('[LoginPage] Navigating to dashboard');
         navigate('/dashboard');

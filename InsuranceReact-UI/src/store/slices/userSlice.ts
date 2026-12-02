@@ -12,6 +12,8 @@ export interface UserLoginInfo {
   usedCredit: number;
   assignedCredit: number;
   companyGenId: string;
+  signUUID: string;
+  signName: string;
   logouuid: string;
   insurenceGenId: string | null;
   regAbbreviation: string;
@@ -39,6 +41,8 @@ const initialState: UserState = {
     assignedCredit: 0,
     companyGenId: "",
     logouuid: "",
+    signUUID: "",
+    signName: "",
     insurenceGenId: null,
     regAbbreviation: "",
     service: [],

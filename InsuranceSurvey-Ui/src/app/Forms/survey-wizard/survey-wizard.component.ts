@@ -483,6 +483,7 @@ private loadAiFile(
   isAssessmentSMSaved = false;//abhi
   isCommercialConclusionSaved = false;//abhi
   isRIReportSaved = false;//abhi
+  partsLabourRefresh = 0;  //abhi
   
   // Kishore start EMAIL EXTRACTION 
   isExtractingEmail = false;
@@ -699,7 +700,10 @@ private loadAiFile(
       reportedTo: [' No FIR Lodged. The matter was not reported to police'],
       occupancy: ['Vehicle was occupied and driven by the specified individual'],
       injury: ['No T/P Loss or injuries reported in the claim-form'],
-      remarksLoss: ['The circumstances of the loss and the nature of the damage warranted equitable compensation.'],
+      remarksLoss: [
+        'The circumstances of the loss and the nature of the damage warranted equitable compensation.',
+        Validators.maxLength(255)
+      ],
       workshop: [this.surveyLocationNames],
       dealerType: [''],
       dated: [''],
@@ -996,6 +1000,19 @@ private loadAiFile(
   onPaintBifurcationChange(enabled: boolean): void {
   this.isPaintBifurcationEnabled = enabled;
 }
+//
+onPartsLabourSaved(saved: boolean): void {
+  this.isPartsLabourSaved = saved;
+
+  if (saved) {
+    this.partsLabourRefresh++;
+
+    console.log(
+      'Parts & Labour saved. Refresh Assessment-SM:',
+      this.partsLabourRefresh
+    );
+  }
+}
 
   // Methods to manage Notes
   addNote(): void {
@@ -1151,6 +1168,20 @@ private loadAiFile(
         }
       }
       console.log("EXTRACTED OBJECT:", extracted);
+
+      // Split a combined "policy period" value into start/end dates.
+      const policyPeriod = extracted['policyPeriod'];
+      if (policyPeriod) {
+        const periodMatch = String(policyPeriod).match(
+          /(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})\s*(?:to|-|–|—)\s*(\d{1,2}[-/][A-Za-z]{3}[-/]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i
+        );
+
+        if (periodMatch) {
+          extracted['policyStartDate'] = periodMatch[1];
+          extracted['policyEndDate'] = periodMatch[2];
+        }
+      }
+
       console.log("ACTIVE TAB:", this.activeEmailTabName);
       console.log("ACTIVE TAB MAPPING:", this.getEmailMappingForTab(tabIndex));
       // 4. Build mapping only for the active tab.
@@ -1200,6 +1231,7 @@ private loadAiFile(
         const dateControls = [
           "policyFrom",
           "policyTo",
+          "deputationDate",
           "dor",
           "dob",
           "issuedOn",
@@ -1532,8 +1564,23 @@ private showSurveyEmailMessage(
       // POLICY DETAILS
       case 0:
         return {
+          // Core policy/insured fields.
+          policyNumber: "policyNo",
+          claimNumber: "claimNo",
           otherRefNo: "otherRefNo",
-          endorsement: "asPerPolicy",
+          insurerAbbreviation: "insurer",
+          insurerName: "insurer",
+          deputingOfficeCode: "deputingOfficeCode",
+          deputingOfficeAddress: "deputingAddress",
+          underwritingOfficeCode: "underwritingOffice",
+          underwritingOfficeName: "underwritingOffice",
+          surveyorAppointedDate: "deputationDate",
+          policyStartDate: "policyFrom",
+          policyEndDate: "policyTo",
+          insuredName: "insuredName",
+          insuredAddress: "address",
+          mobileNumber: "contact",
+          insuredEmail: "email",
           idv: "idv",
           nilDep: "nilDep",
           breakIn: "breakIn",
@@ -1542,6 +1589,7 @@ private showSurveyEmailMessage(
           hpa: "hpa",
           ncb: "ncb",
           claimSr: "claimSr",
+          endorsement: "asPerPolicy",
           comment: "comment",
         };
 
@@ -1554,14 +1602,13 @@ private showSurveyEmailMessage(
           vehicleType: "vehicleType",
           cubicCapacity: "cubicCap",
           preAccidentCondition: "preAccident",
-          registeredOwner: "regOwner",
+          registeredOwnerName: "regOwner",
           ownerSerialNumber: "ownerSr",
           vehicleModel: "model",
           manufacturingYear: "mfgYear",
           vehicleMake: "company",
           vehicleVariant: "variant",
-          makeVariant: "makeVariant",
-          vehicleColor: "colour",
+          vehicleColour: "colour",
           bodyType: "bodyType",
           fuelType: "fuel",
           chassisNumber: "chassisNo",
@@ -1569,7 +1616,7 @@ private showSurveyEmailMessage(
           seatingCapacity: "seatingCapacity",
           areaOfOperation: "areaOfOperation",
           puccExpiry: "pucc",
-          odometer: "odometer",
+          odometerReading: "odometer",
           fitnessExpiry: "fitnessUpto",
           taxExpiry: "taxUpto",
           unladenWeight: "unladenWt",
@@ -1813,7 +1860,7 @@ private showSurveyEmailMessage(
       {
         controlName: "regOwner",
         label: "Registered Owner",
-        sourceKey: "registeredOwner",
+        sourceKey: "registeredOwnerName",
       },
       {
         controlName: "ownerSr",
@@ -1837,7 +1884,7 @@ private showSurveyEmailMessage(
         label: "Make / Variant",
         sourceKey: "makeVariant",
       },
-      { controlName: "colour", label: "Colour", sourceKey: "vehicleColor" },
+      { controlName: "colour", label: "Colour", sourceKey: "vehicleColour" },
       { controlName: "bodyType", label: "Body Type", sourceKey: "bodyType" },
       { controlName: "fuel", label: "Fuel", sourceKey: "fuelType" },
       {
@@ -1861,7 +1908,7 @@ private showSurveyEmailMessage(
         sourceKey: "areaOfOperation",
       },
       { controlName: "pucc", label: "PUCC Validity", sourceKey: "puccExpiry" },
-      { controlName: "odometer", label: "Odometer", sourceKey: "odometer" },
+      { controlName: "odometer", label: "Odometer", sourceKey: "odometerReading" },
       {
         controlName: "fitnessUpto",
         label: "Fitness Validity",
@@ -2064,18 +2111,24 @@ private showSurveyEmailMessage(
     this.surveyEmailError = "";
   }
   onTabChange(event: MatTabChangeEvent): void {
-    this.selectedTabIndex = event.index;
-    localStorage.setItem("selectedTabIndex", String(event.index));
-    // Close an old preview when changing tabs.
-    this.cancelSurveyEmailAutoFill();
+  this.selectedTabIndex = event.index;
+  localStorage.setItem("selectedTabIndex", String(event.index));
 
-    if (this.selectedTabIndex === 5) {
-      this.loadConclusion = true;
-    }
+  // Close an old preview when changing tabs.
+  this.cancelSurveyEmailAutoFill();
 
-    console.log("Selected Tab Index:", this.selectedTabIndex);
-    console.log("loadConclusion : ", this.loadConclusion);
+  if (this.selectedTabIndex === 5) {
+    this.loadConclusion = true;
   }
+
+  // Refresh ILA Assessment Parts whenever ILA tab is opened.
+  if (event.tab.textLabel?.trim() === 'ILA') {
+    this.ilaApproval?.refreshAssessmentParts();
+  }
+
+  console.log("Selected Tab Index:", this.selectedTabIndex);
+  console.log("loadConclusion : ", this.loadConclusion);
+}
   //kishore end of email extraction
 
   toggleBottomPhotoViewer(): void {
@@ -2371,21 +2424,56 @@ onPolicyAutoSet(fields: ExtractedField[]): void {
     return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   };
 
-  const updatedValues: Record<string, string> = {};
+  
+const updatedValues: Record<string, string> = {};
 
-  const setIfPresent = (
-    controlName: string,
-    keys: string[],
-    transform?: (value: string) => string | null
-  ): void => {
-    const value = getValue(keys);
-    if (!value) return;
+// Fields marked readonly in Policy Details HTML.
+// AI must not overwrite these fields.
+const readonlyPolicyControls = new Set<string>([
+  'deputationDate',
+  'deputingOfficeCode',
+  'insurer',
+  'deputingAddress',
+  'claimNo',
+  'underwriting',
+  'underwritingOffice',
+  'policyNo',
+  'policyFrom',
+  'policyTo',
+  'insuredName',
+  'contact',
+  'email',
+  'address'
+]);
 
-    const finalValue = transform ? transform(value) : value;
-    if (finalValue !== null && finalValue.trim() !== '') {
-      updatedValues[controlName] = finalValue;
-    }
-  };
+const setIfPresent = (
+  controlName: string,
+  keys: string[],
+  transform?: (value: string) => string | null
+): void => {
+
+  // Skip readonly fields.
+  if (readonlyPolicyControls.has(controlName)) {
+    console.log(`AI skipped readonly field: ${controlName}`);
+    return;
+  }
+
+  // Make sure the control exists.
+  if (!this.policyForm.get(controlName)) {
+    console.warn(`Policy control not found: ${controlName}`);
+    return;
+  }
+
+  const value = getValue(keys);
+  if (!value) return;
+
+  const finalValue = transform ? transform(value) : value;
+
+  if (finalValue !== null && finalValue.trim() !== '') {
+    updatedValues[controlName] = finalValue;
+  }
+};
+
 
   // Deputation details
   setIfPresent('insurer', [
@@ -2420,11 +2508,11 @@ onPolicyAutoSet(fields: ExtractedField[]): void {
     'branch'
   ]);
 
-  setIfPresent('endorsement', [
-    'endorsement',
-    'endorsementno',
-    'endorsementnumber'
-  ]);
+  setIfPresent('asPerPolicy', [
+  'endorsement',
+  'endorsementno',
+  'endorsementnumber'
+]);
 
   setIfPresent(
     'policyFrom',
@@ -2727,9 +2815,9 @@ onVehicleAutoSet(fields: ExtractedField[]): void {
     ])
   );
 
-  if (registrationNo) {
+  /* if (registrationNo) {
     updatedValues['regNo'] = registrationNo;
-  }
+  } */
 
   // Date of Registration
   const dorValue = getValue([
@@ -3856,7 +3944,7 @@ getPolicyFile(): File | null {
       partType: [''],
       depreciation: [this.intimationDetails?.metalDep || ''],
       estimated: [],
-      remarks: ['Not Allowed'],
+      remarks: ['Not Allowed', Validators.maxLength(255)],
       allowed: [],
       gst: ['18%'],
       billSr: [''],
@@ -4111,7 +4199,7 @@ getPolicyFile(): File | null {
     sr: [sr],
     orderSr: [orderSr],
     partsName: [partsName, Validators.required],
-    description: [description]
+    description: [description, Validators.maxLength(1200)]
   });
 }
 
@@ -5896,7 +5984,11 @@ console.log('Survey Wizard IDV:', this.idv);
       reportedTo: [data.lossDetailsForm?.reportedTo || 'No FIR Lodged. The matter was not reported to police'],
       occupancy: [data.lossDetailsForm?.occupancy || 'Vehicle was occupied and driven by the specified individual'],
       injury: [data.lossDetailsForm?.injury || 'No T/P Loss or injuries reported in the claim-form'],
-      remarksLoss: [data.lossDetailsForm?.remarksLoss || 'The circumstances of the loss and the nature of the damage warranted equitable compensation.'],
+      remarksLoss: [
+        data.lossDetailsForm?.remarksLoss ||
+          'The circumstances of the loss and the nature of the damage warranted equitable compensation.',
+        Validators.maxLength(255)
+      ],
       workshop: [this.surveyLocationNames || data.userSurveyorBasicDetails?.surveyLocationName || ''],
       dealerType: [data.lossDetailsForm?.dealerType || ''],
       dated: [data.lossDetailsForm?.dated || ''],
@@ -6015,7 +6107,7 @@ if (Array.isArray(data.damageDetails) && data.damageDetails.length > 0) {
           //gst: [item.gst || '28%'],
           gst: [item.gst ? (item.gst.toString().trim().endsWith('%') ? item.gst.toString().trim() : item.gst.toString().trim() + '%') : '28%'],
           billSr: [item.billSr || ''],
-          remarks: [item.remarks || 'Not Allowed'],
+          remarks: [item.remarks || 'Not Allowed', Validators.maxLength(255)],
           estimated: [Number(item.estimated || 0).toFixed(2)],
           allowed: [Number(item.allowed || 0).toFixed(2)],
           withTaxwithTax: [Number(item.withTaxwithTax || 0).toFixed(2)],
@@ -6345,7 +6437,10 @@ if (Array.isArray(data.damageDetails) && data.damageDetails.length > 0) {
       reportedTo: ['No FIR Lodged. The matter was not reported to police'],
       occupancy: ['Vehicle was occupied and driven by the specified individual'],
       injury: ['No T/P Loss or injuries reported in the claim-form'],
-      remarksLoss: ['The circumstances of the loss and the nature of the damage warranted equitable compensation.'],
+      remarksLoss: [
+        'The circumstances of the loss and the nature of the damage warranted equitable compensation.',
+        Validators.maxLength(255)
+      ],
       workshop: [' '],
       dealerType: [' '],
       dated: [' '],
@@ -9864,7 +9959,7 @@ private tlFindSafeBreak(canvas: HTMLCanvasElement, y: number, sliceHeight: numbe
           assemblyName: [item.assemblyName || ''],
           partType: [item.partType || 'M'],
           depreciation: [item.depreciation || '0'],
-          remarks: [item.remarks || 'Not Allowed'],
+          remarks: [item.remarks || 'Not Allowed', Validators.maxLength(255)],
           //gst: [item.gst || '18%'],
           gst: [item.gst ? (item.gst.toString().trim().endsWith('%') ? item.gst.toString().trim() : item.gst.toString().trim() + '%') : '18%'],
           billSr: [item.billSr || ''],

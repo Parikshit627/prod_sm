@@ -76,9 +76,8 @@ export const FIELDS = [
       "ओ डी एच नं",
       "ओ डी एच नंबर",
     ],
-    // "Reference Number" is a decent but weaker signal for the claim number
-    // (seen in United India letters).
-    weakAliases: ["reference number", "ref no", "reference no"],
+    // "Reference Number" is handled by its own field; keep only ODH here.
+    weakAliases: ["odh reference"],
     shape: /^[A-Z0-9][A-Z0-9/-]{4,29}$/i,
     maxTokens: 3,
   },
@@ -1083,6 +1082,476 @@ export const FIELDS = [
     maxTokens: 10,
   },
 ];
+
+/**
+ * Additional aliases for fields that already exist. Kept here so the
+ * extraction engine stays generic and the base definitions remain readable.
+ * Labels are matched tolerantly (case, spaces, underscores/hyphens), so
+ * "dateofintimation", "DATEOFIntimation" and "IntimationDate" all resolve.
+ */
+const EXTRA_ALIASES = {
+  policyNumber: [
+    "policy #", "policy id", "policy no.", "policyno", "policy no.",
+    "pol no", "pol. no", "policy details", "polcy no", "policy nubmer",
+    "policy nomber",
+  ],
+  claimNumber: [
+    "claim #", "claimno", "claim id", "docket no", "docket number",
+    "claim reference", "claim ref no", "odh no", "odh number",
+    "clam no", "claim nubmer", "claimnum", "claim nm", "claim no.",
+  ],
+  vehicleNumber: [
+    "vehical no", "vehical number", "vehicle reg no", "vehicle reg number",
+    "registration no", "registration number", "reg no", "regn no",
+    "subject matter", "subject matter of insurance", "asset",
+    "vehcle no", "vehcle number", "regestration no", "regestration number",
+  ],
+  insuredName: [
+    "policyholder name", "policy holder name", "name of policyholder",
+    "insured", "name of insured person", "insure name", "insured nmae",
+  ],
+  mobileNumber: [
+    "mobile", "insured mobile", "insured mobile no", "insured contact",
+    "contact number", "phone", "phone no", "telephone", "cell no",
+    "mob no", "mob", "moble no",
+  ],
+  insuredAddress: ["insured add", "address of insured person", "mailing address"],
+  insuredEmail: ["insured mail", "insured email address", "email of the insured"],
+  dateOfIntimation: [
+    "intimation date", "intimation dt", "dateofintimation", "doi",
+    "date of claim intimation", "claim intimation date", "date intim",
+    "intimation received date", "intimation received on",
+    "intimaton date", "date of intimaton",
+  ],
+  timeOfLoss: [
+    "loss time", "time of accident", "accident time", "time of incident",
+    "time of loss hh:mm", "loss time hh:mm",
+  ],
+  policyStartDate: [
+    "policy from", "policy from date", "policy commencement date",
+    "valid from", "cover start date", "insurance start date",
+  ],
+  policyEndDate: [
+    "policy to", "policy to date", "policy expiry", "policy valid upto",
+    "valid to", "valid upto", "cover end date", "insurance end date",
+  ],
+  accidentDate: [
+    "date of loss", "loss date", "date of accident", "dol",
+    "date of damage", "accident date",
+  ],
+  estimatedLoss: [
+    "loss estimate", "estimated amount", "estimate amount", "estimate",
+    "gross loss", "claim amount", "total loss amount",
+  ],
+  provisionAmount: [
+    "provisional amount", "provision for loss", "loss provision",
+    "claim provision", "reserve amount", "provision",
+  ],
+  gstNumber: ["gstin no", "gstin number", "gst no", "gstin", "gst"],
+  aadhaarNumber: [
+    "aadhar no", "aadhaar no", "aadhar", "aadhaar", "adhar",
+    "uid number", "uid",
+  ],
+  panNumber: ["pan no", "pan", "pancard", "pan card"],
+  bankName: ["bank name", "beneficiary bank name"],
+  bankAccountNumber: [
+    "account no", "account number", "a/c no", "a/c number",
+    "acct no", "acct number", "bank a/c no", "bank account",
+    "account name", "account holder name", "a/c name", "ac name",
+  ],
+  ifscCode: ["ifsc", "ifsc no", "ifsc code", "bank ifsc"],
+  insurerName: [
+    "insurer", "insurance company", "insurance company name",
+    "name of insurance company", "company name", "insurence",
+    "insurence company", "insurance compnay", "insurance co",
+  ],
+  vehicleColour: [
+    "vehicle color", "vehicle coler", "colour", "color", "coler",
+    "colour of vehicle", "color of vehicle", "body colour", "body color",
+    "paint colour", "paint color", "colur", "vehicle colur",
+    "colur of vehicle",
+  ],
+  registeredOwnerName: [
+    "registered owner", "owner name", "name of registered owner",
+    "rc owner", "owner", "regestered owner", "regestered owner name",
+  ],
+  odometerReading: [
+    "odometer", "km reading", "kms", "odometer km", "odometre",
+    "odometer readng",
+  ],
+  dateOfRegistration: [
+    "registration date", "reg date", "dor", "date of regn",
+    "regestration date", "registration dt",
+  ],
+  manufacturingYear: ["mfg year", "year of manufacture", "model year", "yom"],
+  vehicleMake: ["make", "manufacturer", "vehicle manufacturer"],
+  vehicleModel: ["model"],
+  vehicleVariant: ["variant"],
+  chassisNumber: ["chassis no", "chassis", "chasis no", "chasis number"],
+  motorNumber: ["engine no", "engine number"],
+  cubicCapacity: ["cc", "engine capacity", "cubic cap"],
+  seatingCapacity: ["seat capacity", "seats", "seating cap"],
+  fuelType: ["fuel", "type of fuel"],
+  preAccidentCondition: ["condition before accident", "pre accident condition"],
+  fitnessExpiry: ["fitness expiry", "fitness upto", "fitness valid upto", "fc expiry"],
+  taxExpiry: ["tax validity", "tax expiry", "tax upto"],
+  permitExpiry: ["permit validity", "permit upto", "permit expiry"],
+  permitAuthorization: ["permit authorisation", "permit authorization"],
+  puccExpiry: ["puc expiry", "pucc upto", "pucc validity"],
+  unladenWeight: ["unladen wt"],
+  ladenWeight: ["laden wt"],
+  vehicleRemark: ["vehicle remarks", "remarks"],
+  driverName: ["name of driver", "driver"],
+  driverLicense: [
+    "driving licence no", "driving license no", "dl no", "dl number",
+    "licence no", "license no", "driving licence number",
+    "driving license number",
+  ],
+  driverDOB: ["date of birth", "dob"],
+  driverLicenseExpiry: ["dl valid upto", "dl validity", "dl expiry"],
+  placeOfLoss: ["accident place", "loss place", "place of accident", "location of loss"],
+  natureOfLoss: ["cause of loss", "type of loss", "nature of accident"],
+  workshopName: ["survey location name", "location name", "garage name"],
+  workshopAddress: [
+    "survey location address", "location address", "garage address",
+    "repairer address",
+  ],
+  policyIssuingOffice: ["issuing office", "policy office"],
+  claimServicingOffice: ["claim office", "servicing office"],
+  emailSubject: ["email subject line", "mail subject"],
+};
+
+for (const [key, aliases] of Object.entries(EXTRA_ALIASES)) {
+  const field = FIELDS.find((f) => f.key === key);
+  if (!field) continue;
+  field.aliases = Array.from(new Set([...(field.aliases ?? []), ...aliases]));
+}
+
+/**
+ * Fields used by the Intimation page that were not in the original parser.
+ * Shapes are intentionally permissive: the value extractor trims to them.
+ */
+FIELDS.push(
+  {
+    key: "referenceNumber",
+    label: "Reference Number",
+    type: "id",
+    priority: 85,
+    aliases: [
+      "reference number", "reference no", "ref number", "ref no",
+      "intimation reference", "intimation ref", "claim reference",
+      "claim ref", "our ref no", "your ref no", "file no", "reference",
+    ],
+    shape: /^[A-Z0-9][A-Z0-9/-]{2,39}$/i,
+    maxTokens: 3,
+  },
+  {
+    key: "department",
+    label: "Department",
+    type: "text",
+    priority: 80,
+    aliases: [
+      "department", "dept", "line of business", "lob",
+      "business segment", "segment", "department name",
+    ],
+    shape: /^[A-Za-z][A-Za-z0-9 .,'&()/-]{0,60}$/,
+    maxTokens: 5,
+  },
+  {
+    key: "surveyType",
+    label: "Survey Type",
+    type: "text",
+    priority: 75,
+    aliases: [
+      "survey type", "type of survey", "survey mode", "mode of survey",
+      "inspection type", "type of inspection",
+    ],
+    shape: /^[A-Za-z][A-Za-z0-9 .,'&()/-]{0,40}$/,
+    maxTokens: 4,
+  },
+  {
+    key: "selfSurvey",
+    label: "Self Survey",
+    type: "text",
+    priority: 70,
+    aliases: ["self survey", "selfsurvey", "self-survey"],
+    shape: /^[A-Za-z0-9 .,'&()/-]{1,40}$/,
+    maxTokens: 4,
+  },
+  {
+    key: "insurerAbbreviation",
+    label: "Insurer Abbreviation",
+    type: "text",
+    priority: 80,
+    aliases: [
+      "insurer abbreviation", "insurer abbr", "insurer code",
+      "insurance company code", "company code", "insurer short name",
+      "insurence abbreviation", "insurance abbreviation",
+      "insurence abbr", "insurance abbrevation",
+    ],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .&'()/-]{0,40}$/,
+    maxTokens: 4,
+  },
+  {
+    key: "deputingOfficeCode",
+    label: "Deputing Office Code",
+    type: "id",
+    priority: 75,
+    aliases: [
+      "deputing office code", "deputing office cd",
+      "claim processing office code", "cpo code",
+    ],
+    shape: /^[A-Z0-9][A-Z0-9/-]{1,19}$/i,
+    maxTokens: 2,
+  },
+  {
+    key: "deputingOfficeName",
+    label: "Deputing Office Name",
+    type: "text",
+    priority: 70,
+    aliases: [
+      "deputing office", "deputing office name",
+      "claim processing office", "claim processing office name",
+    ],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,99}$/,
+    maxTokens: 10,
+  },
+  {
+    key: "deputingOfficeAddress",
+    label: "Deputing Office Address",
+    type: "text",
+    priority: 60,
+    aliases: ["deputing office address", "claim processing office address"],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,149}$/,
+    maxTokens: 18,
+  },
+  {
+    key: "underwritingOfficeCode",
+    label: "Underwriting Office Code",
+    type: "id",
+    priority: 75,
+    aliases: [
+      "underwriting office code", "underwriting office cd", "uw office code",
+      "underwritting office code", "underwritting office cd",
+    ],
+    shape: /^[A-Z0-9][A-Z0-9/-]{1,19}$/i,
+    maxTokens: 2,
+  },
+  {
+    key: "underwritingOfficeName",
+    label: "Underwriting Office Name",
+    type: "text",
+    priority: 70,
+    aliases: [
+      "underwriting office", "underwriting office name", "uw office",
+      "underwritting office", "underwritting office name",
+    ],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,99}$/,
+    maxTokens: 10,
+  },
+  {
+    key: "underwritingOfficeAddress",
+    label: "Underwriting Office Address",
+    type: "text",
+    priority: 60,
+    aliases: [
+      "underwriting office address", "uw office address",
+      "underwritting office address",
+    ],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,149}$/,
+    maxTokens: 18,
+  },
+  {
+    key: "subjectMatter",
+    label: "Subject Matter",
+    type: "text",
+    priority: 75,
+    aliases: ["subject matter", "subject-matter", "subject matter of insurance"],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,99}$/,
+    maxTokens: 10,
+  },
+  {
+    key: "surveyLocationName",
+    label: "Survey Location Name",
+    type: "text",
+    priority: 70,
+    aliases: [
+      "survey location name", "survey location", "location name",
+      "inspection location", "inspection location name",
+    ],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,99}$/,
+    maxTokens: 10,
+  },
+  {
+    key: "surveyLocationAddress",
+    label: "Survey Location Address",
+    type: "text",
+    priority: 60,
+    aliases: ["survey location address", "location address", "inspection address"],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,149}$/,
+    maxTokens: 18,
+  },
+  {
+    key: "surveyLocationMobile",
+    label: "Survey Location Mobile",
+    type: "phone",
+    priority: 65,
+    aliases: [
+      "survey location mobile", "survey location contact",
+      "location mobile", "location contact", "location phone",
+    ],
+    shape: /^\+?\d[\d -]{6,14}$/,
+    maxTokens: 3,
+  },
+  {
+    key: "surveyLocationEmail",
+    label: "Survey Location Email",
+    type: "text",
+    priority: 65,
+    aliases: [
+      "survey location email", "survey location email id",
+      "location email", "location email id",
+    ],
+    shape: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+    maxTokens: 1,
+  },
+  {
+    key: "surveyLocationGst",
+    label: "Survey Location GST",
+    type: "id",
+    priority: 65,
+    aliases: [
+      "survey location gst", "survey location gstin",
+      "location gst", "location gstin",
+    ],
+    shape: /^[0-9A-Z]{15}$/i,
+    maxTokens: 1,
+  },
+  {
+    key: "branchName",
+    label: "Branch",
+    type: "text",
+    priority: 65,
+    aliases: ["branch", "branch name", "branch office"],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{1,79}$/,
+    maxTokens: 8,
+  },
+  {
+    key: "surveyorName",
+    label: "Surveyor",
+    type: "name",
+    priority: 70,
+    aliases: ["surveyor", "surveyor name", "name of surveyor", "surveyor appointed"],
+    shape: /^[A-Za-z][A-Za-z0-9 .,'&()/-]{1,79}$/,
+    maxTokens: 8,
+  },
+  {
+    key: "surveyorEmail",
+    label: "Surveyor Email",
+    type: "text",
+    priority: 65,
+    aliases: ["surveyor email", "surveyor email id", "surveyor mail"],
+    shape: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+    maxTokens: 1,
+  },
+  {
+    key: "assistantName",
+    label: "Assistant",
+    type: "name",
+    priority: 65,
+    aliases: ["assistant", "assistant name", "name of assistant"],
+    shape: /^[A-Za-z][A-Za-z0-9 .,'&()/-]{1,79}$/,
+    maxTokens: 8,
+  },
+  {
+    key: "assistantEmail",
+    label: "Assistant Email",
+    type: "text",
+    priority: 60,
+    aliases: ["assistant email", "assistant email id", "assistant mail"],
+    shape: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+    maxTokens: 1,
+  },
+  {
+    key: "surveyorAppointedDate",
+    label: "Surveyor Appointed Date",
+    type: "date",
+    priority: 70,
+    aliases: [
+      "surveyor appointed date", "date of appointment",
+      "appointed date", "deputation date",
+    ],
+    shape: /^[A-Za-z0-9]{1,4}[-/.][A-Za-z0-9]{1,4}[-/.][A-Za-z0-9]{1,4}$/,
+    maxTokens: 2,
+  },
+  {
+    key: "expectedCompletionDate",
+    label: "Expected Completion Date",
+    type: "date",
+    priority: 65,
+    aliases: [
+      "expected completion date", "expected date of completion",
+      "date of completion of repair", "expected completion",
+      "repair completion date",
+    ],
+    shape: /^[A-Za-z0-9]{1,4}[-/.][A-Za-z0-9]{1,4}[-/.][A-Za-z0-9]{1,4}$/,
+    maxTokens: 2,
+  },
+  {
+    key: "useOfVehicle",
+    label: "Use of Vehicle",
+    type: "text",
+    priority: 65,
+    aliases: ["use of vehicle", "vehicle usage", "usage"],
+    shape: /^[A-Za-z][A-Za-z0-9 .,'&()/-]{0,60}$/,
+    maxTokens: 5,
+  },
+  {
+    key: "authorizationNumber",
+    label: "Authorization Number",
+    type: "id",
+    priority: 65,
+    aliases: [
+      "authorization number", "authorisation number",
+      "authorization no", "authorisation no",
+    ],
+    shape: /^[A-Z0-9][A-Z0-9/-]{2,29}$/i,
+    maxTokens: 2,
+  },
+  {
+    key: "permitNumber",
+    label: "Permit Number",
+    type: "id",
+    priority: 65,
+    aliases: ["permit number", "permit no"],
+    shape: /^[A-Z0-9][A-Z0-9/-]{2,29}$/i,
+    maxTokens: 2,
+  },
+  {
+    key: "otherVehicleDetails",
+    label: "Other Vehicle Details",
+    type: "text",
+    priority: 55,
+    aliases: ["other vehicle details", "other details", "other information"],
+    shape: /^[A-Za-z0-9][A-Za-z0-9 .,'&()/-]{0,149}$/,
+    maxTokens: 18,
+  },
+);
+
+/**
+ * Dates arrive in many forms: 14/04/26, 20 nov 2026, 27-OCT-26,
+ * 2026-11-20, November 20, 2026. Use one permissive shape for every
+ * date field and allow the whole three-token value.
+ */
+const DATE_SHAPE =
+  /^(?:\d{1,2}[\s./-]+\d{1,2}[\s./-]+\d{2,4}|\d{1,2}[\s./-]+[A-Za-z]{3,9}[\s./-]+\d{2,4}|\d{4}[\s./-]+\d{1,2}[\s./-]+\d{1,2}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})$/i;
+
+for (const field of FIELDS) {
+  if (field.type === "date") {
+    field.shape = DATE_SHAPE;
+    field.maxTokens = Math.max(field.maxTokens ?? 0, 3);
+  }
+}
 
 /** @type {Record<string, FieldSpec>} */
 export const FIELDS_BY_KEY = Object.fromEntries(FIELDS.map((f) => [f.key, f]));

@@ -7,6 +7,10 @@ import React, {
 } from "react";
 import {API_BASE_URL} from '../../api-constants/baseUrls';
 import { useNavigate } from "react-router-dom";
+
+import IntelligentCopy from "../components/IntelligentCopy/IntelligentCopy";
+const AI_API_BASE_URL = "https://motosurvey.in:8001";//abhi
+
 /* ============================================================
    TYPES
    ============================================================ */
@@ -903,6 +907,15 @@ export default function InspectionForm() {
   const [successModalOpen, setSuccessModalOpen] = useState(false);
 const [successInfo, setSuccessInfo] = useState<{ refId: string | number; isUpdate: boolean } | null>(null);
 const navigate = useNavigate();
+const [extractAiOpen, setExtractAiOpen] = useState(false);//abhi
+const [extractAiFile, setExtractAiFile] = useState<File | null>(null);//abhi
+const fileInputRef = useRef<HTMLInputElement>(null);
+const [aiExtractLoading, setAiExtractLoading] = useState(false);
+const [aiExtractError, setAiExtractError] = useState("");
+const [aiExtractedFields, setAiExtractedFields] = useState<
+  { key: string; value: string }[]
+>([]);
+const aiStreamRef = useRef<EventSource | null>(null);
   /* ---- initial master data loads ---- */
   useEffect(() => {
     simulateFetch(VEHICLE_CATEGORIES_MASTER).then((cats) => {
@@ -1528,6 +1541,422 @@ const handleModelTextChange = (text: string) => {
     flashDraftSaved();
   };
 
+  const handleExtractAiVehicle = async () => {
+  if (!extractAiFile) {
+    setAiExtractError("Please select a vehicle document.");
+    return;
+  }
+
+  setAiExtractLoading(true);
+  setAiExtractError("");
+  setAiExtractedFields([]);
+
+  aiStreamRef.current?.close();
+
+  try {
+    const formData = new FormData();
+
+    formData.append("images", extractAiFile);
+
+    formData.append(
+      "file_metadata",
+      JSON.stringify({
+        files: [
+          {
+            filename: extractAiFile.name,
+            category: "vehicle",
+            fields: [],
+            pdf_type: null,
+          },
+        ],
+      })
+    );
+
+    const response = await fetch(
+      `${AI_API_BASE_URL}/api/v1/workflows/document_ocr`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Document upload failed (${response.status})`);
+    }
+
+    const session = await response.json();
+
+    if (!session.session_id) {
+      throw new Error("OCR session ID not received.");
+    }
+
+    const eventSource = new EventSource(
+      `${AI_API_BASE_URL}/api/v1/workflows/document_ocr/stream/${session.session_id}`
+    );
+
+    aiStreamRef.current = eventSource;
+
+    const processOcrEvent = (payload: any) => {
+      const fields = payload?.result?.fields || payload?.fields || [];
+
+      if (!Array.isArray(fields)) return;
+
+      setAiExtractedFields((previous) => {
+        const updated = [...previous];
+
+        fields.forEach((field: any) => {
+          if (!field?.key) return;
+
+          const index = updated.findIndex(
+            (item) => item.key === field.key
+          );
+
+          const newField = {
+            key: String(field.key),
+            value: String(field.value ?? ""),
+          };
+
+          if (index >= 0) {
+            updated[index] = newField;
+          } else {
+            updated.push(newField);
+          }
+        });
+
+        return updated;
+      });
+    };
+
+    eventSource.addEventListener("result", (event: MessageEvent) => {
+      try {
+        processOcrEvent(JSON.parse(event.data));
+      } catch (error) {
+        console.error("OCR result parsing error:", error);
+      }
+    });
+
+    eventSource.addEventListener("done", (event: MessageEvent) => {
+      try {
+        if (event.data) {
+          processOcrEvent(JSON.parse(event.data));
+        }
+      } catch (error) {
+        console.error("OCR completion parsing error:", error);
+      }
+
+      eventSource.close();
+      aiStreamRef.current = null;
+      setAiExtractLoading(false);
+    });
+
+    eventSource.onerror = () => {
+      eventSource.close();
+      aiStreamRef.current = null;
+      setAiExtractLoading(false);
+      setAiExtractError("OCR stream connection failed. Please try again.");
+    };
+
+  } catch (error) {
+    console.error("Extract AI Vehicle error:", error);
+
+    setAiExtractError(
+      error instanceof Error ? error.message : "Document extraction failed."
+    );
+
+    setAiExtractLoading(false);
+  }
+};
+  // Kishore email start
+
+
+const handleIntelligentCopyApply = (data: Record<string, string>) => {
+  let appliedCount = 0;
+  // Case Type
+if (data.caseType?.trim()) {
+  const value = data.caseType.trim().toLowerCase();
+
+  const matched = ["Pre-Inspection", "Valuation"].find(
+    (item) => item.toLowerCase() === value
+  );
+
+  if (matched) {
+    setCaseType(matched as CaseType);
+    appliedCount++;
+  }
+}
+
+// Vehicle Category
+if (data.vehicleCategory?.trim()) {
+  const value = data.vehicleCategory.trim().toLowerCase();
+
+  const matched = categories.find(
+    (item) => item.trim().toLowerCase() === value
+  );
+
+  if (matched) {
+    setVehicleCategory(matched);
+    appliedCount++;
+  }
+}
+// Vehicle Model
+if (data.vehicleModel?.trim()) {
+  const extractedModel = data.vehicleModel.trim();
+
+  setModel({
+    text: extractedModel,
+    code: extractedModel,
+  });
+
+  setVariant({ text: "", code: "" });
+  appliedCount++;
+}
+// Vehicle Variant
+if (data.vehicleVariant?.trim()) {
+  const extractedVariant = data.vehicleVariant.trim();
+
+  setVariant({
+    text: extractedVariant,
+    code: extractedVariant,
+  });
+
+  appliedCount++;
+}
+// Vehicle Make
+if (data.vehicleMake?.trim()) {
+  handleMakeTextChange(data.vehicleMake.trim());
+  appliedCount++;
+}
+
+  const getValue = (key: string) => data[key]?.trim() || "";
+
+  // Registered Owner Name
+  const name = getValue("insuredName");
+  if (name) {
+    setOwnerName(name);
+    setOwnerNameStatus("valid");
+    appliedCount++;
+  }
+
+  // Owner Mobile Number
+  const mobile = getValue("mobileNumber");
+  if (mobile) {
+    validatePhone(mobile);
+    appliedCount++;
+  }
+
+  // Owner Address
+  const address = getValue("insuredAddress");
+  if (address) {
+    setOwnerAddress(address);
+    appliedCount++;
+  }
+
+  // Vehicle Registration Number
+  const vehicleNo = getValue("vehicleNumber");
+  if (vehicleNo) {
+    setRegNo(vehicleNo.toUpperCase());
+    setRegNoStatus(null);
+    appliedCount++;
+  }
+
+  // Chassis Number
+  const chassis = getValue("chassisNumber");
+  if (chassis) {
+    setChassisNo(chassis.toUpperCase());
+    setChassisStatus(null);
+    appliedCount++;
+  }
+
+  // Engine / Motor Number
+  const motor = getValue("motorNumber");
+  if (motor) {
+    setEngineNo(motor.toUpperCase());
+    setEngineStatus(null);
+    appliedCount++;
+  }
+
+  // Odometer Reading
+  const odo = getValue("odometerReading");
+  if (odo) {
+    setOdometer(odo.replace(/[^0-9]/g, ""));
+    appliedCount++;
+  }
+
+  // Manufacturing Year
+  const year = getValue("manufacturingYear");
+  if (year) {
+    validateYear(year);
+    appliedCount++;
+  }
+
+  // Body Type
+  const body = getValue("bodyType");
+  if (body) {
+    setBodyType(body);
+    appliedCount++;
+  }
+
+  // Fuel Type
+  const fuel = getValue("fuelType");
+  if (fuel) {
+    setFuelType(fuel);
+    appliedCount++;
+  }
+
+  // Vehicle Colour
+  const colourValue = getValue("vehicleColour");
+  if (colourValue) {
+    setColour(colourValue);
+    appliedCount++;
+  }
+
+  // Registration Date
+  const regDate = getValue("dateOfRegistration");
+  if (regDate) {
+    const parsedDate = new Date(regDate);
+    if (!isNaN(parsedDate.getTime())) {
+      setRegDateDisplay(
+        `${String(parsedDate.getDate()).padStart(2, "0")}/${String(parsedDate.getMonth() + 1).padStart(2, "0")}/${parsedDate.getFullYear()}`
+      );
+      setRegDateStatus(null);
+      appliedCount++;
+    }
+  }
+
+  // Insurer Master Matching
+  const insurer = getValue("insurerName");
+  if (insurer && assignmentSource === "Insurer") {
+    const matchedInsurer = insurers.find(
+      item =>
+        item.name.trim().toLowerCase() === insurer.toLowerCase() ||
+        item.code?.trim().toLowerCase() === insurer.toLowerCase()
+    );
+
+    if (matchedInsurer) {
+      setInsuranceCompany({
+        text: matchedInsurer.code
+          ? `${matchedInsurer.code} — ${matchedInsurer.name}`
+          : matchedInsurer.name,
+        code: matchedInsurer.code || "",
+        address: matchedInsurer.address || "",
+      });
+      appliedCount++;
+    } else {
+      toast(`Insurer "${insurer}" not found in master list.`);
+    }
+  }
+
+  if (appliedCount > 0) {
+    flashDraftSaved();
+    toast(`${appliedCount} extracted field(s) applied successfully.`);
+  } else {
+    toast("No supported fields found to autofill.");
+  }
+};
+
+const handleApplyAiVehicle = () => {
+  const mappedData: Record<string, string> = {};
+
+  const aliases: Record<string, string> = {
+    ownername: "insuredName",
+    registeredownername: "insuredName",
+    registrationnumber: "vehicleNumber",
+    vehicleregistrationnumber: "vehicleNumber",
+    regno: "vehicleNumber",
+    rcnumber: "vehicleNumber",
+    registrationno: "vehicleNumber",
+    chassisno: "chassisNumber",
+    chassisnumber: "chassisNumber",
+    enginenumber: "motorNumber",
+    engineno: "motorNumber",
+    motornumber: "motorNumber",
+    make: "vehicleMake",
+    manufacturer: "vehicleMake",
+    model: "vehicleModel",
+    variant: "vehicleVariant",
+    manufacturingyear: "manufacturingYear",
+    yearofmanufacture: "manufacturingYear",
+    monyearofmfg: "manufacturingYear",
+    bodytype: "bodyType",
+    fueltype: "fuelType",
+    fuelused: "fuelType",
+    colour: "vehicleColour",
+    color: "vehicleColour",
+    odometer: "odometerReading",
+    odometerreading: "odometerReading",
+    mobilenumber: "mobileNumber",
+    phonenumber: "mobileNumber",
+    insuredaddress: "insuredAddress",
+    permanentaddress: "insuredAddress",
+    address: "insuredAddress",
+    registrationdate: "dateOfRegistration",
+    dateofregistration: "dateOfRegistration",
+    dateofreg: "dateOfRegistration",
+        chasisnumber: "chassisNumber",
+    vehiclemodel: "vehicleModel",
+    vehiclecolor: "vehicleColour",
+  };
+
+  aiExtractedFields.forEach((field) => {
+    const normalizedKey = field.key
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+    const targetKey = aliases[normalizedKey];
+
+    if (targetKey && field.value.trim()) {
+      let value = field.value.trim();
+
+      // Convert DD/MM/YYYY into YYYY-MM-DD
+      if (targetKey === "dateOfRegistration") {
+        const match = value.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+
+        if (match) {
+          value = `${match[3]}-${match[2]}-${match[1]}T00:00:00`;
+        }
+      }
+
+      if (targetKey === "manufacturingYear") {
+  const yearMatch = value.match(/(\d{4})/);
+  if (yearMatch) {
+    value = yearMatch[1];
+  }
+}
+
+mappedData[targetKey] = value;
+    }
+  });
+
+  if (Object.keys(mappedData).length === 0) {
+    toast("No supported vehicle fields found to autofill.");
+    return;
+  }
+
+  handleIntelligentCopyApply(mappedData);
+
+  aiStreamRef.current?.close();
+  aiStreamRef.current = null;
+  setExtractAiOpen(false);
+
+  toast("AI vehicle details applied to Inspection Form.");
+};
+
+const handleResetAiVehicle = () => {
+  aiStreamRef.current?.close();
+  aiStreamRef.current = null;
+
+  // Actual browser file input clear
+  if (fileInputRef.current) {
+    fileInputRef.current.value = "";
+  }
+
+  setExtractAiFile(null);
+  setAiExtractLoading(false);
+  setAiExtractError("");
+  setAiExtractedFields([]);
+
+  toast("AI extraction reset successfully.");
+};
   /* ---- conditionals ---- */
   const showBodyType = vehicleCategory !== "Two-Wheeler";
   const showSameBankRow = (assignmentSource === "Bank" || assignmentSource === "Insurer") && hypothecation;
@@ -1709,6 +2138,40 @@ if (!model.text.trim()) errs.model = true;
             />
           </div>
         </div>
+
+        <button
+  type="button"
+  className="ic-trigger extract-ai-trigger"
+  onClick={() => setExtractAiOpen(true)}
+>
+  
+  <span>Extract Vehicle AI</span>
+</button>
+
+<IntelligentCopy
+  onApply={handleIntelligentCopyApply}
+  allowedFieldKeys={[
+    "vehicleNumber",
+    "chassisNumber",
+    "motorNumber",
+    "insurerName",
+    "insuredName",
+    "mobileNumber",
+    "insuredAddress",
+    "odometerReading",
+    "manufacturingYear",
+    "bodyType",
+    "fuelType",
+    "vehicleColour",
+    "dateOfRegistration",
+     "caseType",
+  "vehicleCategory",
+  "vehicleModel",
+   "vehicleMake",
+   "vehicleVariant",
+  ]}
+/>
+
         <div className="live-clock">
           <span>{clock.display}</span>
           <b>{clock.clock}</b>
@@ -2504,6 +2967,195 @@ onTextChange={(t) => {
         </div>
       </div>
 {/* SUCCESS MODAL */}
+{/* EXTRACT AI VEHICLE MODAL */}
+<div
+  className={"modal-backdrop" + (extractAiOpen ? " show" : "")}
+  onClick={(e) => {
+    if (e.target === e.currentTarget) {
+      setExtractAiOpen(false);
+    }
+  }}
+>
+  <div className="modal">
+    <div className="modal-head">
+      <div>
+        <h3>Extract AI Vehicle</h3>
+        <p>Upload vehicle document to extract details using AI.</p>
+      </div>
+
+      <button
+        type="button"
+        className="modal-close"
+        onClick={() => {
+  aiStreamRef.current?.close();
+  aiStreamRef.current = null;
+  setAiExtractLoading(false);
+  setExtractAiOpen(false);
+}}
+      >
+        &times;
+      </button>
+    </div>
+
+    <div className="modal-body" style={{ padding: "20px" }}>
+     
+{extractAiFile ? (
+  // FILE SELECTED: Angular jaisi file row
+  <div
+    style={{
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      background: "#F8FAFC",
+      border: "1px solid #DCE5F0",
+      borderRadius: "8px",
+      padding: "12px",
+      gap: "12px",
+    }}
+  >
+    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <span style={{ fontSize: "24px", color: "#64748B" }}>📄</span>
+      <div>
+        <div style={{ fontSize: "13px", fontWeight: 600, color: "#334155" }}>
+          {extractAiFile.name}
+        </div>
+        <div style={{ fontSize: "11px", color: "#94A3B8" }}>
+          {(extractAiFile.size / 1024).toFixed(1)} KB
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      className="btn btn-outline"
+      onClick={() => {
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+          fileInputRef.current.click();
+        }
+      }}
+    >
+      Change File
+    </button>
+  </div>
+) : (
+  // NO FILE: Angular jaisa upload box
+  <div
+    onClick={() => fileInputRef.current?.click()}
+    style={{
+      border: "1px dashed #C7D7EA",
+      borderRadius: "10px",
+      background: "#F8FAFC",
+      minHeight: "112px",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      cursor: "pointer",
+      gap: "7px",
+      padding: "16px",
+      textAlign: "center",
+    }}
+  >
+    <div style={{ fontSize: "28px", color: "#64748B" }}>☁</div>
+    <div style={{ fontSize: "13px", color: "#334155" }}>
+      Click to upload document
+    </div>
+    <div style={{ fontSize: "11px", color: "#94A3B8" }}>
+      Supports PDF, PNG, JPG, WEBP
+    </div>
+  </div>
+)}
+
+<input
+  ref={fileInputRef}
+  type="file"
+  accept=".pdf,.png,.jpg,.jpeg,.webp,image/*"
+  style={{ display: "none" }}
+  onChange={(e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setExtractAiFile(file);
+      setAiExtractedFields([]);
+      setAiExtractError("");
+    }
+  }}
+/>
+
+
+
+
+{aiExtractError && (
+  <p style={{ color: "#F04438", fontSize: "12px" }}>
+    {aiExtractError}
+  </p>
+)}
+
+{aiExtractedFields.length > 0 && (
+  <div style={{ marginTop: "18px" }}>
+    <h4>Extracted Vehicle Details</h4>
+
+    {aiExtractedFields.map((field, index) => (
+      <div
+        key={`${field.key}-${index}`}
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          gap: "12px",
+          padding: "8px",
+          borderBottom: "1px solid #eee",
+          fontSize: "12px",
+        }}
+      >
+        <strong>{field.key}</strong>
+        <span>{field.value || "—"}</span>
+      </div>
+    ))}
+  </div>
+)}
+    </div>
+
+    <div className="modal-foot">
+      <button
+        type="button"
+        className="btn btn-outline"
+        onClick={() => {
+  aiStreamRef.current?.close();
+  aiStreamRef.current = null;
+  setAiExtractLoading(false);
+  setExtractAiOpen(false);
+}}
+      >
+        Cancel
+      </button>
+{aiExtractedFields.length > 0 && (
+  <button
+    type="button"
+    className="btn btn-outline"
+    onClick={handleResetAiVehicle}
+  >
+    Reset
+  </button>
+)}
+     <button
+  type="button"
+  className="btn btn-primary"
+  disabled={!extractAiFile || aiExtractLoading}
+  onClick={
+    aiExtractedFields.length > 0
+      ? handleApplyAiVehicle
+      : handleExtractAiVehicle
+  }
+>
+  {aiExtractLoading
+    ? "Processing..."
+    : aiExtractedFields.length > 0
+      ? "Apply to Form"
+      : "Extract Details"}
+</button>
+    </div>
+  </div>
+</div>
       <div className={"modal-backdrop" + (successModalOpen ? " show" : "")} onClick={(e) => { if (e.target === e.currentTarget) setSuccessModalOpen(false); }}>
         <div className="modal success-modal">
           <div className="modal-head">
@@ -2827,4 +3479,28 @@ const CSS = `
 
 .if-app .add-link{background:none;border:none;color:var(--primary-dark);font-size:11.5px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;}
 .if-app .required-note{font-size:10.8px;color:var(--ink-faint);margin:12px 0 0;text-align:center;}
+.if-app .datetime-strip .ic-trigger {
+  flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+  .if-app .datetime-strip {
+    flex-wrap: wrap;
+  }
+
+  .if-app .datetime-strip .ic-trigger {
+    margin-left: auto;
+  }
+}
+  /* Extract Vehicle AI - Only This Button */
+.if-app button.ic-trigger.extract-ai-trigger {
+  background: #0D9488 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0D9488 !important;
+}
+
+.if-app button.ic-trigger.extract-ai-trigger:hover {
+  background: #0F766E !important;
+  border-color: #0F766E !important;
+}
 `;

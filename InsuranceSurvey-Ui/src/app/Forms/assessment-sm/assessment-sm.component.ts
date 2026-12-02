@@ -22,6 +22,7 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
   // kishore change  
   @Input() paintBifurcationEnabled: boolean = false;
   @Input() idv: any;
+  @Input() partsLabourRefresh: number = 0;//abhi
 
   // FIX 1: Rename Inputs so they don't auto-overwrite local variables
   @Input('partsList') inputPartsList: any[] = [];
@@ -128,6 +129,22 @@ export class AssessmentSmComponent implements OnInit, OnChanges {
       this.fetchLabourFromApi();
       return;
     }
+    // Refresh Assessment-SM when Parts & Labour is saved
+if (
+  changes['partsLabourRefresh'] &&
+  changes['partsLabourRefresh'].currentValue > 0
+) {
+  console.log('Parts & Labour saved - Refreshing Assessment-SM');
+
+  this.isApiDataLoaded = false;
+  this.isLoading = true;
+
+  this.fetchPartsFromApi();
+  this.fetchLabourFromApi();
+  this.loadApiData();
+
+  return;
+}
 
     // 2. Commercial Vehicle: Handle ID Changes
     if (this.vehicleType === 'Commercial') {

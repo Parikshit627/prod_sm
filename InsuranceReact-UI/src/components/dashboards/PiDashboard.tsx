@@ -577,7 +577,7 @@ const companyGenId = localStorage.getItem('companyGenId') || '';
     `${baseUrl}/survey?assetNumber=${selectedCase.vehicleNo}` +
     `&companyGenId=${companyGenId}` +
     `&referenceNo=${selectedCase.ref}` +
-    `&inspectionGenId=${selectedCase.inspectionGenId}`;
+    `&insuranceGenId=${selectedCase.inspectionGenId}`;
 
   const qrUrl =
     `${baseUrl}/misc/photowizardView?assetNumber=${selectedCase.vehicleNo}` +

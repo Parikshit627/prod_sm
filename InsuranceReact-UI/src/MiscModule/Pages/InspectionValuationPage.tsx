@@ -501,7 +501,7 @@ const handleValuationAmount = (value: string) => {
             position: relative;
             overflow: hidden;
             box-sizing: border-box;
-            padding: 8mm 11mm 7mm 11mm;
+            padding: 5mm 11mm 4mm 11mm;
             margin: 0 auto 5mm auto;
             box-shadow: 0 0 4px rgba(0,0,0,0.15);
             
@@ -515,28 +515,28 @@ const handleValuationAmount = (value: string) => {
           .vr-letterhead { width: 100%; margin-bottom: 0.5mm; flex-shrink: 0; }
           .vr-title {
             font-family: 'Roboto', sans-serif;
-            font-size: 12.5pt; font-weight: 700; text-align: center;
+            font-size: 14pt; font-weight: 700; text-align: center;
             text-decoration: underline; color: #0e0157;  margin:0.5mm 0 1.5mm 0;
           }
           .vr-section-red {
-            font-weight: 700; font-size: 9.5pt; color: #5C0A0A;   margin: 1mm 0 0.5mm 0; 
+            font-weight: 700; font-size: 10.5pt; color: #5C0A0A;   margin: 1mm 0 0.5mm 0; 
           }
-          .vr-para { font-size: 8.5pt; line-height: 1.2;margin: 0.5mm 0 1mm 0;  text-align: justify; }
-          .vr-small { font-size: 8.5pt; line-height: 1.2; }
+          .vr-para { font-size: 10pt; line-height: 1.2;margin: 0.5mm 0 1mm 0;  text-align: justify; }
+          .vr-small { font-size: 10pt; line-height: 1.2; }
           .vr-bold { font-weight: 700; }
 
           .vr-bullets { margin-bottom: 1mm; }
-          .vr-bullet-row { display: flex; font-size: 8.5pt; line-height: 1.25; }
+          .vr-bullet-row { display: flex; font-size: 10pt; line-height: 1.25; }
           .vr-bullet-arrow { width: 5mm; flex-shrink: 0; color: #1a56db; font-weight: 700; }
           .vr-bullet-label { width: 40mm; flex-shrink: 0; color: #1a56db; font-weight: 600; }
           .vr-bullet-value {
             flex: 1; border: 1px solid #cfd8e3; padding: 0.3mm 2mm; min-height: 3.2mm;
           }
           .vr-bullet-value.hl { background: #fdf3cf; }
-          .vr-bullet-sub { font-size: 8pt; color: #888; padding-left: 40mm; margin-top: -0.5mm; }
+          .vr-bullet-sub { font-size: 9.5pt; color: #888; padding-left: 40mm; margin-top: -0.5mm; }
 
-          .vr-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 0.5mm; }
-          .vr-table td, .vr-table th { border: 1px solid #9aa7b5; padding: 1mm 1mm; vertical-align: top; }
+          .vr-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 0.5mm; }
+          .vr-table td, .vr-table th { border: 1px solid #9aa7b5; padding: 0.8mm 1mm; vertical-align: top; }
           .vr-table-head td { font-weight: 700; background: #eef3fa; }
 
           .vr-kv { width: 16%; }
@@ -547,22 +547,22 @@ const handleValuationAmount = (value: string) => {
           .vr-bullet-value[contenteditable]:focus,
           span[contenteditable]:focus { outline: 1.5px solid #3b82f6; background: #eff6ff; }
 
-          .vr-note { font-size: 8pt; font-style: italic; color: #444; margin: -0.5mm 0 2.5mm 0; }
+          .vr-note { font-size: 9pt; font-style: italic; color: #444; margin: -0.5mm 0 2.5mm 0; }
 
           .vr-box { border: 1px solid #7fb3e0; border-radius: 2px; margin-bottom: 2.5mm; }
-          .vr-box-row { padding: 1.3mm 2mm; font-size: 9pt; }
+          .vr-box-row { padding: 1.3mm 2mm; font-size: 10.5pt; }
           .vr-box-row + .vr-box-row { border-top: 1px solid #7fb3e0; }
           .vr-box-title { font-weight: 700; }
           .vr-box-text { font-style: italic; color: #5C0A0A; }
 
           .vr-valuation-table { width: 100%; border-collapse: collapse; border: 1px solid #7fb3e0; margin-bottom: 2.5mm; }
-          .vr-valuation-table td { border-right: 1px solid #7fb3e0; padding: 1.6mm 2mm; font-size: 9.5pt; }
+          .vr-valuation-table td { border-right: 1px solid #7fb3e0; padding: 1.6mm 2mm; font-size: 11pt; }
           .vr-valuation-table td:last-child { border-right: none; }
           .vr-valuation-label { font-weight: 700; width: 20%; }
           .vr-valuation-figure { font-weight: 700; width: 25%; }
           .vr-valuation-words { font-weight: 700; text-decoration: underline; color: #8B0000; }
 
-          .vr-notes-list { border: 1px solid #9aa7b5; margin-bottom: 1.5mm; font-size: 9pt; }
+          .vr-notes-list { border: 1px solid #9aa7b5; margin-bottom: 1.5mm; font-size: 11pt; }
           .vr-notes-row { display: flex; align-items: flex-start; padding: 0.8mm 1.6mm; }
           .vr-notes-row + .vr-notes-row { border-top: 1px solid #d5dce4; }
           .vr-notes-mark {
@@ -574,22 +574,22 @@ const handleValuationAmount = (value: string) => {
             font-size: 11pt; font-weight: 700; margin-left: 2mm; line-height: 1; padding: 0 1mm; flex-shrink: 0;
           }
           .vr-notes-add {
-            display: inline-block; margin: 1.5mm 0 2.5mm 0; padding: 1mm 3mm; font-size: 8.5pt; font-weight: 600;
+            display: inline-block; margin: 1.5mm 0 2.5mm 0; padding: 1mm 3mm; font-size: 9pt; font-weight: 600;
             border: 1px dashed #1a56db; color: #1a56db; background: #f0f6ff; border-radius: 3px; cursor: pointer;
           }
           .vr-notes-add:hover { background: #e0edff; }
 
           .vr-footer { margin-top: 5px;
     page-break-inside: avoid;}
-          .vr-closing { font-size: 9pt; }
+          .vr-closing { font-size: 10.5pt; }
           .vr-closing .l1 { font-weight: 700; }
           .vr-closing .l2 { font-style: italic; color: #555; margin-bottom: 2mm; }
           .vr-sign-block { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 2mm; }
-          .vr-sign-left { font-size: 9pt; line-height: 1.5; }
+          .vr-sign-left { font-size: 10pt; line-height: 1.5; }
           .vr-sign-img { height: 22mm; object-fit: contain; }
           .vr-sign-placeholder {
             width: 30mm; height: 20mm; border: 1px dashed #999; display: flex;
-            align-items: center; justify-content: center; font-size: 7.5pt; color: #999; text-align: center;
+            align-items: center; justify-content: center; font-size: 8.5pt; color: #999; text-align: center;
           }
             .valuation-blur {
   filter: blur(6px);
@@ -671,27 +671,27 @@ const handleValuationAmount = (value: string) => {
 </div>
           </div>
 
-          <div className="vr-small" style={{ marginBottom: '1mm' }}>
+          <div className="vr-small" style={{ fontSize: '10.5pt', lineHeight: 1.3, marginBottom: '1mm' }}>
             <span className="vr-bold">Sub: </span>
             <span {...editableProps('subject-line')}>{f['subject-line']}</span>
           </div>
           <div className="vr-small">
-            <span className="vr-bold" style={{ textDecoration: 'underline' }}>Inspected at: </span>
+            <span className="vr-bold" style={{ fontSize: '10.5pt', lineHeight: 1.3 ,textDecoration: 'underline' }}>Inspected at: </span>
             <span style={{ textDecoration: 'underline', color: '#1a56db' }} {...editableProps('inspected-at')}>{f['inspected-at']}</span>
           </div>
-          <div className="vr-small" style={{ marginBottom: '2mm' }}>
+          <div className="vr-small" style={{ fontSize: '10.5pt', lineHeight: 1.3,marginBottom: '2mm' }}>
             <span className="vr-bold" style={{ textDecoration: 'underline' }}>Date of Inspection (DOI): </span>
             <span {...editableProps('date-of-inspection')}>{f['date-of-inspection']}</span>
           </div>
 
-          <div className="vr-para" {...editableProps('intro-paragraph')}>{f['intro-paragraph']}</div>
+          <div className="vr-para" style={{ fontSize: '10.5pt', lineHeight: 1.3,}} {...editableProps('intro-paragraph')}>{f['intro-paragraph']}</div>
 
           <div className="vr-bullets">
             <div className="vr-bullet-row">
               <div className="vr-bullet-arrow">➢</div>
               <div className="vr-bullet-label">Vehicle Reg. No.</div>
               <div className="vr-bullet-value vr-bold" {...editableProps('vehicle-reg-no')}>{f['vehicle-reg-no']}</div>
-              <div style={{ width: '10mm', textAlign: 'center', fontWeight: 700, fontSize: '8pt', padding: '0.5mm' }}>DOR</div>
+              <div style={{ width: '10mm', textAlign: 'center', fontWeight: 700, fontSize: '9pt', padding: '0.5mm' }}>DOR</div>
               <div className="vr-bullet-value vr-bold" style={{ flex: '0 0 25mm' }} {...editableProps('dor')}>{f['dor']}</div>
             </div>
             <div className="vr-bullet-row">
@@ -762,7 +762,7 @@ const handleValuationAmount = (value: string) => {
               <tr><KVCell label="Fuel" bold {...kv('gd-fuel')} /><KVCell label="Odometer" {...kv('gd-odometer')} /></tr>
               
 <tr>
-  <td colSpan={2} style={{ fontStyle: 'italic', color: '#5C0A0A', fontSize: '8pt' }}>
+  <td colSpan={2} style={{ fontStyle: 'italic', color: '#5C0A0A', fontSize: '9pt' }}>
     ** <span {...editableProps('gd-note')}>{f['gd-note']}</span>
   </td>
 </tr>
@@ -778,9 +778,9 @@ const handleValuationAmount = (value: string) => {
               <tr><KVCell label="Type of Policy" bold {...kv('ins-type-of-policy')} /><KVCell label="Claim made" {...kv('ins-claim-made')} /></tr>
               <tr><KVCell label="Start Date" {...kv('ins-start-date')} /><KVCell label="Premium" {...kv('ins-premium')} /></tr>
               <tr><KVCell label="End Date" {...kv('ins-end-date')} /><KVCell label="Add-On Covers" bold {...kv('ins-addon-covers')} /></tr>
-              <tr><td></td></tr>
+             {/*  <tr><td></td></tr> */}
               <tr>
-  <td colSpan={2} style={{ fontStyle: 'italic', color: '#5C0A0A', fontSize: '8pt' }}>
+  <td colSpan={2} style={{ fontStyle: 'italic', color: '#5C0A0A', fontSize: '9pt' }}>
     ** <span {...editableProps('ins-note')}>{f['ins-note']}</span>
   </td>
 </tr>

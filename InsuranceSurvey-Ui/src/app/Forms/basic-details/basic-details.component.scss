@@ -640,3 +640,62 @@ button {
   gap: 10px;
   margin-top: 18px;
 }
+
+//
+/* Required field validation messages */
+/* Required field validation messages */
+.field-error {
+  display: block;
+  color: #f44336;
+  font-size: 12px;
+  margin-top: 8px;
+  line-height: 16px;
+  min-height: 16px;
+}
+/* Radio group validation */
+.survey-radio-block.field-invalid {
+  border: 1px solid #f44336;
+  border-radius: 4px;
+  padding: 6px;
+}
+
+/* Dropdown validation border */
+::ng-deep .mat-form-field.field-invalid .mat-form-field-outline,
+::ng-deep .mat-form-field.field-invalid .mat-mdc-notched-outline {
+  color: #f44336 !important;
+}
+
+::ng-deep .mat-form-field.field-invalid .mat-form-field-label {
+  color: #f44336 !important;
+}
+//
+/* Angular Material MDC dropdown red validation border */
+::ng-deep .mat-mdc-form-field.field-invalid
+.mdc-notched-outline__leading,
+::ng-deep .mat-mdc-form-field.field-invalid
+.mdc-notched-outline__notch,
+::ng-deep .mat-mdc-form-field.field-invalid
+.mdc-notched-outline__trailing {
+  border-color: #f44336 !important;
+  border-width: 1.5px !important;
+}
+
+/* Dropdown label red */
+::ng-deep .mat-mdc-form-field.field-invalid
+.mat-mdc-floating-label {
+  color: #f44336 !important;
+}
+
+/* Type of Survey and Nature of Loss option font size */
+::ng-deep .survey-radio-group .mat-radio-label-content {
+  font-size: 11px;
+}
+
+::ng-deep .survey-radio-option {
+  font-size: 11px;
+}
+
+.insurer-dropdown-icon {
+  cursor: pointer;
+}
+

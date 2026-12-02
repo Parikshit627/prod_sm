@@ -12,7 +12,7 @@ import { HttpClient } from '@angular/common/http';
 import { EmailExtractorService } from 'src/app/service/email-extractor/email-extractor.service';
 export class MaxDateErrorMatcher implements ErrorStateMatcher {
   isErrorState(control: any, form: any): boolean {
-    return (control?.hasError('maxDate') || control?.hasError('notWithinPolicyPeriod') || control?.hasError('intimationBeforeLoss')) && control.touched;
+    return !!control && control.invalid && (control.touched || form?.submitted);
   }
 }
 
@@ -32,6 +32,7 @@ export class BasicDetailsComponent implements OnInit {
   state: any;
   pincode: any;
   filteredInsurers: any[] = [];
+  allInsurers: any[] = [];
   insurerAbbreviation: string = '';
   formattedAddress: any;
   filteredOffices: any[] = [];
@@ -57,6 +58,9 @@ export class BasicDetailsComponent implements OnInit {
   surveyorList: any[] = [];
   assistantList: any[] = [];
   filteredWorkshops: any[] = [];
+  selectedBranch: any = null;
+selectedSurveyor: any = null;
+selectedAssistant: any = null;
   regCode: any;
   isLoadingOffices: boolean = false;
   isLoadingUnderwritingOffices: boolean = false;
@@ -96,10 +100,122 @@ private emailFieldLabels: Record<string, string> = {
   asset: 'Vehicle Number',
   insuredName: 'Insured Name',
   insuredMobile: 'Insured Mobile',
+  insuredAddress: 'Insured Address',
+  insuredEmail: 'Insured Email',
+  panNo: 'PAN Number',
+  addharNo: 'Aadhaar Number',
+  gstNo: 'GST Number',
+  bankName: 'Bank Name',
+  accountNo: 'Account Number',
+  ifscCode: 'IFSC Code',
   dateOfloss: 'Date of Loss',
+  dateOfIntimation: 'Date of Intimation',
+  timeOfloss: 'Time of Loss',
+  natureOfLoss: 'Nature of Loss',
+  selfSurvey: 'Self Survey',
+  address: 'Place of Loss',
+  policyStartDate: 'Policy Start Date',
+  policyEndDate: 'Policy End Date',
   estimateAmount: 'Estimated Loss',
-  surveyLocationAddress: 'Workshop Address'
+  provisionAmount: 'Provision Amount',
+  department: 'Department',
+  surveyType: 'Survey Type',
+  insurerAbbreviation: 'Insurer Abbreviation',
+  insurerName: 'Insurer Name',
+  surveyorAppointedDate: 'Surveyor Appointed Date',
+  deputingOfficeCode: 'Deputing Office Code',
+  deputingOfficeName: 'Deputing Office Name',
+  deputingOfficeAddress: 'Deputing Office Address',
+  underwritingOfficeCode: 'Underwriting Office Code',
+  underwritingOfficeName: 'Underwriting Office Name',
+  underwritingOfficeAddress: 'Underwriting Office Address',
+  surveyLocationName: 'Survey Location Name',
+  surveyLocationAddress: 'Survey Location Address',
+  surveyLocationMobile: 'Survey Location Mobile',
+  surveyLocationEmail: 'Survey Location Email',
+  surveyLocationGST: 'Survey Location GST',
+  branch: 'Branch',
+  surveyor: 'Surveyor',
+  surveyorEmail: 'Surveyor Email',
+  assistantName: 'Assistant',
+  assistantEmail: 'Assistant Email',
+  expectedDateOfCompletionOfRepair: 'Expected Completion Date'
 };
+
+/**
+ * Parser field -> Intimation form control.
+ * Covers every field shown on the Intimation page so a value that is present
+ * in the copied text is not silently dropped.
+ */
+private readonly intimationFieldMapping: Record<string, string> = {
+  policyNumber: 'policyNo',
+  claimNumber: 'claimNo',
+  vehicleNumber: 'asset',
+  subjectMatter: 'asset',
+
+  accidentDate: 'dateOfloss',
+  dateOfIntimation: 'dateOfIntimation',
+  timeOfLoss: 'timeOfloss',
+  policyStartDate: 'policyStartDate',
+  policyEndDate: 'policyEndDate',
+  surveyorAppointedDate: 'surveyorAppointedDate',
+  expectedCompletionDate: 'expectedDateOfCompletionOfRepair',
+
+  insuredName: 'insuredName',
+  mobileNumber: 'insuredMobile',
+  insuredAddress: 'insuredAddress',
+  insuredEmail: 'insuredEmail',
+  panNumber: 'panNo',
+  aadhaarNumber: 'addharNo',
+  gstNumber: 'gstNo',
+  bankName: 'bankName',
+  bankAccountNumber: 'accountNo',
+  ifscCode: 'ifscCode',
+
+  estimatedLoss: 'estimateAmount',
+  provisionAmount: 'provisionAmount',
+  placeOfLoss: 'address',
+  natureOfLoss: 'natureOfLoss',
+
+  insurerAbbreviation: 'insurerAbbreviation',
+  insurerName: 'insurerName',
+  department: 'department',
+  surveyType: 'surveyType',
+  selfSurvey: 'selfSurvey',
+
+  deputingOfficeCode: 'deputingOfficeCode',
+  deputingOfficeName: 'deputingOfficeName',
+  deputingOfficeAddress: 'deputingOfficeAddress',
+  underwritingOfficeCode: 'underwritingOfficeCode',
+  underwritingOfficeName: 'underwritingOfficeName',
+  underwritingOfficeAddress: 'underwritingOfficeAddress',
+
+  workshopName: 'surveyLocationName',
+  workshopAddress: 'surveyLocationAddress',
+  workshopLocation: 'surveyLocationAddress',
+  surveyLocationName: 'surveyLocationName',
+  surveyLocationAddress: 'surveyLocationAddress',
+  surveyLocationMobile: 'surveyLocationMobile',
+  surveyLocationEmail: 'surveyLocationEmail',
+  surveyLocationGst: 'surveyLocationGST',
+
+  branchName: 'branch',
+  surveyorName: 'surveyor',
+  surveyorEmail: 'surveyorEmail',
+  assistantName: 'assistantName',
+  assistantEmail: 'assistantEmail'
+};
+
+private readonly intimationDateControls = [
+  'dateOfloss',
+  'dateOfIntimation',
+  'policyStartDate',
+  'policyEndDate',
+  'surveyorAppointedDate',
+  'expectedDateOfCompletionOfRepair'
+];
+
+private readonly specialIntimationTargets = new Set(['assistantName']);
 
 
   constructor(
@@ -122,20 +238,20 @@ private emailFieldLabels: Record<string, string> = {
     this.getDepartment();
     this.claimForm = this.fb.group({
       // Change -- Aman -- Start
-      surveyType: ['', Validators.required],
+      surveyType: ['final'],
       // surveyMode: ['', Validators.required],
       selfSurvey: [false, Validators.required],
       // Change -- Aman -- End
       dateOfIntimation: ['', [Validators.required, this.dateOfIntimationValidator.bind(this)]],
-      dateOfloss: ['', [Validators.required, this.dateOfLossValidator.bind(this)]],
+      dateOfloss: ['', [Validators.required]],
       timeOfloss: ['', Validators.required],
       addharNo: [''],
       gstNo: [''],
       bankName: [''],
-      accountNo: [''],
+      accountNo: ['', [Validators.pattern('^[0-9]{9,18}$')]],
       ifscCode: [''],
       panNo: [''],
-      department: ['MOTOR'],
+      department: ['Motor'],
       insurerAbbreviation: ['', Validators.required],
       insurerName: ['', Validators.required],
       deputingOfficeCode: [''],
@@ -144,7 +260,7 @@ private emailFieldLabels: Record<string, string> = {
       underwritingOfficeCode: [''],
       underwritingOfficeName: [''],
       underwritingOfficeAddress: [''],
-      asset: [''],
+      asset: ['', [Validators.required, this.vehicleNumberValidator.bind(this)]],
       address: [''],
       claimNo: ['', {
         validators: [Validators.required],
@@ -181,8 +297,7 @@ private emailFieldLabels: Record<string, string> = {
       // regCode: [this.regCode, Validators.required],
       // Change -- Aman -- End
       surveyorAppointedDate: ['', Validators.required],
-      surveyLocationGST: ['', [
-        Validators.required]],
+      surveyLocationGST: [''],
       natureOfLoss: ['Accidental', Validators.required],
       expectedDateOfCompletionOfRepair: ['', Validators.required],
     });
@@ -210,22 +325,30 @@ private emailFieldLabels: Record<string, string> = {
       this.updateDateOfIntimationValidation();
       this.checkProximityAlert();
     });
-    this.claimForm.get('dateOfIntimation')?.valueChanges.subscribe(() => {
+    this.claimForm.get('dateOfIntimation')?.valueChanges.subscribe((value) => {
       this.updateDateOfIntimationValidation();
+
+      // Intimation date drives the Surveyor Appointed Date by default.
+      if (value) {
+        const surveyorDateControl = this.claimForm.get('surveyorAppointedDate');
+        if (surveyorDateControl && !surveyorDateControl.value) {
+          surveyorDateControl.setValue(value, { emitEvent: false });
+        }
+      }
     });
     // Add these to trigger duplicate check on changes (with debounce to avoid too many API calls)
     // this.claimForm.get('dateOfloss')?.valueChanges.subscribe(() => this.checkDuplicate());
     // this.claimForm.get('asset')?.valueChanges.subscribe(() => this.checkDuplicate());
     this.claimForm.get('asset')?.valueChanges.subscribe((val: string) => {
       const dateOfloss = this.claimForm.get('dateOfloss')?.value;
-      if (val && val.replace(/-/g, '').trim().length >= 8 && dateOfloss) {
+      if (val && val.replace(/[\s\-/]/g, '').trim().length >= 8 && dateOfloss) {
         this.checkDuplicate();
       }
     });
 
     this.claimForm.get('dateOfloss')?.valueChanges.subscribe((val: string) => {
       const vehicleNo = this.claimForm.get('asset')?.value;
-      if (vehicleNo && vehicleNo.replace(/-/g, '').trim().length >= 8 && val) {
+      if (vehicleNo && vehicleNo.replace(/[\s\-/]/g, '').trim().length >= 8 && val) {
         this.checkDuplicate();
       }
     });
@@ -301,12 +424,11 @@ private emailFieldLabels: Record<string, string> = {
     let vehicleNo = this.claimForm.get('asset')?.value;
     const dateOfloss = this.claimForm.get('dateOfloss')?.value;
 
+    vehicleNo = String(vehicleNo || '').replace(/[\s\-/]/g, '').trim();
+
     if (!vehicleNo || !dateOfloss || vehicleNo.length < 8) {
       return; //  Ab agar length < 8 hai toh API call hi nahi hogi
     }
-
-    // Clean vehicle no
-    // vehicleNo = vehicleNo.replace(/-/g, '').trim();
 
     // Format date
     const date = new Date(dateOfloss);
@@ -387,6 +509,114 @@ private emailFieldLabels: Record<string, string> = {
     return null;
   }
 
+  onDateOfIntimationSelected(value: Date): void {
+    if (!value) {
+      return;
+    }
+
+    const lossDate = this.claimForm.get('dateOfloss')?.value;
+    if (lossDate && new Date(value) < new Date(lossDate)) {
+      this.openConfirmationPopup(
+        'warning',
+        'Date of Intimation cannot be before Date of Loss.'
+      );
+    }
+
+    // Intimation date drives the Surveyor Appointed Date by default.
+    this.claimForm
+      .get('surveyorAppointedDate')
+      ?.setValue(value, { emitEvent: false });
+
+    this.updateDateOfIntimationValidation();
+  }
+
+  onDateOfLossSelected(value: Date): void {
+    if (value) {
+      this.checkPolicyCoverageForLoss(true);
+    }
+  }
+
+  private checkPolicyCoverageForLoss(showPopup: boolean): boolean {
+    const dateOfLoss = this.claimForm.get('dateOfloss')?.value;
+    const startDate = this.claimForm.get('policyStartDate')?.value;
+    const endDate = this.claimForm.get('policyEndDate')?.value;
+
+    if (!dateOfLoss || !startDate || !endDate) {
+      return false;
+    }
+
+    const loss = new Date(dateOfLoss);
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const invalid = loss < start || loss > end;
+
+    this.claimForm
+      .get('dateOfloss')
+      ?.updateValueAndValidity({ emitEvent: false });
+
+    if (invalid && showPopup) {
+      this.openConfirmationPopup('warning', 'Policy coverage is not valid.');
+    }
+
+    return invalid;
+  }
+
+  vehicleNumberValidator(control: FormControl) {
+    const value = String(control.value || '').toUpperCase().trim();
+
+    if (!value) {
+      return null;
+    }
+
+    // Accept hyphen, space and slash separators. After removing them the
+    // value must be alphanumeric with at least one letter and one digit.
+    const normalized = value.replace(/[\s\-/]/g, '');
+
+    if (
+      !/^[A-Z0-9]{6,15}$/.test(normalized) ||
+      !/[A-Z]/.test(normalized) ||
+      !/[0-9]/.test(normalized)
+    ) {
+      return { invalidVehicleNumber: true };
+    }
+
+    return null;
+  }
+
+  policyRangeValidator(control: FormControl) {
+    const startDate = this.claimForm?.get('policyStartDate')?.value;
+    const endDate = this.claimForm?.get('policyEndDate')?.value;
+
+    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+      return { policyRangeInvalid: true };
+    }
+
+    return null;
+  }
+
+  private checkPolicyRange(showPopup: boolean): boolean {
+    const startDate = this.claimForm.get('policyStartDate')?.value;
+    const endDate = this.claimForm.get('policyEndDate')?.value;
+    const invalid = !!(
+      startDate &&
+      endDate &&
+      new Date(startDate) > new Date(endDate)
+    );
+
+    this.claimForm
+      .get('policyStartDate')
+      ?.updateValueAndValidity({ emitEvent: false });
+    this.claimForm
+      .get('policyEndDate')
+      ?.updateValueAndValidity({ emitEvent: false });
+
+    if (invalid && showPopup) {
+      this.openConfirmationPopup('warning', 'Policy coverage is not valid.');
+    }
+
+    return invalid;
+  }
+
   preventTyping(event: KeyboardEvent): void {
     event.preventDefault();
   }
@@ -438,7 +668,7 @@ private emailFieldLabels: Record<string, string> = {
 
   updateDateOfIntimationValidation(): void {
     const dateOfIntimationControl = this.claimForm.get('dateOfIntimation');
-    dateOfIntimationControl?.updateValueAndValidity();
+    dateOfIntimationControl?.updateValueAndValidity({ emitEvent: false });
   }
 
   onPolicyStartDateChange(start: Date): void {
@@ -453,6 +683,8 @@ private emailFieldLabels: Record<string, string> = {
       endDate.setHours(23, 59, 59);
       this.claimForm.get('policyEndDate')?.setValue(endDate);
       this.displayEndDate = this.formatDateTime(endDate);
+      this.checkPolicyRange(true);
+      this.checkPolicyCoverageForLoss(true);
     }
   }
 
@@ -461,6 +693,8 @@ private emailFieldLabels: Record<string, string> = {
       const endDate = new Date(end);
       this.claimForm.get('policyEndDate')?.setValue(endDate);
       this.displayEndDate = this.formatDateTime(endDate);
+      this.checkPolicyRange(true);
+      this.checkPolicyCoverageForLoss(true);
     }
   }
 
@@ -494,17 +728,30 @@ private emailFieldLabels: Record<string, string> = {
   }
 
   fetchInsurerAbbreviationData(abbreviation: string): void {
+    if (this.allInsurers.length > 0) {
+      this.filterInsurers(abbreviation);
+      return;
+    }
+
+    // Load the full alphabetical list once so users can search by either
+    // abbreviation or insurer name.
     this.service
-      .getService(this.apiConstant.Basic_Abbreviation, abbreviation)
+      .getService(this.apiConstant.Basic_Abbreviation, '')
       .subscribe(
         (res: any) => {
           if (res.httpStatus === 'OK' && res.data?.length > 0) {
-            this.filteredInsurers = res.data.filter((item: any) =>
-              item.abbreviation.toLowerCase().includes(abbreviation.toLowerCase())
+            this.allInsurers = [...res.data].sort((a: any, b: any) =>
+              String(a.abbreviation || '').localeCompare(
+                String(b.abbreviation || '')
+              )
             );
+            this.filterInsurers(abbreviation);
           } else {
             this.filteredInsurers = [];
-            this.openConfirmationPopup('warning', 'No matching abbreviations found.');
+            this.openConfirmationPopup(
+              'warning',
+              'No insurer list found.'
+            );
           }
         },
         (error: any) => {
@@ -512,6 +759,34 @@ private emailFieldLabels: Record<string, string> = {
           this.filteredInsurers = [];
           this.openConfirmationPopup('error', 'Something went wrong with the API call.');
         }
+      );
+  }
+
+  onInsurerFocus(): void {
+    if (this.allInsurers.length === 0) {
+      this.fetchInsurerAbbreviationData('');
+      return;
+    }
+
+    if (this.filteredInsurers.length === 0) {
+      this.filteredInsurers = [...this.allInsurers];
+    }
+  }
+
+  private filterInsurers(searchValue: string): void {
+    const search = String(searchValue || '').toLowerCase().trim();
+
+    this.filteredInsurers = this.allInsurers
+      .filter(
+        (item: any) =>
+          !search ||
+          String(item.abbreviation || '').toLowerCase().includes(search) ||
+          String(item.insurer || '').toLowerCase().includes(search)
+      )
+      .sort((a: any, b: any) =>
+        String(a.abbreviation || '').localeCompare(
+          String(b.abbreviation || '')
+        )
       );
   }
 
@@ -715,9 +990,125 @@ private emailFieldLabels: Record<string, string> = {
     }
   }
 
+  /**
+   * The API DTO uses primitive long for these fields, so "" cannot be
+   * deserialized (it produces a 400 Bad Request). Empty values are omitted,
+   * numeric IDs are preserved as strings, and dates are sent as yyyy-MM-dd
+   * to avoid timezone shifts.
+   */
+  private buildBasicDetailsPayload(formData: any): any {
+    const payload: any = { ...formData };
+
+    const integerFields = [
+      'addharNo',
+      'accountNo',
+      'insuredMobile',
+      'surveyLocationMobile',
+      'estimateAmount',
+      'provisionAmount'
+    ];
+
+    for (const key of integerFields) {
+      const raw = payload[key];
+
+      if (raw === '' || raw === null || raw === undefined) {
+        delete payload[key];
+        continue;
+      }
+
+      const digits = String(raw).replace(/\D/g, '');
+
+      if (!digits) {
+        delete payload[key];
+        continue;
+      }
+
+      if (key === 'accountNo') {
+        // PostgreSQL column is bigint; >18 digits cannot be stored.
+        if (digits.length > 18) {
+          console.warn(
+            'Account number has more than 18 digits and cannot be stored in the backend; it was not sent.'
+          );
+          delete payload[key];
+          continue;
+        }
+
+        // Send as a string so 18-digit values keep full precision; Jackson
+        // converts it to long.
+        payload[key] = digits;
+        continue;
+      }
+
+      payload[key] = Number(digits);
+    }
+
+    for (const key of [
+      'branchId',
+      'surveyorRegId',
+      'officerRegId',
+      'insuranceClaimId'
+    ]) {
+      if (
+        payload[key] === '' ||
+        payload[key] === null ||
+        payload[key] === undefined
+      ) {
+        delete payload[key];
+        continue;
+      }
+
+      payload[key] = Number(payload[key]);
+    }
+
+    for (const key of [
+      'dateOfIntimation',
+      'dateOfloss',
+      'policyStartDate',
+      'policyEndDate',
+      'surveyorAppointedDate',
+      'expectedDateOfCompletionOfRepair'
+    ]) {
+      if (payload[key]) {
+        payload[key] = this.toLocalDateOnly(payload[key]);
+      }
+    }
+
+    return payload;
+  }
+
+  private toLocalDateOnly(value: any): string | null {
+    if (!value) {
+      return null;
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return String(value);
+    }
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
+
+  onAccountNumberInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '');
+
+    if (digits !== input.value) {
+      input.value = digits;
+      this.claimForm.get('accountNo')?.setValue(digits);
+    }
+  }
+
   onSubmit(): void {
     if (this.claimForm.valid) {
-      const formData = this.claimForm.value;
+      // Policy coverage is shown as a warning popup only; it must not block
+      // saving a no-claim report.
+      const formData = { ...this.claimForm.value };
       // 2. OVERRIDE FOR INDIVIDUAL SURVEYOR - Force assign to self!
       if (this.role === 'Individual Surveyor' || this.roleId.includes('010')) {
         formData.surveyor = localStorage.getItem('fullName') || 'Self';
@@ -725,10 +1116,11 @@ private emailFieldLabels: Record<string, string> = {
         formData.assignTo = this.userId;
         formData.selfSurvey = true;
       }
+      const payload = this.buildBasicDetailsPayload(formData);
       const proceedSave = () => {
 
         this.service
-          .postService(this.apiConstant.Basic_save_Details, formData)
+          .postService(this.apiConstant.Basic_save_Details, payload)
           .subscribe(
             (res: any) => {
 
@@ -779,8 +1171,30 @@ private emailFieldLabels: Record<string, string> = {
       proceedSave();
 
     } else {
-      this.openConfirmationPopup('warning', 'Please fill all required fields correctly.');
-    }
+  this.claimForm.markAllAsTouched();
+
+  const intimationControl = this.claimForm.get('dateOfIntimation');
+  intimationControl?.markAsTouched();
+  intimationControl?.updateValueAndValidity({ emitEvent: false });
+  this.claimForm.updateValueAndValidity();
+
+  if (this.claimForm.get('dateOfIntimation')?.hasError('intimationBeforeLoss')) {
+    this.openConfirmationPopup(
+      'warning',
+      'Date of Intimation cannot be before Date of Loss.'
+    );
+  } else if (this.claimForm.get('accountNo')?.hasError('pattern')) {
+    this.openConfirmationPopup(
+      'warning',
+      'Account Number must be 9–18 digits (numbers only). Please correct it before saving.'
+    );
+  } else {
+    this.openConfirmationPopup(
+      'warning',
+      'Please fill all required fields correctly.'
+    );
+  }
+}
   }
 
   openConfirmationPopup(action: string, message: string): void {
@@ -806,22 +1220,36 @@ private emailFieldLabels: Record<string, string> = {
   }
 
   resetForm() {
-    // Change -- Aman -- Start --10-09-2025
-    //  setTimeout(() => {
-    //  window.location.reload();
-    //  }, 1500);
-    // Change -- Aman -- End --10-09-2025
-    this.claimForm.reset();
-    this.isWithinStart7Days = false;
-    this.isWithinEnd7Days = false;
-    this.filteredInsurers = [];
-    this.allOffices = [];
-    this.filteredOffices = [];
-    this.allUnderwritingOffices = [];
-    this.filteredUnderwritingOffices = [];
-    this.filteredWorkshops = [];
-    this.hasFetchedWorkshops = false;
-  }
+  this.claimForm.reset();
+  this.claimForm.patchValue(
+    {
+      surveyType: 'final',
+      department: 'Motor',
+      natureOfLoss: 'Accidental',
+      selfSurvey: false
+    },
+    { emitEvent: false }
+  );
+
+  // Clear selected dropdown values
+  this.selectedBranch = null;
+  this.selectedSurveyor = null;
+  this.selectedAssistant = null;
+
+  // Clear dependent dropdown options
+  this.surveyorList = [];
+  this.assistantList = [];
+
+  this.isWithinStart7Days = false;
+  this.isWithinEnd7Days = false;
+  this.filteredInsurers = [];
+  this.allOffices = [];
+  this.filteredOffices = [];
+  this.allUnderwritingOffices = [];
+  this.filteredUnderwritingOffices = [];
+  this.filteredWorkshops = [];
+  this.hasFetchedWorkshops = false;
+}
 
   toUpperCase(controlName: string) {
     const control = this.claimForm.get(controlName);
@@ -865,6 +1293,7 @@ private emailFieldLabels: Record<string, string> = {
   }
   onBranchChange(event: any): void {
     const selectedBranch = event.value;
+     this.selectedBranch = selectedBranch;
     if (selectedBranch) {
       this.claimForm.get('branch')?.setValue(selectedBranch.branchName);
       this.claimForm.get('branchId')?.setValue(selectedBranch.branchGenId);
@@ -910,6 +1339,7 @@ private emailFieldLabels: Record<string, string> = {
 
   onSurveyorChange(event: any): void {
     const selectedSurveyor = event.value;
+     this.selectedSurveyor = selectedSurveyor;
     if (selectedSurveyor) {
       this.claimForm.get('surveyor')?.setValue(selectedSurveyor.fullName);
       this.claimForm.get('surveyorEmail')?.setValue(selectedSurveyor.emailId);
@@ -1081,39 +1511,9 @@ console.table(result?.fields ?? []);
     return;
   }
 
-  // Same mapping already used in extractEmailAndFillForm()
-  const mapping: Record<string, string> = {
-    policyNumber: 'policyNo',
-    claimNumber: 'claimNo',
-    vehicleNumber: 'asset',
-    insuredName: 'insuredName',
-    mobileNumber: 'insuredMobile',
-    insuredAddress: 'insuredAddress',
-    insuredEmail: 'insuredEmail',
-    accidentDate: 'dateOfloss',
-    dateOfIntimation: 'dateOfIntimation',
-    timeOfLoss: 'timeOfloss',
-    policyStartDate: 'policyStartDate',
-    policyEndDate: 'policyEndDate',
-    estimatedLoss: 'estimateAmount',
-    placeOfLoss: 'address',
-    natureOfLoss: 'natureOfLoss',
-    insurerAbbreviation: 'insurerAbbreviation',
-    gstNumber: 'gstNo',
-    aadhaarNumber: 'addharNo',
-    panNumber: 'panNo',
-    bankName: 'bankName',
-    bankAccountNumber: 'accountNo',
-    ifscCode: 'ifscCode',
-    provisionAmount: 'provisionAmount'
-  };
-
-  const dateControls = [
-    'dateOfloss',
-    'dateOfIntimation',
-    'policyStartDate',
-    'policyEndDate'
-  ];
+  // Shared mapping used by both the clipboard and voice paths.
+  const mapping = this.intimationFieldMapping;
+  const dateControls = this.intimationDateControls;
 
   const extracted: Record<string, string> = {};
 
@@ -1219,7 +1619,11 @@ console.log('VOICE FALLBACK EXTRACTION:', extracted);
   for (const [sourceKey, targetKey] of Object.entries(mapping)) {
     let value = extracted[sourceKey];
 
-    if (!value || !this.claimForm.get(targetKey)) {
+    if (
+      !value ||
+      (!this.claimForm.get(targetKey) &&
+        !this.specialIntimationTargets.has(targetKey))
+    ) {
       continue;
     }
 
@@ -1251,6 +1655,8 @@ console.log('VOICE FALLBACK EXTRACTION:', extracted);
 
     patch[targetKey] = value;
   }
+
+  this.normalizeIntimationPatch(patch, extracted);
 
   if (Object.keys(patch).length === 0) {
 
@@ -1372,48 +1778,8 @@ if (policyPeriod) {
   }
 }
     // Map extracted field keys to existing Angular form controls.
-    const mapping: Record<string, string> = {
-      policyNumber: 'policyNo',
-      claimNumber: 'claimNo',
-      vehicleNumber: 'asset',
-
-      insuredName: 'insuredName',
-      mobileNumber: 'insuredMobile',
-      insuredAddress: 'insuredAddress',
-      insuredEmail: 'insuredEmail',
-
-      accidentDate: 'dateOfloss',
-      dateOfIntimation: 'dateOfIntimation',
-      timeOfLoss: 'timeOfloss',
-
-      policyStartDate: 'policyStartDate',
-      policyEndDate: 'policyEndDate',
-
-      estimatedLoss: 'estimateAmount',
-
-      //workshopName: 'surveyLocationName',
-      //workshopLocation: 'surveyLocationAddress',
-
-      placeOfLoss: 'address',
-      natureOfLoss: 'natureOfLoss',
-
-      insurerAbbreviation: 'insurerAbbreviation',
-
-      gstNumber: 'gstNo',
-      aadhaarNumber: 'addharNo',
-      panNumber: 'panNo',
-      bankName: 'bankName',
-      bankAccountNumber: 'accountNo',
-      ifscCode: 'ifscCode',
-      provisionAmount: 'provisionAmount'
-    };
-
-    const dateControls = [
-      'dateOfloss',
-      'dateOfIntimation',
-      'policyStartDate',
-      'policyEndDate'
-    ];
+    const mapping = this.intimationFieldMapping;
+    const dateControls = this.intimationDateControls;
 
     const patch: Record<string, any> = {};
 
@@ -1421,7 +1787,11 @@ if (policyPeriod) {
       let value = extracted[sourceKey];
 
        // Skip empty values and controls that do not exist.
-       if (!value || !this.claimForm.get(targetKey)) {
+       if (
+         !value ||
+         (!this.claimForm.get(targetKey) &&
+           !this.specialIntimationTargets.has(targetKey))
+       ) {
          continue;
        }
 
@@ -1455,6 +1825,8 @@ if (policyPeriod) {
       }
     }
 
+    this.normalizeIntimationPatch(patch, extracted);
+
     // Do not open an empty preview.
     if (Object.keys(patch).length === 0) {
       this.openConfirmationPopup('warning','Unable to extract claim details. Please copy the correct insurance claim email and try again.');
@@ -1467,15 +1839,16 @@ if (policyPeriod) {
     // Store only the fields that can be safely auto-filled.
     this.pendingEmailPatch = { ...patch };
 
-    this.pendingEmailPreview = (result.fields ?? [])
-      .filter((field: any) =>
-       typeof field.value === 'string' &&
-       field.value.trim().length > 0
-      )
-     .map((field: any) => ({
-      label: field.label,
-       value: field.value.trim()
-    }));
+    // Preview only the fields that will actually be written to the form.
+    this.pendingEmailPreview = Object.entries(patch).map(
+      ([controlName, value]) => ({
+        label: this.emailFieldLabels[controlName] || controlName,
+        value:
+          value instanceof Date
+            ? value.toLocaleDateString('en-GB')
+            : String(value)
+      })
+    );
 
     // Display the Yes/No confirmation popup.
     this.showEmailPreview = true;
@@ -1539,6 +1912,181 @@ private selectInsurerFromEmail(abbreviation: string): void {
     });
 }
 
+/**
+ * Normalise extracted values to the exact values the form controls and
+ * validators expect. This is what makes fuzzy labels usable: the parser can
+ * return "coler", "MOTOR", "self survey" etc., and the form still receives a
+ * valid option/value.
+ */
+private normalizeIntimationPatch(
+  patch: Record<string, any>,
+  extracted: Record<string, string>
+): void {
+  if (patch['department']) {
+    const match = this.departments.find((department) =>
+      this.fuzzyTextMatch(department.serviceName, patch['department'])
+    );
+
+    if (match) {
+      patch['department'] = match.serviceName;
+    } else if (this.departments.length) {
+      delete patch['department'];
+    }
+  }
+
+  if (patch['surveyType']) {
+    const text = String(patch['surveyType']).toLowerCase();
+
+    if (text.includes('self')) {
+      patch['surveyType'] = 'other';
+      patch['selfSurvey'] = true;
+    } else if (text.includes('spot')) {
+      patch['surveyType'] = 'spot';
+    } else if (text.includes('final')) {
+      patch['surveyType'] = 'final';
+    } else if (text.includes('other')) {
+      patch['surveyType'] = 'other';
+    } else {
+      delete patch['surveyType'];
+    }
+  }
+
+  if ('selfSurvey' in patch) {
+    // The control is a checkbox; never assign the string "No".
+    patch['selfSurvey'] = /yes|true|checked|self/i.test(
+      String(patch['selfSurvey'] ?? '')
+    );
+  } else if (/self|yes|true/i.test(String(extracted['selfSurvey'] ?? ''))) {
+    patch['selfSurvey'] = true;
+  }
+
+  if (patch['natureOfLoss']) {
+    const text = String(patch['natureOfLoss']).toLowerCase();
+
+    if (text.includes('theft')) {
+      patch['natureOfLoss'] = 'Theft';
+    } else if (text.includes('fire')) {
+      patch['natureOfLoss'] = 'Fire';
+    } else if (
+      text.includes('accident') ||
+      text.includes('collision') ||
+      text.includes('damage')
+    ) {
+      patch['natureOfLoss'] = 'Accidental';
+    } else if (text.includes('other')) {
+      patch['natureOfLoss'] = 'Others';
+    } else {
+      delete patch['natureOfLoss'];
+    }
+  }
+
+  if (patch['insuredMobile']) {
+    patch['insuredMobile'] = String(patch['insuredMobile'])
+      .replace(/\D/g, '')
+      .slice(-10);
+  }
+
+  if (patch['surveyLocationMobile']) {
+    patch['surveyLocationMobile'] = String(patch['surveyLocationMobile'])
+      .replace(/\D/g, '')
+      .slice(-10);
+  }
+
+  if (patch['addharNo']) {
+    patch['addharNo'] = String(patch['addharNo'])
+      .replace(/\D/g, '')
+      .slice(0, 12);
+  }
+
+  for (const key of ['panNo', 'gstNo', 'surveyLocationGST']) {
+    if (patch[key]) {
+      patch[key] = String(patch[key]).replace(/\s/g, '').toUpperCase();
+    }
+  }
+
+  if (patch['insurerAbbreviation']) {
+    patch['insurerAbbreviation'] = String(patch['insurerAbbreviation'])
+      .trim()
+      .toUpperCase();
+  }
+
+  if (patch['panNo'] && !/^[A-Z]{5}\d{4}[A-Z]$/.test(patch['panNo'])) {
+    delete patch['panNo'];
+  }
+
+  if (patch['addharNo'] && !/^\d{12}$/.test(patch['addharNo'])) {
+    delete patch['addharNo'];
+  }
+
+  if (patch['insuredMobile'] && !/^\d{10}$/.test(patch['insuredMobile'])) {
+    delete patch['insuredMobile'];
+  }
+}
+
+private fuzzyText(value: any): string {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+private fuzzyTextMatch(left: any, right: any): boolean {
+  const a = this.fuzzyText(left);
+  const b = this.fuzzyText(right);
+
+  if (!a || !b) {
+    return false;
+  }
+
+  return a === b || a.includes(b) || b.includes(a);
+}
+
+/**
+ * Selects are bound to objects, not free text. Try to resolve extracted
+ * names against the lists already available to the form, and let the
+ * existing change handlers set the dependent fields.
+ */
+private applyLookupSelections(formPatch: Record<string, any>): void {
+  const branchText = formPatch['branch'];
+  delete formPatch['branch'];
+
+  const surveyorText = formPatch['surveyor'];
+  delete formPatch['surveyor'];
+
+  const assistantText = formPatch['assistantName'];
+  delete formPatch['assistantName'];
+
+  if (branchText) {
+    const match = this.branchIdList.find((branch) =>
+      this.fuzzyTextMatch(branch.branchName, branchText)
+    );
+
+    if (match) {
+      this.onBranchChange({ value: match });
+    }
+  }
+
+  if (surveyorText) {
+    const match = this.surveyorList.find((surveyor) =>
+      this.fuzzyTextMatch(surveyor.fullName, surveyorText)
+    );
+
+    if (match) {
+      this.onSurveyorChange({ value: match });
+    }
+  }
+
+  if (assistantText) {
+    const match = this.assistantList.find((assistant) =>
+      this.fuzzyTextMatch(assistant.fullName, assistantText)
+    );
+
+    if (match) {
+      this.onAssistantChange({ value: match });
+    }
+  }
+}
+
 // Called when the user clicks "Yes, Auto-fill".
 confirmEmailAutoFill(): void {
   if (
@@ -1557,9 +2105,11 @@ confirmEmailAutoFill(): void {
 
 const formPatch = { ...this.pendingEmailPatch };
 
-// Insurer Name must come from the existing insurer lookup.
+// Resolve the abbreviation through the existing lookup; keep any parsed
+// insurer name as a fallback when the abbreviation is missing or unresolved.
 delete formPatch['insurerAbbreviation'];
-delete formPatch['insurerName'];
+
+this.applyLookupSelections(formPatch);
 
 this.claimForm.patchValue(formPatch);
 
@@ -1658,6 +2208,7 @@ private parseEmailDate(value: string): Date | null {
 
   onAssistantChange(event: any): void {
     const selectedAssistant = event.value;
+     this.selectedAssistant = selectedAssistant;
     if (selectedAssistant) {
       this.claimForm.get('officer')?.setValue(selectedAssistant.fullName);
       this.claimForm.get('officerRegId')?.setValue(selectedAssistant.regId);

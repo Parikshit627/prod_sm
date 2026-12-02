@@ -323,6 +323,9 @@ deletingWorkshopParts = false;
   reportLocked = false;
   saving = false;
   pdfBusy = false;
+  ilaSaved = false;//abhi
+  showSaveFirstPopup = false;//abhi
+  private openWorkshopShareAfterSave = false;//abhi
   private editorEl?: HTMLElement;
 
   /* ---------- workshop form ---------- */
@@ -593,7 +596,56 @@ private fetchILASignature(signUUID: string): void {
   });
 }
 //signature end
+//
+// Refresh Assessment Parts whenever ILA tab is opened.
+refreshAssessmentParts(): void {
+  if (!this.previewMode) {
+    return;
+  }
 
+  // Refresh Labour and Paint totals
+  this.loadLabourAssessmentTotals();
+
+  // Existing Parts refresh
+  if (this.partListLoading || !this.report) {
+    return;
+  }
+
+  this.partListLoaded = false;
+  this.loadAssessmentParts();
+}
+//
+private loadLabourAssessmentTotals(): void {
+  const companyGenId = localStorage.getItem('companyGenId');
+  const insurenceGenId = localStorage.getItem('insurenceGenId');
+
+  if (!companyGenId || !insurenceGenId) {
+    return;
+  }
+
+  this.service.getService(
+    this.apiConstant.Asesment_Pro_Labour_View,
+    `?companyGenId=${encodeURIComponent(companyGenId)}&insurenceGenId=${encodeURIComponent(insurenceGenId)}`
+  ).subscribe({
+    next: (res: any) => {
+      const totals = res?.data?.totals ?? {};
+
+      this.estimates = {
+        ...this.estimates,
+        labour: Number(totals.totalEstimated ?? 0),
+        paint: Number(totals.totalPaintEstimate ?? 0)
+      };
+
+      this.cdr.detectChanges();
+
+      console.log('Updated Labour:', this.estimates.labour);
+      console.log('Updated Paint:', this.estimates.paint);
+    },
+    error: (err: any) => {
+      console.error('Labour Assessment API failed:', err);
+    }
+  });
+}
 private loadAssessmentParts(): void {
   const companyGenId = localStorage.getItem('companyGenId');
   const insurenceGenId = localStorage.getItem('insurenceGenId');
@@ -853,6 +905,7 @@ private async performDeleteILA(): Promise<void> {
     // Reset old ILA values in the component.
     this.reportLocked = false;
     this.findingsHtml = '';
+    this.ilaSaved = false;//abhi
 
     this.approvalStatus = 'Pending Acceptance';
     this.outcomeNote = '';
@@ -1228,6 +1281,7 @@ private loadSavedILA(): void {
         console.log('No saved ILA found. Using default data.');
         return;
       }
+      // this.ilaSaved = true;//abhi
 
       this.approvalStatus =
   saved.workshop_status === 'ACCEPTED_BY_WORKSHOP'
@@ -1426,6 +1480,13 @@ private loadWorkshopMedia(): void {
 
 
 openPublicWorkshopShare(): void {
+
+ if (!this.ilaSaved) {
+  this.showSaveFirstPopup = true;
+  this.cdr.detectChanges();
+  return;
+}
+
   const companyGenId =
     localStorage.getItem('companyGenId') || this.companyGenId;
 
@@ -1469,6 +1530,17 @@ this.shResetMsg('mail');
 this.showShare();
 
 }
+closeSaveFirstPopup(): void {
+  this.showSaveFirstPopup = false;
+}
+//
+saveAndOpenWorkshopShare(): void {
+  if (this.saving) return;
+
+  this.openWorkshopShareAfterSave = true;
+  this.saveILA('SURVEYOR_SAVED');
+}
+//
 
 private getRegistrationDetails(): void {
   const companyGenId = localStorage.getItem('companyGenId') || '';
@@ -1528,9 +1600,10 @@ const insurenceGenId =
   this.insurenceGenId || localStorage.getItem('insurenceGenId') || '';
 
   if (!companyGenId || !insurenceGenId || !this.report?.otherRefNo) {
-    this.say('Company ID, Insurance ID or Reference No. missing.', true);
-    return;
-  }
+  this.openWorkshopShareAfterSave = false;
+  this.say('Company ID, Insurance ID or Reference No. missing.', true);
+  return;
+}
 
   if (this.saving) {
     return;
@@ -1562,6 +1635,24 @@ const insurenceGenId =
         return;
       }
 
+      //
+      if (
+  ilaStatus === 'SURVEYOR_SAVED' ||
+  ilaStatus === 'LINK_GENERATED'
+) {
+  this.ilaSaved = true;
+}
+//
+if (this.openWorkshopShareAfterSave) {
+  this.openWorkshopShareAfterSave = false;
+  this.showSaveFirstPopup = false;
+
+  this.cdr.detectChanges();
+
+  this.openPublicWorkshopShare();
+  return;
+}
+
       if (
   this.publicWorkshopMode &&
   (
@@ -1577,8 +1668,9 @@ const insurenceGenId =
     },
 
     error: (err: any) => {
-      this.saving = false;
-      console.error('Save ILA failed:', err);
+  this.saving = false;
+  this.openWorkshopShareAfterSave = false;
+  console.error('Save ILA failed:', err);
       this.say(
         err?.error?.message || 'ILA save failed. Check the API response.',
         true

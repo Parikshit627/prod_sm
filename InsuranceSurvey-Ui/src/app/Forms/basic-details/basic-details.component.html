@@ -19,35 +19,17 @@
       <div class="form-row survey-flex-row">
       
         <!-- Type of Survey -->
-        <div class="survey-radio-block">
-          <mat-label class="survey-label">Type of Survey</mat-label>
-          <mat-radio-group formControlName="surveyType" class="survey-radio-group" required>
-            <mat-radio-button value="final">Final</mat-radio-button>
-            <mat-radio-button value="spot">Spot</mat-radio-button>
-            <mat-radio-button value="other">Other</mat-radio-button>
-          </mat-radio-group>
-        </div>
+       <div class="survey-radio-block">
+  <mat-label class="survey-label">Type of Survey</mat-label>
 
-        <div class="survey-radio-block">
-  <mat-label class="survey-label">Nature of Loss</mat-label>
-
-  <mat-radio-group formControlName="natureOfLoss" class="survey-radio-group">
-    <mat-radio-button value="Accidental">Accidental</mat-radio-button>
-    <mat-radio-button value="Fire">Fire</mat-radio-button>
-    <mat-radio-button value="Theft">Theft</mat-radio-button>
-    <mat-radio-button value="Others">Others</mat-radio-button>
+  <mat-radio-group formControlName="surveyType" class="survey-radio-group">
+    <mat-radio-button class="survey-radio-option" value="final">Final</mat-radio-button>
+    <mat-radio-button class="survey-radio-option" value="spot">Spot</mat-radio-button>
+    <mat-radio-button class="survey-radio-option" value="other">Other</mat-radio-button>
   </mat-radio-group>
 </div>
 
-        <!-- Mode of Survey -->
-        <!-- <div class="survey-radio-block">
-          <mat-label class="survey-label">Mode of Survey</mat-label>
-          <mat-radio-group formControlName="surveyMode" class="survey-radio-group" required>
-            <mat-radio-button value="Offline">Offline</mat-radio-button>
-            <mat-radio-button value="Online">Online</mat-radio-button>
-          </mat-radio-group>
-        </div> -->
-      <!-- Fetch Email button: immediately after Nature of Loss -->
+      <!-- Intelligent Copy button between Type of Survey and Nature of Loss -->
      <button
   mat-raised-button
   color="primary"
@@ -58,6 +40,17 @@
   <mat-icon>content_paste_go</mat-icon>
   Intelligent Copy
 </button>
+
+        <div class="survey-radio-block">
+  <mat-label class="survey-label">Nature of Loss</mat-label>
+
+  <mat-radio-group formControlName="natureOfLoss" class="survey-radio-group">
+    <mat-radio-button class="survey-radio-option" value="Accidental">Accidental</mat-radio-button>
+    <mat-radio-button class="survey-radio-option" value="Fire">Fire</mat-radio-button>
+    <mat-radio-button class="survey-radio-option" value="Theft">Theft</mat-radio-button>
+    <mat-radio-button class="survey-radio-option" value="Others">Others</mat-radio-button>
+  </mat-radio-group>
+</div>
       </div>
     </div>
     <!-- // Change -- Aman -- End  -->
@@ -69,28 +62,33 @@
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Date of Intimation</mat-label>
           <input matInput [matDatepicker]="picker1" formControlName="dateOfIntimation" required [max]="today"
-            [errorStateMatcher]="matcher" />
+            (dateChange)="onDateOfIntimationSelected($event.value)" [errorStateMatcher]="matcher" />
           <mat-datepicker-toggle matSuffix [for]="picker1"></mat-datepicker-toggle>
           <mat-datepicker #picker1></mat-datepicker>
           <mat-error *ngIf="claimForm.get('dateOfIntimation')?.hasError('intimationBeforeLoss')">
             * Date of Intimation must be after Date of Loss.
           </mat-error>
+          <mat-error *ngIf="claimForm.get('dateOfIntimation')?.hasError('required')">
+  Date of Intimation is required.
+</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Date of Loss</mat-label>
           <input matInput formControlName="dateOfloss" [matDatepicker]="picker3" required [errorStateMatcher]="matcher"
-            [max]="claimForm.get('dateOfIntimation')?.value || today" />
+            [max]="claimForm.get('dateOfIntimation')?.value || today"
+            (dateChange)="onDateOfLossSelected($event.value)" />
           <mat-datepicker-toggle matSuffix [for]="picker3"></mat-datepicker-toggle>
           <mat-icon matSuffix *ngIf="isWithinStart7Days || isWithinEnd7Days" color="warn"
             matTooltip="Date of loss is within 7 days of policy start or end">flag</mat-icon>
           <mat-datepicker #picker3></mat-datepicker>
-          <mat-error *ngIf="claimForm.get('dateOfloss')?.hasError('notWithinPolicyPeriod')">
-            Date of loss is outside the policy period.
-          </mat-error>
+
             <mat-error *ngIf="claimForm.get('dateOfloss')?.hasError('duplicate')">
     {{ duplicateMessage || 'Duplicate Vehicle & Date of Loss found.' }}
   </mat-error>
+  <mat-error *ngIf="claimForm.get('dateOfloss')?.hasError('required')">
+  Date of Loss is required.
+</mat-error>
           <mat-hint *ngIf="isWithinStart7Days" class="warn-hint">Within 7 days of policy start.</mat-hint>
           <mat-hint *ngIf="isWithinEnd7Days" class="warn-hint">Within 7 days of policy end.</mat-hint>
         </mat-form-field>
@@ -98,11 +96,14 @@
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Time of Loss</mat-label>
           <input matInput formControlName="timeOfloss" type="text" required />
+          <mat-error *ngIf="claimForm.get('timeOfloss')?.hasError('required')">
+  Time of Loss is required.
+</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Department</mat-label>
-          <mat-select formControlName="department" required>
+          <mat-select formControlName="department">
             <mat-option *ngFor="let option of departments" [value]="option.serviceName">{{ option.serviceName }}</mat-option>
           </mat-select>
         </mat-form-field>
@@ -115,24 +116,47 @@
       <div class="form-row">
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Insurer Abbreviation</mat-label>
-          <input matInput formControlName="insurerAbbreviation" (input)="onAbbreviationInput($event)" required
-            [matAutocomplete]="auto" />
+          <input
+            matInput
+            formControlName="insurerAbbreviation"
+            (input)="onAbbreviationInput($event)"
+            (focus)="onInsurerFocus()"
+            required
+            #insurerTrigger="matAutocompleteTrigger"
+            [matAutocomplete]="auto"
+            autocomplete="off"
+          />
+          <mat-icon
+            matSuffix
+            class="insurer-dropdown-icon"
+            (click)="onInsurerFocus(); insurerTrigger.openPanel()"
+          >arrow_drop_down</mat-icon>
           <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onAbbreviationSelected($event)">
             <mat-option *ngFor="let insurer of filteredInsurers" [value]="insurer.abbreviation">
               {{ insurer.abbreviation }} - {{ insurer.insurer }}
             </mat-option>
           </mat-autocomplete>
+          <mat-hint>Type abbreviation or insurer name; use the arrow to see all.</mat-hint>
+          <mat-error *ngIf="claimForm.get('insurerAbbreviation')?.hasError('required')">
+  Insurer Abbreviation is required.
+</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Insurer Name</mat-label>
           <input matInput formControlName="insurerName" [value]="insureName" required [matTooltip]="insureName"
             matTooltipPosition="above" />
+            <mat-error *ngIf="claimForm.get('insurerName')?.hasError('required')">
+  Insurer Name is required.
+</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">
   <mat-label>Surveyor Appointed Date</mat-label>
   <input matInput [matDatepicker]="pickerSurveyor" formControlName="surveyorAppointedDate">
+  <mat-error *ngIf="claimForm.get('surveyorAppointedDate')?.hasError('required')">
+  Surveyor Appointed Date is required.
+</mat-error>
   <mat-datepicker-toggle matSuffix [for]="pickerSurveyor"></mat-datepicker-toggle>
   <mat-datepicker #pickerSurveyor></mat-datepicker>
 </mat-form-field>
@@ -227,12 +251,17 @@
       <h3 class="form-heading">Claim & Policy Details</h3>
       <div class="form-row">
         <mat-form-field appearance="outline" class="w-100">
-          <mat-label>Subject Matter</mat-label>
-          <input matInput formControlName="asset" (input)="toUpperCase('asset')"  required />
-          <mat-hint>e.g., DL-07CAH-5045</mat-hint>
-          <!-- <mat-error *ngIf="claimForm.get('asset')?.hasError('pattern') && claimForm.get('asset')?.touched">
-            Invalid format (e.g., DL07CAH5045).
-          </mat-error> -->
+          <mat-label>Subject Matter/Vehicle Number</mat-label>
+          <input
+            matInput
+            formControlName="asset"
+            (input)="toUpperCase('asset')"
+            required
+          />
+          <mat-hint>e.g., DL-07CAH-5045 / DL 07 CAH 5045 / DL/07/CAH/5045</mat-hint>
+          <mat-error *ngIf="claimForm.get('asset')?.hasError('invalidVehicleNumber')">
+            Enter a valid vehicle number (letters/numbers; hyphen, space and slash allowed).
+          </mat-error>
             <mat-error *ngIf="claimForm.get('asset')?.hasError('duplicate')">
     {{ duplicateMessage || 'Duplicate Vehicle & Date of Loss found.' }}
   </mat-error>
@@ -252,6 +281,9 @@
            <mat-error *ngIf="claimForm.get('claimNo')?.hasError('duplicateClaimNo')">
             {{ claimForm.get('claimNo')?.getError('duplicateClaimNo') }}
           </mat-error>
+          <!-- <mat-error *ngIf="claimForm.get('claimNo')?.hasError('required')">
+  Claim Number is required.
+</mat-error> -->
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100 red-field">
@@ -259,6 +291,7 @@
           <input matInput [matDatepicker]="startPicker" formControlName="policyStartDate"
             (dateChange)="onPolicyStartDateChange($event.value)" [value]="displayStartDate" />
           <mat-hint>DD/MM/YYYY</mat-hint>
+
           <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
           <mat-datepicker #startPicker></mat-datepicker>
         </mat-form-field>
@@ -268,6 +301,7 @@
           <input matInput [matDatepicker]="endPicker" formControlName="policyEndDate"
             (dateChange)="onPolicyEndDateChange($event.value)" [value]="displayEndDate" [errorStateMatcher]="matcher" />
           <mat-hint>DD/MM/YYYY</mat-hint>
+
           <mat-error *ngIf="claimForm.get('policyEndDate')?.hasError('maxDate')">
             Policy valid for one year only.
           </mat-error>
@@ -283,6 +317,9 @@
       <div class="form-row">
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Insured Name</mat-label>
+           <mat-error *ngIf="claimForm.get('insuredName')?.hasError('required')">
+    Insured Name is required.
+  </mat-error>
           <input matInput formControlName="insuredName" required />
         </mat-form-field>
 
@@ -332,9 +369,15 @@
 
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Account Number</mat-label>
-          <input matInput formControlName="accountNo" pattern="^[0-9]{9,18}$" />
+          <input
+            matInput
+            formControlName="accountNo"
+            inputmode="numeric"
+            (input)="onAccountNumberInput($event)"
+          />
+          <mat-hint>Enter 9–18 digits, numbers only (maximum 18).</mat-hint>
           <mat-error *ngIf="claimForm.get('accountNo')?.hasError('pattern')">
-            Valid account number (9–18 digits).
+            Account Number must be 9–18 digits (numbers only).
           </mat-error>
         </mat-form-field>
 
@@ -358,6 +401,9 @@
               {{ workshop.workshop_name }}
             </mat-option>
           </mat-autocomplete>
+          <mat-error *ngIf="claimForm.get('surveyLocationName')?.hasError('required')">
+  Location Name is required.
+</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">
@@ -378,74 +424,102 @@
         <mat-form-field appearance="outline" class="w-100">
   <mat-label>Survey Location GST</mat-label>
   <input matInput formControlName="surveyLocationGST" maxlength="15" />
-  <mat-hint>e.g. 22ABCDE1234F1Z5</mat-hint>
+  <mat-hint>Optional. e.g. 22ABCDE1234F1Z5</mat-hint>
 </mat-form-field>
       </div>
     </div>
 
     <!-- Section: Surveyor Details -->
-    <div class="form-section">
-      <h3 class="form-heading">Surveyor Details</h3>
+    
+<div class="form-row" *ngIf="role !== 'Individual Surveyor' && !roleId.includes('010')">
 
-      <div class="w-100">
-        <mat-checkbox formControlName="selfSurvey">
-          Surveyor self-conducted survey
-        </mat-checkbox>
-        <small class="form-text text-muted">
-          Check if the surveyor personally visited and conducted the survey.
-        </small>
-      </div>
+  <!-- Branch -->
+  <div class="col-form">
+    <mat-form-field appearance="outline" class="w-100"
+      [class.field-invalid]="claimForm.get('branch')?.invalid && claimForm.get('branch')?.touched">
 
-      <div class="w-100" *ngIf="role === 'Individual Surveyor' || roleId.includes('010')" style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-left: 4px solid #3f51b5; border-radius: 4px;">
-        <mat-checkbox [checked]="true" [disabled]="true" color="primary">
-          <strong>Assigned to Self</strong>
-        </mat-checkbox>
-        <small class="form-text text-muted" style="display:block; margin-top: 5px;">
-          As an Individual Surveyor, branch and assistant selections are hidden. This case is automatically assigned to you.
-        </small>
-      </div>
+      <mat-label>Branch</mat-label>
 
-      <div class="form-row" *ngIf="role !== 'Individual Surveyor' && !roleId.includes('010')">
-        
-        <mat-form-field appearance="outline" class="col-form">
-          <mat-label>Branch</mat-label>
-          <mat-select placeholder="Branch" (selectionChange)="onBranchChange($event)">
-            <mat-option *ngFor="let option of branchIdList" [value]="option">
-              {{ option.branchName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
+      <mat-select
+  placeholder="Branch"
+  [value]="selectedBranch"
+  (selectionChange)="onBranchChange($event)">
+        <mat-option *ngFor="let option of branchIdList" [value]="option">
+          {{ option.branchName }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
 
-        <mat-form-field appearance="outline" class="col-form">
-          <mat-label>Surveyor</mat-label>
-          <mat-select placeholder="Surveyor" (selectionChange)="onSurveyorChange($event)">
-            <mat-option *ngFor="let option of surveyorList" [value]="option">
-              {{ option.fullName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>Surveyor Email</mat-label>
-          <input matInput formControlName="surveyorEmail" readonly />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="col-form">
-          <mat-label>Assistant</mat-label>
-          <mat-select placeholder="Assistant" (selectionChange)="onAssistantChange($event)">
-            <mat-option *ngFor="let option of assistantList" [value]="option">
-              {{ option.fullName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>Assistant Email</mat-label>
-          <input matInput formControlName="assistantEmail" readonly />
-        </mat-form-field>
-
-      </div>
+    <div class="field-error"
+      *ngIf="claimForm.get('branch')?.hasError('required') && claimForm.get('branch')?.touched">
+      Branch is required.
     </div>
+  </div>
+
+  <!-- Surveyor -->
+  <div class="col-form">
+    <mat-form-field appearance="outline" class="w-100"
+      [class.field-invalid]="claimForm.get('surveyor')?.invalid && claimForm.get('surveyor')?.touched">
+
+      <mat-label>Surveyor</mat-label>
+
+      <mat-select placeholder="Surveyor" (selectionChange)="onSurveyorChange($event)">
+        <mat-option *ngFor="let option of surveyorList" [value]="option">
+          {{ option.fullName }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <div class="field-error"
+      *ngIf="claimForm.get('surveyor')?.hasError('required') && claimForm.get('surveyor')?.touched">
+      Surveyor is required.
+    </div>
+  </div>
+
+  <!-- Surveyor Email -->
+ <mat-form-field appearance="outline" class="w-100">
+  <mat-label>Surveyor Email</mat-label>
+  <input matInput formControlName="surveyorEmail" readonly />
+
+  <mat-error *ngIf="claimForm.get('surveyorEmail')?.hasError('required') 
+                    && claimForm.get('surveyorEmail')?.touched">
+    Surveyor Email is required.
+  </mat-error>
+</mat-form-field>
+
+  <!-- Assistant -->
+  <div class="col-form">
+    <mat-form-field appearance="outline" class="w-100"
+      [class.field-invalid]="claimForm.get('assistantEmail')?.invalid && claimForm.get('assistantEmail')?.touched">
+
+      <mat-label>Assistant</mat-label>
+
+      <mat-select placeholder="Assistant" (selectionChange)="onAssistantChange($event)">
+        <mat-option *ngFor="let option of assistantList" [value]="option">
+          {{ option.fullName }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <div class="field-error"
+      *ngIf="claimForm.get('assistantEmail')?.hasError('required') && claimForm.get('assistantEmail')?.touched">
+      Assistant is required.
+    </div>
+  </div>
+
+  <!-- Assistant Email -->
+<mat-form-field appearance="outline" class="w-100">
+  <mat-label>Assistant Email</mat-label>
+  <input matInput formControlName="assistantEmail" readonly />
+
+  <mat-error *ngIf="claimForm.get('assistantEmail')?.hasError('required') 
+                    && claimForm.get('assistantEmail')?.touched">
+    Assistant Email is required.
+  </mat-error>
+</mat-form-field>
+
+</div>
+
 
     <!-- Section: Amount Details -->
     <div class="form-section">
@@ -463,6 +537,9 @@
         <mat-form-field appearance="outline" class="w-100">
   <mat-label>Expected Date of Completion of Repair</mat-label>
   <input matInput [matDatepicker]="pickerRepair" formControlName="expectedDateOfCompletionOfRepair">
+  <mat-error *ngIf="claimForm.get('expectedDateOfCompletionOfRepair')?.hasError('required')">
+  Expected Date of Completion of Repair is required.
+</mat-error>
   <mat-datepicker-toggle matSuffix [for]="pickerRepair"></mat-datepicker-toggle>
   <mat-datepicker #pickerRepair></mat-datepicker>
 </mat-form-field>

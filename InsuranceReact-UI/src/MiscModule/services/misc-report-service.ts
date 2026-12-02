@@ -279,8 +279,14 @@ export interface CompanyRegisteredDetails {
  * Find Registration Details Response
  */
 export interface FindRegistrationDetailsResponse {
-  registered: RegisteredUserDetails;
-  companyRegistered: CompanyRegisteredDetails;
+  message: string;
+  data: {
+    registered: RegisteredUserDetails | null;
+    companyRegistered: CompanyRegisteredDetails | null;
+  };
+  httpStatus: string;
+  name: string | null;
+  login?: boolean;
 }
 
 /**

@@ -124,6 +124,8 @@ export interface LoginUserData {
   userName: string;
   fullName: string;
   logouuid: string;
+  signUUID?: string;
+  signName?: string;
   companyGenId: string;
   usedCredit: string;
   assignedCredit: string;

@@ -24,13 +24,16 @@ const RESERVED = /[.*+?^${}()|[\]\\]/g;
 export function aliasPattern(alias) {
   const body = alias
     .replace(RESERVED, '\\$&')
-    .replace(/\s+/g, '\\s+')
+    // Labels are frequently written without spaces ("dateofintimation"),
+    // with repeated spaces, underscores, or hyphens. Accept all of them.
+    .replace(/[\s_]+/g, '[\\s_]*')
+    .replace(/-/g, '[-\\s]*')
     .replace(/[–—]/g, '[-–—]');
-  // The alias may not be followed by another LETTER ("claim" must not match
-  // "claimant", "policy no" must not match "policy number"). A digit is
+  // The alias may not start or end in the middle of a word ("claim" must not
+  // match "claimant", "policy no" must not match "policy number"). A digit is
   // allowed to follow, because emails often glue the label and the value
   // together: "policy no36140031266806800482".
-  return new RegExp(`${body}(?![\\p{L}])`, 'giu');
+  return new RegExp(`(?<![\\p{L}])${body}(?![\\p{L}])`, 'giu');
 }
 
 /**
