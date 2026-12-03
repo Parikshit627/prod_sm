@@ -26,8 +26,8 @@ public class AllModuleRequestResponseModel {
     private String type;
     private String surveyLocationName;
     private Timestamp createdDate;
-    private long estimateAmount;
-    private long provisionAmount;
+    private Long estimateAmount;
+    private Long provisionAmount;
     private String deputingOfficeAddress;
     private String deputingOfficeCode;
     private String surveyType;
@@ -141,8 +141,8 @@ public class AllModuleRequestResponseModel {
         String status,
         String type,
         Timestamp createdDate,
-        long estimateAmount,
-        long provisionAmount,
+        Long estimateAmount,
+        Long provisionAmount,
         String deputingOfficeAddress,
         String deputingOfficeCode,
         String underwritingOfficeName,

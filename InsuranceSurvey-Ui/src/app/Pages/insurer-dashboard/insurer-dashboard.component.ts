@@ -294,80 +294,131 @@ this.selectedSurveyorCompanyGenId = '';
     this.paginator.pageSize = this.pageSize;
   }
 
-  DashboardData(branchId: any, dashboardRange: any[], dashboardType: any): void {
-    console.log(dashboardRange, "range...." + branchId + " dashboardType.... " + dashboardType);
+ 
+DashboardData(branchId: any, dashboardRange: any[], dashboardType: any): void {
+  console.log(
+    dashboardRange,
+    "range...." + branchId + " dashboardType.... " + dashboardType
+  );
 
+  const isAdminDashboard =
+    this.roleId?.includes('008') &&
+    !this.roleId?.includes('007');
+
+  let request =
+    'userSurveyorLoginId=' + encodeURIComponent(this.userName) +
+    '&companyRegGenId=' + encodeURIComponent(this.companyGenId) +
+    '&roleId=' + encodeURIComponent(this.roleId.join(',')) +
+    '&dashboardRange=' + this.dashboardDataRange.join(',') +
+    '&dashboardType=' + encodeURIComponent(dashboardType) +
+    '&fullName=' + encodeURIComponent(this.fullName) +
+    '&branchId=' + (
+      branchId == null ||
+      String(branchId).trim() === '' ||
+      String(branchId).toLowerCase() === 'null'
+        ? ''
+        : encodeURIComponent(String(branchId))
+    );
+
+  if (isAdminDashboard) {
+    // Admin Role 008
+    if (this.selectedSurveyorCompanyGenId) {
+      request +=
+        '&selectedCompanyGenId=' +
+        encodeURIComponent(this.selectedSurveyorCompanyGenId);
+    }
+  } else {
+    // Existing Insurer Role 007 flow unchanged
     const companyIdsToUse =
-  this.selectedCriteria === 'surveyorCompany' &&
-  this.selectedSurveyorCompanyGenId
-    ? [this.selectedSurveyorCompanyGenId]
-    : this.assignedCompanyGenIds;
+      this.selectedCriteria === 'surveyorCompany' &&
+      this.selectedSurveyorCompanyGenId
+        ? [this.selectedSurveyorCompanyGenId]
+        : this.assignedCompanyGenIds;
 
-  const request =
-  'userSurveyorLoginId=' + encodeURIComponent(this.userName) +
-  '&companyRegGenId=' + encodeURIComponent(this.companyGenId) +
-  '&roleId=' + encodeURIComponent(this.roleId.join(',')) +
-  '&dashboardRange=' + this.dashboardDataRange.join(',') +
-  '&dashboardType=' + encodeURIComponent(dashboardType) +
-  '&fullName=' + encodeURIComponent(this.fullName) +
-  '&branchId=' + (
-    branchId == null ||
-    String(branchId).trim() === '' ||
-    String(branchId).toLowerCase() === 'null'
-      ? ''
-      : encodeURIComponent(String(branchId))
-  ) +
-  '&assignedCompanyGenIds=' +
-companyIdsToUse
-  .map(id => encodeURIComponent(id))
-  .join(',');
-
-    this.service.getService(this.apiConstant.Insurer_Dashboard_Details, request).subscribe({
-      next: async (res: any) => {
-        console.log('API Response:', res);
-        this.dataSource.data = res.data?.data || [];
-
-        this.totalItems = res.data?.totalCount || 0;
-
-        if (this.paginator) {
-          this.paginator.length = this.totalItems;
-        }
-        console.log('Rows:', this.dataSource.data.length);
-        console.log('Total:', this.totalItems);
-      },
-      error: (error) => {
-        console.error('Error fetching claim details:', error);
-      }
-    });
+    request +=
+      '&assignedCompanyGenIds=' +
+      companyIdsToUse
+        .map(id => encodeURIComponent(id))
+        .join(',');
   }
+
+  console.log('Dashboard API Request:', request);
+
+  this.service.getService(
+    this.apiConstant.Insurer_Dashboard_Details,
+    request
+  ).subscribe({
+    next: (res: any) => {
+      console.log('API Response:', res);
+
+      this.dataSource.data = res.data?.data || [];
+      this.totalItems = res.data?.totalCount || 0;
+
+      if (this.paginator) {
+        this.paginator.length = this.totalItems;
+      }
+
+      console.log('Rows:', this.dataSource.data.length);
+      console.log('Total:', this.totalItems);
+    },
+    error: (error) => {
+      console.error('Error fetching claim details:', error);
+    }
+  });
+}
+
 
   // Change -- aayush -- Start
  
 
+
+
 dashboardTotalRequestStatus(branchId: any): void {
 
-  // Company filter selected hai to sirf selected company,
-  // otherwise saari assigned companies
-  const companyIdsToUse =
-    this.selectedCriteria === 'surveyorCompany' &&
-    this.selectedSurveyorCompanyGenId
-      ? [this.selectedSurveyorCompanyGenId]
-      : this.assignedCompanyGenIds;
+  const isAdminDashboard =
+    this.roleId?.includes('008') &&
+    !this.roleId?.includes('007');
 
-  const request =
+  let request =
     '?userLoginId=' + encodeURIComponent(this.userName || '') +
     '&companyRegGenId=' + encodeURIComponent(this.companyGenId || '') +
     '&roleId=' + encodeURIComponent((this.roleId || []).join(',')) +
     '&branchId=' + encodeURIComponent(
       branchId == null ? 'null' : String(branchId)
     ) +
-    '&fullName=' + encodeURIComponent(this.fullName || '') +
-    '&assignedCompanyGenIds=' +
-    companyIdsToUse
-      .map(id => encodeURIComponent(id))
-      .join(',');
+    '&fullName=' + encodeURIComponent(this.fullName || '');
 
-  console.log('Count API Company IDs:', companyIdsToUse);
+  if (isAdminDashboard) {
+
+    // Admin Role 008: Selected Surveyor Company
+    if (
+      this.selectedCriteria === 'surveyorCompany' &&
+      this.selectedSurveyorCompanyGenId
+    ) {
+      request +=
+        '&selectedCompanyGenId=' +
+        encodeURIComponent(this.selectedSurveyorCompanyGenId);
+    }
+
+  } else {
+
+    // Insurer Role 007: Existing working filter
+    const companyIdsToUse =
+      this.selectedCriteria === 'surveyorCompany' &&
+      this.selectedSurveyorCompanyGenId
+        ? [this.selectedSurveyorCompanyGenId]
+        : (this.assignedCompanyGenIds || []);
+
+    request +=
+      '&assignedCompanyGenIds=' +
+      companyIdsToUse
+        .map(id => encodeURIComponent(id))
+        .join(',');
+
+    console.log('Role 007 Count Company IDs:', companyIdsToUse);
+  }
+
+  console.log('Count API Request:', request);
 
   this.service.getService(
     this.apiConstant.Insurer_Dasboard_Count_Data,
@@ -382,6 +433,8 @@ dashboardTotalRequestStatus(branchId: any): void {
     }
   });
 }
+
+
 
 
   // Change -- aayush -- End
@@ -450,6 +503,34 @@ if (this.selectedCriteria === 'surveyor') {
 }
 
   if (this.selectedCriteria === 'surveyorCompany') {
+
+  // Admin Role 008 - All Surveyor Companies
+  if (
+    this.roleId?.includes('008') &&
+    !this.roleId?.includes('007')
+  ) {
+    this.service.getService(
+      this.apiConstant.Get_All_Surveyor_Companies
+    ).subscribe({
+      next: (res: any) => {
+        console.log('Admin All Surveyor Companies:', res);
+
+        this.surveyorCompanies = Array.isArray(res?.data)
+          ? res.data
+          : [];
+
+        console.log('Admin Surveyor Companies:', this.surveyorCompanies);
+      },
+      error: (error: any) => {
+        console.error('Admin Surveyor Companies API failed:', error);
+        this.surveyorCompanies = [];
+      }
+    });
+
+    return;
+  }
+
+  // Insurer Role 007 - Existing API unchanged
   this.service.getService(
     this.apiConstant.Insurer_Company_Mapping,
     '?insurerAbbreviation=' + encodeURIComponent(this.professionalType)
@@ -459,17 +540,16 @@ if (this.selectedCriteria === 'surveyor') {
         ? res.data
         : [];
 
-      console.log('Surveyor Companies:', this.surveyorCompanies);
+      console.log('Insurer Surveyor Companies:', this.surveyorCompanies);
     },
     error: (error: any) => {
-      console.error('Surveyor Company API failed:', error);
+      console.error('Insurer Surveyor Company API failed:', error);
       this.surveyorCompanies = [];
     }
   });
 
   return;
 }
-
   // Claim Processing Office API
   if (this.selectedCriteria === 'claimProcessingOffice') {
     this.service

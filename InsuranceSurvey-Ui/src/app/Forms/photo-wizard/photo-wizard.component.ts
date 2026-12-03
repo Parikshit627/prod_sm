@@ -794,86 +794,104 @@ export class PhotoWizardComponent implements OnInit {
     window.open(pdfUrl, '_blank');
   }
 
-  async downloadAsPDF(quality: 'standard' | 'high') {
-    const pdf = await this.generatePDF(quality);
+async downloadAsPDF(quality: 'standard' | 'high') {
+  const pdf = await this.generatePDF(quality);
 
-    pdf.save(`Photo_Wizard_${this.insurenceGenId}_${this.companyGenId}.pdf`);
+  // Download PDF locally
+  pdf.save(`Photo_Wizard_${this.insurenceGenId}_${this.companyGenId}.pdf`);
 
-    // const base64PDF = pdf.output('dataurlstring').split(',')[1];
-    // const pdfBlob = this.base64ToBlob(base64PDF, 'application/pdf');
-    // const formDataForReq = new FormData();
-    // formDataForReq.append('file', pdfBlob, 'Photo_Wizard_Report.pdf');
-    // 🔥 Compress and export as Blob (much better than base64)
-    const pdfBlob = pdf.output('blob');
-    console.log('Generated PDF Blob:', pdfBlob);
+  // Same API upload flow
+  const pdfBlob = pdf.output('blob');
+  this.uploadPhotoWizardPDF(pdfBlob);
+}
+private uploadPhotoWizardPDF(pdfBlob: Blob): void {
 
+  const formDataForReq = new FormData();
+  formDataForReq.append('file', pdfBlob, 'Photo_Wizard_Report.pdf');
+  formDataForReq.append('referenceNo', this.referenceNo);
+  formDataForReq.append('uploadType', 'document');
 
-    // Optional: Log size
-    console.log('Compressed PDF size:', (pdfBlob.size / 1024 / 1024).toFixed(2), 'MB');
+  // API 1: Save PDF in DMS
+  this.service.postService(
+    this.apiConstant.Save_File_Syste_Data_RefNo,
+    formDataForReq
+  ).subscribe({
+    next: (res: any) => {
 
-    const formDataForReq = new FormData();
-    formDataForReq.append('file', pdfBlob, 'Photo_Wizard_Report.pdf');
-    formDataForReq.append('referenceNo', this.referenceNo);
-    formDataForReq.append('uploadType', 'document');
+      if (!res.uuid) {
+        console.error('No docUUID from DMS response!');
+        return;
+      }
 
-    this.service.postService(this.apiConstant.Save_File_Syste_Data_RefNo, formDataForReq).subscribe({
-      next: (res: any) => {
-        if (!res.uuid) {
-          console.error('No docUUID from DMS response!');
-          return;
-        }
-
-        const payload = {
-          vehicleNumber: this.vechileNo || null,
-          companyGenId: this.companyGenId || null,
-          referenceNo: this.referenceNo || null,
-          insurenceGenId: this.insurenceGenId || null,
-          action: 'submit',
-          documents: [
-            {
-              docUuid: res.uuid,
-              docName: res.uuid,
-              docType: 'application/pdf',
-              docUploadTime: new Date().toISOString(),
-            }
-          ]
-        };
-
-        this.service.postService(this.apiConstant.Upload_Media_File, payload).subscribe({
-          next: (finalRes: any) => {
-            console.log('Final Submission Response:', finalRes);
-          },
-          error: (err) => {
-            console.error('Error in Final Submission:', err);
+      const payload = {
+        vehicleNumber: this.vechileNo || null,
+        companyGenId: this.companyGenId || null,
+        referenceNo: this.referenceNo || null,
+        insurenceGenId: this.insurenceGenId || null,
+        action: 'submit',
+        documents: [
+          {
+            docUuid: res.uuid,
+            docName: res.uuid,
+            docType: 'application/pdf',
+            docUploadTime: new Date().toISOString()
           }
-        });
-      },
-      error: (err) => {
-        console.error('Error uploading PDF to DMS:', err);
-      }
-    });
+        ]
+      };
 
-    const statusPayload = {
-      documents: this.usedDraggedImages.map(item => ({
-        documentId: item.documentId,
-        page: item.page,
-        slot: item.slot
-      })),
-      companyGenId: this.companyGenId,
-      insurenceGenId: this.insurenceGenId
-    };
+      // API 2: Final document submission
+      this.service.postService(
+        this.apiConstant.Upload_Media_File,
+        payload
+      ).subscribe({
+        next: (finalRes: any) => {
+          console.log('Final Submission Response:', finalRes);
+        },
+        error: (err) => {
+          console.error('Error in Final Submission:', err);
+        }
+      });
+    },
+    error: (err) => {
+      console.error('Error uploading PDF to DMS:', err);
+    }
+  });
 
-    console.log('Sending statusPayload to Saved_Status_PhotoWizard:', statusPayload);
+  // API 3: Save photo slot status
+  const statusPayload = {
+    documents: this.usedDraggedImages.map(item => ({
+      documentId: item.documentId,
+      page: item.page,
+      slot: item.slot
+    })),
+    companyGenId: this.companyGenId,
+    insurenceGenId: this.insurenceGenId
+  };
 
-    this.service.postService(this.apiConstant.Saved_Status_PhotoWizard, statusPayload).subscribe({
-      next: (statusRes: any) => {
-        console.log('StatusPhotoWizard Response:', statusRes);
-      },
-      error: (err) => {
-        console.error('Error in StatusPhotoWizard API:', err);
-      }
-    });
+  this.service.postService(
+    this.apiConstant.Saved_Status_PhotoWizard,
+    statusPayload
+  ).subscribe({
+    next: (statusRes: any) => {
+      console.log('StatusPhotoWizard Response:', statusRes);
+    },
+    error: (err) => {
+      console.error('Error in StatusPhotoWizard API:', err);
+    }
+  });
+}
+async savePhotoWizard(): Promise<void> {
+  try {
+    const pdf = await this.generatePDF('high');
+    const pdfBlob = pdf.output('blob');
+
+    this.uploadPhotoWizardPDF(pdfBlob);
+
+    console.log('Photo Wizard Save process started.');
+  } catch (error) {
+    console.error('Error saving Photo Wizard:', error);
   }
+}
 
   private async createRoundedImageWithBorder(
     base64: string,

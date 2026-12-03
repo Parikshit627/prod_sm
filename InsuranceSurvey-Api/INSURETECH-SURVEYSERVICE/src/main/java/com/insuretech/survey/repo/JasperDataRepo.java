@@ -198,13 +198,13 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     		+ "FROM insuredb.part_assessment_pro ap\r\n"
     		+ "LEFT JOIN insuredb.labour_assessment_pro lb \r\n"
     		+ "ON ap.insurence_gen_id = lb.insurence_gen_id and lb.s_no = ap.s_no "
-    		+ " where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId order by ap.id  ",nativeQuery=true)
+    		+ " where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId order by ap.s_no  ",nativeQuery=true)
     List<Map<String, Object>> getComPartListTableData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId); 
     
     
 //    @Query(value="select lb.s_no,lb.parts_name,lb.paint_estimate,lb.allowed,lb.paint25part,lb.paint75labour,lb.lab_gst from insuredb.labour_assessment_pro lb \r\n"
-//    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId and lb.paint_estimatelb.paint_estimate <> null && lb.paint_estimate!=0 order by lb.id ",nativeQuery=true)
+//    		+ "where lb.insurence_gen_id =:insurenceGenId and lb.company_gen_id=:companyGenId order by lb.s_no ",nativeQuery=true)
 //    List<Map<String, Object>>  getComLabourListTableData(@Param("insurenceGenId") Long insurenceGenId,
 //                                                     @Param("companyGenId") String companyGenId);
     
@@ -229,6 +229,7 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     List<Map<String, Object>>  getComLabourChargesListTableData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId);
     
+    
     @Query(value="SELECT ap.s_no,ap.parts_name,ap.type,ap.bill_sr,ap.remarks,ap.estimated,ap.gst_rate as gst,ap.allowed,ap.assessed,ap.ex_allowed\r\n"
     		+ "FROM insuredb.part_assessment_pro ap \r\n"
     		+ "where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId and LOWER(ap.imt)=LOWER('yes') order by ap.s_no ",nativeQuery=true)
@@ -239,8 +240,8 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     		+ "cap.total_allowed,cap.total_ex_dep,cap.total_ex_allowed,cap.total_ex_tax,cap.total_assessed,cap.total_estimated,cap.total_gst,cap.total_tax_paid as imt23Total,\r\n"
     		+ "cap.total_dep0percent,cap.total_dep18percent,cap.total_dep28percent,cap.total_gst0percent,cap.total_gst18percent,cap.total_gst28percent,\r\n"
     		+ "cl.total_estimated as labour_estimated,cl.total_estimate_gst as labour_est_gst, cl.total_allowed_labourt,cl.total_labour_gstt,\r\n"
-    		+ "cl.total_paint_estimate,cl.total_paint_estimate_gst,cl.total_allowed as total_allowed_paint,cl.total_allowed_paint_gst,cl.is_sync_part_to_labour,\r\n"
-    		+ "cl.total_paint25part,cl.total_gst_paint25part,cl.total_paint75labour,cl.total_gst_paint75labour,\r\n"
+    		+ "cl.total_paint_estimate,cl.total_paint_estimate_gst,cl.total_allowed as total_allowed_paint,cl.total_allowed_paint_gst,\r\n"
+    		+ "cl.total_paint25part,cl.total_gst_paint25part,cl.total_paint75labour,cl.total_gst_paint75labour,cl.is_sync_part_to_labour,\r\n"
     		+ "v.dor,c.full_name,l.cashless,\r\n"
     		+ "p.nil_dep,r.signuuid,r.phone_no as surveyor_phoneNo,cc.accidental_labour_depreciation,cc.accidental_labourgst,cc.accidental_labour_actual_allowed,cc.accidental_labour_assessed,\r\n"
     		+ "cc.towing_charges_final,cc.imt23deduction,cc.salvage_charges,cc.sub_total,cc.average_clause,cc.compulsory_excess,cc.paint_labour75depreciation,cc.paint_labour75gst,cc.paint_labour75actual_allowed,cc.paint_labour75assessed,\r\n"
@@ -367,6 +368,5 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
             nativeQuery = true)
     List<Map<String, Object>> getRequestLetterBeanData(
             @Param("insurenceGenId") Long insurenceGenId,
-            @Param("companyGenId") String companyGenId); 
-  
+            @Param("companyGenId") String companyGenId);  
 }

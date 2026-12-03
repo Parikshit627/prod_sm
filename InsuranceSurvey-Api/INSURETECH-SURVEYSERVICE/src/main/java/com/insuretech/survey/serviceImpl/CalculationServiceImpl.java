@@ -854,7 +854,14 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
 	
 	
 	@Override
-	public ResponseModel insurerDashboardRequestStatus(String userLoginId, String companyRegGenId, List<String> roleId, String branchId,String fullName, List<String> assignedCompanyGenIds) {
+	public ResponseModel insurerDashboardRequestStatus(
+	        String userLoginId,
+	        String companyRegGenId,
+	        List<String> roleId,
+	        String branchId,
+	        String fullName,
+	        List<String> assignedCompanyGenIds,
+	        String selectedCompanyGenId) {
 	    String methodName = "dashboardRequestStatus";
 	    ResponseModel response = new ResponseModel();
 	    try {
@@ -866,6 +873,10 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
 boolean hasInsurerName = fullName != null
         && !fullName.trim().isEmpty()
         && !"null".equalsIgnoreCase(fullName.trim());
+boolean hasSelectedCompany = isRole008
+&& selectedCompanyGenId != null
+&& !selectedCompanyGenId.trim().isEmpty()
+&& !"null".equalsIgnoreCase(selectedCompanyGenId.trim());
 
 if (!isRole008 &&
         (assignedCompanyGenIds == null || assignedCompanyGenIds.isEmpty())) {
@@ -904,6 +915,10 @@ if (!isRole008) {
             " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) ";
     }
 }
+if (hasSelectedCompany) {
+    motorBase += " AND u.companyGenId = :selectedCompanyGenId ";
+    cattleBase += " AND u.companyGenId = :selectedCompanyGenId ";
+}
 	        // boolean useLoginId = false;
 	        // if (isInitiator || isIndividualSurveyor) {
 	        //     motorBase += " AND u.createdBy = :loginId ";
@@ -922,40 +937,50 @@ if (!isRole008) {
     motorBase += " AND u.branchId = :branchId ";
     cattleBase += " AND u.branchId = :branchId ";
 }
-	      long cancelled = getInsurerMergedCount(
-    motorBase + " AND u.currentStatus = 30",
-    cattleBase + " AND u.currentStatus = 30",
-    fullName, branchId, assignedCompanyGenIds, isRole008
-);
+	       long cancelled = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus = 30",
+	    	        cattleBase + " AND u.currentStatus = 30",
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        isRole008, selectedCompanyGenId
+	    	);
 
-long closed = getInsurerMergedCount(
-    motorBase + " AND u.currentStatus = 26",
-    cattleBase + " AND u.currentStatus = 26",
-    fullName, branchId, assignedCompanyGenIds, isRole008
-);
+	    	long closed = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus = 26",
+	    	        cattleBase + " AND u.currentStatus = 26",
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        isRole008, selectedCompanyGenId
+	    	);
 
-long pending = getInsurerMergedCount(
-    motorBase + " AND u.currentStatus NOT IN (26,30)",
-    cattleBase + " AND u.currentStatus NOT IN (26,30)",
-    fullName, branchId, assignedCompanyGenIds, isRole008
-);
+	    	long pending = getInsurerMergedCount(
+	    	        motorBase + " AND u.currentStatus NOT IN (26,30)",
+	    	        cattleBase + " AND u.currentStatus NOT IN (26,30)",
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        isRole008, selectedCompanyGenId
+	    	);
 
-long totalToday = getInsurerMergedCount(
-    motorBase + " AND u.createdDate >= :start AND u.createdDate < :end",
-    cattleBase + " AND u.createdDtm >= :start AND u.createdDtm < :end",
-    fullName, branchId, assignedCompanyGenIds, isRole008,
-    startOfToday, startOfTomorrow
-);
+	    	long totalToday = getInsurerMergedCount(
+	    	        motorBase + " AND u.createdDate >= :start AND u.createdDate < :end",
+	    	        cattleBase + " AND u.createdDtm >= :start AND u.createdDtm < :end",
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        isRole008, selectedCompanyGenId,
+	    	        startOfToday, startOfTomorrow
+	    	);
 
-long totalGlobalCount = getInsurerMergedCount(
-    motorBase, cattleBase,
-    fullName, branchId, assignedCompanyGenIds, isRole008
-);
+	    	long totalGlobalCount = getInsurerMergedCount(
+	    	        motorBase,
+	    	        cattleBase,
+	    	        fullName, branchId, assignedCompanyGenIds,
+	    	        isRole008, selectedCompanyGenId
+	    	);
 
-long motorCount = getInsurerMotorCount(
-    motorBase, fullName, branchId,
-    assignedCompanyGenIds, isRole008
-);
+	    	long motorCount = getInsurerMotorCount(
+	    	        motorBase,
+	    	        fullName,
+	    	        branchId,
+	    	        assignedCompanyGenIds,
+	    	        isRole008,
+	    	        selectedCompanyGenId
+	    	);
 	        Map<String, Long> counts = new HashMap<>();
 	        counts.put("cancelled_count", cancelled);
 	        counts.put("closed_count", closed);
@@ -977,14 +1002,15 @@ long motorCount = getInsurerMotorCount(
 	}
 
 
-private long getInsurerMergedCount(
-        String motorSubQuery,
-        String cattleSubQuery,
-        String fullName,
-        String branchId,
-        List<String> assignedCompanyGenIds,
-        boolean isRole008,
-        Object... times) {
+	private long getInsurerMergedCount(
+	        String motorSubQuery,
+	        String cattleSubQuery,
+	        String fullName,
+	        String branchId,
+	        List<String> assignedCompanyGenIds,
+	        boolean isRole008,
+	        String selectedCompanyGenId,
+	        Object... times) {
 
     Query motorQuery = entityManager.createQuery(
         "SELECT COUNT(u) FROM UserSurveyorBasicDetails u " + motorSubQuery
@@ -993,6 +1019,22 @@ private long getInsurerMergedCount(
     Query cattleQuery = entityManager.createQuery(
         "SELECT COUNT(u) FROM CattleIntimationDetails u " + cattleSubQuery
     );
+    
+    if (isRole008
+            && selectedCompanyGenId != null
+            && !selectedCompanyGenId.trim().isEmpty()
+            && !"null".equalsIgnoreCase(selectedCompanyGenId.trim())) {
+
+        motorQuery.setParameter(
+                "selectedCompanyGenId",
+                selectedCompanyGenId.trim()
+        );
+
+        cattleQuery.setParameter(
+                "selectedCompanyGenId",
+                selectedCompanyGenId.trim()
+        );
+    }
 
     if (!isRole008) {
 
@@ -1033,16 +1075,28 @@ private long getInsurerMergedCount(
     return motorCount + cattleCount;
 }
 
-private long getInsurerMotorCount(
-        String motorSubQuery,
-        String fullName,
-        String branchId,
-        List<String> assignedCompanyGenIds,
-        boolean isRole008) {
+	private long getInsurerMotorCount(
+	        String motorSubQuery,
+	        String fullName,
+	        String branchId,
+	        List<String> assignedCompanyGenIds,
+	        boolean isRole008,
+	        String selectedCompanyGenId) {
 
     Query query = entityManager.createQuery(
         "SELECT COUNT(u) FROM UserSurveyorBasicDetails u " + motorSubQuery
     );
+    
+    if (isRole008
+            && selectedCompanyGenId != null
+            && !selectedCompanyGenId.trim().isEmpty()
+            && !"null".equalsIgnoreCase(selectedCompanyGenId.trim())) {
+
+        query.setParameter(
+                "selectedCompanyGenId",
+                selectedCompanyGenId.trim()
+        );
+    }
 
     if (!isRole008) {
 

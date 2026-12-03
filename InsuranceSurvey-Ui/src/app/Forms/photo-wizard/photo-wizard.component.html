@@ -196,14 +196,12 @@
         <mat-icon>file_download</mat-icon> Download PDF
       </button> -->
       <button
-        mat-raised-button
-        color="primary"
-        [matMenuTriggerFor]="pdfMenu"
-        matTooltip="Download PDF with quality options"
-        class="download-btn-red"
-      >
-        <mat-icon>file_download</mat-icon> Download PDF
-      </button>
+  mat-raised-button
+  [matMenuTriggerFor]="pdfMenu"
+  matTooltip="Download PDF with quality options"
+  class="download-btn-red">
+  <mat-icon>file_download</mat-icon> Download PDF
+</button>
       <button
       mat-raised-button
       color="primary"
@@ -213,7 +211,14 @@
       <mat-icon>auto_awesome</mat-icon>
         AI Damage Detection
       </button>
-
+<button
+  mat-raised-button
+  type="button"
+  class="save-btn"
+  (click)="savePhotoWizard()">
+  <mat-icon>save</mat-icon>
+  Save
+</button>
       <button
        mat-raised-button
        color="primary"

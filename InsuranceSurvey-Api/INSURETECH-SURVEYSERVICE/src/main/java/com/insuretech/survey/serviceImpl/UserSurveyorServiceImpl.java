@@ -405,7 +405,12 @@ public class UserSurveyorServiceImpl extends AbstractMasterRepository implements
 	        long cCount = (long) cCountQuery.getSingleResult();
 
 	        // 4. Sort and Paginate
-	        combinedList.sort(Comparator.comparing(AllModuleRequestResponseModel::getCreatedDate).reversed());
+	        combinedList.sort(
+	        	    Comparator.comparing(
+	        	        AllModuleRequestResponseModel::getCreatedDate,
+	        	        Comparator.nullsLast(Comparator.reverseOrder())
+	        	    )
+	        	);
 	        int start = Integer.parseInt(dashboardRange.get(0));
 	        int end = Integer.parseInt(dashboardRange.get(1));
 	        int limit = Math.min(end, combinedList.size());
@@ -1324,7 +1329,7 @@ public ResponseModel updateBasicDetails(
 	        String dashboardType,
 	        String branchId,
 	        String fullName,
-	        List<String> assignedCompanyGenIds) {
+	        List<String> assignedCompanyGenIds,String selectedCompanyGenId) {
 	    String methodName = "getUserSurveyorDashboard";
 	    ResponseModel response = new ResponseModel();
 	    List<AllModuleRequestResponseModel> combinedList = new ArrayList<>();
@@ -1348,6 +1353,10 @@ if (!isRole008 &&
 boolean hasInsurerName = fullName != null
         && !fullName.trim().isEmpty()
         && !"null".equalsIgnoreCase(fullName.trim());
+boolean hasSelectedCompany = isRole008
+&& selectedCompanyGenId != null
+&& !selectedCompanyGenId.trim().isEmpty()
+&& !"null".equalsIgnoreCase(selectedCompanyGenId.trim());
 
 StringBuilder motorWhere = new StringBuilder(" WHERE 1=1 ");
 StringBuilder cattleWhere = new StringBuilder(" WHERE 1=1 ");
@@ -1366,6 +1375,10 @@ if (!isRole008) {
             " AND LOWER(TRIM(u.insurerName)) = LOWER(TRIM(:fullName)) "
         );
     }
+}
+if (hasSelectedCompany) {
+    motorWhere.append(" AND u.companyGenId = :selectedCompanyGenId ");
+    cattleWhere.append(" AND u.companyGenId = :selectedCompanyGenId ");
 }
 
  if (branchId != null
@@ -1405,6 +1418,9 @@ if (branchId != null && !branchId.trim().isEmpty()
         && !"null".equalsIgnoreCase(branchId.trim())) {
     mQuery.setParameter("branchId", branchId.trim());
 }
+if (hasSelectedCompany) {
+    mQuery.setParameter("selectedCompanyGenId", selectedCompanyGenId.trim());
+}
 
 combinedList.addAll(mQuery.getResultList());
 
@@ -1425,7 +1441,9 @@ if (branchId != null && !branchId.trim().isEmpty()
         && !"null".equalsIgnoreCase(branchId.trim())) {
     cQuery.setParameter("branchId", branchId.trim());
 }
-
+if (hasSelectedCompany) {
+    cQuery.setParameter("selectedCompanyGenId", selectedCompanyGenId.trim());
+}
 combinedList.addAll(cQuery.getResultList());
 
 	       Query mCountQuery = entityManager.createQuery(
@@ -1442,7 +1460,9 @@ if (!isRole008) {
         && !"null".equalsIgnoreCase(branchId.trim())) {
     mCountQuery.setParameter("branchId", branchId.trim());
 }
-
+if (hasSelectedCompany) {
+    mCountQuery.setParameter("selectedCompanyGenId", selectedCompanyGenId.trim());
+}
 long mCount = ((Number) mCountQuery.getSingleResult()).longValue();
 	                        
 	        Query cCountQuery = entityManager.createQuery(
@@ -1460,11 +1480,19 @@ if (branchId != null && !branchId.trim().isEmpty()
         && !"null".equalsIgnoreCase(branchId.trim())) {
     cCountQuery.setParameter("branchId", branchId.trim());
 }
+if (hasSelectedCompany) {
+    cCountQuery.setParameter("selectedCompanyGenId", selectedCompanyGenId.trim());
+}
 
 long cCount = ((Number) cCountQuery.getSingleResult()).longValue();
 
 	        // 4. Sort and Paginate
-	        combinedList.sort(Comparator.comparing(AllModuleRequestResponseModel::getCreatedDate).reversed());
+combinedList.sort(
+	    Comparator.comparing(
+	        AllModuleRequestResponseModel::getCreatedDate,
+	        Comparator.nullsLast(Comparator.reverseOrder())
+	    )
+	);
 	        int start = Integer.parseInt(dashboardRange.get(0));
 	        int end = Integer.parseInt(dashboardRange.get(1));
 	        int limit = Math.min(end, combinedList.size());
@@ -1770,4 +1798,81 @@ response.setHttpStatus(HttpStatus.OK);
 
 	    return response;
 	}
+	//abhi changes start
+
+
+@Override
+public ResponseModel getAllSurveyorCompanies() {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+
+        String sql =
+            "SELECT " +
+            "cr.company_gen_id, " +
+            "cr.full_name, " +
+
+            // Dashboard record count
+            "(SELECT COUNT(*) " +
+            " FROM insuredb.user_surveyor_basic_details usb " +
+            " WHERE usb.company_gen_id = cr.company_gen_id " +
+            ") AS total_dashboard_records, " +
+
+            // All distinct role IDs of registered company users
+            "(SELECT STRING_AGG(DISTINCT TRIM(rv.role_value), ',' " +
+            " ORDER BY TRIM(rv.role_value)) " +
+            " FROM insuredb.registered r " +
+            " CROSS JOIN LATERAL " +
+            " UNNEST(STRING_TO_ARRAY(r.role_id, ',')) AS rv(role_value) " +
+            " WHERE r.company_reg_gen_id = cr.company_gen_id " +
+            " AND rv.role_value IS NOT NULL " +
+            " AND TRIM(rv.role_value) <> '' " +
+            ") AS role_ids " +
+
+            "FROM insuredb.company_registered cr " +
+            "WHERE cr.company_gen_id IS NOT NULL " +
+            "AND TRIM(cr.company_gen_id) <> '' " +
+            "ORDER BY cr.full_name";
+
+        List<Object[]> rows =
+            entityManager.createNativeQuery(sql).getResultList();
+
+        List<Map<String, Object>> companies = new ArrayList<>();
+
+        for (Object[] row : rows) {
+
+            Map<String, Object> company = new HashMap<>();
+
+            company.put("companyGenId", row[0]);
+            company.put("companyName", row[1]);
+            company.put("totalDashboardRecords", row[2]);
+
+            List<String> roleIds =
+                row[3] == null || row[3].toString().trim().isEmpty()
+                    ? java.util.Collections.emptyList()
+                    : java.util.Arrays.asList(
+                        row[3].toString().split(",")
+                    );
+
+            company.put("roleId", roleIds);
+
+            companies.add(company);
+        }
+
+        response.setData(companies);
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Surveyor companies fetched successfully");
+
+    } catch (Exception e) {
+
+        log.error("Error fetching all surveyor companies", e);
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+
 }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, switchMap } from 'rxjs';
 import { API_URL } from 'src/url/api.url';
-
+import { Subscription } from 'rxjs';
 export interface ExtractedField {
   key: string;
   value: string;
@@ -56,13 +56,32 @@ export class DocumentAiService {
     formData.append('file_metadata', JSON.stringify(metadata));
 
     return new Observable<DocumentOcrEvent>((observer) => {
-      this.http
+      let postSubscription: Subscription | undefined;
+      let eventSource: EventSource | undefined;
+
+      let cancelled = false;
+
+      // Close the SSE connection safely.
+      const closeEventSource = () => {
+        if (eventSource) {
+          eventSource.close();
+          eventSource = undefined;
+        }
+      };
+
+      // Upload document and create OCR session.
+      postSubscription = this.http
         .post<{
           session_id: string;
           total_images: number;
         }>(`${this.baseUrl}/workflows/document_ocr`, formData)
         .subscribe({
           next: (response) => {
+            // Ignore response if user already cancelled.
+            if (cancelled || observer.closed) {
+              return;
+            }
+
             const sessionId = response.session_id;
 
             if (!sessionId) {
@@ -70,41 +89,82 @@ export class DocumentAiService {
               return;
             }
 
-            const eventSource = new EventSource(
+            // Start SSE connection.
+            eventSource = new EventSource(
               `${this.baseUrl}/workflows/document_ocr/stream/${sessionId}`,
             );
 
+            // Receive extraction results.
             eventSource.addEventListener('result', (event: MessageEvent) => {
+              if (cancelled || observer.closed) {
+                return;
+              }
+
               try {
                 const data = JSON.parse(event.data) as DocumentOcrEvent;
+
                 observer.next(data);
               } catch (error) {
+                closeEventSource();
                 observer.error(error);
-                eventSource.close();
               }
             });
 
+            // Receive extraction completion.
             eventSource.addEventListener('done', (event: MessageEvent) => {
+              if (cancelled || observer.closed) {
+                return;
+              }
+
               try {
                 const data = JSON.parse(event.data) as DocumentOcrEvent;
+
                 observer.next(data);
-                eventSource.close();
+
+                closeEventSource();
+
                 observer.complete();
               } catch (error) {
+                closeEventSource();
                 observer.error(error);
-                eventSource.close();
               }
             });
 
+            // Handle SSE connection errors.
             eventSource.onerror = () => {
-              eventSource.close();
+              if (cancelled || observer.closed) {
+                closeEventSource();
+                return;
+              }
+
+              closeEventSource();
+
               observer.error(
                 new Error('Could not receive the OCR analysis stream'),
               );
             };
           },
-          error: (error) => observer.error(error),
+
+          error: (error) => {
+            if (!cancelled) {
+              observer.error(error);
+            }
+          },
         });
+
+      // IMPORTANT: Observable teardown.
+      // Called automatically when component unsubscribes.
+      return () => {
+        cancelled = true;
+
+        // Cancel pending HTTP upload/session request.
+        postSubscription?.unsubscribe();
+
+        // Close ongoing AI SSE connection.
+        closeEventSource();
+
+        console.log('OCR request cancelled and SSE connection closed.');
+      };
     });
   }
 }

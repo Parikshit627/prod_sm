@@ -61,7 +61,7 @@ sortDirection: 'asc' | 'desc' | null = null;
 private originalFilteredData: SurveyRecord[] = [];
 
  // Insurer Analytics Server Pagination
-insurerPageSize = 10;
+insurerPageSize = 300;
 insurerOffset = 0;
 insurerTotalCount = 0;
 insurerLoading = false;

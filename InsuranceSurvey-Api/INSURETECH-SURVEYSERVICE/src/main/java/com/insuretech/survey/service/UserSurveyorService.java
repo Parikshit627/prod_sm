@@ -60,7 +60,7 @@ public interface UserSurveyorService {
 	// change --aayush -- start 28-10-2026
 
 	 ResponseModel getInsurerSurveyorDashboard(String userSurveyorLoginId, String companyRegGenId, List<String> roleId,
-	            List<String> dashboardRange, String dashboardType, String branchId, String fullName,  List<String> assignedCompanyGenIds);
+	            List<String> dashboardRange, String dashboardType, String branchId, String fullName,  List<String> assignedCompanyGenIds, String selectedCompanyGenId);
 	 
 	 ResponseModel getInsurerAllDashboardDataBySearch(
 			    String userSurveyorLoginId,
@@ -76,6 +76,6 @@ public interface UserSurveyorService {
 	 ResponseModel getInsurerCompanyMapping(String insurerAbbreviation);
 		// change --aayush -- end 28-10-2026
 
-	 
+	 ResponseModel getAllSurveyorCompanies();//abhi
 }
 

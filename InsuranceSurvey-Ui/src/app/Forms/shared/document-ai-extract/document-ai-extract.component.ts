@@ -5,20 +5,21 @@ import {
   EventEmitter,
   OnChanges,
   SimpleChanges,
+  OnDestroy,
 } from '@angular/core';
 import {
   DocumentAiService,
   ExtractedField,
 } from 'src/app/service/document-ai.service';
 import { AiAnalysisHistoryService } from 'src/app/service/ai-analysis-history.service';
-
+import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-document-ai-extract',
   standalone: false,
   templateUrl: './document-ai-extract.component.html',
   styleUrls: ['./document-ai-extract.component.scss'],
 })
-export class DocumentAiExtractComponent implements OnChanges {
+export class DocumentAiExtractComponent implements OnChanges, OnDestroy {
   @Input() file: File | null = null;
   @Input() category = ''; // 'policy' | 'vehicle' | 'driver'
   @Input() buttonLabel = 'Extract AI';
@@ -29,6 +30,7 @@ export class DocumentAiExtractComponent implements OnChanges {
   showPopup = false;
   errorMessage = '';
   extractedFields: ExtractedField[] = [];
+  private extractionSubscription?: Subscription;
 
   constructor(
     private documentAiService: DocumentAiService,
@@ -39,6 +41,9 @@ export class DocumentAiExtractComponent implements OnChanges {
     if (changes['file'] && this.file) {
       console.log('📄 Received file in AI Extract component:', this.file);
     }
+  }
+  ngOnDestroy(): void {
+    this.extractionSubscription?.unsubscribe();
   }
 
   onMainButtonClick(): void {
@@ -74,33 +79,48 @@ export class DocumentAiExtractComponent implements OnChanges {
       return;
     }
 
+    // Prevent duplicate requests.
+    if (this.loading) {
+      return;
+    }
+
     this.loading = true;
     this.errorMessage = '';
     this.extractedFields = [];
 
-    this.documentAiService.extractDocument(this.file, this.category).subscribe({
-      next: (event) => {
-        if (event.result?.fields) {
-          this.extractedFields = event.result.fields;
-          // Save only the successful result, not intermediate SSE events.
-          this.saveAiHistory(event);
-        }
-      },
-      error: (error) => {
-        console.error('Document AI Error:', error);
-        this.errorMessage =
-          error?.error?.detail ||
-          error?.message ||
-          'Document extraction failed. Please try again.';
-        this.loading = false;
-      },
-      complete: () => {
-        this.loading = false;
-        if (this.extractedFields.length === 0 && !this.errorMessage) {
-          this.errorMessage = 'No fields were extracted from this document.';
-        }
-      },
-    });
+    this.extractionSubscription = this.documentAiService
+      .extractDocument(this.file, this.category)
+      .subscribe({
+        next: (event) => {
+          if (event.result?.fields) {
+            this.extractedFields = event.result.fields;
+
+            // Save only successful extraction results.
+            this.saveAiHistory(event);
+          }
+        },
+
+        error: (error) => {
+          console.error('Document AI Error:', error);
+
+          this.errorMessage =
+            error?.error?.detail ||
+            error?.message ||
+            'Document extraction failed. Please try again.';
+
+          this.loading = false;
+          this.extractionSubscription = undefined;
+        },
+
+        complete: () => {
+          this.loading = false;
+          this.extractionSubscription = undefined;
+
+          if (this.extractedFields.length === 0 && !this.errorMessage) {
+            this.errorMessage = 'No fields were extracted from this document.';
+          }
+        },
+      });
   }
 
   private saveAiHistory(event: any): void {
@@ -176,8 +196,19 @@ export class DocumentAiExtractComponent implements OnChanges {
   }
 
   closePopup(): void {
-    if (this.loading) return; // Prevent closing while processing
+    // Cancel ongoing AI extraction request.
+    if (this.extractionSubscription) {
+      this.extractionSubscription.unsubscribe();
+      this.extractionSubscription = undefined;
+    }
+
+    // Reset loading state.
+    this.loading = false;
+
+    // Close the modal.
     this.showPopup = false;
+
+    console.log('AI extraction cancelled and modal closed.');
   }
 
   applyDetails(): void {

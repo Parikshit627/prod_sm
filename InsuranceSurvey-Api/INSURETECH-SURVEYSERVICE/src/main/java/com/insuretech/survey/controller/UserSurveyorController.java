@@ -67,7 +67,7 @@ public class UserSurveyorController {
                     String cleanAsset = userSurveyorBasicDetails.getAsset() != null
                             ? userSurveyorBasicDetails.getAsset().trim()
                             : null;
-                    param.put("asset", cleanAsset);//                  param.put("date_of_loss", userSurveyorBasicDetails.getDateOfloss().toString());
+                    param.put("asset", cleanAsset); //                  param.put("date_of_loss", userSurveyorBasicDetails.getDateOfloss().toString());
                     param.put("date_of_loss", dateFormate.format(userSurveyorBasicDetails.getDateOfloss()));
                     param.put("survey_location_address", userSurveyorBasicDetails.getSurveyLocationAddress());
                     param.put("surveyor", userSurveyorBasicDetails.getSurveyor());
@@ -368,7 +368,7 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
     
     
     @GetMapping("/getInsurerSurveyorDashboard")
-    public ResponseModel getInsurerSurveyorDashboard(@RequestParam String userSurveyorLoginId, @RequestParam(required = false) String companyRegGenId, @RequestParam List<String> roleId, @RequestParam(required = false) List<String> dashboardRange, @RequestParam String dashboardType , @RequestParam String branchId,@RequestParam String fullName,@RequestParam(required = false) List<String> assignedCompanyGenIds) {
+    public ResponseModel getInsurerSurveyorDashboard(@RequestParam String userSurveyorLoginId, @RequestParam(required = false) String companyRegGenId, @RequestParam List<String> roleId, @RequestParam(required = false) List<String> dashboardRange, @RequestParam String dashboardType , @RequestParam String branchId,@RequestParam String fullName,@RequestParam(required = false) List<String> assignedCompanyGenIds,@RequestParam(required = false) String selectedCompanyGenId) {
         String methodName = "getInsurerSurveyorDashboard";
         try {
             log.info("Request : Finding Insurer all request data by userSurveyorLoginId: " + userSurveyorLoginId
@@ -376,7 +376,7 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
                     + " and role Id: " + roleId + " dashboardRange: " + dashboardRange + " dashboardType: " + dashboardType 
                     + " and branchId: " + branchId + " Method Name" + methodName + " Class : " + this.getClass());
 
-            return userSurveyorService.getInsurerSurveyorDashboard(userSurveyorLoginId,companyRegGenId, roleId, dashboardRange, dashboardType, branchId, fullName,assignedCompanyGenIds);
+            return userSurveyorService.getInsurerSurveyorDashboard(userSurveyorLoginId,companyRegGenId, roleId, dashboardRange, dashboardType, branchId, fullName,assignedCompanyGenIds,  selectedCompanyGenId);
 
         } catch (Exception e) {
             log.error("An error occurred while Finding Insurer all request data by userSurveyorLoginId: "
@@ -433,8 +433,28 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
 
     // Insurer Company Mapping API - End
 
-    
+    //abhi chnages admin surveyor start
+    @GetMapping("/getAllSurveyorCompanies")
+    public ResponseModel getAllSurveyorCompanies() {
 
+        try {
+            log.info("Fetching all surveyor companies for Admin");
+
+            return userSurveyorService.getAllSurveyorCompanies();
+
+        } catch (Exception e) {
+            log.error("Error fetching all surveyor companies", e);
+
+            ResponseModel response = new ResponseModel();
+            response.setMessage("Failed to fetch surveyor companies");
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+
+            return response;
+        }
+    }
+
+    // abhi end surveyor
+    
     @PostMapping("/sendFirstLoginEmail")
     public ResponseModel sendFirstLoginEmail(@RequestBody CommonMailModel commonMailModel) {
         ResponseModel response = new ResponseModel();

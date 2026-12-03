@@ -377,13 +377,10 @@
     font-weight:600;
 }
 
-.download-btn-red{
-    height:52px;
-    border-radius:12px;
-    background:#dc2626 ;
-    color:white ;
-    font-size:16px;
-    font-weight:600;
+:host ::ng-deep button.download-btn-red.mat-mdc-raised-button,
+:host ::ng-deep button.download-btn-red.mat-raised-button {
+  background-color: #dc2626 !important;
+  color: white !important;
 }
 
 .add-page-btn:hover {
@@ -538,4 +535,17 @@
     color:#64748b;
     font-weight:600;
     font-size:15px;
+}
+:host ::ng-deep button.save-btn.mat-mdc-raised-button,
+:host ::ng-deep button.save-btn.mat-raised-button {
+  height: 52px !important;
+  border-radius: 12px !important;
+  background-color: #4054b2 !important;
+  color: white !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+:host ::ng-deep button.save-btn .mat-icon {
+  color: white !important;
 }

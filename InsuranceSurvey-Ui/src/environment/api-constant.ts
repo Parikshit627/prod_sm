@@ -243,6 +243,7 @@ Delete_ILA: `${api}/surveyWizad/deleteILA`,
 Delete_Workshop_Parts: `${api}/surveyWizad/deleteWorkshopParts`,
 
 Send_First_Login_Email: `${api}/email/sendFirstLoginEmail`,
+Get_All_Surveyor_Companies: `${api}/userSurveyor/getAllSurveyorCompanies`,
 }
 /////////////
 

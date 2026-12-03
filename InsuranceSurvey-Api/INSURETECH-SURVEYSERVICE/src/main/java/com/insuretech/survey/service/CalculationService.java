@@ -46,6 +46,13 @@ public interface CalculationService {
 	ResponseModel deleteTotalLoss(String referenceNo);
 	//chnges aayush end
 	
-	ResponseModel insurerDashboardRequestStatus(String userLoginId, String companyRegGenId, List<String> roleId,
-			String branchId,String fullName, List<String> assignedCompanyGenIds);
+	ResponseModel insurerDashboardRequestStatus(
+	        String userLoginId,
+	        String companyRegGenId,
+	        List<String> roleId,
+	        String branchId,
+	        String fullName,
+	        List<String> assignedCompanyGenIds,
+	        String selectedCompanyGenId
+	);
 }
