@@ -28,7 +28,19 @@ public interface PartAssessmentProRepo extends JpaRepository<PartAssessmentPro, 
 	List<PartAssessmentPro> findByCompanyGenIdAndInsurenceGenIdAndIsSubRowAndParentSNoOrderBySNo(String companyGenId,
 			Long insurenceGenId, boolean b, Integer sabRowNo);
 
-	List<PartAssessmentPro> findByCompanyGenIdAndInsurenceGenIdOrderBySNo(String companyGenId, Long insurenceGenId);
+	//List<PartAssessmentPro> findByCompanyGenIdAndInsurenceGenIdOrderBySNo(String companyGenId, Long insurenceGenId);
+	
+	@Query(value = """
+		    SELECT *
+		    FROM insuredb.part_assessment_pro
+		    WHERE company_gen_id = :companyGenId
+		      AND insurence_gen_id = :insurenceGenId
+		    ORDER BY CAST(s_no AS INTEGER) ASC
+		    """, nativeQuery = true)
+		List<PartAssessmentPro> findPartsInNumericOrder(
+		    @Param("companyGenId") String companyGenId,
+		    @Param("insurenceGenId") Long insurenceGenId
+		);
 
 	@Query("SELECT p FROM PartAssessmentPro p " + "WHERE p.insurenceGenId = :insurenceGenId "
 			+ "AND str(p.sNo) LIKE CONCAT(:prefix, '%')")

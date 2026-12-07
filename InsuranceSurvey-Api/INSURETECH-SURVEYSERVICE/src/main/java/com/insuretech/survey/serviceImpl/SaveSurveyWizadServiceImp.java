@@ -2252,8 +2252,9 @@ if (notesDetailsList != null && !notesDetailsList.isEmpty()) {
 
 			map.put("invoice", invoiceMap);
 
-			List<PartAssessmentPro> allPartAssessmentPro = partAssessmentProRepo
-					.findByCompanyGenIdAndInsurenceGenIdOrderBySNo(companyGenId, insurenceGenId);
+			List<PartAssessmentPro> allPartAssessmentPro =
+				    partAssessmentProRepo.findPartsInNumericOrder(
+				        companyGenId, insurenceGenId);
 
 			if (allPartAssessmentPro != null && !allPartAssessmentPro.isEmpty()) {
 				log.info("Found {} PartAssessmentPro records", allPartAssessmentPro.size());

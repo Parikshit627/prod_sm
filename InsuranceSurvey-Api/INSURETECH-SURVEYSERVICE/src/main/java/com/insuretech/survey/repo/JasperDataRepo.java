@@ -193,14 +193,26 @@ public interface JasperDataRepo extends JpaRepository<PolicyDetails, Long> {
     List<Map<String, Object>>  getLabourListTableData(@Param("insurenceGenId") Long insurenceGenId,
                                                      @Param("companyGenId") String companyGenId);
     
-    @Query(value="SELECT \r\n"
-    		+ "ap.s_no,ap.parts_name,ap.type,ap.bill_sr,ap.remarks,ap.estimated,ap.gst_rate as gst,ap.allowed,lb.allowed_labourt,lb.estimated as loabor_estimated\r\n"
-    		+ "FROM insuredb.part_assessment_pro ap\r\n"
-    		+ "LEFT JOIN insuredb.labour_assessment_pro lb \r\n"
-    		+ "ON ap.insurence_gen_id = lb.insurence_gen_id and lb.s_no = ap.s_no "
-    		+ " where ap.insurence_gen_id =:insurenceGenId and ap.company_gen_id=:companyGenId order by ap.s_no  ",nativeQuery=true)
-    List<Map<String, Object>> getComPartListTableData(@Param("insurenceGenId") Long insurenceGenId,
-                                                     @Param("companyGenId") String companyGenId); 
+    @Query(value = "SELECT " +
+            "ap.s_no, ap.parts_name, ap.type, ap.bill_sr, ap.remarks, " +
+            "ap.estimated, ap.gst_rate AS gst, ap.allowed, " +
+            "lb.allowed_labourt, lb.estimated AS loabor_estimated " +
+            "FROM insuredb.part_assessment_pro ap " +
+            "LEFT JOIN insuredb.labour_assessment_pro lb " +
+            "ON ap.insurence_gen_id = lb.insurence_gen_id " +
+            "AND lb.s_no = ap.s_no " +
+            "WHERE ap.insurence_gen_id = :insurenceGenId " +
+            "AND ap.company_gen_id = :companyGenId " +
+            "ORDER BY " +
+            "CAST(SPLIT_PART(ap.s_no, '.', 1) AS INTEGER) ASC, " +
+            "CASE " +
+            "WHEN POSITION('.' IN ap.s_no) > 0 " +
+            "THEN CAST(SPLIT_PART(ap.s_no, '.', 2) AS INTEGER) " +
+            "ELSE 0 END ASC",
+            nativeQuery = true)
+    List<Map<String, Object>> getComPartListTableData(
+            @Param("insurenceGenId") Long insurenceGenId,
+            @Param("companyGenId") String companyGenId);
     
     
 //    @Query(value="select lb.s_no,lb.parts_name,lb.paint_estimate,lb.allowed,lb.paint25part,lb.paint75labour,lb.lab_gst from insuredb.labour_assessment_pro lb \r\n"
