@@ -66,9 +66,15 @@
 
       <!-- 1 · REPAIRS -->
       <section class="sec theme-repair">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>REPAIRs Basis</b></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>REPAIRs Basis</b></h2>
+
+  <label class="switch">
+    <input type="checkbox" formControlName="showRepairs">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -114,9 +120,16 @@
 
       <!-- 2 · TOTAL LOSS -->
       <section class="sec theme-tl">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>TOTAL LOSS Basis</b></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+
+  <h2>Assessment on <b>TOTAL LOSS Basis</b></h2>
+
+  <label class="switch" title="Include Total Loss Basis in report">
+    <input type="checkbox" formControlName="showTotalLoss">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -152,9 +165,14 @@
 
       <!-- 3 · SALVAGE RC -->
       <section class="sec theme-sal-rc">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>with RC</em></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>with RC</em></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showSalvageRC">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -194,9 +212,14 @@
 
       <!-- 4 · SALVAGE NORC -->
       <section class="sec theme-sal-norc">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>without RC</em></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>NET OF SALVAGE LOSS Basis</b> <em>without RC</em></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showSalvageNoRC">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -236,9 +259,14 @@
 
       <!-- 5 · RTI RC -->
       <section class="sec theme-rti-rc" id="sec-rti-rc">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>Return to Invoice Basis</b> <em>with RC</em></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>Return to Invoice Basis</b> <em>with RC</em></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showRTIRC">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -272,9 +300,14 @@
 
       <!-- 6 · RTI NORC -->
       <section class="sec theme-rti-norc" id="sec-rti-norc">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>Return to Invoice Basis</b> <em>without RC</em></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>Return to Invoice Basis</b> <em>without RC</em></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showRTINoRC">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -308,9 +341,14 @@
 
       <!-- 7 · CASH LOSS -->
       <section class="sec theme-cl" id="sec-cashloss">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2>Assessment on <b>CASH LOSS on Repairs Basis</b></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2>Assessment on <b>CASH LOSS on Repairs Basis</b></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showCashLoss">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sec-body">
           <div class="row">
             <div class="row-l"><span class="tag">1</span>
@@ -444,9 +482,14 @@
 
       <!-- SUMMARY -->
       <section class="sec theme-sigma">
-        <div class="sec-head"><span class="bullet"></span>
-          <h2><b>Summary of ASSESSMENT</b></h2>
-        </div>
+        <div class="sec-head">
+  <span class="bullet"></span>
+  <h2><b>Summary of ASSESSMENT</b></h2>
+  <label class="switch">
+    <input type="checkbox" formControlName="showSummary">
+    <span class="slider"></span>
+  </label>
+</div>
         <div class="sum theme-repair" id="sum-row-1"
              [class.has-val]="hasVal(results.trbNet)" [class.neg]="isNeg(results.trbNet)">
           <span class="sum-dot"></span>
@@ -491,6 +534,70 @@
         </div>
       </section>
 
+<!-- CUSTOM FIELDS -->
+<section class="sec theme-sigma custom-fields-section">
+  <div class="sec-head custom-fields-head">
+    <span class="bullet"></span>
+    <h2><b>Custom Fields</b></h2>
+
+    <button
+      type="button"
+      class="custom-field-add-btn"
+      (click)="addCustomField()">
+      + Add Field
+    </button>
+  </div>
+
+  <div class="sec-body custom-fields-body">
+
+    <div
+      class="custom-field-row"
+      *ngFor="let field of customFields; let i = index">
+
+      <!-- LEFT SIDE: FIELD NAME -->
+      <div class="custom-field-control">
+        <label [for]="'custom-field-name-' + i">Field Name</label>
+
+        <input
+          class="f"
+          [id]="'custom-field-name-' + i"
+          type="text"
+          placeholder="Enter field name"
+          [(ngModel)]="field.name"
+          [ngModelOptions]="{standalone: true}"
+          (ngModelChange)="refreshCustomFieldsPreview()">
+      </div>
+
+      <!-- RIGHT SIDE: FIELD VALUE -->
+      <div class="custom-field-control">
+        <label [for]="'custom-field-value-' + i">Field Value</label>
+
+        <input
+          class="f"
+          [id]="'custom-field-value-' + i"
+          type="text"
+          placeholder="Enter field value"
+          [(ngModel)]="field.value"
+[ngModelOptions]="{standalone: true}"
+(ngModelChange)="refreshCustomFieldsPreview()">
+      </div>
+
+      <!-- DELETE BUTTON -->
+      <button
+        type="button"
+        class="custom-field-delete-btn"
+        (click)="removeCustomField(i)">
+        Delete
+      </button>
+
+    </div>
+
+    <div class="custom-fields-empty" *ngIf="customFields.length === 0">
+      No custom fields added yet. Click <b>+ Add Field</b> to create one.
+    </div>
+
+  </div>
+</section>
       <!-- 8 · INLINE TL/CTL PREVIEW -->
       <section class="sec theme-sigma" id="sec-tlctl-preview">
         <div class="sec-head">

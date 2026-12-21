@@ -9,7 +9,9 @@ import {API_BASE_URL} from '../../api-constants/baseUrls';
 import { useNavigate } from "react-router-dom";
 
 import IntelligentCopy from "../components/IntelligentCopy/IntelligentCopy";
-const AI_API_BASE_URL = "https://motosurvey.in:8001";//abhi
+const AI_API_BASE_URL = window.location.protocol === 'https:'
+  ? `${window.location.protocol}//${window.location.hostname}:8001`
+  : 'http://localhost:8001';
 
 /* ============================================================
    TYPES

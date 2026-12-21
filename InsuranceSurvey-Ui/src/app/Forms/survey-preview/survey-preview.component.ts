@@ -251,7 +251,12 @@ export class SurveyPreviewComponent implements OnInit, OnChanges {
       this.oicData?.claimNumber ||
       '';
 
-    const url = `https://motosurvey.in/misc/photowizardView?assetNumber=${asset}&companyGenId=${encodeURIComponent(this.companyGenId)}&referenceNo=${encodeURIComponent(refNo)}&insuranceGenId=${this.insuranceClaimId}&applicationType=motor`;
+    const currentHost = window.location.hostname;
+    const reactBaseUrl =
+      currentHost.includes('motosurvey.in') || currentHost.includes('surveymaster.in')
+        ? window.location.origin
+        : `http://${currentHost}:3000`;
+    const url = `${reactBaseUrl}/misc/photowizardView?assetNumber=${asset}&companyGenId=${encodeURIComponent(this.companyGenId)}&referenceNo=${encodeURIComponent(refNo)}&insuranceGenId=${this.insuranceClaimId}&applicationType=motor`;
 
     window.open(url, '_blank');
   }

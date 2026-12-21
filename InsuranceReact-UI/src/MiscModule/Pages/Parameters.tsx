@@ -18,13 +18,15 @@ interface AboutLossPageProps {
   onFocus: (element: HTMLElement) => void;
   onFieldChange: (fieldId: string, value: string) => void;
   onFormatUpdate: (element: HTMLElement) => void;
+  readOnly?: boolean;
 }
 
 const AboutLossPage: React.FC<AboutLossPageProps> = React.memo(({
   fieldData,
   onFocus,
   onFieldChange,
-  onFormatUpdate
+  onFormatUpdate,
+  readOnly = false
 }) => {
   return (
     <div className="w-full h-full" data-tab="parameters">
@@ -43,7 +45,7 @@ const AboutLossPage: React.FC<AboutLossPageProps> = React.memo(({
         </div>
 
         <div
-          contentEditable
+          contentEditable={!readOnly}
           suppressContentEditableWarning
           onFocus={(e) => onFocus(e.target as HTMLElement)}
           onBlur={(e) => onFieldChange('parameters-content', e.target.innerHTML || '')}
@@ -63,7 +65,7 @@ const AboutLossPage: React.FC<AboutLossPageProps> = React.memo(({
         </div>
 
         <div
-          contentEditable
+          contentEditable={!readOnly}
           suppressContentEditableWarning
           onFocus={(e) => onFocus(e.target as HTMLElement)}
           onBlur={(e) => onFieldChange('pre-valuation-content', e.target.innerHTML || '')}

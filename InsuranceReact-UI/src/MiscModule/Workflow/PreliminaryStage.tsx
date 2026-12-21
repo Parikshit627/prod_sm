@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/button";
 import { toast } from "sonner";
 import printJS from "print-js";
 import { useSelector, useDispatch } from "react-redux";
+import { useAutoGenerateReport } from "../helperFunction/useAutoGenerateReport";
 import {
   selectIntimationData,
   selectFormData,
@@ -108,6 +109,25 @@ import FireAboutLossPage, {
 
 const CURRENT_REPORT_ID = "preliminary-stage-001";
 
+type PrelimRequiredField = { key: string; label: string };
+
+const CATTLE_PRELIM_REQUIRED: Record<string, PrelimRequiredField[]> = {
+  // Preliminary fields save independently. Assessment gating is driven by the
+  // saved About Policy record/status, not by blocking form fields.
+  "about-claim": [],
+  "about-policy": [],
+  "about-loss": [],
+};
+
+const isEmptyFieldValue = (value?: string): boolean =>
+  !String(value || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+
+
 export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const [searchParams] = useSearchParams();
   const readOnly = searchParams.get("readOnly") === "true";
@@ -125,8 +145,18 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const [isLoadingAboutClaim, setIsLoadingAboutClaim] = useState(false);
   const [isLoadingAboutLoss, setIsLoadingAboutLoss] = useState(false);
   const [isLoadingCommunication, setIsLoadingCommunication] = useState(false);
+  const [aboutClaimDataLoaded, setAboutClaimDataLoaded] = useState(false);
+  const [aboutPolicyDataLoaded, setAboutPolicyDataLoaded] = useState(false);
+  const [aboutLossDataLoaded, setAboutLossDataLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<
+    PrelimRequiredField[]
+  >([]);
+
+  useEffect(() => {
+    setValidationErrors([]);
+  }, [activeTab]);
   const [refreshAboutPolicy, setRefreshAboutPolicy] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -145,6 +175,8 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   const nonMotorType = useSelector(
     (state: any) => state.miscIntimation.nonMotorType,
   );
+  const isCattlePrelim =
+    !nonMotorType || ["cattle", "misc"].includes(String(nonMotorType).toLowerCase());
   const activeType = useSelector(
     (state: any) => state.miscIntimation.activeType,
   );
@@ -479,7 +511,49 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
     }
   }, [activeTab, cattleIntimationGenId]);
 
+  useAutoGenerateReport(
+    printDocument,
+    activeTab,
+    setActiveTab,
+    !(
+      activeTab === "about-claim"
+        ? !aboutClaimDataLoaded
+        : activeTab === "about-policy"
+          ? !aboutPolicyDataLoaded
+          : activeTab === "about-loss"
+            ? !aboutLossDataLoaded
+            : false
+    ),
+  );
+
   const handleSave = useCallback(() => {
+    if (isCattlePrelim) {
+      const required = CATTLE_PRELIM_REQUIRED[activeTab] || [];
+      const missing = required.filter((field) =>
+        isEmptyFieldValue(fieldData[field.key]),
+      );
+
+      if (missing.length > 0) {
+        setValidationErrors(missing);
+        toast.error(
+          `${missing.length} mandatory field${missing.length > 1 ? "s are" : " is"} missing`,
+          {
+            description:
+              "Fill the highlighted section fields before saving. The next section will unlock only after a successful save.",
+            duration: 6000,
+          },
+        );
+        setTimeout(() => {
+          document
+            .getElementById("prelim-validation-summary")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 50);
+        return;
+      }
+    }
+
+    setValidationErrors([]);
+
     if (activeTab === "about-claim") {
       if (!cattleIntimationGenId) {
         toast.error("Unable to save - Missing cattleIntimationGenId in URL");
@@ -962,6 +1036,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
     formData,
     cattleIntimationGenId,
     companyGenId,
+    isCattlePrelim,
     dispatch,
   ]);
 
@@ -1205,6 +1280,9 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         .catch((error) => {
           setAboutPolicyData(null);
           setIsLoadingPolicyData(false);
+        })
+        .finally(() => {
+          setAboutPolicyDataLoaded(true);
         });
     }
   }, [activeTab, cattleIntimationGenId, refreshAboutPolicy, nonMotorType]);
@@ -1347,6 +1425,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         })
         .finally(() => {
           setIsLoadingAboutLoss(false);
+          setAboutLossDataLoaded(true);
         });
     }
   }, [activeTab, cattleIntimationGenId]);
@@ -1393,6 +1472,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         })
         .finally(() => {
           setIsLoadingAboutClaim(false);
+          setAboutClaimDataLoaded(true);
         });
     }
   }, [activeTab, cattleIntimationGenId]);
@@ -1679,6 +1759,8 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         <MapPageNew
           cattleintimationgenid={cattleIntimationGenId}
           referenceNo={surveyId}
+          uuid={cattleIntimationGenId || surveyId}
+          tagNo={fieldData["asset-in-proposal"] || ""}
           // refreshParent = {handleCaptureSnapshot}
           onMapImageUpdate={handleMapImageUpdate}
           onClose={() => {
@@ -1694,9 +1776,11 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           onTabChange={setActiveTab}
           onDownloadCSV={downloadCSV}
           onUploadCSV={() => fileInputRef.current?.click()}
-          onOpenMap={() => {
-            if (activeTab === "about-policy") setShowMap(true);
-          }}
+         onOpenMap={() => {
+  if (!readOnly && activeTab === "about-policy") {
+    setShowMap(true);
+  }
+}}
         />
         <input
           ref={fileInputRef}
@@ -1707,14 +1791,33 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           aria-label="Upload CSV file"
           disabled={readOnly}
         />
-        <RichTextToolbar
-          currentFocusedElement={currentFocusedElement}
-          activeFormats={activeFormats}
-          onCommand={execCommand}
-          onPrint={printDocument}
-          onImageUpload={() => imageInputRef.current?.click()}
-          readOnly={readOnly}
-        />
+    {validationErrors.length > 0 && (
+      <div
+        id="prelim-validation-summary"
+        className="w-[210mm] mx-auto mb-3 rounded-lg border-2 border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-sm"
+      >
+        <div className="font-semibold">
+          Mandatory fields are missing in this section
+        </div>
+        <div className="mt-1">
+          Please fill the following fields, then click Save Now. The next
+          section will remain locked until this section saves successfully.
+        </div>
+        <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 pl-5 list-disc">
+          {validationErrors.map((field) => (
+            <li key={field.key}>{field.label}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    <RichTextToolbar
+      currentFocusedElement={currentFocusedElement}
+      activeFormats={activeFormats}
+      onCommand={execCommand}
+      onImageUpload={() => imageInputRef.current?.click()}
+      readOnly={readOnly}
+    />
         <input
           ref={imageInputRef}
           type="file"
@@ -1811,6 +1914,8 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
               ) : (
                 <AboutPolicyPageNew
                   cattleintimationgenid={cattleIntimationGenId}
+                  uuid={cattleIntimationGenId || surveyId}
+                  tagNo={fieldData["asset-in-proposal"] || ""}
                   fieldData={fieldData}
                   currentFocusedElement={currentFocusedElement}
                   onFocus={setCurrentFocusedElement}
@@ -1819,6 +1924,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   referenceNo={surveyId}
                   refreshTrigger={refreshAboutPolicy}
                   ref={aboutPolicyPageRef}
+                  readOnly={readOnly}
                 />
               ))}
             {/* {activeTab === 'about-loss' && (
@@ -1870,6 +1976,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   referenceNo={surveyId}
                   cattleintimationgenid={cattleIntimationGenId}
                   ref={aboutLossPageRef}
+                  readOnly={readOnly}
                 />
               ))}
             {activeTab === "communication" &&
@@ -1900,33 +2007,16 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
               ))}
           </div>
         </div>
-        <div className="w-[210mm] mx-auto mt-4 flex justify-end items-center gap-2 print:hidden">
+        <div className="w-[210mm] mx-auto mt-6 flex justify-end border-t border-slate-200 pt-4 print:hidden">
           <Button
             disabled={readOnly}
             onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
+            className="h-10 min-w-[160px] rounded-md border-2 border-[#1565c0] bg-[#e3f2fd] px-6 font-semibold text-black shadow-sm hover:bg-[#bbdefb] disabled:bg-slate-200 disabled:text-black disabled:opacity-100"
           >
             <Save className="w-4 h-4" />
             Save Now
           </Button>
-          {/* <Button
-            onClick={showCommunication ? handleGeneratePdfTest : printDocument}
-            className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-          >
-            <Printer className="w-4 h-4" />
-            Print
-          </Button> */}
-          {!showCommunication && (
-            <Button
-              onClick={
-                showCommunication ? handleGeneratePdfTest : printDocument
-              }
-              className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-            >
-              <Printer className="w-4 h-4" />
-              Print
-            </Button>
-          )}
+        </div>
           <style
             dangerouslySetInnerHTML={{
               __html: `
@@ -1973,7 +2063,6 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         `,
             }}
           />
-        </div>
       </div>
     </div>
   );

@@ -41,7 +41,7 @@ import {
 } from '../helperFunctions/billingHelperFunctions';
 // Import CSS as string constant - single source of truth for both UI and HTML export
 import { BILLING_PAGE_CSS } from '../htmlStyles/BillingPageCSS';
-
+import { miscInspectionService } from '../../MiscModule/services/misc-inspection-service';
 interface BillingPageProps {
   onNavigate: (section: string) => void;
   user?: any; // Optional - will use sampleUserData if not provided
@@ -158,6 +158,95 @@ export function BillingPage({ onNavigate, user, selectedCase, formData }: Billin
       // Get cattleIntimationGenId and refNo from URL params
       const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
       const refNo = searchParams.get('refNo');
+
+      // kishore 09-12-2026 - 
+      const inspectionGenId = searchParams.get('inspectionGenId');
+
+if (inspectionGenId) {
+  try {
+    const piDetailsResponse = await miscInspectionService.getInspectionDetails(
+      Number(inspectionGenId)
+    );
+
+    if (piDetailsResponse?.data) {
+      const d = piDetailsResponse.data;
+      const savedForm = JSON.parse(localStorage.getItem('surveymaster_billing_form') || '{}');
+
+      const insurerFullName =
+        d.assigningBankName || d.insurerName || savedForm.companyName || '';
+      const insurerOfficeAddress =
+        d.assigningBankAddress || d.ownerAddress || '';
+
+      setIntimationDetails({
+        insurerName: insurerFullName,
+        deputingOffice: d.deputingOffice || '',
+        underwritingOffice: d.underwritingOffice || '',
+        refNo: d.metaData?.referenceNo || d.referenceNo || refNo || '',
+        insuredName: d.ownerName || '',
+        insuredAddress: d.ownerAddress || '',
+        policyNo: d.policyNo || '-',
+        policyStart: d.policyStartDate || '',
+        claimNo: d.claimNo || '-',
+        dateLoss: d.assignmentDate || d.createdDtm || '',
+        assetDetail:
+          d.registrationNumber ||
+          d.vehicleNo ||
+          searchParams.get('assetDetail') ||
+          '',
+        estimatedAmount: 0,
+        provisionalAmount: 0,
+      });
+
+      // If deputingOffice code exists on the record, fetch from master API dynamically
+      if (d.deputingOffice) {
+        const officeRes = await miscIntimationService.getAllClaimProcessingOffice({
+          officeCode: d.deputingOffice,
+        });
+        if (officeRes?.data?.length > 0) {
+          const office = officeRes.data[0];
+          setDeputingOfficeDetails({
+            insurerName: office.insurer_name || insurerFullName,
+            office_code: office.office_code,
+            office_name: office.office_name,
+            pan: office.pan || '',
+            address: office.address,
+            gstn: office.gstn,
+            state: office.state,
+            state_code: String(office.state_code || '').padStart(2, '0'),
+            city: office.city,
+            pincode: office.pincode,
+          });
+          return;
+        }
+      }
+
+      // Otherwise populate dynamically from the PI record + Review Details form + billingConfig
+      const stateName = savedForm.state || '';
+      const matchedState = Object.entries(billingConfig.stateCodes || {}).find(
+        ([, info]: [string, any]) =>
+          info?.name?.toLowerCase() === stateName.toLowerCase()
+      );
+
+      setDeputingOfficeDetails({
+        insurerName: insurerFullName,
+        office_code: d.assigningBank || '',
+        office_name: savedForm.officeName || d.branch || '',
+        pan: '',
+        address: insurerOfficeAddress,
+        gstn: savedForm.gstnNo || '',
+        state: stateName,
+        state_code: matchedState ? String(matchedState[0]).padStart(2, '0') : '',
+        city: '',
+        pincode: '',
+      });
+    }
+  } catch (error) {
+    console.error('[BillingPage] Error fetching PI inspection details:', error);
+    toast.error('Failed to load PI/Valuation case details');
+  }
+  return;
+}
+      // kishore 09-12-2026 - end
 
       console.log('[BillingPage] cattleIntimationGenId from URL:', cattleIntimationGenId);
       console.log('[BillingPage] refNo from URL:', refNo);
@@ -871,6 +960,8 @@ console.log('Invoice Date =>', invoiceData.date);
       const paymentInfo = `${registrationDetails.companyRegistered?.fullName || ''}<br>Account: ${registrationDetails.companyRegistered?.accountNumber || ''}<br>Bank: ${registrationDetails.companyRegistered?.bankName || ''}<br>IFSC: ${registrationDetails.companyRegistered?.ifscCode || ''}`;
 
 
+      const inspectionGenId = searchParams.get('inspectionGenId');
+
       const invoiceRequest = {
         userId,
         companyGenId,
@@ -880,7 +971,7 @@ console.log('Invoice Date =>', invoiceData.date);
         subjectMatter: intimationDetails.assetDetail || '',
         billToOption: mapTypeToApiFormat(billToType),
         shippedToOption: mapTypeToApiFormat(shipToType),
-        invoiceType: 'cattle',
+        invoiceType: inspectionGenId ? 'pi' : 'cattle',
         consigner,
         receiver,
         consignee,
@@ -898,37 +989,34 @@ console.log('Invoice Date =>', invoiceData.date);
         paymentInfo,
         fileData: null,
         letterType: 'Bill Invoice',
-        insurenceGenId: searchParams.get('cattleIntimationGenId') || intimationDetails?.cattleIntimationGenId || '',
+        insurenceGenId: inspectionGenId || searchParams.get('cattleIntimationGenId') || intimationDetails?.cattleIntimationGenId || '',
       };
 
       toast.info('Generating invoice... Please wait');
 
       const response = await miscBillingService.saveInvoice(invoiceRequest);
-      ;
 
       if (response && response.httpStatus === 'OK') {
-
-        try {
-          const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
-
-          if (!cattleIntimationGenId) {
-            console.warn('[BillingPage] cattleIntimationGenId not found in URL, skipping HTML upload');
-            toast.warning('Invoice saved but HTML upload skipped (missing cattleIntimationGenId)');
-          } else {
-            console.log('[BillingPage] cattleIntimationGenId from URL:', cattleIntimationGenId);
+        if (inspectionGenId) {
+          // ===== PI & VALUATION FLOW (EXACT MIRROR OF CATTLE DMS + PDF DOWNLOAD) =====
+          try {
+            await miscInspectionService.updateInspectionStatus({
+              inspectionGenId: Number(inspectionGenId),
+              referenceNo: refNo,
+              status: 26, // CLOSED_STATUS
+              updatedBy: userId,
+            });
 
             if (!pageContainerRef.current) {
               console.error('[BillingPage] pageContainerRef is null, cannot generate HTML');
               toast.warning('Invoice saved but HTML generation failed');
             } else {
-              // Clone the invoice container
+              const generatedNo = response.data?.invoiceNo || invNo;
               const clonedContainer = pageContainerRef.current.cloneNode(true) as HTMLElement;
 
-              // Remove all no-print elements from cloned content
               const noPrintElements = clonedContainer.querySelectorAll('.no-print');
               noPrintElements.forEach(el => el.remove());
 
-              // Convert input values to text content for static HTML
               const inputs = clonedContainer.querySelectorAll('input');
               inputs.forEach(input => {
                 const span = document.createElement('span');
@@ -937,8 +1025,91 @@ console.log('Invoice Date =>', invoiceData.date);
                 input.parentNode?.replaceChild(span, input);
               });
 
-              // Build complete HTML document
               const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice ${generatedNo}</title>
+  <style>
+    ${BILLING_PAGE_CSS}
+  </style>
+</head>
+<body>
+  ${clonedContainer.outerHTML}
+</body>
+</html>`;
+              const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
+
+              toast.info('Uploading invoice HTML to server...', { duration: 2000 });
+
+              const reportResponse = await miscInspectionService.saveInspectionReport({
+                file: htmlBlob,
+                inspectionGenId: Number(inspectionGenId),
+                docName: 'Invoice_report',
+              });
+
+              if (reportResponse?.data?.docUuid) {
+                const docUuid = reportResponse.data.docUuid;
+                const referenceNo = reportResponse.data.referenceNo;
+                toast.info('Fetching PDF from server...', { duration: 2000 });
+
+                const pdfResponse = await miscReportService.getFileByReferenceNoAndUid({
+                  uuid: docUuid,
+                  referenceNo: referenceNo,
+                  uploadType: 'report',
+                });
+
+                const base64Data = pdfResponse?.data?.base64Data;
+                if (base64Data) {
+                  const pdfFilename = `invoice-${generatedNo.replace(/\//g, '-')}.pdf`;
+                  const base64WithPrefix = `data:application/pdf;base64,${base64Data}`;
+                  downloadPdfFromBase64(base64WithPrefix, pdfFilename, true);
+                  toast.success(`PDF downloaded: ${pdfFilename}`, { duration: 3000 });
+                } else {
+                  toast.warning('PDF fetched but no data available');
+                }
+              } else {
+                toast.warning('Invoice saved, but PDF upload to DMS did not return a document ID');
+              }
+            }
+          } catch (piError) {
+            console.error('[BillingPage] Error closing/generating PDF for PI/Valuation case:', piError);
+            toast.warning('Invoice saved, but PDF generation or status update failed');
+          }
+        } else {
+          // ===== EXISTING CATTLE / MARINE / ENGINEERING FLOW (100% UNCHANGED) =====
+          try {
+            const cattleIntimationGenId = searchParams.get('cattleIntimationGenId');
+
+            if (!cattleIntimationGenId) {
+              console.warn('[BillingPage] cattleIntimationGenId not found in URL, skipping HTML upload');
+              toast.warning('Invoice saved but HTML upload skipped (missing cattleIntimationGenId)');
+            } else {
+              console.log('[BillingPage] cattleIntimationGenId from URL:', cattleIntimationGenId);
+
+              if (!pageContainerRef.current) {
+                console.error('[BillingPage] pageContainerRef is null, cannot generate HTML');
+                toast.warning('Invoice saved but HTML generation failed');
+              } else {
+                // Clone the invoice container
+                const clonedContainer = pageContainerRef.current.cloneNode(true) as HTMLElement;
+
+                // Remove all no-print elements from cloned content
+                const noPrintElements = clonedContainer.querySelectorAll('.no-print');
+                noPrintElements.forEach(el => el.remove());
+
+                // Convert input values to text content for static HTML
+                const inputs = clonedContainer.querySelectorAll('input');
+                inputs.forEach(input => {
+                  const span = document.createElement('span');
+                  span.textContent = input.value;
+                  span.className = input.className;
+                  input.parentNode?.replaceChild(span, input);
+                });
+
+                // Build complete HTML document
+                const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -952,72 +1123,74 @@ console.log('Invoice Date =>', invoiceData.date);
   ${clonedContainer.outerHTML}
 </body>
 </html>`;
-              const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
+                const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
 
-              toast.info('Uploading invoice HTML to server...', { duration: 2000 });
+                toast.info('Uploading invoice HTML to server...', { duration: 2000 });
 
-              const reportRequest = {
-                file: htmlBlob,
-                cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
-                docName: 'Invoice_report'
-              };
+                const reportRequest = {
+                  file: htmlBlob,
+                  cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
+                  docName: 'Invoice_report'
+                };
 
-              const reportResponse = await miscReportService.saveCattleReport(reportRequest);
-              toast.success(`Invoice HTML uploaded to server! Document ID: ${reportResponse.data.documentId}`, { duration: 3000 });
+                const reportResponse = await miscReportService.saveCattleReport(reportRequest);
+                toast.success(`Invoice HTML uploaded to server! Document ID: ${reportResponse.data.documentId}`, { duration: 3000 });
 
-              try {
-                const docUuid = reportResponse.data.docUuid;
-                const referenceNo = reportResponse.data.referenceNo;
-                toast.info('Fetching PDF from server...', { duration: 2000 });
-                const pdfResponse = await miscReportService.getFileByReferenceNoAndUid({
-                  uuid: docUuid,
-                  referenceNo: referenceNo,
-                  uploadType: 'report'
-                });
-                const base64Data = pdfResponse.data.base64Data;
-                if (base64Data) {
-                  const pdfFilename = `invoice-${invNo.replace(/\//g, '-')}.pdf`;
-                  const base64WithPrefix = `data:application/pdf;base64,${base64Data}`;
-                  downloadPdfFromBase64(base64WithPrefix, pdfFilename, true);
-                  toast.success(`PDF downloaded: ${pdfFilename}`, { duration: 3000 });
-                  const fileSizeBytes = (base64Data.length * 3) / 4;
-                  const fileSizeKB = (fileSizeBytes / 1024).toFixed(2);
-                  dispatch(updateFileBase64({
-                    page: 'Billing',
-                    tab: 'Invoice',
-                    fileBase64: base64WithPrefix,
-                    fileSizeKB: fileSizeKB
-                  }));
-                } else {
-                  console.warn('[BillingPage] No base64 data in response');
-                  toast.warning('PDF fetched but no data available');
-                }
+                try {
+                  const docUuid = reportResponse.data.docUuid;
+                  const referenceNo = reportResponse.data.referenceNo;
+                  toast.info('Fetching PDF from server...', { duration: 2000 });
+                  const pdfResponse = await miscReportService.getFileByReferenceNoAndUid({
+                    uuid: docUuid,
+                    referenceNo: referenceNo,
+                    uploadType: 'report'
+                  });
+                  const base64Data = pdfResponse.data.base64Data;
+                  if (base64Data) {
+                    const pdfFilename = `invoice-${invNo.replace(/\//g, '-')}.pdf`;
+                    const base64WithPrefix = `data:application/pdf;base64,${base64Data}`;
+                    downloadPdfFromBase64(base64WithPrefix, pdfFilename, true);
+                    toast.success(`PDF downloaded: ${pdfFilename}`, { duration: 3000 });
+                    const fileSizeBytes = (base64Data.length * 3) / 4;
+                    const fileSizeKB = (fileSizeBytes / 1024).toFixed(2);
+                    dispatch(updateFileBase64({
+                      page: 'Billing',
+                      tab: 'Invoice',
+                      fileBase64: base64WithPrefix,
+                      fileSizeKB: fileSizeKB
+                    }));
+                  } else {
+                    console.warn('[BillingPage] No base64 data in response');
+                    toast.warning('PDF fetched but no data available');
+                  }
 
-              } catch (pdfFetchError) {
-                console.error('[BillingPage] PDF fetch/download error:', pdfFetchError);
-                if (pdfFetchError instanceof Error) {
-                  console.error('[BillingPage] Error message:', pdfFetchError.message);
-                  console.error('[BillingPage] Error stack:', pdfFetchError.stack);
-                  toast.warning(`Invoice uploaded but PDF download failed: ${pdfFetchError.message}`);
-                } else {
-                  toast.warning('Invoice uploaded but PDF download failed');
+                } catch (pdfFetchError) {
+                  console.error('[BillingPage] PDF fetch/download error:', pdfFetchError);
+                  if (pdfFetchError instanceof Error) {
+                    console.error('[BillingPage] Error message:', pdfFetchError.message);
+                    console.error('[BillingPage] Error stack:', pdfFetchError.stack);
+                    toast.warning(`Invoice uploaded but PDF download failed: ${pdfFetchError.message}`);
+                  } else {
+                    toast.warning('Invoice uploaded but PDF download failed');
+                  }
                 }
               }
             }
-          }
-        } catch (htmlUploadError) {
-          console.error('[BillingPage] HTML upload error:', htmlUploadError);
-          if (htmlUploadError instanceof Error) {
-            toast.warning(`Invoice saved but HTML upload failed: ${htmlUploadError.message}`);
-          } else {
-            toast.warning('Invoice saved but HTML upload failed');
+          } catch (htmlUploadError) {
+            console.error('[BillingPage] HTML upload error:', htmlUploadError);
+            if (htmlUploadError instanceof Error) {
+              toast.warning(`Invoice saved but HTML upload failed: ${htmlUploadError.message}`);
+            } else {
+              toast.warning('Invoice saved but HTML upload failed');
+            }
           }
         }
+
         setSuccessInvoiceNo(response.data?.invoiceNo || invNo);
         setShowSuccessModal(true);
 
         setTimeout(() => {
-          navigate('/misc/dashboard');
+          navigate(inspectionGenId ? '/misc/pi-dashboard' : '/misc/dashboard');
         }, 5000);
       } else {
         toast.warning('Invoice saved but response status unexpected');
@@ -1071,7 +1244,8 @@ console.log('Invoice Date =>', invoiceData.date);
 
     if (type === 'deputingOffice' && deputingOfficeDetails) {
       return {
-        name: safe(deputingOfficeDetails.insurerName) || safe(deputingOfficeDetails.insurer_name),
+        // name: safe(deputingOfficeDetails.insurerName) || safe(deputingOfficeDetails.insurer_name),
+        name: safe(deputingOfficeDetails?.insurerName) || safe(deputingOfficeDetails?.insurer_name),
         officeName: safe(deputingOfficeDetails.office_name),
         officeCode: safe(deputingOfficeDetails.office_code),
         address: safe(deputingOfficeDetails.address),

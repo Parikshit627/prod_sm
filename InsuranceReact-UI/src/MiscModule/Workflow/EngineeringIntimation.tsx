@@ -630,7 +630,9 @@ export function EngineeringIntimation({
           // Basic Claim Information
           nonMotorType: data.nonMotorType || "",
           surveyType: data.surveyType || "",
-          dateIntimation: convertISOToDateString(data.dateIntimation) || "",
+          dateIntimation: isTempReference
+  ? ""
+  : convertISOToDateString(data.dateIntimation) || "",
           dateLoss: isTempReference
             ? ""
             : convertISOToDateString(data.dateLoss) || "",

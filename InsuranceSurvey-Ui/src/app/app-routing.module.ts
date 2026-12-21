@@ -1,4 +1,3 @@
-
 import { RouterModule, Routes } from '@angular/router';
 import { DashboardComponent } from './Dashboard/dashboard/dashboard.component';
 import { BasicDetailsComponent } from './Forms/basic-details/basic-details.component';
@@ -50,6 +49,7 @@ import { PhotoViewerComponent } from './Pages/photo-viewer/photo-viewer.componen
 import { WorkApprovalComponent } from './Forms/ILA/work-approval.component';//abhi
 import { InsurerLoginComponent } from './Pages/insurer-login/insurer-login.component';//abhi
 import { InsurerDashboardComponent } from './Pages/insurer-dashboard/insurer-dashboard.component';//abhi
+import { LiveMeetingComponent } from './live-meeting/live-meeting.component';//abhi
 
 
 const routes: Routes = [
@@ -96,6 +96,13 @@ const routes: Routes = [
   title: 'Insurer Analytics Dashboard'
 },
 //
+//live stream
+{
+  path: 'live-meeting/:roomId',
+  component: LiveMeetingComponent,
+  title: 'Live Meeting'
+},
+//live stream
   {
     path: 'home/forget_Passwod',
     component: FogetPasswordComponent,

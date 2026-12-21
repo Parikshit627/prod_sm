@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import {
   ChartBar,
   Columns,
@@ -6,6 +6,9 @@ import {
   LayoutList,
   Share2,
   Plus,
+  Camera,
+  Info,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -17,6 +20,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../../components/ui/alert-dialog";
 import { miscDashboardService } from "../services/misc-dashboard-service";
 import { ShareWizard } from "../../components/ShareWizardComponent/ShareWizard";
 import "ag-grid-community/styles/ag-grid.css";
@@ -28,12 +41,22 @@ import { useAppDispatch } from "../../store/hooks";
 import { resetAll as resetIncidentDetail } from "../../store/slices/incidentDetailSlice";
 import { setSelectedCase as setReduxSelectedCase } from "../../store/slices/selectedCaseSlice";
 import type { SelectedCaseData } from "../../store/slices/selectedCaseSlice";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { setActiveType } from "../../store/slices/miscIntimationSlice";
 
 console.log("[MiscDashboard] Component imports loaded");
 Chart.register(...registerables);
 ModuleRegistry.registerModules([AllCommunityModule]);
+
+const isFormInitiatedStatus = (value?: string): boolean => {
+  const normalized = String(value || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  return (
+    normalized.includes("form") &&
+    (normalized.includes("initiat") || normalized.includes("intitiat"))
+  );
+};
 
 export interface CaseData {
   // Display fields (for table)
@@ -68,6 +91,8 @@ export interface CaseData {
   origin?: string;
   destination?: string;
   netAssessment?: number;
+  dashboardType?: string;
+  photoUploadBypassed?: boolean;
 }
 
 interface MiscDashboardProps {
@@ -98,7 +123,7 @@ export function MiscDashboard({
   // Redux dispatch
   const dispatch = useAppDispatch();
 
-  const [showCharts, setShowCharts] = useState(true);
+  const [showCharts, setShowCharts] = useState(false);
   const [rowData, setRowData] = useState<CaseData[]>([]);
   const [filteredData, setFilteredData] = useState<CaseData[]>([]);
   const [showHiddenColumns, setShowHiddenColumns] = useState(false);
@@ -106,6 +131,8 @@ export function MiscDashboard({
   const [shareWizardOpen, setShareWizardOpen] = useState(false);
   const [shareWizardCase, setShareWizardCase] = useState<any>(null);
   const [selectedCase, setSelectedCase] = useState<any>(null);
+  const [photoGuideCase, setPhotoGuideCase] = useState<CaseData | null>(null);
+  const [showPhotoGuide, setShowPhotoGuide] = useState(false);
   const [loading, setLoading] = useState(false);
   const gridRef = useRef<any>(null);
 
@@ -135,6 +162,7 @@ export function MiscDashboard({
   const size = 100;
 
   const location = useLocation();
+  const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
 
   const titles: Record<string, string> = {
@@ -147,6 +175,11 @@ export function MiscDashboard({
   const type = query.get("type") || "misc";
 
   const title = titles[type] || "CATTLE DASHBOARD";
+  const isCattleDashboard =
+    type === "misc" ||
+    type === "cattle" ||
+    type === "" ||
+    title.toUpperCase().includes("CATTLE");
 
   // Reset incidentDetailSlice when component mounts
   useEffect(() => {
@@ -180,57 +213,63 @@ export function MiscDashboard({
       try {
         setLoading(true);
 
-       const response = await miscDashboardService.getCattleDashboardData({
-  userSurveyorLoginId,
-  companyRegGenId: companyGenId,
-  roleId,
-  page: 0,
-  size,
-  nonMotorType: selectedTypes,
-});
-
-if (response.data && response.data.requests) {
-  console.log(
-    "[MiscDashboard] Total Pages:",
-    response.data.totalPages,
-  );
-
-  console.log(
-    "[MiscDashboard] Total Requests:",
-    response.data.totalRequests,
-  );
-
-  let apiData = [...response.data.requests];
-
-  const totalPages = response.data.totalPages || 1;
-
-  if (totalPages > 1) {
-    for (let currentPage = 1; currentPage < totalPages; currentPage++) {
-      const nextResponse =
-        await miscDashboardService.getCattleDashboardData({
+        const response = await miscDashboardService.getCattleDashboardData({
           userSurveyorLoginId,
           companyRegGenId: companyGenId,
           roleId,
-          page: currentPage,
+          page: 0,
           size,
           nonMotorType: selectedTypes,
         });
 
-      if (nextResponse.data?.requests) {
-        apiData = [
-          ...apiData,
-          ...nextResponse.data.requests,
-        ];
-      }
-    }
-  }
+        if (response.data && response.data.requests) {
+          console.log("[MiscDashboard] Total Pages:", response.data.totalPages);
 
-  console.log(
-    "[MiscDashboard] All records loaded:",
-    apiData.length,
-  );
+          console.log(
+            "[MiscDashboard] Total Requests:",
+            response.data.totalRequests,
+          );
 
-  const filteredRequests = apiData;
+          let apiData = [...response.data.requests];
+
+          const totalPages = response.data.totalPages || 1;
+
+          if (totalPages > 1) {
+            for (let currentPage = 1; currentPage < totalPages; currentPage++) {
+              const nextResponse =
+                await miscDashboardService.getCattleDashboardData({
+                  userSurveyorLoginId,
+                  companyRegGenId: companyGenId,
+                  roleId,
+                  page: currentPage,
+                  size,
+                  nonMotorType: selectedTypes,
+                });
+
+              if (nextResponse.data?.requests) {
+                apiData = [...apiData, ...nextResponse.data.requests];
+              }
+            }
+          }
+
+          console.log("[MiscDashboard] All records loaded:", apiData.length);
+          console.log(
+  "[CATTLE DUPLICATE CHECK]",
+  apiData
+    .filter(
+      (item: any) =>
+        item.referenceNo === "SM0012/ATLS/2026-27/082"
+    )
+    .map((item: any) => ({
+      cattleIntimationGenId: item.cattleIntimationGenId,
+      referenceNo: item.referenceNo,
+      currentStatus: item.currentStatus,
+      currentStatusDes: item.currentStatusDes,
+      createdDtm: item.createdDtm,
+    }))
+);
+
+          const filteredRequests = apiData;
 
           console.log("[MiscDashboard] Filtered Data:", filteredRequests);
 
@@ -412,6 +451,16 @@ if (response.data && response.data.requests) {
       );
       dispatch(setReduxSelectedCase(selectedCaseData));
 
+      const statusText = props.data.currentStatusDes || props.data.status || "";
+      if (isFormInitiatedStatus(statusText)) {
+        console.log(
+          "[MiscDashboard] Form Initiated case - showing photo/document guide",
+        );
+        setPhotoGuideCase(props.data);
+        setShowPhotoGuide(true);
+        return;
+      }
+
       // Call the callback if provided
       onRefNoClick?.({
         ...props.data,
@@ -423,6 +472,13 @@ if (response.data && response.data.requests) {
       <span
         className="text-[#1a73e8] underline cursor-pointer hover:text-[#0d47a1] transition-colors font-mono"
         onClick={handleRefNoClick}
+        title={
+          isFormInitiatedStatus(
+            props.data.currentStatusDes || props.data.status,
+          )
+            ? "Photo/document upload is pending - click for instructions"
+            : "Open case"
+        }
       >
         {props.value}
       </span>
@@ -475,8 +531,18 @@ if (response.data && response.data.requests) {
       );
       dispatch(setReduxSelectedCase(selectedCaseData));
 
-      // Pass the entire case data to ShareWizard
-      setShareWizardCase(props.data);
+      // Pass case data along with the correct dashboard product type
+      const dashboardProductType =
+        type === "marine"
+          ? "MARINE"
+          : type === "engineering"
+            ? "ENGINEERING"
+            : "CATTLE";
+
+      setShareWizardCase({
+        ...props.data,
+        productType: dashboardProductType,
+      });
       // Set the selected case so Survey Wizard navigation works
       setSelectedCase(props.data);
       setShareWizardOpen(true);
@@ -922,7 +988,7 @@ if (response.data && response.data.requests) {
             <div className="flex items-center justify-between mb-4">
               <span className="text-[#f57c00]">Case Distribution</span>
             </div>
-            <div className="relative h-[300px] lg:h-[250px]">
+            <div className="relative h-[150px] lg:h-[125px]">
               <canvas ref={pieChartRef}></canvas>
             </div>
             <div className="flex justify-center flex-wrap gap-2.5 mt-4">
@@ -951,7 +1017,7 @@ if (response.data && response.data.requests) {
             <div className="flex items-center justify-between mb-4">
               <span className="text-[#f57c00]">Case Trends</span>
             </div>
-            <div className="relative h-[300px] lg:h-[250px]">
+            <div className="relative h-[150px] lg:h-[125px]">
               <canvas ref={barChartRef}></canvas>
             </div>
             <div className="flex justify-center flex-wrap gap-2.5 mt-4">
@@ -1126,7 +1192,7 @@ if (response.data && response.data.requests) {
             onChange={(e) => setGlobalFilter(e.target.value)}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button
             onClick={() => setShowHiddenColumns(!showHiddenColumns)}
             className={`bg-[#ff9800] hover:bg-[#ffb74d] text-[#333] border-2 border-transparent ${showHiddenColumns ? "border-[#f57c00]" : ""}`}
@@ -1138,6 +1204,15 @@ if (response.data && response.data.requests) {
             <Download size={16} className="mr-2" />
             Export
           </Button>
+          {isCattleDashboard && (
+            <Button
+              onClick={() => navigate("/misc/cattle-claim-sync")}
+              className="bg-[#ff9800] text-[#333] hover:bg-[#ffb74d]"
+            >
+              <RefreshCw size={16} className="mr-2" />
+              Sync Insurance Claim
+            </Button>
+          )}
           <Button
             onClick={() => onAddNewCase?.(type)}
             className="bg-[#ff9800] hover:bg-[#ffb74d] text-[#333]"
@@ -1228,6 +1303,79 @@ if (response.data && response.data.requests) {
           onNavigateToSurveyWizard?.(selectedCase);
         }}
       />
+
+      <AlertDialog open={showPhotoGuide} onOpenChange={setShowPhotoGuide}>
+        <AlertDialogContent className="max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-amber-700">
+              <Camera className="h-5 w-5" />
+              Photo / document upload is pending
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6">
+              This case is currently at <strong>Form Initiated</strong> stage.
+              Please complete the photo survey and upload the required documents
+              first. The <strong>Incident Detail</strong> and the remaining tabs
+              will open for data entry only after the photo/document step is
+              completed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="mb-1 flex items-center gap-2 font-semibold">
+              <Info className="h-4 w-4" />
+              Before opening the case:
+            </div>
+            <ol className="ml-5 list-decimal space-y-1">
+              <li>Open the Photo Wizard for this reference number.</li>
+              <li>Capture/upload the required photos and documents.</li>
+              <li>
+                Return to the case and fill the Incident Detail and other tabs.
+              </li>
+            </ol>
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+
+            <AlertDialogAction
+              className="!inline-flex !bg-slate-600 !text-white hover:!bg-slate-700 !opacity-100 !visible"
+              style={{
+                opacity: 1,
+                visibility: "visible",
+                display: "inline-flex",
+              }}
+              onClick={() => {
+                const caseData = photoGuideCase;
+                setShowPhotoGuide(false);
+
+                if (!caseData) return;
+
+                onRefNoClick?.({
+                  ...caseData,
+                  dashboardType: type,
+                  ...(isCattleDashboard ? { photoUploadBypassed: true } : {}),
+                });
+              }}
+            >
+              Open Case Anyway
+            </AlertDialogAction>
+
+            <AlertDialogAction
+              className="bg-orange-600 hover:bg-orange-700"
+              onClick={() => {
+                const caseData = photoGuideCase;
+                setShowPhotoGuide(false);
+                if (!caseData) return;
+                const refNo = caseData.referenceNo || caseData.refNo || "";
+                const photoUrl = `/misc/photo-wizard/${encodeURIComponent(refNo)}?cattleIntimationGenId=${caseData.cattleIntimationGenId ?? ""}&assetDetail=${encodeURIComponent(caseData.assetDetail || "")}`;
+                navigate(photoUrl);
+              }}
+            >
+              Open Photo Upload
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

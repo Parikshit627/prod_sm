@@ -318,4 +318,13 @@ abstract class AbstractMasterRepository {
 	
 	@Autowired
 	 WorkshopPartsResponseRepository workshopPartsResponseRepo;
+	
+	@Autowired
+	 TotalLossRecommendationTemplateRepository totalLossRecommendationTemplateRepo;
+	
+	@Autowired
+	 TotalLossCustomFieldRepository totalLossCustomFieldRepository;
+	
+	@Autowired
+	 EmailAuditHistoryRepository emailAuditHistoryRepository;
 }

@@ -93,9 +93,28 @@
       <button mat-menu-item (click)="generateMergeReport()">
         Merge Report
       </button>
-      <button mat-menu-item (click)="generateReport('request_letter_report')">
+   <!-- Request Letter Submenu -->
+<button mat-menu-item [matMenuTriggerFor]="requestLetterMenu">
   Request Letter
 </button>
+
+<mat-menu #requestLetterMenu="matMenu">
+
+  <button
+    mat-menu-item
+    (click)="generateReport('request_letter_report', 'pdf')">
+    <mat-icon>picture_as_pdf</mat-icon>
+    PDF
+  </button>
+
+  <button
+    mat-menu-item
+    (click)="generateReport('request_letter_report', 'docx')">
+    <mat-icon>description</mat-icon>
+    Word
+  </button>
+
+</mat-menu>
     </mat-menu>
     <button
   mat-raised-button
@@ -1487,19 +1506,19 @@
               <textarea
               matInput
               formControlName="causeOfLoss"
-              rows="3"
-              maxlength="290"
-              placeholder="Enter cause of loss (maximum 290 characters)"
+              rows="6"
+              maxlength="800"
+              placeholder="Enter cause of loss (maximum 800 characters)"
               ></textarea>
 
               <mat-hint align="end">
-                {{ lossDetailsForm.get('causeOfLoss')?.value?.length || 0 }}/290
+                {{ lossDetailsForm.get('causeOfLoss')?.value?.length || 0 }}/800
               </mat-hint>
 
               <mat-error
                 *ngIf="lossDetailsForm.get('causeOfLoss')?.hasError('maxlength')"
               >
-              Maximum 290 characters allowed.
+              Maximum 800 characters allowed.
               </mat-error>
             </mat-form-field>
             </div>

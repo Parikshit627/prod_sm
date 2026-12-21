@@ -9,7 +9,10 @@ import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
+import { appendReactAuth } from '../../utils/react-auth.util';
 import * as XLSX from 'xlsx';
+import { LiveMeetingService } from 'src/app/service/live-meeting.service';//abhi
+import { MatSnackBar } from '@angular/material/snack-bar';//abhi
 
 @Component({
   selector: 'app-dashboard',
@@ -67,6 +70,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   generatedSurveyLink: any;
   selectedRowData: any;
   isSharePanelOpen: boolean = false;
+  // Live Stream - Start
+isLiveMeetingPopupOpen: boolean = false;
+meetingName: string = '';
+meetingLink: string = '';
+meetingCreated: boolean = false;
+isLiveMeetingMinimized: boolean = false;
+isMeetingLinkCopied: boolean = false;
+// Live Stream - End
   // Change -- Aman -- Start
   roleId: any;
   dashboardDataRange: any;
@@ -92,7 +103,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   ];
 
   totalItems: number = 0;
-  constructor(private router: Router, private service: CommonService, private dialog: MatDialog) { }
+  constructor(private router: Router, private service: CommonService, private dialog: MatDialog,private liveMeetingService: LiveMeetingService, private snackBar: MatSnackBar) { }
 
   ngOnInit(): void {
     this.insurenceGenId = localStorage.getItem('insurenceGenId');
@@ -294,7 +305,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       const cattleId = row.insuranceClaimId;
 
 
-      const fullUrl = `${this.apiConstant.linkUrl}/misc/${encodedRef}?cattleIntimationGenId=${cattleId}`;
+      const fullUrl = appendReactAuth(
+        `${this.apiConstant.reactApplicationLink}${encodedRef}?cattleIntimationGenId=${cattleId}`
+      );
 
       console.log("Navigating to Cattle Module:", fullUrl);
 
@@ -332,6 +345,73 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   closeShareWizard() {
     this.isSharePanelOpen = false;
   }
+  // Live Stream - Start
+
+openLiveMeetingPopup(): void {
+  this.meetingName = '';
+  this.meetingLink = '';
+  this.meetingCreated = false;
+  this.isLiveMeetingPopupOpen = true;
+}
+
+closeLiveMeetingPopup(): void {
+  this.isLiveMeetingPopupOpen = false;
+}
+
+createLiveMeeting(): void {
+  if (!this.meetingName.trim()) {
+    alert('Please enter meeting name.');
+    return;
+  }
+
+  const roomId =
+    'SM-' + Date.now() + '-' +
+    Math.random().toString(36).substring(2, 8);
+
+  this.meetingLink =
+    `${window.location.origin}/live-meeting/${roomId}`;
+
+  this.meetingCreated = true;
+  // this.isLiveMeetingPopupOpen = false;
+  this.isLiveMeetingMinimized = false;
+
+  this.liveMeetingService.startMeeting(
+    this.meetingName,
+    this.meetingLink
+  );
+
+  console.log('Meeting Link:', this.meetingLink);
+}
+
+copyMeetingLink(): void {
+  if (!this.meetingLink) return;
+
+  navigator.clipboard.writeText(this.meetingLink)
+    .then(() => {
+      this.isMeetingLinkCopied = true;
+
+      setTimeout(() => {
+        this.isMeetingLinkCopied = false;
+      }, 2500);
+    })
+    .catch(() => {
+      this.isMeetingLinkCopied = false;
+    });
+}
+
+shareMeetingOnWhatsApp(): void {
+  if (!this.meetingLink) return;
+
+  const message =
+    `Join my Live Meeting: ${this.meetingName}\n${this.meetingLink}`;
+
+  window.open(
+    `https://wa.me/?text=${encodeURIComponent(message)}`,
+    '_blank'
+  );
+}
+
+// Live Stream - End
 
   navigateToSettings() {
     this.router.navigate(['/settings']);

@@ -147,6 +147,9 @@ const MapPageNew: React.FC<MapPageProps> = ({
     (state: RootState) =>
       state.miscIntimation.cattleIntimationDetails?.metaData?.companyGenId,
   );
+  const effectiveCompanyGenId =
+    companyGenId || localStorage.getItem("companyGenId") || "";
+  const effectiveVehicleNumber = tagNo || assetDetail || "";
   const saveCoordinates = async () => {
     try {
       console.log("[MapPageNew] Saving coordinates:", {
@@ -160,7 +163,7 @@ const MapPageNew: React.FC<MapPageProps> = ({
 
       const response = await miscPhotoWizardService.saveCattleCoordinates({
         assetDetail: assetDetail ?? "",
-        companyGenId: String(companyGenId ?? ""),
+        companyGenId: String(effectiveCompanyGenId),
         referenceNo: referenceNo,
         cattleIntimationGenId: String(cattleintimationgenid),
         coordinates: [
@@ -670,6 +673,15 @@ const MapPageNew: React.FC<MapPageProps> = ({
         `surveymaster_map_snapshot_${cattleintimationgenid}`,
         dataUrl,
       );
+      dispatch(
+        setMapSnapshot({
+          uuid: String(uuid || cattleintimationgenid),
+          snapshot: dataUrl,
+          captureTime: new Date().toISOString(),
+          captureDimensions: `${canvas.width} × ${canvas.height}`,
+          coordinates: { lat, lng, zoom },
+        }),
+      );
 
       localStorage.setItem(
         `surveymaster_map_coords_${cattleintimationgenid}`,
@@ -743,6 +755,15 @@ const MapPageNew: React.FC<MapPageProps> = ({
 
     // Save map image
     localStorage.setItem(`surveymaster_map_snapshot_${uuid}`, snapshot);
+    dispatch(
+      setMapSnapshot({
+        uuid: String(uuid),
+        snapshot,
+        captureTime: new Date().toISOString(),
+        captureDimensions: captureDimensions,
+        coordinates: { lat, lng, zoom },
+      }),
+    );
 
     // Save map coordinates + address
     localStorage.setItem(
@@ -815,10 +836,10 @@ const MapPageNew: React.FC<MapPageProps> = ({
       const name = uuid.substring(0, uuid.lastIndexOf("."));
       const ext = uuid.substring(uuid.lastIndexOf("."));
       const payload = {
-        vehicleNumber: tagNo,
+        vehicleNumber: effectiveVehicleNumber,
         insurenceGenId: Number(cattleintimationgenid),
         referenceNo: referenceNo,
-        companyGenId: companyGenId,
+        companyGenId: effectiveCompanyGenId,
         applicationType: "cattle",
         images: [
           {
@@ -848,15 +869,17 @@ const MapPageNew: React.FC<MapPageProps> = ({
         `${API_BASE_URL}/surveyWizad/finalDocumentView`,
         {
           params: {
-            companyGenId: companyGenId, // ✅ dynamic
+            companyGenId: effectiveCompanyGenId,
             insurenceGenId: cattleintimationgenid,
-            vehicleNumber: assetDetail,
+            vehicleNumber: effectiveVehicleNumber,
             requestFor: "images",
           },
         },
       );
 
-      const images = response.data?.data;
+      const images = Array.isArray(response.data?.data)
+        ? response.data.data
+        : response.data?.data?.images || [];
       console.log("FULL IMAGE OBJECTS:", JSON.stringify(images, null, 2));
 
       if (!images || images.length === 0) {
@@ -867,8 +890,9 @@ const MapPageNew: React.FC<MapPageProps> = ({
       console.log("Step 2: Total images:", images.length);
 
       // ✅ FILTER ONLY _map IMAGES
-      const mapImages = images.filter((img: any) =>
-        img.docName?.includes("_map"),
+      const mapImages = images.filter(
+        (img: any) =>
+          img.docName && img.docName.toLowerCase().includes("_map"),
       );
 
       if (mapImages.length === 0) {
@@ -923,10 +947,11 @@ const MapPageNew: React.FC<MapPageProps> = ({
     }
   };
   useEffect(() => {
-    if (!referenceNo || !assetDetail || !companyGenId) return;
+    if (!referenceNo || !effectiveVehicleNumber || !effectiveCompanyGenId)
+      return;
 
     fetchMapImageFromFinalDocument();
-  }, [referenceNo, assetDetail, companyGenId]);
+  }, [referenceNo, effectiveVehicleNumber, effectiveCompanyGenId]);
   const codeSnippet = `// Import the captured map image
 const mapImage = localStorage.getItem(\`surveymaster_map_snapshot_\${uuid}\`);
 const coords = JSON.parse(

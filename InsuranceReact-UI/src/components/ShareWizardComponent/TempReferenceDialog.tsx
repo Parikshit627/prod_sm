@@ -25,13 +25,7 @@ export interface CreateTempReplicaResponse {
 export interface CreateTempMarineReplicaApiResponse {
   message: string;
   httpStatus: string;
-  data: CreateTempMarineReplicaResponse | null;
-}
-
-export interface CreateTempMarineReplicaApiResponse {
-  message: string;
-  httpStatus: string;
-  data: CreateTempMarineReplicaResponse | null;
+  data: CreateTempReplicaResponse | null;
 }
 
 export interface TempReferenceDialogProps {
@@ -39,15 +33,35 @@ export interface TempReferenceDialogProps {
   onClose: () => void;
   cattleIntimationGenId: number;
   currentUser: string;
-  referenceNo: string; 
-  // Service dependency injection allows flexible API integration or mocking
-  miscSurveyWizardService: {
-    createTempMarineReplica: (
-      payload: CreateTempReplicaPayload
-    ) => Promise<CreateTempReplicaResponse>;
-    getTempMarineReplicas: (parentId: number) => Promise<TempReference[]>;
-  };
-  // Optional toast handlers, defaults to console/alert if omitted
+  referenceNo: string;
+  productType: "MARINE" | "ENGINEERING" | "CATTLE";
+
+miscSurveyWizardService: {
+  createTempMarineReplica: (
+    payload: CreateTempReplicaPayload
+  ) => Promise<CreateTempMarineReplicaApiResponse>;
+
+  getTempMarineReplicas: (
+    parentId: number
+  ) => Promise<TempReference[]>;
+
+  createTempEngineeringReplica: (
+    payload: CreateTempReplicaPayload
+  ) => Promise<CreateTempMarineReplicaApiResponse>;
+
+  getTempEngineeringReplicas: (
+    parentId: number
+  ) => Promise<TempReference[]>;
+
+  createTempCattleReplica: (
+    payload: CreateTempReplicaPayload
+  ) => Promise<CreateTempMarineReplicaApiResponse>;
+
+  getTempCattleReplicas: (
+    parentId: number
+  ) => Promise<TempReference[]>;
+};
+
   toast?: {
     success: (message: string) => void;
     error: (message: string) => void;
@@ -84,7 +98,7 @@ const EmptyState: React.FC<{ onCreate: () => void; isCreating: boolean }> = ({
       No Temporary References Found
     </h3>
     <p className="text-sm text-gray-500 mb-4 max-w-sm">
-      Click "Create Temporary Reference" to create the first one for this Marine Request.
+      Click "Create Temporary Reference" to create the first one for this request.
     </p>
     <button
       onClick={onCreate}
@@ -114,7 +128,8 @@ const TempReferenceRow: React.FC<{
       </span>
       <div className="flex items-center gap-3 text-xs text-gray-500">
         <span>
-          Created by: <span className="font-medium text-gray-700">{item.createdBy}</span>
+          Created by:{" "}
+          <span className="font-medium text-gray-700">{item.createdBy}</span>
         </span>
         <span className="text-gray-300">•</span>
         <span>{formatDate(item.createdDtm)}</span>
@@ -139,6 +154,7 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
   cattleIntimationGenId,
   currentUser,
   referenceNo,
+  productType, //abhi
   miscSurveyWizardService,
   toast,
 }) => {
@@ -153,19 +169,33 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
     if (!cattleIntimationGenId) return;
 
     setIsLoading(true);
+
     try {
-      const data = await miscSurveyWizardService.getTempMarineReplicas(
-        cattleIntimationGenId
-      );
+      const data =
+        productType === "CATTLE"
+          ? await miscSurveyWizardService.getTempCattleReplicas(
+              cattleIntimationGenId,
+            )
+          : productType === "ENGINEERING"
+            ? await miscSurveyWizardService.getTempEngineeringReplicas(
+                cattleIntimationGenId,
+              )
+            : await miscSurveyWizardService.getTempMarineReplicas(
+                cattleIntimationGenId,
+              );
+
       setReferences(data || []);
     } catch (error) {
       const errorMsg =
-        error instanceof Error ? error.message : "Failed to load temporary references.";
+        error instanceof Error
+          ? error.message
+          : "Failed to load temporary references.";
+
       toast ? toast.error(errorMsg) : console.error(errorMsg);
     } finally {
       setIsLoading(false);
     }
-  }, [cattleIntimationGenId, miscSurveyWizardService, toast]);
+  }, [cattleIntimationGenId, productType, miscSurveyWizardService, toast]);
 
   useEffect(() => {
     if (isOpen) {
@@ -176,46 +206,61 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
   // Handle Create Action
   const handleCreateTempReference = async () => {
     setIsCreating(true);
+
     try {
-      const response = await miscSurveyWizardService.createTempMarineReplica({
-      cattleIntimationGenId,
-      createdBy: currentUser,
-      });
+      const payload: CreateTempReplicaPayload = {
+        cattleIntimationGenId,
+        createdBy: currentUser,
+      };
+
+      const response =
+        productType === "CATTLE"
+          ? await miscSurveyWizardService.createTempCattleReplica(payload)
+          : productType === "ENGINEERING"
+            ? await miscSurveyWizardService.createTempEngineeringReplica(
+                payload,
+              )
+            : await miscSurveyWizardService.createTempMarineReplica(payload);
 
       console.log("Create Temp API Response:", response);
 
-    if (response.httpStatus !== "OK") {
-      toast?.error(response.message);
-      return;
-    }
+      if (response.httpStatus !== "OK" || !response.data) {
+        toast?.error(
+          response.message || "Failed to create temporary reference.",
+        );
+        return;
+      }
 
-    toast?.success(response.message || "Temporary Reference Created Successfully");
-  await fetchTempReferences();}
-  catch (error: any) {
-  console.log("FULL ERROR :", error);
-  console.log("ERROR RESPONSE :", error?.response);
-  console.log("ERROR DATA :", error?.response?.data);
+      toast?.success(
+        response.message || "Temporary Reference Created Successfully",
+      );
 
-  const errorMsg =
-    error?.response?.data?.message ||
-    error?.data?.message ||
-    error?.message ||
-    "Failed to create temporary reference.";
+      await fetchTempReferences();
+    } catch (error: any) {
+      console.log("FULL ERROR:", error);
+      console.log("ERROR RESPONSE:", error?.response);
+      console.log("ERROR DATA:", error?.response?.data);
 
-  toast?.error(errorMsg);
-}finally {
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.data?.message ||
+        error?.message ||
+        "Failed to create temporary reference.";
+
+      toast?.error(errorMsg);
+    } finally {
       setIsCreating(false);
     }
   };
 
   // Handle Open Action
   const handleOpenReference = (tempRefGenId: number) => {
-  onClose();
+    onClose();
 
-  navigate(
-    `/misc/${encodeURIComponent(referenceNo)}?cattleIntimationGenId=${cattleIntimationGenId}&tempRefGenId=${tempRefGenId}&readOnly=true`
-  );
-};
+    navigate(
+      `/misc/${encodeURIComponent(referenceNo)}?cattleIntimationGenId=${cattleIntimationGenId}&tempRefGenId=${tempRefGenId}&readOnly=true`,
+    );
+  };
   if (!isOpen) return null;
 
   const isBusy = isLoading || isCreating;
@@ -232,23 +277,44 @@ export const TempReferenceDialog: React.FC<TempReferenceDialogProps> = ({
       >
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
-         <div>
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-            Marine Temporary References
-          </h2>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Create or open temporary references for this Marine Request.
-          </p>
-          <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
-            <span className="text-amber-600">ℹ️</span>
-            <p className="text-sm text-gray-700">
-              <span className="font-semibold">This Marine Request is Read-Only.</span>{" "}
-              To make changes, first click <span className="font-semibold">Create Temporary Reference</span>.
-              After the Temporary Reference is created, click{" "}
-              <span className="font-semibold">Open</span> to continue editing.
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+              {productType === "CATTLE"
+                ? "Cattle Temporary References"
+                : productType === "ENGINEERING"
+                  ? "Engineering Temporary References"
+                  : "Marine Temporary References"}
+            </h2>
+            <p className="text-sm text-gray-500 mt-0.5">
+              Create or open temporary references for this{" "}
+              {productType === "CATTLE"
+                ? "Cattle"
+                : productType === "ENGINEERING"
+                  ? "Engineering"
+                  : "Marine"}{" "}
+              Request.
             </p>
+            <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+              <span className="text-amber-600">ℹ️</span>
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold">
+                  This{" "}
+                  {productType === "CATTLE"
+                    ? "Cattle"
+                    : productType === "ENGINEERING"
+                      ? "Engineering"
+                      : "Marine"}{" "}
+                  Request is Read-Only.
+                </span>{" "}
+                To make changes, first click{" "}
+                <span className="font-semibold">
+                  Create Temporary Reference
+                </span>
+                . After the Temporary Reference is created, click{" "}
+                <span className="font-semibold">Open</span> to continue editing.
+              </p>
+            </div>
           </div>
-         </div>
           <button
             onClick={onClose}
             disabled={isBusy}

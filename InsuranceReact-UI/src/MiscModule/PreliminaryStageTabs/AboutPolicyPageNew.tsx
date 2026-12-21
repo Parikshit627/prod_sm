@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "../../store/store";
-import { updateCoordinates, selectIsPolicyActive } from "../../store";
+import { updateCoordinates, setMapSnapshot, selectIsPolicyActive } from "../../store";
 import {
   aboutPolicyFieldData,
   type AboutPolicyFieldData,
@@ -27,6 +27,7 @@ interface AboutPolicyPageProps {
   refreshTrigger: number;
   cattleintimationgenid: number; // FIXED
   tagNo: string;
+  readOnly?: boolean;
 }
 
 export interface AboutPolicyPageRef {
@@ -101,6 +102,7 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       cattleintimationgenid,
       refreshTrigger,
       tagNo,
+      readOnly = false,
     },
     ref,
   ) => {
@@ -167,6 +169,35 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       });
       return merged;
     }, [fieldData, cattleIntimationDetails, incidentFormData, isPolicyActive]);
+   const autoFilledFieldKeys = React.useMemo(() => {
+  const fields = new Set<string>();
+
+  const addIfValue = (key: string, value: unknown) => {
+    if (value !== null && value !== undefined && String(value).trim() !== "") {
+      fields.add(key);
+    }
+  };
+
+  // Intimation Details
+  addIfValue("policy-number", cattleIntimationDetails?.policyNo);
+  addIfValue("insurer-name", cattleIntimationDetails?.insurerName);
+  addIfValue("insurer-address", cattleIntimationDetails?.deputingAddress);
+  addIfValue("insured-name-policy", cattleIntimationDetails?.insuredName);
+  addIfValue("insured-address-policy", cattleIntimationDetails?.insuredAddress);
+  addIfValue("asset-in-proposal", cattleIntimationDetails?.assetDetail);
+
+  // Incident Details
+  addIfValue("type-of-policy", incidentFormData?.policyType);
+  addIfValue("identification", incidentFormData?.identificationTagNo);
+  addIfValue("total-sum-insured", incidentFormData?.totalSumInsured);
+  addIfValue("relevant-si-asset", incidentFormData?.relevantSumInsured);
+
+  return fields;
+}, [cattleIntimationDetails, incidentFormData]);
+
+const getFieldHighlightClass = (fieldKey: string) =>
+  autoFilledFieldKeys.has(fieldKey) ? "bg-blue-100" : "bg-transparent";
+   
     const [checkboxStates, setCheckboxStates] = useState<
       Record<string, CheckboxState>
     >({
@@ -197,34 +228,43 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     >("idle");
     const [previousMapUuid, setPreviousMapUuid] = useState<string | null>(null);
     const [mapImageUuid, setMapImageUuid] = useState<string | null>(null);
-    const saveCoordinates = async () => {
-      try {
-        const lat = fieldData["latitude"];
-        const lng = fieldData["longitude"];
-        if (!lat || !lng) {
-          console.warn("Coordinates missing, skipping saveCoordinates");
-          return;
-        }
-        const payload = {
-          cattleIntimationGenId: cattleintimationgenid,
-          referenceNo: referenceNo,
-          coordinates: [
-            {
-              latitude: lat,
-              longitude: lng,
-              address: fieldData["property-address"], // ✅ ADD THIS
-            },
-          ],
-        };
-        console.log("Saving payload:", payload);
-        await axios.post(
-          `${API_BASE_URL}/cattle/saveCattleCoordinates`,
-          payload,
-        );
-      } catch (error) {
-        console.error("Saving coordinates failed", error);
-      }
+   const saveCoordinates = async (
+  lat?: string,
+  lng?: string,
+  address?: string
+) => {
+  try {
+    const latitude = lat ?? fieldData["latitude"];
+    const longitude = lng ?? fieldData["longitude"];
+    const propertyAddress =
+      address ?? fieldData["property-address"] ?? "";
+
+    if (!latitude || !longitude) return;
+
+    const payload = {
+      cattleIntimationGenId: cattleintimationgenid,
+      referenceNo,
+      coordinates: [
+        {
+          latitude,
+          longitude,
+          address: propertyAddress,
+        },
+      ],
     };
+
+    console.log("Saving latest coordinates:", payload);
+
+    await axios.post(
+      `${API_BASE_URL}/cattle/saveCattleCoordinates`,
+      payload
+    );
+
+    console.log("Latest coordinates saved successfully");
+  } catch (error) {
+    console.error("Saving coordinates failed:", error);
+  }
+};
 
     const assetDetail = useSelector(
       (state: RootState) =>
@@ -235,6 +275,10 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       (state: RootState) =>
         state.miscIntimation.cattleIntimationDetails?.metaData?.companyGenId,
     );
+    const effectiveCompanyGenId =
+      companyGenId || localStorage.getItem("companyGenId") || "";
+    const effectiveVehicleNumber = tagNo || assetDetail || "";
+    const snapshotKey = String(uuid || cattleintimationgenid);
 
     const deletePreviousMapImage = async (uuid: string) => {
       try {
@@ -256,6 +300,22 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     const uploadMapSnapshotToServer = async (dataUrl: string) => {
       try {
         setCaptureStatus("capturing");
+
+        const parsedLat = parseFloat(fieldData["latitude"] || "0");
+        const parsedLng = parseFloat(fieldData["longitude"] || "0");
+        localStorage.setItem(
+          `surveymaster_map_snapshot_${cattleintimationgenid}`,
+          dataUrl,
+        );
+        dispatch(
+          setMapSnapshot({
+            uuid: snapshotKey,
+            snapshot: dataUrl,
+            captureTime: new Date().toISOString(),
+            captureDimensions: "",
+            coordinates: { lat: parsedLat, lng: parsedLng, zoom: 17 },
+          }),
+        );
 
         const blob = await (await fetch(dataUrl)).blob();
 
@@ -302,10 +362,10 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
         const name = uuid.substring(0, uuid.lastIndexOf("."));
         const ext = uuid.substring(uuid.lastIndexOf("."));
         const payload = {
-          vehicleNumber: tagNo,
+          vehicleNumber: effectiveVehicleNumber,
           insurenceGenId: Number(cattleintimationgenid),
           referenceNo: referenceNo,
-          companyGenId: companyGenId,
+          companyGenId: effectiveCompanyGenId,
           applicationType: "cattle",
           images: [
             {
@@ -331,52 +391,36 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     };
     const fetchLatestMapImage = async () => {
       try {
+       if (snapshot) {
+  setMapImage(snapshot);
+  return;
+}
+
         const localMap = localStorage.getItem(
           `surveymaster_map_snapshot_${cattleintimationgenid}`,
         );
 
         if (localMap) {
-          console.log("✅ Using map from localStorage");
-          setMapImage(localMap);
-
-          const coords = JSON.parse(
-            localStorage.getItem(
-              `surveymaster_map_coords_${cattleintimationgenid}`,
-            ) || "{}",
-          );
-
-          if (coords.address) {
-            onFieldChange("property-address", coords.address);
-            setRestoredAddress(coords.address);
-          }
-
-          if (coords.lat !== undefined && coords.lng !== undefined) {
-            onFieldChange("latitude", Number(coords.lat).toFixed(6));
-            onFieldChange("longitude", Number(coords.lng).toFixed(6));
-          }
-
-          console.log("Restored map coordinates:", {
-            lat: coords.lat,
-            lng: coords.lng,
-            address: coords.address,
-          });
-
-          return;
-        }
+  console.log("Using map from localStorage");
+  setMapImage(localMap);
+  return;
+}
         // STEP 1: Get all submitted documents
         const res = await axios.get(
           `${API_BASE_URL}/surveyWizad/finalDocumentView`,
           {
             params: {
-              companyGenId: companyGenId,
+              companyGenId: effectiveCompanyGenId,
               insurenceGenId: cattleintimationgenid,
-              vehicleNumber: assetDetail,
+              vehicleNumber: effectiveVehicleNumber,
               requestFor: "images",
             },
           },
         );
 
-        const images = res.data?.data || [];
+        const images = Array.isArray(res.data?.data)
+          ? res.data.data
+          : res.data?.data?.images || [];
 
         console.log("ALL IMAGES:", images);
 
@@ -435,10 +479,21 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       }
     };
     useEffect(() => {
-      if (referenceNo && companyGenId && cattleintimationgenid && assetDetail) {
+      if (
+        referenceNo &&
+        effectiveCompanyGenId &&
+        cattleintimationgenid &&
+        effectiveVehicleNumber
+      ) {
         fetchLatestMapImage();
       }
-    }, [referenceNo, refreshTrigger, companyGenId, assetDetail]);
+    }, [
+      referenceNo,
+      refreshTrigger,
+      effectiveCompanyGenId,
+      effectiveVehicleNumber,
+      snapshot,
+    ]);
     // useEffect(() => {
     //   fetchLatestMapImage();
     // }, [refreshTrigger]);
@@ -453,6 +508,27 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       console.log("Updating map image:", image.substring(0, 50));
       console.log("ADDRESS RECEIVED:", address);
       setMapImage(image);
+      if (image) {
+        const parsedLat = parseFloat(fieldData["latitude"] || "0");
+        const parsedLng = parseFloat(fieldData["longitude"] || "0");
+        const snapshotLat =
+          lat !== undefined && Number.isFinite(lat) ? lat : parsedLat;
+        const snapshotLng =
+          lng !== undefined && Number.isFinite(lng) ? lng : parsedLng;
+        localStorage.setItem(
+          `surveymaster_map_snapshot_${cattleintimationgenid}`,
+          image,
+        );
+        dispatch(
+          setMapSnapshot({
+            uuid: snapshotKey,
+            snapshot: image,
+            captureTime: new Date().toISOString(),
+            captureDimensions: "",
+            coordinates: { lat: snapshotLat, lng: snapshotLng, zoom: 17 },
+          }),
+        );
+      }
       if (lat !== undefined && lng !== undefined) {
         onFieldChange("latitude", lat.toFixed(6));
         onFieldChange("longitude", lng.toFixed(6));
@@ -464,12 +540,19 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     const handleLatitudeChange = (value: string) => {
       console.log("[AboutPolicyPageNew] Latitude changed:", value);
       onFieldChange("latitude", value);
+      setMapImage(null);
       const lat = parseFloat(value);
       if (!isNaN(lat) && lat >= -90 && lat <= 90) {
         const currentLng = fieldData["longitude"];
         const lng = parseFloat(currentLng || "0");
         if (!isNaN(lng) && lng >= -180 && lng <= 180) {
-          dispatch(updateCoordinates({ lat, lng }));
+          dispatch(
+            updateCoordinates({
+              uuid: snapshotKey,
+              lat,
+              lng,
+            }),
+          );
         } else {
           console.log(
             "[AboutPolicyPageNew] ⚠️ Longitude not valid yet, skipping Redux update",
@@ -481,12 +564,19 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     };
     const handleLongitudeChange = (value: string) => {
       onFieldChange("longitude", value);
+       setMapImage(null);
       const lng = parseFloat(value);
       if (!isNaN(lng) && lng >= -180 && lng <= 180) {
         const currentLat = fieldData["latitude"];
         const lat = parseFloat(currentLat || "0");
         if (!isNaN(lat) && lat >= -90 && lat <= 90) {
-          dispatch(updateCoordinates({ lat, lng }));
+          dispatch(
+            updateCoordinates({
+              uuid: snapshotKey,
+              lat,
+              lng,
+            }),
+          );
         } else {
           console.log(
             "[AboutPolicyPageNew] ⚠️ Latitude not valid yet, skipping Redux update",
@@ -497,6 +587,64 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
       }
     };
 
+
+const fetchAddressFromCoordinates = async (
+  lat: string,
+  lng: string
+): Promise<string> => {
+  try {
+    const response = await axios.get(
+      "https://nominatim.openstreetmap.org/reverse",
+      {
+        params: {
+          lat: Number(lat),
+          lon: Number(lng),
+          format: "jsonv2",
+        },
+      }
+    );
+
+    const address = response.data?.display_name || "";
+
+    if (address) {
+      onFieldChangeRef.current("property-address", address);
+    }
+
+    return address;
+  } catch (error) {
+    console.error("Address fetching failed:", error);
+    return "";
+  }
+};
+
+const handleCoordinatesBlur = async () => {
+  const lat = fieldData["latitude"];
+  const lng = fieldData["longitude"];
+
+  if (!lat || !lng) return;
+
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return;
+  }
+
+  const address = await fetchAddressFromCoordinates(lat, lng);
+
+  await saveCoordinates(
+    lat,
+    lng,
+    address || fieldData["property-address"] || ""
+  );
+};
     useImperativeHandle(ref, () => ({
       generatePdfBase64: async () => {
         console.log("[AboutPolicyPageNew] === PDF GENERATION START ===");
@@ -516,67 +664,67 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
         try {
           const inputs = container.querySelectorAll("input, select");
 
-inputs.forEach((input) => {
-  const element = input as HTMLInputElement | HTMLSelectElement;
-  const value = element.value || "";
+          inputs.forEach((input) => {
+            const element = input as HTMLInputElement | HTMLSelectElement;
+            const value = element.value || "";
 
-  const parent = element.parentNode;
-  const nextSibling = element.nextSibling;
+            const parent = element.parentNode;
+            const nextSibling = element.nextSibling;
 
-  if (!parent) return;
+            if (!parent) return;
 
-  const span = document.createElement("span");
-  span.textContent = value;
+            const span = document.createElement("span");
+            span.textContent = value;
 
-  const computedStyle = window.getComputedStyle(element);
+            const computedStyle = window.getComputedStyle(element);
 
-  // Copy original text styling
-  span.style.fontFamily = computedStyle.fontFamily;
-  span.style.fontSize = computedStyle.fontSize;
-  span.style.fontWeight = computedStyle.fontWeight;
-  span.style.color = computedStyle.color;
-  span.style.padding = computedStyle.padding;
-  span.style.margin = computedStyle.margin;
+            // Copy original text styling
+            span.style.fontFamily = computedStyle.fontFamily;
+            span.style.fontSize = computedStyle.fontSize;
+            span.style.fontWeight = computedStyle.fontWeight;
+            span.style.color = computedStyle.color;
+            span.style.padding = computedStyle.padding;
+            span.style.margin = computedStyle.margin;
 
-  // Preserve original layout
-  span.style.display =
-    computedStyle.display === "inline"
-      ? "inline-block"
-      : computedStyle.display;
+            // Preserve original layout
+            span.style.display =
+              computedStyle.display === "inline"
+                ? "inline-block"
+                : computedStyle.display;
 
-  span.style.width = computedStyle.width;
-  span.style.height = computedStyle.height;
-  span.style.minWidth = computedStyle.minWidth;
-  span.style.minHeight = computedStyle.minHeight;
-  span.style.maxWidth = computedStyle.maxWidth;
+            span.style.width = computedStyle.width;
+            span.style.height = computedStyle.height;
+            span.style.minWidth = computedStyle.minWidth;
+            span.style.minHeight = computedStyle.minHeight;
+            span.style.maxWidth = computedStyle.maxWidth;
 
-  span.style.boxSizing = computedStyle.boxSizing;
+            span.style.boxSizing = computedStyle.boxSizing;
 
-  span.style.flex = computedStyle.flex;
-  span.style.flexGrow = computedStyle.flexGrow;
-  span.style.flexShrink = computedStyle.flexShrink;
-  span.style.flexBasis = computedStyle.flexBasis;
+            span.style.flex = computedStyle.flex;
+            span.style.flexGrow = computedStyle.flexGrow;
+            span.style.flexShrink = computedStyle.flexShrink;
+            span.style.flexBasis = computedStyle.flexBasis;
 
-  span.style.verticalAlign = computedStyle.verticalAlign;
-  span.style.lineHeight = computedStyle.lineHeight;
+            span.style.verticalAlign = computedStyle.verticalAlign;
+            span.style.lineHeight = computedStyle.lineHeight;
 
-  span.style.whiteSpace = "pre-wrap";
-  span.style.overflow = "hidden";
-  span.style.wordBreak = "break-word";
+            span.style.whiteSpace = "pre-wrap";
+            span.style.overflow = "hidden";
+            span.style.wordBreak = "break-word";
 
-  // Keep original classes
-  span.className = element.className;
+            // Keep original classes
+            span.className = element.className;
 
-  parent.removeChild(element);
-  parent.insertBefore(span, nextSibling);
+            parent.removeChild(element);
+            parent.insertBefore(span, nextSibling);
 
-  replacements.push({
-    parent,
-    element: element as HTMLElement,
-    nextSibling,
-    placeholder: span,
-  });
-});
+            replacements.push({
+              parent,
+              element: element as HTMLElement,
+              nextSibling,
+              placeholder: span,
+            });
+          });
           const result = await generatePdfFromElement({
             element: '[data-tab="about-policy"]',
             scale: 2,
@@ -721,9 +869,13 @@ inputs.forEach((input) => {
       const state = checkboxStates[id];
       return (
         <div
-          className="inline-block w-4 h-4 text-center leading-[14px] border border-[#888] bg-white cursor-pointer hover:bg-gray-50 transition-colors"
+          className={`inline-block w-4 h-4 text-center leading-[14px] border border-[#888] bg-white transition-colors ${
+            readOnly ? "cursor-default" : "cursor-pointer hover:bg-gray-50"
+          }`}
           style={{ fontSize: "11px", fontWeight: "bold" }}
-          onClick={() => toggleCheckbox(id)}
+          onClick={() => {
+            if (!readOnly) toggleCheckbox(id);
+          }}
         >
           {state === "tick" && (
             <span style={{ color: "#006400", fontWeight: "900" }}>✓</span>
@@ -739,6 +891,7 @@ inputs.forEach((input) => {
     };
     const handleDragOver = (e: React.DragEvent) => {
       e.preventDefault();
+      if (readOnly) return;
       setIsDragging(true);
     };
     const handleDragLeave = () => {
@@ -746,6 +899,7 @@ inputs.forEach((input) => {
     };
     const handleDrop = (e: React.DragEvent) => {
       e.preventDefault();
+      if (readOnly) return;
       setIsDragging(false);
       const files = e.dataTransfer.files;
       if (files.length > 0) {
@@ -762,6 +916,7 @@ inputs.forEach((input) => {
       }
     };
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (readOnly) return;
       const files = e.target.files;
       if (files && files.length > 0) {
         const file = files[0];
@@ -777,13 +932,21 @@ inputs.forEach((input) => {
       }
     };
     const handleMapClick = () => {
+      if (readOnly) return;
       fileInputRef.current?.click();
     };
     return (
-      <div className="w-full h-full" data-tab="about-policy">
+  <div
+    className="w-full h-full"
+    data-tab="about-policy"
+    inert={readOnly}
+    style={readOnly ? { pointerEvents: "none" } : undefined}
+  >
         <div
           className="w-full h-full flex flex-col bg-white relative overflow-hidden"
           style={{
+            width: "176mm",
+            margin: "0 auto",
             fontFamily: "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
           }}
         >
@@ -835,7 +998,7 @@ inputs.forEach((input) => {
           `,
             }}
           />
-          <header className="mb-2" style={{ width: "176mm", padding: "4px 0" }}>
+          <header className="mb-2" style={{ width: "100%", padding: "4px 0" }}>
             <div
               className="flex items-center gap-2 flex-nowrap overflow-visible w-full"
               style={{ whiteSpace: "nowrap" }}
@@ -852,11 +1015,12 @@ inputs.forEach((input) => {
                 <input
                   id="policyInput"
                   type="text"
+                  disabled={readOnly}
                   value={mergedFieldData["policy-number"] || ""}
                   onChange={(e) =>
                     onFieldChange("policy-number", e.target.value)
                   }
-                  className="border-0 bg-transparent outline-none focus:outline-none min-w-[170px] rounded-[10px] bg-white hover:shadow-md transition-shadow"
+                 className={`border-0 ${getFieldHighlightClass("policy-number")} outline-none focus:outline-none min-w-[170px] rounded-[10px] hover:shadow-md transition-shadow`}
                   style={{
                     padding: "4px 10px",
                     border: "2px solid #12314f",
@@ -960,12 +1124,12 @@ inputs.forEach((input) => {
               </div>
             </div>
           </header>
-          <main className="mt-[5px] border-0" style={{ width: "176mm" }}>
+          <main className="mt-[5px] border-0" style={{ width: "100%" }}>
             {/* Section 2 */}
             <div
               style={{
                 fontWeight: "bold",
-                fontSize: "12pt",
+                fontSize: "11pt",
                 marginBottom: "5px",
               }}
             >
@@ -1022,7 +1186,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("insurer-name", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                     className={`w-full border-0 ${getFieldHighlightClass("insurer-name")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1086,7 +1250,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("insurer-address", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("insurer-address")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1148,7 +1312,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("insured-name-policy", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("insured-name-policy")} outline-none text-[#800000] focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1211,7 +1375,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("insured-address-policy", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("insured-address-policy")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1273,7 +1437,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("type-of-policy", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("type-of-policy")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1335,7 +1499,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("location-in-policy", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("location-in-policy")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1397,7 +1561,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("any-other-policy", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("any-other-policy")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1489,7 +1653,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("asset-in-proposal", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("asset-in-proposal")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1551,7 +1715,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("identification", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("identification")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1613,7 +1777,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("additional-description", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("additional-description")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1675,7 +1839,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("total-sum-insured", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none focus:bg-white"
+className={`w-full border-0 ${getFieldHighlightClass("total-sum-insured")} outline-none focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -1737,7 +1901,7 @@ inputs.forEach((input) => {
                       onChange={(e) =>
                         onFieldChange("relevant-si-asset", e.target.value)
                       }
-                      className="w-full border-0 bg-transparent outline-none text-[#800000] focus:bg-white"
+                      className={`w-full border-0 ${getFieldHighlightClass("relevant-si-asset")} outline-none text-[#800000] focus:bg-white`}
                       style={{
                         fontFamily:
                           "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
@@ -2087,6 +2251,7 @@ inputs.forEach((input) => {
                         type="text"
                         value={mergedFieldData["latitude"] || ""}
                         onChange={(e) => handleLatitudeChange(e.target.value)}
+                        onBlur={handleCoordinatesBlur}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2124,6 +2289,7 @@ inputs.forEach((input) => {
                         type="text"
                         value={mergedFieldData["longitude"] || ""}
                         onChange={(e) => handleLongitudeChange(e.target.value)}
+                        onBlur={handleCoordinatesBlur}
                         className="w-full border-0 bg-transparent outline-none focus:bg-white"
                         style={{
                           fontFamily:
@@ -2212,6 +2378,7 @@ inputs.forEach((input) => {
                 >
                   <div className="flex-grow mb-2" style={{ minHeight: "0" }}>
                     <textarea
+                      disabled={readOnly}
                       value={fieldData["west-description"] || ""}
                       onChange={(e) =>
                         onFieldChange("west-description", e.target.value)
@@ -2253,6 +2420,7 @@ inputs.forEach((input) => {
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
+                    disabled={readOnly}
                     onChange={handleFileSelect}
                     className="hidden"
                   />
@@ -2260,54 +2428,52 @@ inputs.forEach((input) => {
                     className="absolute top-0 left-0 w-full h-full flex items-center justify-center text-[#666]"
                     style={{ fontSize: "11pt" }}
                   >
-                    {mapImage ? (
-                      <>
-                        <img
-                          src={mapImage}
-                          alt="Map Location"
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                        />
-                        {mapSnapshotData?.snapshot && (
-                          <div className="absolute top-2 right-2 bg-green-600 text-white px-2 py-1 rounded text-xs font-bold shadow-lg">
-                            ✓ From Map Capture
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="text-center p-5">
-                        {isDragging ? (
-                          <div
-                            className="text-[#0b54a0]"
-                            style={{ fontWeight: "bold" }}
-                          >
-                            📁 Drop image here
-                          </div>
-                        ) : (
-                          <>
-                            <div>📍 Map of Location Will Be Imported Here</div>
-                            <br />
-                            <small>
-                              (
-                              {fieldData["property-address"] ||
-                                "Address will appear here"}
-                              )
-                            </small>
-                            <br />
-                            <br />
-                            <small
-                              className="text-[#0b54a0]"
-                              style={{ fontWeight: "bold" }}
-                            >
-                              Click or Drag & Drop image
-                            </small>
-                          </>
-                        )}
-                      </div>
-                    )}
+                   
+{mergedFieldData["latitude"] &&
+ mergedFieldData["longitude"] &&
+ Number.isFinite(Number(mergedFieldData["latitude"])) &&
+ Number.isFinite(Number(mergedFieldData["longitude"])) &&
+ Number(mergedFieldData["latitude"]) >= -90 &&
+ Number(mergedFieldData["latitude"]) <= 90 &&
+ Number(mergedFieldData["longitude"]) >= -180 &&
+ Number(mergedFieldData["longitude"]) <= 180 ? (
+  <iframe
+    key={`${mergedFieldData["latitude"]}-${mergedFieldData["longitude"]}`}
+    title="Property Location Map"
+    src={`https://maps.google.com/maps?q=${Number(
+      mergedFieldData["latitude"]
+    )},${Number(mergedFieldData["longitude"])}&z=16&output=embed`}
+    width="100%"
+    height="100%"
+    style={{
+      border: 0,
+      position: "absolute",
+      top: 0,
+      left: 0,
+    }}
+    loading="lazy"
+    allowFullScreen
+  />
+) : mapImage ? (
+  <img
+    src={mapImage}
+    alt="Map Location"
+    style={{
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+    }}
+  />
+) : (
+  <div className="text-center p-5">
+    <div>📍 Map of Location Will Be Imported Here</div>
+    <br />
+    <small>
+      {mergedFieldData["property-address"] || "Address will appear here"}
+    </small>
+  </div>
+)}
+
                   </div>
                 </div>
                 <div
@@ -2316,6 +2482,7 @@ inputs.forEach((input) => {
                 >
                   <div className="flex-grow mb-2" style={{ minHeight: "0" }}>
                     <textarea
+                      disabled={readOnly}
                       value={fieldData["east-description"] || ""}
                       onChange={(e) =>
                         onFieldChange("east-description", e.target.value)
@@ -2381,6 +2548,7 @@ inputs.forEach((input) => {
                 }}
               >
                 <textarea
+                  disabled={readOnly}
                   value={
                     fieldData["security-arrangement-statement"] ??
                     `1. Security Arrangement: Satisfactory; round-the-clock security personnel deployed at the premises.

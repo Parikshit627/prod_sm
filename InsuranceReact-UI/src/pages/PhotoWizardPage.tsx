@@ -593,7 +593,7 @@ export function PhotoWizardPage() {
       referenceNo,
       vechileNo: vehicleNo
     });
-    window.open(`https://surveymaster.in/ai-wizard?${params}`, '_blank');
+    window.open(`${window.location.origin}/ai-wizard?${params}`, '_blank');
   };
 
   if (isLoading) {

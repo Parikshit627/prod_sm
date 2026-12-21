@@ -1327,30 +1327,72 @@ if (response.httpStatus === 'NO_CONTENT') {
   }
 
 
-  todayCase() {
-    this.caseType = "today";
-    const request = 'userSurveyorLoginId=' + this.userName + '&companyRegGenId=' + this.companyGenId + '&roleId=' + this.roleId + '&dashboardRange=' + this.dashboardDataRange + '&branchId=' + this.selectedBranchId;
+  
+todayCase(): void {
+  this.caseType = 'today';
 
-    this.service.getService(this.apiConstant.ToadyDashboardData, request).subscribe({
-      next: async (res: any) => {
-        console.log('API Response:', res);
-        this.dataSource.data = res?.data || [];
-        this.totalItems = res.data?.length || 0;
-        this.dashboardTabCount = 0;
-        this.dashboardDataRange = [0, this.pageSize];
+  const isAdminDashboard =
+    this.roleId?.includes('008') &&
+    !this.roleId?.includes('007');
 
-        if (this.paginator) {
-          this.paginator.firstPage(); // ⭐ UI reset
-        }
-        if (this.paginator) {
-          this.paginator.length = this.totalItems;
-        }
-      },
-      error: (error) => {
-        console.error('Error fetching claim details:', error);
-      }
-    });
+  const branchId =
+    this.selectedBranchId == null ||
+    String(this.selectedBranchId).trim() === '' ||
+    String(this.selectedBranchId).toLowerCase() === 'null'
+      ? 'null'
+      : String(this.selectedBranchId);
+
+  let request =
+    'userSurveyorLoginId=' + encodeURIComponent(this.userName || '') +
+    '&companyRegGenId=' + encodeURIComponent(this.companyGenId || '') +
+    '&roleId=' + encodeURIComponent((this.roleId || []).join(',')) +
+    '&dashboardRange=' + this.dashboardDataRange[0] +
+    '&dashboardRange=' + this.dashboardDataRange[1] +
+    '&branchId=' + encodeURIComponent(branchId);
+
+  let apiUrl = this.apiConstant.ToadyDashboardData;
+
+  if (isAdminDashboard) {
+    apiUrl = this.apiConstant.AdminTodayDashboardData;
+
+    if (this.selectedSurveyorCompanyGenId) {
+      request +=
+        '&selectedCompanyGenId=' +
+        encodeURIComponent(this.selectedSurveyorCompanyGenId);
+    }
   }
+
+  console.log('Today Dashboard API:', apiUrl);
+  console.log('Today Dashboard Request:', request);
+
+  this.service.getService(apiUrl, request).subscribe({
+    next: (res: any) => {
+      console.log('Today Dashboard API Response:', res);
+
+      const records = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.data)
+          ? res.data.data
+          : [];
+
+      this.dataSource.data = records;
+      this.totalItems = res?.data?.totalCount ?? records.length;
+
+      this.dashboardTabCount = 0;
+
+      if (this.paginator) {
+        this.paginator.firstPage();
+        this.paginator.length = this.totalItems;
+      }
+    },
+    error: (error: any) => {
+      console.error('Today Dashboard API Error:', error);
+      this.dataSource.data = [];
+      this.totalItems = 0;
+    }
+  });
+}
+
 
   // Change -- Aman -- End 
 

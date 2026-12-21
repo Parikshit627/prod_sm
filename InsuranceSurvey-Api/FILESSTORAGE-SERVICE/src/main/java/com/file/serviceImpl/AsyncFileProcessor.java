@@ -66,10 +66,12 @@ public class AsyncFileProcessor extends AbstractMasterRepository {
 
 					ApacheModel uploadedImage = uploadFile(image.getFileByte(),image.getOriginalFilename(), asyncFileSaveModel.getReferenceNo(),
 							CommonConstants.DOC_TYPE_FOLDER_IMAGES);
+					
+					String fileName = image.getDocName().isBlank()!=true?image.getDocName():image.getOriginalFilename(); 
 
 					if (uploadedImage.getUuid() != null && !uploadedImage.getUuid().trim().equals("")) {
 						FinalDocumentSubmission finalDocumentSubmission = mapFileDocumentSubmission(asyncFileSaveModel,
-								image.getOriginalFilename(), uploadedImage.getUuid(),
+								fileName, uploadedImage.getUuid(),
 								CommonConstants.FILE_DOCUMENT_SUB_IMAGES);
 
 						if (finalDocumentSubmission != null) {
@@ -89,12 +91,14 @@ public class AsyncFileProcessor extends AbstractMasterRepository {
 
 				for (FileModel document : asyncFileSaveModel.getDocuments()) {
 
+					String fileName = document.getDocName().isBlank()!=true?document.getDocName():document.getOriginalFilename(); 
+					
 					ApacheModel uploadedImage = uploadFile(document.getFileByte(),document.getOriginalFilename(), asyncFileSaveModel.getReferenceNo(),
 							CommonConstants.DOC_TYPE_FOLDER_DOCUMENT);
 
 					if (uploadedImage.getUuid() != null && !uploadedImage.getUuid().trim().equals("")) {
 						FinalDocumentSubmission finalDocumentSubmission = mapFileDocumentSubmission(asyncFileSaveModel,
-								document.getOriginalFilename(), uploadedImage.getUuid(),
+								fileName, uploadedImage.getUuid(),
 								CommonConstants.DOC_TYPE_FOLDER_DOCUMENT);
 
 						if (finalDocumentSubmission != null) {
@@ -141,12 +145,14 @@ public class AsyncFileProcessor extends AbstractMasterRepository {
 
 				for (FileModel video : asyncFileSaveModel.getVideo()) {
 
+					String fileName = video.getDocName().isBlank()!=true?video.getDocName():video.getOriginalFilename(); 
+					
 					ApacheModel uploadedImage = uploadFile(video.getFileByte(),video.getOriginalFilename(), asyncFileSaveModel.getReferenceNo(),
 							CommonConstants.DOC_TYPE_FOLDER_VIDEO);
 
 					if (uploadedImage.getUuid() != null && !uploadedImage.getUuid().trim().equals("")) {
 						FinalDocumentSubmission finalDocumentSubmission = mapFileDocumentSubmission(asyncFileSaveModel,
-								video.getOriginalFilename(), uploadedImage.getUuid(),
+								fileName, uploadedImage.getUuid(),
 								CommonConstants.DOC_TYPE_FOLDER_VIDEO);
 
 						if (finalDocumentSubmission != null) {
@@ -287,7 +293,7 @@ public class AsyncFileProcessor extends AbstractMasterRepository {
 			finalDocumentSubmission.setReferenceNo(asyncFileSaveModel.getReferenceNo());
 			finalDocumentSubmission.setVehicleNumber(asyncFileSaveModel.getVehicleNumber());
 			finalDocumentSubmission.setCompanyGenId(asyncFileSaveModel.getCompanyGenId());
-
+			finalDocumentSubmission.setDocType(uploadType);
 			finalDocumentSubmission.setDocUploadTime(new Timestamp(System.currentTimeMillis()));
 			finalDocumentSubmission.setUploadType(uploadType);
 

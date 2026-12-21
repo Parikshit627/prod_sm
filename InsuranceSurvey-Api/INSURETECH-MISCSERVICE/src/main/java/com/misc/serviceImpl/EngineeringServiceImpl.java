@@ -1,6 +1,8 @@
 package com.misc.serviceImpl;
 
 import java.sql.Timestamp;
+import java.util.stream.Collectors;
+import com.misc.model.TempReplicaListItemModel;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -672,7 +674,163 @@ public class EngineeringServiceImpl extends AbstractMasterRepository implements 
         return response;
     }
     
-    
+ // =====================================================
+ // TEMPORARY REFERENCE APIs FOR ENGINEERING
+ // =====================================================
+
+ @Override
+ @Transactional(rollbackFor = Exception.class)
+ public ResponseModel createTempReplica(ReplicateMarineRequestModel request) {
+
+     ResponseModel response = new ResponseModel();
+
+     if (request == null
+             || request.getCattleIntimationGenId() == null
+             || request.getCreatedBy() == null
+             || request.getCreatedBy().trim().isEmpty()) {
+
+         response.setHttpStatus(HttpStatus.BAD_REQUEST);
+         response.setMessage("Invalid parameter: cattleIntimationGenId and createdBy are required.");
+         return response;
+     }
+
+     Long parentId = request.getCattleIntimationGenId();
+     String actor = request.getCreatedBy();
+
+     try {
+
+         // 1. Fetch parent intimation
+         CattleIntimationDetails parentMaster = cattleIntimationDetailsRepo.findById(parentId)
+                 .orElseThrow(() ->
+                         new RuntimeException("Parent CattleIntimationDetails not found: " + parentId));
+
+         // 2. Count active ENGINEERING temporary references
+         int activeCount = referenceCattleIntimationDetailsRepo
+                 .countByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+                         parentId,
+                         CommonConstants.TEMP_REFERENCE_ACTIVE,
+                         "ENGINEERING"
+                 );
+
+         if (activeCount >= 3) {
+             response.setHttpStatus(HttpStatus.BAD_REQUEST);
+             response.setMessage("Maximum 3 active Engineering temporary references are allowed.");
+             return response;
+         }
+
+         // 3. Generate Engineering temporary reference sequence
+         int totalCount = referenceCattleIntimationDetailsRepo
+                 .countByParentCattleIntimationGenIdAndProductType(
+                         parentId,
+                         "ENGINEERING"
+                 );
+
+         int nextSequence = totalCount + 1;
+
+         String tempRefNo = "TEMP" + nextSequence + "-" + parentMaster.getReferenceNo();
+
+         // 4. Create temporary reference
+         ReferenceCattleIntimationDetails tempEntity =
+                 new ReferenceCattleIntimationDetails();
+
+         BeanUtils.copyProperties(
+                 parentMaster,
+                 tempEntity,
+                 "cattleIntimationGenId",
+                 "latestTempRefId"
+         );
+
+         tempEntity.setParentCattleIntimationGenId(parentId);
+         tempEntity.setProductType("ENGINEERING");
+         tempEntity.setTempReferenceNo(tempRefNo);
+         tempEntity.setCreatedBy(actor);
+         tempEntity.setCurrentStatus(CommonConstants.TEMP_REFERENCE_ACTIVE);
+         tempEntity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+         tempEntity.setUpdatedBy(null);
+         tempEntity.setUpdatedDtm(null);
+
+         ReferenceCattleIntimationDetails savedEntity =
+                 referenceCattleIntimationDetailsRepo.save(tempEntity);
+
+      // Update latest temporary reference ID in parent table
+         parentMaster.setLatestTempRefId(savedEntity.getTempRefGenId());
+         cattleIntimationDetailsRepo.save(parentMaster);
+
+
+        
+
+         Map<String, Object> responseData = new HashMap<>();
+
+         responseData.put("tempRefGenId", savedEntity.getTempRefGenId());
+         responseData.put("parentCattleIntimationGenId",
+                 savedEntity.getParentCattleIntimationGenId());
+         responseData.put("tempReferenceNo", savedEntity.getTempReferenceNo());
+
+         response.setHttpStatus(HttpStatus.OK);
+         response.setMessage("Engineering Temporary Reference Created Successfully");
+         response.setData(responseData);
+
+     } catch (Exception e) {
+
+         log.error("Error creating Engineering temporary reference: {}", e.getMessage(), e);
+
+         response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+         response.setMessage("Failed to create Engineering temporary reference: " + e.getLocalizedMessage());
+     }
+
+     return response;
+ }
+
+
+ @Override
+ public ResponseModel getTempReplicasByParentId(Long parentCattleIntimationGenId) {
+
+     ResponseModel response = new ResponseModel();
+
+     if (parentCattleIntimationGenId == null || parentCattleIntimationGenId <= 0) {
+         response.setHttpStatus(HttpStatus.BAD_REQUEST);
+         response.setMessage("Invalid parentCattleIntimationGenId.");
+         return response;
+     }
+
+     try {
+
+         List<ReferenceCattleIntimationDetails> entityList =
+                 referenceCattleIntimationDetailsRepo
+                         .findByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+                                 parentCattleIntimationGenId,
+                                 CommonConstants.TEMP_REFERENCE_ACTIVE,
+                                 "ENGINEERING"
+                         );
+
+         List<TempReplicaListItemModel> resultList = entityList.stream().map(entity -> {
+
+             TempReplicaListItemModel item = new TempReplicaListItemModel();
+
+             item.setTempRefGenId(entity.getTempRefGenId());
+             item.setParentCattleIntimationGenId(entity.getParentCattleIntimationGenId());
+             item.setTempReferenceNo(entity.getTempReferenceNo());
+             item.setCreatedBy(entity.getCreatedBy());
+             item.setCreatedDtm(entity.getCreatedDtm());
+
+             return item;
+
+         }).collect(Collectors.toList());
+
+         response.setHttpStatus(HttpStatus.OK);
+         response.setMessage("Engineering Temporary References Retrieved Successfully");
+         response.setData(resultList);
+
+     } catch (Exception e) {
+
+         log.error("Error fetching Engineering temporary references: {}", e.getMessage(), e);
+
+         response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+         response.setMessage("Failed to fetch Engineering temporary references: " + e.getLocalizedMessage());
+     }
+
+     return response;
+ }
  // =========================================================================
     // REPLICATION LOGIC FOR ENGINEERING
     // =========================================================================
@@ -682,9 +840,17 @@ public class EngineeringServiceImpl extends AbstractMasterRepository implements 
         String method = "replicateEngineeringRequest";
         ResponseModel response = new ResponseModel();
 
-        if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+
+        if (request == null
+                || request.getCattleIntimationGenId() == null
+                || request.getCreatedBy() == null
+                || request.getCreatedBy().trim().isEmpty()
+                || request.getTempRefGenId() == null) {
+
             response.setHttpStatus(HttpStatus.BAD_REQUEST);
-            response.setMessage("Invalid request payload: cattleIntimationGenId and createdBy are required.");
+            response.setMessage(
+                    "cattleIntimationGenId, createdBy and tempRefGenId are required."
+            );
             return response;
         }
 
@@ -694,6 +860,23 @@ public class EngineeringServiceImpl extends AbstractMasterRepository implements 
         log.info("Executing Engineering replication for source ID: {} by user: {}", sourceId, createdBy);
 
         try {
+
+        	// Validate Engineering temporary reference before cloning
+
+        	ReferenceCattleIntimationDetails tempReference =
+        	        referenceCattleIntimationDetailsRepo
+        	                .findByTempRefGenIdAndParentCattleIntimationGenIdAndProductTypeAndCurrentStatus(
+        	                        request.getTempRefGenId(),
+        	                        sourceId,
+        	                        "ENGINEERING",
+        	                        CommonConstants.TEMP_REFERENCE_ACTIVE
+        	                )
+        	                .orElseThrow(() ->
+        	                        new RuntimeException(
+        	                                "Invalid, already used, or non-Engineering temporary reference."
+        	                        )
+        	                );
+
             // 1. Master Record & Reference No
             CattleIntimationDetails newMaster = cloneMaster(sourceId, createdBy, request.getIntimation());
             Long newCattleIntimationGenId = newMaster.getCattleIntimationGenId();
@@ -721,12 +904,7 @@ public class EngineeringServiceImpl extends AbstractMasterRepository implements 
             // 7. Annexure Stage
             cloneAnnexure(sourceId, newCattleIntimationGenId, createdBy);
 
-            // 8. Mark temporary reference as USED
-            ReferenceCattleIntimationDetails tempReference =
-                    referenceCattleIntimationDetailsRepo
-                            .findById(request.getTempRefGenId())
-                            .orElseThrow(() ->
-                                    new RuntimeException("Temporary Reference not found"));
+         // 8. Mark validated Engineering temporary reference as USED
 
             tempReference.setCurrentStatus(CommonConstants.TEMP_REFERENCE_USED);
             tempReference.setUpdatedBy(createdBy);

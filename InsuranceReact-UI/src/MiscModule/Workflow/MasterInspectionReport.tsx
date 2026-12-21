@@ -17,6 +17,7 @@ import {
   miscInspectionService,
   InspectionCard,
   InspectionField,
+  ExpressInspectionSheetData,
 } from "../services/misc-inspection-service";
 import html2canvas from "html2canvas-pro";
 import html2pdf from "html2pdf.js";
@@ -308,6 +309,8 @@ export default function MasterInspectionReport({
   // kishore for TEMPORARY: Enable Express report for UI testing
   const [surveyorSignatureUuid, setSurveyorSignatureUuid] = useState("");
   const [surveyorName, setSurveyorName] = useState("");
+  const [expressNote, setExpressNote] = useState<string>("RECOMMENDED");
+  const [expressRecommended, setExpressRecommended] = useState<string>("YES");
 
   const loginUserInfo = useAppSelector((state) => state.user.userLoginInfo);
 
@@ -326,9 +329,10 @@ export default function MasterInspectionReport({
     .toLowerCase();
 
   // Identify Express account
-  const isExpressLogin =
+  /* const isExpressLogin =
     loggedInCompanyGenId === "express@gmail.com" ||
-    loggedInUsername === "express@gmail.com";
+    loggedInUsername === "express@gmail.com"; */
+  const isExpressLogin = loggedInCompanyGenId === "express@gmail.com";
 
   console.log("[Express Report Check]", {
     loggedInUsername,
@@ -482,24 +486,25 @@ export default function MasterInspectionReport({
             referenceNo: d.metaData?.referenceNo || "",
           });
 
+          let detectedType = "MISC";
           const category = (d.vehicleCategory || "").toLowerCase();
           if (category.includes("private")) {
-            setVehicleType("PRIVATE");
+            detectedType = "PRIVATE";
           } else if (category.includes("commercial")) {
-            setVehicleType("COMMERCIAL");
+            detectedType = "COMMERCIAL";
           } else if (category.includes("taxi") || category.includes("cab")) {
-            setVehicleType("TAXI");
+            detectedType = "TAXI";
           } else if (category.includes("two")) {
-            setVehicleType("TWO_WHEELER");
+            detectedType = "TWO_WHEELER";
           } else if (category.includes("three")) {
-            setVehicleType("THREE_WHEELER");
-          } else {
-            setVehicleType("MISC");
+            detectedType = "THREE_WHEELER";
           }
+
+          setVehicleType(detectedType);
 
           setMeta((prev) => ({
             ...prev,
-            //reportRef: d.metaData?.referenceNo || prev.reportRef,
+            vehicleType: detectedType,
             reportRef: d.metaData?.referenceNo || "",
             inspectedOn: `${formatDate(d.assignmentDate)} at ${d.assignmentTime || ""}`,
             location: d.branch || "",
@@ -516,40 +521,88 @@ export default function MasterInspectionReport({
   }, [inspectionGenId]);
 
   // STEP 2: DYNAMIC ENDPOINT SYNCHRONIZATION DATA FETCH (GET INSPECTION SHEET)
+  // STEP 2: FETCH INSPECTION SHEET
   useEffect(() => {
     const fetchDynamicSheetData = async () => {
-      console.log("fetchDynamicSheetData called", vehicleType);
-
-      if (!inspectionGenId || !vehicleType) {
-        console.log("RETURNING EARLY");
-        return;
-      }
-
-      console.log("ACTUALLY CALLING API");
+      if (!inspectionGenId || !vehicleType) return;
 
       try {
         setIsDataReady(false);
 
-        const res = await miscInspectionService.getInspectionSheet(
-          inspectionGenId,
-          vehicleType,
-        );
+        let res: any;
 
-        if (res.httpStatus === "OK" && res.data?.cards) {
-          setCards(res.data.cards);
-          setMeta((prev) => ({
-            ...prev,
-            vehicleType: res.data.cardType,
-          }));
-          setIsDirty(false);
+        if (isExpressLogin) {
+          const expressCardType = vehicleType.toUpperCase();
+
+          res = await miscInspectionService.getExpressInspectionSheet(
+            inspectionGenId,
+            expressCardType,
+            loggedInCompanyGenId,
+          );
+
+          if (res?.httpStatus === "OK" && res.data?.cards?.length > 0) {
+            const expressCards: InspectionCard[] = res.data.cards.map(
+              (card: any) => ({
+                inspCardGenId: card.cardGenId ?? null,
+                cardName: card.cardName,
+                colorCode: null,
+                fields: (card.fields || []).map((field: any) => ({
+                  inspFieldGenId: field.fieldGenId ?? null,
+                  fieldName: field.fieldName,
+                  fieldValue: field.fieldValue ?? "SAFE",
+                  statusClass: "status-intact",
+                  isActive: field.isActive !== false,
+                })),
+              }),
+            );
+            setExpressNote(res.data.note ?? "RECOMMENDED");
+            setExpressRecommended(res.data.recommendedForInsurance || "YES");
+
+            setCards(expressCards);
+            setMeta((prev) => ({
+              ...prev,
+              vehicleType: res.data.cardType || expressCardType,
+            }));
+            setIsDirty(false);
+          } else {
+            setCards([]);
+            setMeta((prev) => ({
+              ...prev,
+              vehicleType: expressCardType,
+            }));
+            toast.error(
+              res?.message ||
+                `No inspection master configured for ${expressCardType.replace(/_/g, " ")}.`,
+            );
+          }
+        } else {
+          // Existing API for all other companies
+          res = await miscInspectionService.getInspectionSheet(
+            inspectionGenId,
+            vehicleType,
+          );
+
+          if (res?.httpStatus === "OK" && res.data?.cards) {
+            setCards(res.data.cards);
+
+            setMeta((prev) => ({
+              ...prev,
+              vehicleType: res.data.cardType,
+            }));
+
+            setIsDirty(false);
+          }
         }
+      } catch (error) {
+        console.error("Failed to fetch inspection sheet:", error);
+        toast.error("Unable to load inspection cards.");
       } finally {
         setIsDataReady(true);
       }
     };
 
     fetchDynamicSheetData();
-  }, [inspectionGenId, vehicleType]);
+  }, [inspectionGenId, vehicleType, isExpressLogin, loggedInCompanyGenId]);
 
   // STEP 3: FETCH PHOTOS FROM FILE SYSTEM
   useEffect(() => {
@@ -665,27 +718,70 @@ export default function MasterInspectionReport({
   };
 
   const handleSaveInspection = async () => {
-    if (!inspectionGenId) return;
+    if (!inspectionGenId || !vehicleType) return;
+
     try {
       setIsSaving(true);
-      const payload = {
-        inspectionGenId: Number(inspectionGenId),
-        cardType: vehicleType,
-        updatedBy: "TASK Administrator",
-        createdBy: "TASK Administrator",
-        cards: cards,
-      };
 
-      const res = await miscInspectionService.saveInspectionSheet(payload);
-      if (res.httpStatus === "OK") {
+      let res: any;
+
+      if (isExpressLogin) {
+        // Convert existing UI cards into Express backend model
+        const payload: ExpressInspectionSheetData = {
+          inspectionGenId: Number(inspectionGenId),
+          companyGenId: loggedInCompanyGenId,
+          cardType: vehicleType.toUpperCase(),
+          createdBy: loggedInUsername || "TASK Administrator",
+          updatedBy: loggedInUsername || "TASK Administrator",
+          note: expressNote,
+          recommendedForInsurance: expressRecommended,
+          cards: cards.map((card) => ({
+            cardGenId: card.inspCardGenId,
+            inspectionGenId: Number(inspectionGenId),
+            companyGenId: loggedInCompanyGenId,
+            cardName: card.cardName,
+            cardType: vehicleType.toUpperCase(),
+            isActive: true,
+
+            fields: card.fields.map((field, index) => ({
+              fieldGenId: field.inspFieldGenId,
+              fieldName: field.fieldName,
+              fieldValue: field.fieldValue,
+              displayOrder: index + 1,
+              isActive: field.isActive !== false,
+            })),
+          })),
+        };
+
+        console.log("Express Save Payload:", payload);
+
+        res = await miscInspectionService.saveExpressInspectionSheet(payload);
+      } else {
+        // Existing save API for all other companies
+        const payload = {
+          inspectionGenId: Number(inspectionGenId),
+          cardType: vehicleType,
+          updatedBy: "TASK Administrator",
+          createdBy: "TASK Administrator",
+          cards: cards,
+        };
+
+        res = await miscInspectionService.saveInspectionSheet(payload);
+      }
+
+      if (res?.httpStatus === "OK") {
         setIsDirty(false);
+
         showToast(
-          res.message || "Inspection record sync saved to cloud registry",
+          res.message || "Inspection record saved successfully.",
           "success",
         );
+      } else {
+        toast.error(res?.message || "Failed to save inspection.");
       }
     } catch (err: any) {
-      toast.error("Save processing fault error trace: " + err.message);
+      console.error("Inspection save error:", err);
+      toast.error("Save failed: " + err.message);
     } finally {
       setIsSaving(false);
     }
@@ -1011,6 +1107,11 @@ export default function MasterInspectionReport({
             vehicleInfo={vehicleInfo}
             inspectionGenId={inspectionGenId}
             referenceNo={referenceNo}
+            isExpressLogin={isExpressLogin}
+            expressNote={expressNote}
+            setExpressNote={setExpressNote}
+            expressRecommended={expressRecommended}
+            setExpressRecommended={setExpressRecommended}
           />
         ) : isExpressLogin ? (
           <ExpressInspectionReport
@@ -1020,7 +1121,8 @@ export default function MasterInspectionReport({
             vehicleInfo={vehicleInfo}
             photos={photos}
             qrCodeImage={qrCodeImage}
-            recommendation={recommendation}
+            recommendation={expressRecommended}
+            note={expressNote}
             onSave={handleSaveInspection}
             inspectionGenId={inspectionGenId}
             referenceNo={referenceNo}
@@ -1217,6 +1319,11 @@ interface AnalysisProps {
   referenceNo: string;
   inspectionGenId?: number;
   qrCodeImage: string;
+  isExpressLogin: boolean;
+  expressNote: string;
+  setExpressNote: (val: string) => void;
+  expressRecommended: string;
+  setExpressRecommended: (val: string) => void;
 }
 
 const getCardIcon = (name: string) => {
@@ -1269,6 +1376,11 @@ function AnalysisWorkspace({
   isDirty,
   vehicleInfo,
   referenceNo,
+  isExpressLogin,
+  expressNote,
+  setExpressNote,
+  expressRecommended,
+  setExpressRecommended,
 }: AnalysisProps) {
   const [photoFilter, setPhotoFilter] = useState<"all" | "ai">("all");
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
@@ -2995,43 +3107,183 @@ function AnalysisWorkspace({
                                 {field.fieldName}
                               </span>
                             </div>
-                            <select
-                              value={field.fieldValue}
-                              onChange={(e) =>
-                                handleStatusChange(
-                                  cardIdx,
-                                  fieldIdx,
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                border: "none",
-                                background: hexToRgba(badgeColor, 0.12),
-                                color: badgeColor,
-                                fontSize: "11px",
-                                fontWeight: 500,
-                                cursor: "pointer",
-                                padding: "2px 4px",
-                                borderRadius: "4px",
-                                minWidth: "98px",
-                                textAlign: "right",
-                                outline: "none",
-                              }}
-                            >
-                              {MOCK_STATUS_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.value}
-                                </option>
-                              ))}
-                            </select>
+                            {isExpressLogin ? (
+                              <input
+                                type="text"
+                                value={field.fieldValue}
+                                maxLength={25}
+                                placeholder="Enter value"
+                                onChange={(e) =>
+                                  handleStatusChange(
+                                    cardIdx,
+                                    fieldIdx,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "110px",
+                                  border: "1px solid #d1d5db",
+                                  background: "#fff",
+                                  color: "#0f172a",
+                                  fontSize: "12px",
+                                  padding: "4px 7px",
+                                  borderRadius: "5px",
+                                  outline: "none",
+                                  textAlign: "left",
+                                }}
+                              />
+                            ) : (
+                              <select
+                                value={field.fieldValue}
+                                onChange={(e) =>
+                                  handleStatusChange(
+                                    cardIdx,
+                                    fieldIdx,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  border: "none",
+                                  background: hexToRgba(badgeColor, 0.12),
+                                  color: badgeColor,
+                                  fontSize: "11px",
+                                  fontWeight: 500,
+                                  cursor: "pointer",
+                                  padding: "2px 4px",
+                                  borderRadius: "4px",
+                                  minWidth: "98px",
+                                  textAlign: "right",
+                                  outline: "none",
+                                }}
+                              >
+                                {MOCK_STATUS_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.value}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                 </div>
                 );
               })}
             </div>
+
+            {isExpressLogin && (
+              <div
+                style={{
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                  background: "#fff",
+                  padding: "14px 16px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,.04)",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 240px",
+                  gap: "16px",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <label
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        color: "#7e22ce",
+                      }}
+                    >
+                      Note:-
+                    </label>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        color:
+                          (expressNote.trim()
+                            ? expressNote.trim().split(/\s+/).length
+                            : 0) >= 25
+                            ? "#dc2626"
+                            : "#64748b",
+                      }}
+                    >
+                      {expressNote.trim()
+                        ? expressNote.trim().split(/\s+/).length
+                        : 0}
+                      /25 words
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={expressNote}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const words = val.trim() ? val.trim().split(/\s+/) : [];
+                      if (words.length <= 25) {
+                        setExpressNote(val);
+                      } else {
+                        setExpressNote(words.slice(0, 25).join(" "));
+                      }
+                    }}
+                    placeholder="Enter inspection note (max 25 words)"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      color: "#0f172a",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "#b91c1c",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    Recommended For Insurance
+                  </label>
+                  <select
+                    value={expressRecommended}
+                    onChange={(e) => setExpressRecommended(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: expressRecommended === "NO" ? "#b91c1c" : "#166534",
+                      background: "#fff",
+                      cursor: "pointer",
+                      outline: "none",
+                    }}
+                  >
+                    <option value="YES">YES</option>
+                    <option value="NO">NO</option>
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -4876,16 +5128,38 @@ function ExpressInspectionReport({
   // Split fields into two columns like the supplied PDF.
 
   // Split inspection fields into 3 vertical columns.
-  const columnSize = Math.ceil(inspectionFields.length / 3);
+  // Express report: split inspection fields into exactly 2 columns.
+  const columnSize = Math.ceil(inspectionFields.length / 2);
 
   const column1 = inspectionFields.slice(0, columnSize);
-  const column2 = inspectionFields.slice(columnSize, columnSize * 2);
-  const column3 = inspectionFields.slice(columnSize * 2);
+  const column2 = inspectionFields.slice(columnSize);
 
-  const rowCount = Math.max(column1.length, column2.length, column3.length);
+  const rowCount = Math.max(column1.length, column2.length);
   const [chassisImageUrl, setChassisImageUrl] = useState<string | null>(null);
   const [isUploadingChassis, setIsUploadingChassis] = useState(false);
   const [isLoadingChassis, setIsLoadingChassis] = useState(true);
+  const getDynamicVehicleTypeHeading = (
+    cardType?: string | null,
+    fallbackType?: string | null,
+    rawCategory?: string | null,
+  ) => {
+    // Prefer rawCategory (e.g. "Private Car" -> "PRIVATE", "Two Wheeler" -> "TWO WHEELER")
+    // or normalize cardType (e.g. "TWO_WHEELER" -> "TWO WHEELER")
+    const source = (cardType || fallbackType || rawCategory || "")
+      .trim()
+      .toUpperCase();
+
+    if (!source) {
+      return "CONDITION/OBSERVATION OF THE VEHICLE";
+    }
+
+    // Normalize "PRIVATE CAR" -> "PRIVATE", and replace underscores with spaces
+    const formatted = source
+      .replace(/^PRIVATE\s*CAR$/i, "PRIVATE")
+      .replace(/_/g, " ");
+
+    return `CONDITION/OBSERVATION OF THE (${formatted}) VEHICLE`;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -5099,7 +5373,6 @@ function ExpressInspectionReport({
   const rows = Array.from({ length: rowCount }, (_, index) => ({
     first: column1[index],
     second: column2[index],
-    third: column3[index],
   }));
   const companyGenId = localStorage.getItem("companyGenId") || "";
 
@@ -5107,7 +5380,8 @@ function ExpressInspectionReport({
   const isExpressAutomobile = companyGenId === "express@gmail.com";
 
   const recommendationText = isExpressAutomobile
-    ? recommendation.toLowerCase() === "not recommended" ||
+    ? recommendation.trim().toUpperCase() === "NO" ||
+      recommendation.toLowerCase() === "not recommended" ||
       recommendation.toLowerCase() === "not recommended for insurance"
       ? "NO"
       : "YES"
@@ -5264,17 +5538,30 @@ function ExpressInspectionReport({
         compress: true,
       });
 
+      // A4 page dimensions
       const pageWidth = 210;
       const margin = 10;
       const columnGap = 6;
+      const rowGap = 5;
+
+      // Two equal-width columns
       const cellWidth = (pageWidth - margin * 2 - columnGap) / 2;
-      const cellHeight = 83;
-      const imageWidth = cellWidth - 6;
-      const imageHeight = 76;
+
+      // Exact 4:3 photo dimensions
+      const cellHeight = cellWidth * (3 / 4);
+
+      // Use the complete photo box without inner padding
+      const imageWidth = cellWidth;
+      const imageHeight = cellHeight;
+
+      // Draw the first page header
       drawPhotoSheetHeader(pdf, 2);
+
       photos.forEach((photo, index) => {
+        // Add a new page after every six photos
         if (index > 0 && index % 6 === 0) {
           pdf.addPage();
+
           drawPhotoSheetHeader(pdf, Math.floor(index / 6) + 2);
         }
 
@@ -5282,31 +5569,35 @@ function ExpressInspectionReport({
         const column = position % 2;
         const row = Math.floor(position / 2);
 
+        // Calculate photo position
         const x = margin + column * (cellWidth + columnGap);
-        const y = 43 + row * 83;
 
-        // Draw one bordered photo box.
-        pdf.setDrawColor(180, 180, 180);
-        pdf.rect(x, y, cellWidth, 82);
+        const y = 43 + row * (cellHeight + rowGap);
 
+        // Detect original image format
         const imageFormat = photo.url.startsWith("data:image/png")
           ? "PNG"
           : "JPEG";
 
+        // Read original image dimensions
         const properties = pdf.getImageProperties(photo.url);
 
-        // Fit the entire photograph inside its box without stretching.
+        // Preserve original aspect ratio (1440 x 1080 = 4:3)
         const scale = Math.min(
           imageWidth / properties.width,
           imageHeight / properties.height,
         );
 
         const renderedWidth = properties.width * scale;
+
         const renderedHeight = properties.height * scale;
 
-        const imageX = x + (cellWidth - renderedWidth) / 2;
-        const imageY = y + 3 + (imageHeight - renderedHeight) / 2;
+        // Center image inside the 4:3 box
+        const imageX = x + (imageWidth - renderedWidth) / 2;
 
+        const imageY = y + (imageHeight - renderedHeight) / 2;
+
+        // Draw the image first, edge-to-edge
         pdf.addImage(
           photo.url,
           imageFormat,
@@ -5318,20 +5609,19 @@ function ExpressInspectionReport({
           "NONE",
         );
 
-        /* pdf.setFontSize(8);
-        pdf.text(
-          photo.caption || `Inspection Photo ${index + 1}`,
-          x + 3,
-          y + 79,
-          { maxWidth: cellWidth - 6 },
-        ); */
+        // Draw border directly around the image box
+        pdf.setDrawColor(180, 180, 180);
+        pdf.setLineWidth(0.3);
+        pdf.rect(x, y, cellWidth, cellHeight);
       });
 
+      // Download PDF
       pdf.save(`Express_Photo_Sheet_${vehicleInfo.reg || inspectionGenId}.pdf`);
 
       toast.success("Photo sheet PDF downloaded successfully");
     } catch (error) {
       console.error("Photo sheet PDF generation failed:", error);
+
       toast.error("Unable to generate photo sheet PDF");
     }
   };
@@ -5454,6 +5744,18 @@ function ExpressInspectionReport({
               }
             });
           });
+          const reportIdValue = clonedDocument.querySelector<HTMLElement>(
+            ".express-report-id span",
+          );
+          if (reportIdValue) {
+            reportIdValue.style.transform = "translateY(-1.5px)";
+          }
+          const companyCenter = clonedDocument.querySelector<HTMLElement>(
+            ".express-company-center",
+          );
+          if (companyCenter) {
+            companyCenter.style.paddingLeft = "68px";
+          }
         },
       });
 
@@ -5567,8 +5869,9 @@ function ExpressInspectionReport({
       const imageHeight = croppedCanvas.height * scale;
 
       // Center the visible report precisely.
+      // Center horizontally and maintain a controlled top margin.
       const x = (pageWidth - imageWidth) / 2;
-      const y = (pageHeight - imageHeight) / 2;
+      const y = 8; // 8mm top margin
 
       const imageData = croppedCanvas.toDataURL("image/jpeg", 0.95);
 
@@ -5747,8 +6050,8 @@ function ExpressInspectionReport({
 
         {/* REPORT ID */}
         <div className="express-report-id">
-          <strong>REPORT ID OR LEAD ID :- </strong>
-          {textOrDash(reportReference)}
+          <strong>REPORT ID OR LEAD ID :-</strong>
+          <span>{textOrDash(reportReference)}</span>
         </div>
 
         {/* PHOTO AND INSPECTION SUMMARY */}
@@ -5861,27 +6164,40 @@ function ExpressInspectionReport({
 
         {/* CONDITION / OBSERVATION */}
         <section className="express-condition-section">
-          <h2>CONDITION/OBSERVATION OF THE VEHICLE</h2>
+          <h2>
+            {getDynamicVehicleTypeHeading(
+              vehicleType,
+              vehicleInfo.vehicleCategory,
+              meta.vehicleType,
+            )}
+          </h2>
 
           {inspectionFields.length > 0 ? (
             <table className="express-condition-table">
               <tbody>
                 {rows.map((row, index) => (
                   <tr key={index}>
-                    {[row.first, row.second, row.third].map(
-                      (field, columnIndex) => (
-                        <td key={columnIndex}>
-                          {field && (
-                            <div className="express-condition-cell">
-                              <span>{field.fieldName}:</span>
-                              <strong style={statusStyle(field.fieldValue)}>
-                                {getStatusLabel(field.fieldValue)}
-                              </strong>
-                            </div>
-                          )}
-                        </td>
-                      ),
-                    )}
+                    <td>
+                      {row.first && (
+                        <div className="express-condition-cell">
+                          <span>{row.first.fieldName}:</span>
+                          <strong style={statusStyle(row.first.fieldValue)}>
+                            {getStatusLabel(row.first.fieldValue)}
+                          </strong>
+                        </div>
+                      )}
+                    </td>
+
+                    <td>
+                      {row.second && (
+                        <div className="express-condition-cell">
+                          <span>{row.second.fieldName}:</span>
+                          <strong style={statusStyle(row.second.fieldValue)}>
+                            {getStatusLabel(row.second.fieldValue)}
+                          </strong>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -6143,7 +6459,7 @@ function ExpressInspectionReport({
           width: 100%;
           max-width: 900px;
           margin: 0 auto;
-          padding: 26px;
+          padding: 14px;
           background: white;
           box-sizing: border-box;
           font-size: 11px;
@@ -6193,10 +6509,11 @@ function ExpressInspectionReport({
           font-weight: 700;
         }
 
-        .express-company-center {
+.express-company-center {
   min-width: 0;
   text-align: center;
   white-space: nowrap;
+  padding-left: 96px;
 }
 
 .express-company-center h1 {
@@ -6270,31 +6587,40 @@ function ExpressInspectionReport({
           padding: 5px 8px;
           font-size: 11px;
           font-weight: 700;
+          line-height: 1.2;
+          display: flex;
+          align-items: baseline;
+          gap: 5px;
           overflow-wrap: anywhere;
         }
 
-        .express-overview {
+        .express-report-id strong,
+        .express-report-id span {
+          display: inline-block;
+          line-height: 1.2;
+          vertical-align: middle;
+        }
+
+ .express-overview {
   display: grid;
   grid-template-columns: 44% 56%;
   border: 1px solid #111;
   border-top: 0;
-  min-height: 0;
   align-items: stretch;
+  min-height: 0;
 }
 
 .express-main-photo {
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  align-self: stretch;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start;
   padding: 0 !important;
-  margin: 0;
+  margin: 0 !important;
   box-sizing: border-box;
   border-right: 1px solid #111;
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
-  position: relative;
   overflow: hidden;
 }
 
@@ -6302,12 +6628,8 @@ function ExpressInspectionReport({
   display: block;
   width: 100% !important;
   height: 100% !important;
-  min-width: 0;
-  min-height: 0;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: cover !important;
-  object-position: center center !important;
+  object-fit: contain !important;
+  object-position: center;
   margin: 0 !important;
   padding: 0 !important;
 }
@@ -6426,7 +6748,7 @@ function ExpressInspectionReport({
 /* Chassis photo and surveyor signature side by side */
 .express-chassis-signature-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px;
+  grid-template-columns: minmax(0, 1fr) 210px;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -6447,7 +6769,7 @@ function ExpressInspectionReport({
 
 /* Signature on the right */
 .express-signature-inline {
-  width: 160px;
+  width: 210px;
   align-self: center;
   justify-self: end;
 }
@@ -6458,19 +6780,19 @@ function ExpressInspectionReport({
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
-  font-size: 8px;
+  font-size: 9px;
 }
 
-/* Slightly reduce signature image */
+/* Increase signature/stamp size for clear readability */
 .express-signature-inline .express-signature-image {
   display: block;
   width: auto;
-  max-width: 90px;
-  max-height: 28px;
+  max-width: 170px;
+  max-height: 58px;
   object-fit: contain;
-  margin: 0 auto 2px;
+  margin: 0 auto 3px;
 }
 
 /* Keep surveyor name and designation */
@@ -6541,7 +6863,9 @@ function ExpressInspectionReport({
         .express-details-table td,
         .express-condition-table td {
           border: 1px solid #111;
-          padding: 3px 6px;
+          padding: 3px 5px;
+          line-height: 1.15;
+          vertical-align: middle;
           text-align: left;
           vertical-align: middle;
           overflow-wrap: anywhere;
@@ -6588,7 +6912,7 @@ function ExpressInspectionReport({
 }
 
 .express-condition-table td {
-  width: 33.333%;
+  width: 50%;
   padding: 0;
   vertical-align: middle;
 }
@@ -6601,15 +6925,15 @@ function ExpressInspectionReport({
   align-items: baseline;
   flex-wrap: wrap;
   gap: 2px;
-  font-size: 9.5px;
-  line-height: 1.2;
+  font-size: 11px;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .express-condition-cell span,
 .express-condition-cell strong {
-  font-size: 9.5px;
-  line-height: 1.2;
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .express-condition-cell span {
@@ -6628,7 +6952,7 @@ function ExpressInspectionReport({
 
         .express-declaration {
           margin-top: 7px;
-          font-size: 9px;
+          font-size: 10px;
           line-height: 1.4;
           overflow-wrap: anywhere;
         }
@@ -6649,7 +6973,7 @@ function ExpressInspectionReport({
   flex: none;
   min-width: 0;
   margin: 0;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.3;
   overflow-wrap: normal;
   word-break: normal;
@@ -6715,29 +7039,28 @@ function ExpressInspectionReport({
 .express-photo-sheet-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
   gap: 14px;
   flex: 1;
+  align-content: start;
 }
 
 .express-photo-sheet-item {
+  width: 100%;
+  aspect-ratio: 4 / 3;
   min-width: 0;
   min-height: 0;
   margin: 0;
   padding: 0;
   border: 1px solid #cbd5e1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .express-photo-sheet-item img {
   display: block;
   width: 100%;
   height: 100%;
-  min-width: 0;
-  min-height: 0;
   object-fit: contain;
   object-position: center;
 }
@@ -6859,16 +7182,21 @@ function ExpressInspectionReport({
 }
 
 .express-main-photo {
-  height: 155px !important;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto !important;
   min-height: 0 !important;
-  padding: 4px !important;
+  align-self: start;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 .express-main-photo > img {
+  display: block;
+  width: 100% !important;
   height: 100% !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
+  object-position: center;
 }
 
 .express-summary {
@@ -6943,7 +7271,7 @@ function ExpressInspectionReport({
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 90px;
+  min-height: 0 !important;
 }
 
 .express-logo-dropzone {
@@ -7066,7 +7394,7 @@ function ExpressInspectionReport({
           }
             
 .express-condition-table td {
-  width: 33.333%;
+  width: 50%;
   padding: 0;
 }
 
@@ -7089,7 +7417,7 @@ function ExpressInspectionReport({
           .express-details-table td,
 
           .express-condition-section h2 {
-            margin-bottom: 10px;
+            margin-bottom: 5px;
           }
 
           .express-condition-cell {

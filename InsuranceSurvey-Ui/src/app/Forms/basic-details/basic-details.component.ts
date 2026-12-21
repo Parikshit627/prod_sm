@@ -260,7 +260,8 @@ private readonly specialIntimationTargets = new Set(['assistantName']);
       underwritingOfficeCode: [''],
       underwritingOfficeName: [''],
       underwritingOfficeAddress: [''],
-      asset: ['', [Validators.required, this.vehicleNumberValidator.bind(this)]],
+     // asset: ['', [Validators.required, this.vehicleNumberValidator.bind(this)]],
+     asset: ['', Validators.required],
       address: [''],
       claimNo: ['', {
         validators: [Validators.required],

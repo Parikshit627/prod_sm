@@ -30,6 +30,7 @@ import com.misc.model.MarineCommunicationModel;
 import com.misc.model.PolicyApiRequestModel;
 import com.misc.model.ResponseModel;
 import com.misc.service.CattelService;
+import com.misc.model.ReplicateMarineRequestModel;
 
 @RestController
 @RequestMapping("/cattle")
@@ -39,6 +40,18 @@ public class CattleController {
 
 	@Autowired
 	CattelService cattelService;
+
+	@PostMapping("/deleteReport")
+	public ResponseModel deleteReport(@RequestParam Long cattleIntimationGenId, @RequestParam String docName) {
+		log.info("Request : deleting report {} for cattleIntimationGenId: {}", docName, cattleIntimationGenId);
+		return cattelService.deleteCattleReport(cattleIntimationGenId, docName);
+	}
+
+	@PostMapping("/deleteAllReports")
+	public ResponseModel deleteAllReports(@RequestParam Long cattleIntimationGenId) {
+		log.info("Request : deleting all generated reports for cattleIntimationGenId: {}", cattleIntimationGenId);
+		return cattelService.deleteAllCattleReports(cattleIntimationGenId);
+	}
 
 	@PostMapping("/saveCattelIntimationDetails")
 	public ResponseModel saveCattelIntimationDetails(
@@ -954,6 +967,40 @@ public class CattleController {
 	    }
 
 	    return response;
+	}
+	//abhi start
+	@PostMapping("/createTempReplica")
+	public ResponseModel createTempReplica(@RequestBody ReplicateMarineRequestModel request) {
+	    return cattelService.createTempReplica(request);
+	}
+
+	@GetMapping("/getTempReplicas")
+	public ResponseModel getTempReplicas(
+	        @RequestParam(required = true) Long parentCattleIntimationGenId) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+	        if (parentCattleIntimationGenId == null || parentCattleIntimationGenId == 0L) {
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("parentCattleIntimationGenId must be provided.");
+	            return response;
+	        }
+
+	        response = cattelService.getTempReplicasByParentId(parentCattleIntimationGenId);
+
+	    } catch (Exception e) {
+	        log.error("Error executing getTempReplicas: {}", e.getMessage(), e);
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Error: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
+
+	@PostMapping("/replicateCattleRequest")
+	public ResponseModel replicateCattleRequest(@RequestBody ReplicateMarineRequestModel request) {
+	    return cattelService.replicateCattleRequest(request);
 	}
 
 }

@@ -54,4 +54,13 @@ public class TotalLossModel {
  	private BigDecimal  imtLiability;
  	private BigDecimal assessmentCashLossRepairsBasis;
  	private String jasperHtml;
+ // Individual section toggles
+ 	private Boolean showRepairs;
+ 	private Boolean showTotalLoss;
+ 	private Boolean showSalvageRC;
+ 	private Boolean showSalvageNoRC;
+ 	private Boolean showRTIRC;
+ 	private Boolean showRTINoRC;
+ 	private Boolean showCashLoss;
+ 	private Boolean showSummary;
 }

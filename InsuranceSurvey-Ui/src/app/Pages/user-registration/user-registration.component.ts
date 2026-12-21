@@ -251,6 +251,7 @@ if (!emailId || !emailId.includes('@')) {
   // Second API: Survey Service email API
   const emailPayload = {
   to: emailId,
+  cc: 'admin@technoviax.in',
   userName: userData.userName,
   createdBy: userData.userName,
   companyGenId: userData.companyRegGenId || userData.companyGenId,

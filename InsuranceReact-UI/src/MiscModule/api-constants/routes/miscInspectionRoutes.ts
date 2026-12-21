@@ -61,6 +61,9 @@ export const miscInspectionRoutes = {
    */
    Final_Document_Submission: "surveyWizad/finalDocumentSubmission",
 
+   Get_Express_Inspection_Sheet: "/inspection/getExpressInspectionSheet",
+   Save_Express_Inspection_Sheet: "/inspection/saveExpressInspectionSheet",
+
 
 
 } as const;

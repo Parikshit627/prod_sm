@@ -172,4 +172,8 @@ public class CommonConstants {
 	
 	//insception 
 	public static final String CASE_TYPE_VALUATION = "Valuation";
+	//kishore change of 09/12/2026
+	public static final String CASE_TYPE_PRE_INSPECTION = "Pre-Inspection";
+	public static final Integer STATUS_INSPECTION_COMPLETED = 40;
+	public static final Integer STATUS_VALUATION_COMPLETED = 41;
 }

@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Word (DOCX) optimised variant of request_letter_1.jrxml.
+     Same parameters / fields / data contract as the PDF template, but:
+       * flat, non-overlapping layout (JRDocxExporter maps elements to a Word table grid;
+         overlapping elements or absolute-position tricks break in Word)
+       * only 4 vertical column boundaries (15 | 107 | 285 | 390 | 540) -> clean, editable Word table
+       * signature image sits in the right column beside the For/surveyor rows (rowspan), '(Signature)' directly below it - same arrangement as the PDF
+       * label+value pairs merged into one styled paragraph where possible
+       * Arial instead of the Java logical font "SansSerif" (Word has no such font)
+       * no "Page X of Y" footer (Word paginates differently from Jasper, static numbers would be wrong) -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="request_letter_word" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="8aaa8b6b-ec6d-428e-a24c-5eb65595d8dd">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="One Empty Record"/>
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="net.sf.jasperreports.awt.ignore.missing.font" value="true"/>
+	<property name="net.sf.jasperreports.export.docx.flexible.row.height" value="true"/>
+	<style name="Base" isDefault="true" fontName="Arial" fontSize="10"/>
+	<style name="Label" forecolor="#1A1A1A" fontName="Arial" fontSize="11" isBold="true"/>
+	<style name="Value" forecolor="#000000" fontName="Arial" fontSize="11" isBold="true"/>
+	<style name="Body" forecolor="#000000" fontName="Arial" fontSize="11"/>
+	<style name="FinePrint" forecolor="#5A5A5A" fontName="Arial" fontSize="9" isItalic="true"/>
+	<style name="GridCell" fontName="Arial" fontSize="11">
+		<box topPadding="3" leftPadding="6" bottomPadding="3" rightPadding="6">
+			<pen lineWidth="0.5" lineStyle="Solid" lineColor="#A8A8A8"/>
+			<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#A8A8A8"/>
+			<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#A8A8A8"/>
+			<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#A8A8A8"/>
+			<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#A8A8A8"/>
+		</box>
+	</style>
+	<parameter name="titleParam" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false">
+		<defaultValueExpression><![CDATA[(net.sf.jasperreports.engine.JasperReport) null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="sign" class="java.io.InputStream" isForPrompting="false">
+		<defaultValueExpression><![CDATA[(java.io.InputStream) null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="logo" class="java.io.InputStream" isForPrompting="false">
+		<defaultValueExpression><![CDATA[(java.io.InputStream) null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="qr_link" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+	</parameter>
+	<parameter name="report_ref" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="subject" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["Submission of Pending Documents - List of Requirement (LOR)"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="insured_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="insured_address" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="lor_items" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="days_to_submit" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["07 (Seven)"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="surveyor" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="surveyor_phone_no" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="place" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="letter_date" class="java.util.Date" isForPrompting="false">
+		<defaultValueExpression><![CDATA[new java.util.Date()]]></defaultValueExpression>
+	</parameter>
+	<queryString>
+		<![CDATA[]]>
+	</queryString>
+	<field name="claim_no" class="java.lang.String"/>
+	<field name="date_of_loss" class="java.sql.Timestamp"/>
+	<field name="survey_type" class="java.lang.String"/>
+	<field name="current_status" class="java.lang.Integer"/>
+	<field name="policy_no" class="java.lang.String"/>
+	<field name="reg_no" class="java.lang.String"/>
+	<field name="insurer" class="java.lang.String"/>
+	<field name="insurer_address" class="java.lang.String"/>
+	<field name="title_phone_no" class="java.lang.Long"/>
+	<field name="branch_name" class="java.lang.String"/>
+	<field name="branch_abbreviation" class="java.lang.String"/>
+	<field name="full_name" class="java.lang.String"/>
+	<field name="title_email_id" class="java.lang.String"/>
+	<field name="title_license_number" class="java.lang.String"/>
+	<field name="title_pan_card" class="java.lang.String"/>
+	<field name="title_address" class="java.lang.String"/>
+	<field name="title_license_validity" class="java.sql.Date"/>
+	<field name="title_gst_no" class="java.lang.String"/>
+	<field name="title_other_phone_no" class="java.lang.Long"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="109" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="-5" width="555" height="110" uuid="e495bef8-96a7-4913-9773-c839e1431285">
+					<printWhenExpression><![CDATA[$P{titleParam} != null]]></printWhenExpression>
+				</reportElement>
+				<subreportParameter name="title_email_id">
+					<subreportParameterExpression><![CDATA[$F{title_email_id}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_license_number">
+					<subreportParameterExpression><![CDATA[$F{title_license_number}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_phone_no">
+					<subreportParameterExpression><![CDATA[$F{title_phone_no} == null ? "" : String.valueOf($F{title_phone_no})]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_license_validity">
+					<subreportParameterExpression><![CDATA[$F{title_license_validity}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_address">
+					<subreportParameterExpression><![CDATA[$F{title_address}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="logo">
+					<subreportParameterExpression><![CDATA[$P{logo}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_pan_card">
+					<subreportParameterExpression><![CDATA[$F{title_pan_card}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_gst_no">
+					<subreportParameterExpression><![CDATA[$F{title_gst_no}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="full_name">
+					<subreportParameterExpression><![CDATA[$F{full_name}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="qr_link">
+					<subreportParameterExpression><![CDATA[$P{qr_link}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="title_other_phone_no">
+					<subreportParameterExpression><![CDATA[$F{title_other_phone_no} == null ? "" : String.valueOf($F{title_other_phone_no})]]></subreportParameterExpression>
+				</subreportParameter>
+				<dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource()]]></dataSourceExpression>
+				<subreportExpression><![CDATA[$P{titleParam}]]></subreportExpression>
+			</subreport>
+		</band>
+	</title>
+	<detail>
+		<band height="596" splitType="Stretch">
+			<!-- LETTER heading -->
+			<staticText>
+				<reportElement style="Label" mode="Opaque" x="15" y="10" width="525" height="24" backcolor="#EFEFEF" uuid="1a9879e7-0d8a-462d-bdf0-273e7513d6b7"/>
+				<box topPadding="3" leftPadding="6" bottomPadding="3" rightPadding="6">
+					<pen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<topPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<leftPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<bottomPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<rightPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LETTER]]></text>
+			</staticText>
+			<!-- Report Ref. (label + value in one paragraph) -->
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="15" y="42" width="525" height="16" uuid="d51a77dd-2f14-44bb-8e28-54052eaa8a7a"/>
+				<textElement verticalAlignment="Middle" markup="styled"/>
+				<textFieldExpression><![CDATA["<style isBold=\"true\">Report Ref.:</style> " + ((($P{report_ref} == null || $P{report_ref}.trim().length() == 0)
+    ? ($F{claim_no} == null ? "" : $F{claim_no})
+    : $P{report_ref}).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))]]></textFieldExpression>
+			</textField>
+			<!-- To / CC -->
+			<staticText>
+				<reportElement style="Label" positionType="Float" x="15" y="66" width="270" height="16" uuid="62717a0f-cd89-49bc-83c7-8652a1b39698"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[To,]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Label" positionType="Float" x="285" y="66" width="255" height="16" uuid="aed47359-7a95-4140-bfbf-c9d36b02a0a9"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[CC,]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Value" positionType="Float" x="15" y="82" width="270" height="16" uuid="405d4e7f-2ff0-44f4-a85d-9fa7f84c2bfc"/>
+				<textElement verticalAlignment="Top"/>
+				<textFieldExpression><![CDATA[$P{insured_name} == null ? "" : $P{insured_name}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Value" positionType="Float" x="285" y="82" width="255" height="16" uuid="41f6b64e-819e-4c25-978d-761f68026f98"/>
+				<textElement verticalAlignment="Top"/>
+				<textFieldExpression><![CDATA[$F{insurer} == null ? "" : $F{insurer}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="15" y="98" width="270" height="30" uuid="ded3823e-caba-4880-a323-95f1e4a093c3"/>
+				<textElement verticalAlignment="Top">
+					<paragraph lineSpacing="Proportional" lineSpacingSize="1.1" rightIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{insured_address} == null ? "" : $P{insured_address}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="285" y="98" width="255" height="30" uuid="050d0239-dd3e-4584-9e1b-9cc2f7a24242"/>
+				<textElement verticalAlignment="Top">
+					<paragraph lineSpacing="Proportional" lineSpacingSize="1.1"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{insurer_address} == null ? "" : $F{insurer_address}]]></textFieldExpression>
+			</textField>
+			<!-- Subject (label + underlined value in one paragraph) -->
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="15" y="136" width="525" height="18" uuid="8b893c64-7594-4d00-9704-32967a892bbd"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle" markup="styled"/>
+				<textFieldExpression><![CDATA["<style isBold=\"true\">Sub.:</style> <style isBold=\"true\" isUnderline=\"true\">"
++ ($P{subject} == null ? "" : $P{subject}.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
++ "</style>"]]></textFieldExpression>
+			</textField>
+			<!-- Policy / claim grid: flat 4-column grid, no frames -->
+			<staticText>
+				<reportElement style="GridCell" positionType="Float" mode="Opaque" x="15" y="162" width="92" height="22" backcolor="#F4F4F4" uuid="54af8d5f-5885-4c5b-be7d-89207f5d9edc"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Policy No.]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="GridCell" positionType="Float" x="107" y="162" width="178" height="22" uuid="d7615fc4-cbf5-4047-afdd-e7b751a8bb9d"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{policy_no} == null ? "-" : $F{policy_no}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="GridCell" positionType="Float" mode="Opaque" x="285" y="162" width="105" height="22" backcolor="#F4F4F4" uuid="2221ef61-0810-41f1-9eb5-b408e09b7680"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Registration No.]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="GridCell" positionType="Float" x="390" y="162" width="150" height="22" uuid="d319cf74-4e31-4737-8afc-a82ccf46cea9"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{reg_no} == null ? "-" : $F{reg_no}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="GridCell" positionType="Float" mode="Opaque" x="15" y="184" width="92" height="22" backcolor="#F4F4F4" uuid="63dd8081-1eda-4f4d-a559-d783f27949f7"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Claim No.]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="GridCell" positionType="Float" x="107" y="184" width="178" height="22" uuid="f4c9ea73-3a99-487c-88e0-d55e5466f5b7"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{claim_no} == null ? "-" : $F{claim_no}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="GridCell" positionType="Float" mode="Opaque" x="285" y="184" width="105" height="22" backcolor="#F4F4F4" uuid="b8651d7f-828f-454c-86b3-44086f172d2c"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date of Loss]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="GridCell" positionType="Float" x="390" y="184" width="150" height="22" uuid="f4889460-bc7b-43bc-921d-fb07702055b6"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{date_of_loss} == null ? "-" : new java.text.SimpleDateFormat("dd-MM-yyyy").format($F{date_of_loss})]]></textFieldExpression>
+			</textField>
+			<!-- Salutation + body -->
+			<staticText>
+				<reportElement style="Label" positionType="Float" x="15" y="216" width="525" height="16" uuid="dab76b54-eafc-46f3-88d5-1963b88aa066"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[Respected Sir/Madam,]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="15" y="236" width="525" height="64" uuid="2d7b9216-9fa0-496a-a26a-3b959e9d21dd"/>
+				<textElement textAlignment="Justified" verticalAlignment="Top" markup="styled">
+					<paragraph lineSpacing="Proportional" lineSpacingSize="1.08" firstLineIndent="28"/>
+				</textElement>
+				<textFieldExpression><![CDATA["With reference to the captioned claim, the documents enumerated under the <style isBold=\"true\">List of Requirement (LOR)</style> given below are <style isBold=\"true\">still awaited</style> despite our earlier reminders. You are, therefore, requested to kindly arrange to submit the required documents at the earliest, preferably within <style isBold=\"true\">"
++ (($P{days_to_submit} == null || $P{days_to_submit}.trim().length() == 0) ? "07 (Seven)" : $P{days_to_submit}.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
++ " working days</style> from the date of receipt of this letter, and to <style isBold=\"true\">produce the vehicle for inspection</style>, if so required."]]></textFieldExpression>
+			</textField>
+			<!-- LOR -->
+			<staticText>
+				<reportElement style="Label" positionType="Float" x="15" y="308" width="525" height="16" uuid="341b9433-3daa-4e78-b14e-73b34c2d48f2"/>
+				<textElement verticalAlignment="Middle">
+					<font isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[LIST OF REQUIREMENT (LOR):]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Value" positionType="Float" mode="Opaque" x="15" y="326" width="525" height="84" backcolor="#FBFBFB" uuid="7e1cd6e5-cf4a-4c4a-808b-607d6b20d000"/>
+				<box topPadding="6" leftPadding="10" bottomPadding="6" rightPadding="10">
+					<pen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<topPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<leftPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<bottomPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+					<rightPen lineWidth="0.75" lineStyle="Solid" lineColor="#7A7A7A"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Top">
+					<paragraph lineSpacing="Proportional" lineSpacingSize="1.15"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($P{lor_items} == null || $P{lor_items}.trim().length() == 0)
+    ? "1.  Claim Form (duly filled in and signed)\n2.  Copy of Registration Certificate (RC)\n3.  Copy of Driving Licence (DL)\n4.  Copy of Policy\n5.  Copy of Bill"
+    : $P{lor_items}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Body" positionType="Float" x="15" y="418" width="525" height="52" uuid="9c7d6f59-312e-4595-af09-a2fd91855ebb"/>
+				<textElement textAlignment="Justified" verticalAlignment="Top" markup="styled">
+					<font isItalic="true"/>
+					<paragraph lineSpacing="Proportional" lineSpacingSize="1.08" firstLineIndent="28"/>
+				</textElement>
+				<text><![CDATA[Please note that in the event the required documents are not received within the aforesaid period, the claim papers may be <style isBold="true">forwarded to the Insurer</style> for further consideration on the basis of the <style isBold="true">documents available on record</style>, and the claim may be dealt with accordingly.]]></text>
+			</staticText>
+			<!-- Closing + signature block: stacked rows, nothing overlaps -->
+			<staticText>
+				<reportElement style="Body" positionType="Float" x="15" y="478" width="525" height="16" uuid="d91165f7-9d0b-415c-ac23-4845be79c9c7"/>
+				<textElement verticalAlignment="Middle">
+					<font isBold="true" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Thanking you and assuring you of our best services at all times.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Body" positionType="Float" x="15" y="500" width="375" height="14" forecolor="#5A5A5A" uuid="d8445f1e-c536-41f7-83f4-3355b03c6b39"/>
+				<textElement verticalAlignment="Middle">
+					<font isItalic="true"/>
+				</textElement>
+				<text><![CDATA[With Regards,]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Value" positionType="Float" x="15" y="516" width="375" height="18" uuid="140825be-31cf-42c4-b9c2-6bd0c076c514"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle"/>
+				<textFieldExpression><![CDATA[$F{full_name} == null ? "" : "For " + $F{full_name}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="RetainShape" hAlign="Right" vAlign="Bottom" onErrorType="Blank">
+				<reportElement positionType="Float" x="390" y="516" width="150" height="60" uuid="0a4b0c83-2420-4903-bea1-a8a9d9084ccd">
+					<printWhenExpression><![CDATA[$P{sign}!=null]]></printWhenExpression>
+				</reportElement>
+				<imageExpression><![CDATA[$P{sign}]]></imageExpression>
+			</image>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Value" positionType="Float" x="15" y="534" width="375" height="18" uuid="09fb2545-9283-494b-a34e-bef2d3084b47"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle"/>
+				<textFieldExpression><![CDATA[($P{surveyor} == null || $P{surveyor}.trim().length() == 0)
+    ? ""
+    : $P{surveyor} + (($P{surveyor_phone_no} == null || $P{surveyor_phone_no}.trim().length() == 0)
+        ? ""
+        : " (" + $P{surveyor_phone_no} + ")")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="FinePrint" positionType="Float" x="15" y="552" width="375" height="24" uuid="e655268b-1551-4f86-813f-616884a9a770"/>
+				<textElement verticalAlignment="Top"/>
+				<text><![CDATA[Licensed Surveyor & Loss Assessor]]></text>
+			</staticText>
+			<!-- Place | Date | (Signature) -->
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="15" y="576" width="270" height="16" uuid="b98204ac-8b66-4f38-b0ee-8185e4e399e6"/>
+				<textElement verticalAlignment="Middle" markup="styled"/>
+				<textFieldExpression><![CDATA["<style isBold=\"true\">Place:</style> " + ($P{place} == null ? "" : $P{place}.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Body" positionType="Float" x="285" y="576" width="105" height="16" uuid="e8a9b15f-aed1-46b6-8c5a-33ed5ae496d0"/>
+				<textElement verticalAlignment="Middle" markup="styled"/>
+				<textFieldExpression><![CDATA["<style isBold=\"true\">Date:</style> " + ($P{letter_date} == null ? "" : new java.text.SimpleDateFormat("dd-MM-yyyy").format($P{letter_date}))]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Label" positionType="Float" x="390" y="576" width="150" height="16" uuid="78a93641-eafe-43a4-b145-2bf9a5f961fe"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font isItalic="true"/>
+				</textElement>
+				<text><![CDATA[(Signature)]]></text>
+			</staticText>
+		</band>
+	</detail>
+</jasperReport>

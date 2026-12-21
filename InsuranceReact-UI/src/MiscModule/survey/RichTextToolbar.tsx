@@ -19,7 +19,7 @@ interface RichTextToolbarProps {
     currentFocusedElement: HTMLElement | null;
     activeFormats: Set<string>;
     onCommand: (command: string, value?: string) => void;
-    onPrint: () => void;
+    onPrint?: () => void;
     onImageUpload: () => void;
 }
 
@@ -157,18 +157,21 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = React.memo(({
                     />
                 </div>
 
-                {/* Print */}
-                <div className="flex items-center">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={onPrint}
-                        className="w-7 h-7 p-0"
-                        title="Print Document"
-                    >
-                        <Printer className="w-3.5 h-3.5" />
-                    </Button>
-                </div>
+                {/* Print is intentionally hidden on section forms; report
+                    generation/download belongs to the Report Generation tab. */}
+                {onPrint && (
+                    <div className="flex items-center">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onPrint}
+                            className="w-7 h-7 p-0"
+                            title="Print Document"
+                        >
+                            <Printer className="w-3.5 h-3.5" />
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );

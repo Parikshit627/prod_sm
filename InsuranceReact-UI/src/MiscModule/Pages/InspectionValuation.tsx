@@ -1,4 +1,4 @@
-import React, {
+﻿import React, {
   useState,
   useRef,
   useCallback,
@@ -1159,7 +1159,7 @@ const fetchSurveyorSignUUID = async () => {
         // Fresh inspection, never saved before -> prefill from vehicle master details
         await fetchInspectionDetails();
       } else {
-        await fetchSurveyorSignUUID(); // ← ye line add karo
+        await fetchSurveyorSignUUID(); // â† ye line add karo
       }
     })();
   }, [inspectionGenId, referenceNo]);
@@ -1763,7 +1763,7 @@ const fetchSurveyorSignUUID = async () => {
         <div className="w-[210mm] mx-auto mt-4 flex justify-end items-center gap-2 print:hidden">
           <Button
             onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
+            className="h-10 min-w-[160px] rounded-md border-2 border-[#1565c0] bg-[#e3f2fd] px-6 font-semibold text-black shadow-sm hover:bg-[#bbdefb] disabled:bg-slate-200 disabled:text-black disabled:opacity-100"
           >
             <Save className="w-4 h-4" />
             Save Now

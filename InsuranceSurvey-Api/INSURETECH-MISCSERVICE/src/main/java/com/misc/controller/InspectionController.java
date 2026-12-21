@@ -6,13 +6,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.misc.model.ExpressInspectionMasterModel;
+import com.misc.model.ExpressInspectionSheetModel;
 import com.misc.model.InspectionCardMasterModel;
 import com.misc.model.InspectionDetailModel;
 import com.misc.model.InspectionValuationModel;
@@ -179,7 +183,282 @@ public class InspectionController {
         return response;
     }
     
+ // EXPRESS AUTOMOBILE - START kishore 03-12-2026
+
+    @GetMapping("/getExpressInspectionMaster")
+    public ResponseModel getExpressInspectionMaster(
+            @RequestParam(required = true) String cardType,
+            @RequestParam(required = true) String companyGenId) {
+
+        String method = "getExpressInspectionMaster";
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info(
+                    "Request: Fetching Express inspection master. Method: {}, CardType: {}, CompanyGenId: {}",
+                    method, cardType, companyGenId
+            );
+
+            if (cardType == null || cardType.trim().isEmpty()
+                    || companyGenId == null || companyGenId.trim().isEmpty()) {
+
+                log.warn(
+                        "Validation failed in {}. CardType or CompanyGenId is missing.",
+                        method
+                );
+
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid cardType or companyGenId");
+                return response;
+            }
+
+            response = inspectionService.getExpressInspectionMaster(
+                    cardType.trim(), companyGenId.trim()
+            );
+
+            log.info(
+                    "Response: Express inspection master fetch completed. Method: {}, CardType: {}, CompanyGenId: {}, Status: {}",
+                    method, cardType, companyGenId, response.getHttpStatus()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Error occurred in {} while fetching Express inspection master. CardType: {}, CompanyGenId: {}",
+                    method, cardType, companyGenId, e
+            );
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error fetching Express inspection master: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+
+
+    @PostMapping("/saveExpressInspectionMaster")
+    public ResponseModel saveExpressInspectionMaster(
+            @RequestBody ExpressInspectionMasterModel request) {
+
+        String method = "saveExpressInspectionMaster";
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info(
+                    "Request: Saving Express inspection master. Method: {}, CardType: {}, CompanyGenId: {}",
+                    method,
+                    request != null ? request.getCardType() : null,
+                    request != null ? request.getCompanyGenId() : null
+            );
+
+            if (request == null
+                    || request.getCardType() == null
+                    || request.getCardType().trim().isEmpty()
+                    || request.getCompanyGenId() == null
+                    || request.getCompanyGenId().trim().isEmpty()) {
+
+                log.warn("Validation failed in {}. Invalid Express master request.", method);
+
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid Express inspection master request");
+                return response;
+            }
+
+            response = inspectionService.saveExpressInspectionMaster(request);
+
+            log.info(
+                    "Response: Express inspection master save completed. Method: {}, CardType: {}, CompanyGenId: {}, Status: {}",
+                    method,
+                    request.getCardType(),
+                    request.getCompanyGenId(),
+                    response.getHttpStatus()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Error occurred in {} while saving Express inspection master. CardType: {}, CompanyGenId: {}",
+                    method,
+                    request != null ? request.getCardType() : null,
+                    request != null ? request.getCompanyGenId() : null,
+                    e
+            );
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error saving Express inspection master: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+
+
+    @GetMapping("/getExpressInspectionSheet")
+    public ResponseModel getExpressInspectionSheet(
+            @RequestParam(required = true) Long inspectionGenId,
+            @RequestParam(required = true) String cardType,
+            @RequestParam(required = true) String companyGenId) {
+
+        String method = "getExpressInspectionSheet";
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info(
+                    "Request: Fetching Express inspection sheet. Method: {}, InspectionGenId: {}, CardType: {}, CompanyGenId: {}",
+                    method, inspectionGenId, cardType, companyGenId
+            );
+
+            if (inspectionGenId == null || inspectionGenId <= 0
+                    || cardType == null || cardType.trim().isEmpty()
+                    || companyGenId == null || companyGenId.trim().isEmpty()) {
+
+                log.warn(
+                        "Validation failed in {}. Invalid InspectionGenId, CardType or CompanyGenId.",
+                        method
+                );
+
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid Express inspection sheet request parameters");
+                return response;
+            }
+
+            response = inspectionService.getExpressInspectionSheet(
+                    inspectionGenId, cardType.trim(), companyGenId.trim()
+            );
+
+            log.info(
+                    "Response: Express inspection sheet fetch completed. Method: {}, InspectionGenId: {}, CardType: {}, CompanyGenId: {}, Status: {}",
+                    method, inspectionGenId, cardType, companyGenId, response.getHttpStatus()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Error occurred in {} while fetching Express inspection sheet. InspectionGenId: {}, CardType: {}, CompanyGenId: {}",
+                    method, inspectionGenId, cardType, companyGenId, e
+            );
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error fetching Express inspection sheet: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+
+
+    @PostMapping("/saveExpressInspectionSheet")
+    public ResponseModel saveExpressInspectionSheet(
+            @RequestBody ExpressInspectionSheetModel request) {
+
+        String method = "saveExpressInspectionSheet";
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info(
+                    "Request: Saving Express inspection sheet. Method: {}, InspectionGenId: {}, CardType: {}, CompanyGenId: {}",
+                    method,
+                    request != null ? request.getInspectionGenId() : null,
+                    request != null ? request.getCardType() : null,
+                    request != null ? request.getCompanyGenId() : null
+            );
+
+            if (request == null
+                    || request.getInspectionGenId() == null
+                    || request.getInspectionGenId() <= 0
+                    || request.getCardType() == null
+                    || request.getCardType().trim().isEmpty()
+                    || request.getCompanyGenId() == null
+                    || request.getCompanyGenId().trim().isEmpty()) {
+
+                log.warn(
+                        "Validation failed in {}. Invalid Express inspection sheet payload.",
+                        method
+                );
+
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Invalid Express inspection sheet request");
+                return response;
+            }
+
+            response = inspectionService.saveExpressInspectionSheet(request);
+
+            log.info(
+                    "Response: Express inspection sheet save completed. Method: {}, InspectionGenId: {}, CardType: {}, CompanyGenId: {}, Status: {}",
+                    method,
+                    request.getInspectionGenId(),
+                    request.getCardType(),
+                    request.getCompanyGenId(),
+                    response.getHttpStatus()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Error occurred in {} while saving Express inspection sheet. InspectionGenId: {}, CardType: {}, CompanyGenId: {}",
+                    method,
+                    request != null ? request.getInspectionGenId() : null,
+                    request != null ? request.getCardType() : null,
+                    request != null ? request.getCompanyGenId() : null,
+                    e
+            );
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error saving Express inspection sheet: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+
+    // EXPRESS AUTOMOBILE - END kishore 03-12-2026
     
+  //kishore start 09/12/2026
+	
+  	@PostMapping("/updateInspectionStatus")
+  	public ResponseModel updateInspectionStatus(
+  	        @RequestParam(required = false) Long inspectionGenId,
+  	        @RequestParam(required = false) String referenceNo,
+  	        @RequestParam(defaultValue = "26") Integer status,
+  	        @RequestParam(required = false) String updatedBy) {
+  	    String methodName = "updateInspectionStatus";
+  	    ResponseModel response = new ResponseModel();
+  	    try {
+  	        if ((inspectionGenId == null || inspectionGenId == 0L)
+  	                && (referenceNo == null || referenceNo.trim().isEmpty())) {
+  	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+  	            response.setMessage("inspectionGenId or referenceNo is required");
+  	            return response;
+  	        }
+  	        response = inspectionService.updateInspectionStatus(inspectionGenId, referenceNo, status, updatedBy);
+  	    } catch (Exception e) {
+  	        log.error("Error in {} : {}", methodName, e.getMessage(), e);
+  	        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+  	        response.setMessage("Error : " + e.getLocalizedMessage());
+  	    }
+  	    return response;
+  	}
+  	
+  	@PostMapping(value = "/saveInspectionReport", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  	public ResponseModel saveInspectionReport(
+  	        @RequestParam("file") MultipartFile file,
+  	        @RequestParam("inspectionGenId") Long inspectionGenId,
+  	        @RequestParam(value = "docName", defaultValue = "Invoice_report") String docName) {
+  	    String methodName = "saveInspectionReport";
+  	    ResponseModel response = new ResponseModel();
+  	    try {
+  	        log.info("Request : Saving Inspection Report for inspectionGenId : {}, docName : {} | Method Name : {} | Class : {}",
+  	                inspectionGenId, docName, methodName, this.getClass());
+
+  	        response = inspectionService.saveInspectionReport(file, inspectionGenId, docName);
+
+  	        log.info("Response : Completed saveInspectionReport for inspectionGenId : {} with status : {} | Method Name : {} | Class : {}",
+  	                inspectionGenId, response.getHttpStatus(), methodName, this.getClass());
+  	    } catch (Exception e) {
+  	        log.error("Error in {} for inspectionGenId : {} | Message : {} | Class : {}",
+  	                methodName, inspectionGenId, e.getMessage(), this.getClass(), e);
+  	        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+  	        response.setMessage("Error : " + e.getLocalizedMessage());
+  	    }
+  	    return response;
+  	}
+  	
+  	//kishore end
+  	
+  	
     //aayush start
     @GetMapping("/getInspectionDashboardData")
 public ResponseModel getInspectionDashboardData(

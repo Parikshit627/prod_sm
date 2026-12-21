@@ -85,6 +85,9 @@ export const miscReportRoutes = {
    */
   Save_Cattle_Report: 'cattle/saveCattleReport',
 
+  Delete_All_Cattle_Reports: 'cattle/deleteAllReports',
+  Delete_Cattle_Report: 'cattle/deleteReport',
+
   /**
    * Get File By Reference No And Uid
    * Route: restore/getFileByReferenceNoAndUid

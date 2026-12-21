@@ -472,6 +472,44 @@ public ResponseModel cancelRequest(@RequestBody cancelRequestModel request) {
 
         return response;
     }
+
+ // Admin Today Dashboard API - Role ID 008
+ @GetMapping("/getAdminTodayDashboardData")
+ public ResponseModel getAdminTodayDashboardData(
+         @RequestParam String userSurveyorLoginId,
+         @RequestParam(required = false) String companyRegGenId,
+         @RequestParam List<String> roleId,
+         @RequestParam(required = false) List<String> dashboardRange,
+         @RequestParam String branchId,
+         @RequestParam(required = false) String selectedCompanyGenId) {
+
+     try {
+         if (!roleId.contains("008") || roleId.contains("007")) {
+             ResponseModel response = new ResponseModel();
+             response.setHttpStatus(HttpStatus.FORBIDDEN);
+             response.setMessage("Access denied. Admin role required.");
+             return response;
+         }
+
+         return userSurveyorService.getAdminTodayDashboardData(
+                 userSurveyorLoginId,
+                 companyRegGenId,
+                 roleId,
+                 dashboardRange,
+                 branchId,
+                 selectedCompanyGenId
+         );
+
+     } catch (Exception e) {
+         log.error("Error fetching Admin Today Dashboard Data", e);
+
+         ResponseModel response = new ResponseModel();
+         response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+         response.setMessage("Failed to fetch Admin Today Dashboard Data");
+         return response;
+     }
+ }
+
 }
 
 

@@ -190,7 +190,9 @@ public class OrientalServiceImpl extends AbstractMasterRepository implements Ori
 
 			if (token != null && !token.isBlank()) {
 
-				Map<String, String> headers = Map.of("Authorization", "Bearer " + token);
+				Map<String, String> headers = new HashMap<>();
+				headers.put("Authorization", "Bearer " + token);
+				headers.put("X-SOURCE", CommonConstants.X_SOURCE);
 
 				Map<String, String> encryptedRequest = Map.of("payload", encryptedString);
 
@@ -256,6 +258,158 @@ public class OrientalServiceImpl extends AbstractMasterRepository implements Ori
 		}
 		return response;
 	}
+	//abhi start
+
+@Override
+public ResponseModel fetchCattleClaimDetails(
+        String claimNo, String accessBy, String companyGenId) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        // 1. Fetch claim details
+        ResponseModel claimResponse =
+                viewClaim(claimNo, accessBy, companyGenId);
+
+        if (claimResponse == null
+                || !HttpStatus.OK.equals(claimResponse.getHttpStatus())) {
+            return claimResponse;
+        }
+
+        Map<String, Object> claimResponseData =
+                (Map<String, Object>) claimResponse.getData();
+
+        if (claimResponseData == null) {
+            response.setHttpStatus(HttpStatus.NO_CONTENT);
+            response.setMessage("Claim details not found.");
+            return response;
+        }
+
+        Map<String, Object> claimFetchDetail =
+                (Map<String, Object>) claimResponseData.get("claimFetchDetail");
+
+        if (claimFetchDetail == null) {
+            response.setHttpStatus(HttpStatus.NO_CONTENT);
+            response.setMessage("Oriental claim details are empty.");
+            return response;
+        }
+
+        // 2. Get policy number
+        Object policyNumberValue = claimFetchDetail.get("policyNumber");
+
+        String policyNumber = policyNumberValue == null
+                ? ""
+                : policyNumberValue.toString().trim();
+
+        if (policyNumber.isEmpty()) {
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage(
+                    "Policy number not found in Oriental claim details.");
+            return response;
+        }
+
+        // 3. Prepare policy request (same format as existing Motor flow)
+        Map<String, Object> policyRequest = new HashMap<>();
+        policyRequest.put("poilcyNumber", policyNumber);
+        policyRequest.put("proposalNumber", "");
+
+        String jsonString =
+                objectMapper.writeValueAsString(policyRequest);
+
+        String encryptedString = Encryption.encryptPayload(
+                jsonString,
+                CommonConstants.ORIENTAL_KEY_TYPE
+        );
+
+        // 4. Generate token
+        String token = generateAccessToken.getToken(
+                CommonConstants.ORIENTAL_INCURENCE_COMPANY,
+                accessBy,
+                companyGenId
+        );
+
+        if (token == null || token.isBlank()) {
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Unable to generate Oriental access token.");
+            return response;
+        }
+
+        Map<String, String> headers =
+                Map.of("Authorization", "Bearer " + token);
+
+        Map<String, String> encryptedRequest =
+                Map.of("payload", encryptedString);
+
+        // 5. Prepare helper model (same as existing Motor flow)
+        HttpCallHelperModel<Map> helperModel =
+                new HttpCallHelperModel<>();
+
+        helperModel.setAccessBy(accessBy);
+        helperModel.setCallKey(claimNo);
+        helperModel.setDesc(
+                CommonConstants.ORIENTAL_INCURENCE_COMPANY
+                + " : Cattle claim policy details"
+        );
+        helperModel.setCompanyGenId(companyGenId);
+
+        // 6. Fetch policy details
+        ResponseEntity<Map> policyResponse = httpCallHelper.post(
+                orientalPolicyDetailsViewUrl,
+                encryptedRequest,
+                headers,
+                Map.class,
+                helperModel
+        );
+
+        if (policyResponse == null || policyResponse.getBody() == null) {
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage(
+                    "Empty response received from Oriental policy API.");
+            return response;
+        }
+
+        Map<String, Object> policyResponseBody =
+                policyResponse.getBody();
+
+        Object apiStatus = policyResponseBody.get("status");
+
+        if (policyResponse.getStatusCode() != HttpStatus.OK
+                || apiStatus == null
+                || !"SUCCESS".equalsIgnoreCase(apiStatus.toString())) {
+
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Unable to fetch Oriental policy details.");
+            response.setData(policyResponseBody);
+            return response;
+        }
+
+        // 7. Return both responses without changing Motor flow
+        Map<String, Object> result = new HashMap<>();
+        result.put("claimFetchDetail", claimFetchDetail);
+        result.put("policyFetchDetail", policyResponseBody);
+
+        response.setData(result);
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage(
+                "Oriental Cattle claim and policy details fetched successfully.");
+
+    } catch (Exception e) {
+        log.error(
+                "Error fetching Oriental Cattle claim details: {}",
+                e.getMessage(),
+                e
+        );
+
+        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+        response.setMessage(
+                "Error fetching Cattle claim details: "
+                + e.getLocalizedMessage()
+        );
+    }
+
+    return response;
+}
+
 
 	@Override
 	@Transactional(rollbackOn = Exception.class)

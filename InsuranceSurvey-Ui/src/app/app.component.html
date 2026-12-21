@@ -10,3 +10,41 @@
     <router-outlet></router-outlet>
   </div>
 </div>
+<!-- Persistent Live Meeting -->
+<div
+  class="persistent-live-meeting"
+  *ngIf="liveMeetingService.meetingActive$ | async"
+  [hidden]="liveMeetingService.meetingMinimized$ | async">
+
+  <div class="live-control-header">
+    <span>Live Stream Controls</span>
+
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Minimize Meeting"
+      matTooltipPosition="above"
+      (click)="liveMeetingService.minimizeMeeting()">
+
+      <mat-icon>minimize</mat-icon>
+    </button>
+  </div>
+
+  <app-live-meeting></app-live-meeting>
+</div>
+
+<!-- Restore Live Meeting -->
+<button
+  *ngIf="
+    (liveMeetingService.meetingActive$ | async) &&
+    (liveMeetingService.meetingMinimized$ | async)
+  "
+  mat-raised-button
+  color="primary"
+  class="live-stream-restore-btn"
+  type="button"
+  (click)="liveMeetingService.restoreMeeting()">
+
+  <mat-icon>videocam</mat-icon>
+  Return to Live Stream
+</button>

@@ -1399,6 +1399,7 @@ if (dashboardType != null) {
         motorWhere.append(" AND u.currentStatus NOT IN (26, 30) ");
         cattleWhere.append(" AND u.currentStatus NOT IN (26, 30) ");
     }
+    
 }
 
 	        TypedQuery<AllModuleRequestResponseModel> mQuery =
@@ -1867,6 +1868,97 @@ public ResponseModel getAllSurveyorCompanies() {
     } catch (Exception e) {
 
         log.error("Error fetching all surveyor companies", e);
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+
+@Override
+public ResponseModel getAdminTodayDashboardData(
+        String userSurveyorLoginId,
+        String companyRegGenId,
+        List<String> roleId,
+        List<String> dashboardRange,
+        String branchId,
+        String selectedCompanyGenId) {
+
+    ResponseModel response = new ResponseModel();
+    List<UserSurveyorBasicDetails> resultList = new ArrayList<>();
+
+    try {
+        // Admin role validation
+        if (roleId == null || !roleId.contains("008") || roleId.contains("007")) {
+            response.setHttpStatus(HttpStatus.FORBIDDEN);
+            response.setMessage("Access denied. Admin role required.");
+            return response;
+        }
+
+        // Pagination
+        int offset = Integer.parseInt(dashboardRange.get(0));
+        int limit = Integer.parseInt(dashboardRange.get(1));
+
+        // Branch filter
+        Long branchIdLong = null;
+
+        if (branchId != null
+                && !branchId.trim().isEmpty()
+                && !"null".equalsIgnoreCase(branchId.trim())) {
+            branchIdLong = Long.parseLong(branchId.trim());
+        }
+
+     // Admin default: All companies
+        String effectiveCompanyGenId = null;
+
+        // If admin selects a company, filter only that company
+        if (selectedCompanyGenId != null
+                && !selectedCompanyGenId.trim().isEmpty()
+                && !"null".equalsIgnoreCase(selectedCompanyGenId.trim())) {
+
+            effectiveCompanyGenId = selectedCompanyGenId.trim();
+        }
+
+        LocalDate today = LocalDate.now();
+
+        // Fetch only today's cases using createdDate
+        List<UserSurveyorBasicDetails> cases =
+        		userSurveyorBasicDetailsRepo.findAdminTodayDashboardData(
+        		        effectiveCompanyGenId,
+        		        offset,
+        		        limit,
+        		        branchIdLong,
+        		        today
+        		);
+
+        // Add status and link history
+        for (UserSurveyorBasicDetails user : cases) {
+
+            Status status = statusRepo.findByStatusId(user.getCurrentStatus());
+
+            if (status != null) {
+                user.setStatus(status.getDescription());
+            }
+
+            List<LinkGeneratedHistory> linkHistory =
+                    linkGeneratedHistoryRepo
+                    .findByInsuranceClaimIdAndCompanyGenId(
+                            user.getInsuranceClaimId(),
+                            user.getCompanyGenId()
+                    );
+
+            user.setLinkGeneratedHistory(linkHistory);
+
+            resultList.add(user);
+        }
+
+        response.setData(resultList);
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Admin Today Dashboard Data Found");
+
+    } catch (Exception e) {
+        log.error("Error in getAdminTodayDashboardData", e);
         response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         response.setMessage("Error: " + e.getLocalizedMessage());
     }

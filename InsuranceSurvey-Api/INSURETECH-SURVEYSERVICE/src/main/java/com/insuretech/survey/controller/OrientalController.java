@@ -93,6 +93,45 @@ public class OrientalController {
 		return response;
 	}
 
+@GetMapping("/fetchCattleClaimDetails")
+public ResponseModel fetchCattleClaimDetails(
+        @RequestParam String claimNo,
+        @RequestParam String accessBy,
+        @RequestParam String companyGenId,
+        @RequestParam String company) {
+
+    String methodName = "fetchCattleClaimDetails";
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (claimNo == null || claimNo.isBlank()
+                || accessBy == null || accessBy.isBlank()
+                || companyGenId == null || companyGenId.isBlank()
+                || company == null || company.isBlank()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Invalid parameter");
+            return response;
+        }
+
+        if (company.equalsIgnoreCase(CommonConstants.ORIENTAL_ABBREVIATION)) {
+            response = orientalServiceImpl.fetchCattleClaimDetails(
+                    claimNo, accessBy, companyGenId);
+        } else {
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Invalid company");
+        }
+
+    } catch (Exception e) {
+        log.error("Error fetching Cattle claim details: {}", e.getMessage(), e);
+        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+        response.setMessage("Error: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+
 	@GetMapping("/createClaimRequest")
 	public ResponseModel createClaimRequest(@RequestParam String claimNo, @RequestParam String accessBy,
 			@RequestParam String companyGenId, @RequestParam String company) {
@@ -298,4 +337,5 @@ public class OrientalController {
 //	    return orientalServiceImpl.uploadDocumentToOrientalS3(s3Url, fileData, fileExtension);
 //	}
 
+	
 }

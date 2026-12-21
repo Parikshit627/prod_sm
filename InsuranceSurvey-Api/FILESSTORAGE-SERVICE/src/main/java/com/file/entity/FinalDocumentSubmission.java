@@ -1,6 +1,7 @@
 package com.file.entity;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -24,7 +25,6 @@ public class FinalDocumentSubmission {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long documentId;
-
 	private String docUuid;
     private String docName;
     private String docType;
@@ -35,5 +35,11 @@ public class FinalDocumentSubmission {
     private Long insurenceGenId;
     private String uploadType;
     private String ticketId;
-    
+    private Boolean saveStatus;
+    private LocalDateTime saveStatusChangedAt;
+    private Integer page;
+    private Integer slot; 
+    private Integer pageSize;
+    private Boolean isDeleted;
 }
+

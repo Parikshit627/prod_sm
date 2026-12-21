@@ -367,7 +367,7 @@ const [showValuation, setShowValuation] = React.useState(true);
         };
 
         const isProduction = window.location.hostname.includes('surveymaster');
-        const baseUrl = isProduction ? 'https://surveymaster.in' : 'https://motosurvey.in';
+        const baseUrl = window.location.origin;
 
         const assetNumber = cattleIntimationDetails?.assetDetail || '';
         const companyGenId = localStorage.getItem('companyGenId') || '';
@@ -501,7 +501,7 @@ const handleValuationAmount = (value: string) => {
             position: relative;
             overflow: hidden;
             box-sizing: border-box;
-            padding: 5mm 11mm 4mm 11mm;
+            padding: 4mm 11mm 3mm 11mm;
             margin: 0 auto 5mm auto;
             box-shadow: 0 0 4px rgba(0,0,0,0.15);
             
@@ -529,13 +529,53 @@ const handleValuationAmount = (value: string) => {
           .vr-bullet-row { display: flex; font-size: 10pt; line-height: 1.25; }
           .vr-bullet-arrow { width: 5mm; flex-shrink: 0; color: #1a56db; font-weight: 700; }
           .vr-bullet-label { width: 40mm; flex-shrink: 0; color: #1a56db; font-weight: 600; }
-          .vr-bullet-value {
-            flex: 1; border: 1px solid #cfd8e3; padding: 0.3mm 2mm; min-height: 3.2mm;
-          }
+          
+.vr-bullet-value {
+  flex: 1;
+  border: 1px solid #cfd8e3;
+  padding: 0.8mm 3mm !important;
+  min-height: 4.2mm;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  line-height: 1.25;
+}
+
           .vr-bullet-value.hl { background: #fdf3cf; }
           .vr-bullet-sub { font-size: 9.5pt; color: #888; padding-left: 40mm; margin-top: -0.5mm; }
 
           .vr-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 0.5mm; }
+
+
+/* Compact tables on Page 1 to fit within A4 */
+.valuation-page:first-child .vr-page1-table {
+  margin-bottom: 0.3mm !important;
+}
+
+.valuation-page:first-child .vr-page1-table td,
+.valuation-page:first-child .vr-page1-table th {
+  padding: 0.8mm 1.5mm !important;
+  line-height: 1.2 !important;
+  vertical-align: middle;
+}
+
+/* General Details */
+.valuation-page:first-child .vr-page1-table .vr-kv {
+  padding: 0.5mm 1.5mm !important;
+}
+
+/* Page 1 - Add proper spacing before section headings */
+.valuation-page:first-child .vr-section-red {
+  margin: 2.5mm 0 1mm 0 !important;
+  padding-top: 0.5mm !important;
+  padding-bottom: 0.5mm !important;
+}
+
+/* Reduce spacing around letterhead */
+.valuation-page:first-child .vr-letterhead {
+  margin-bottom: 0;
+}
+
           .vr-table td, .vr-table th { border: 1px solid #9aa7b5; padding: 0.8mm 1mm; vertical-align: top; }
           .vr-table-head td { font-weight: 700; background: #eef3fa; }
 
@@ -596,6 +636,76 @@ const handleValuationAmount = (value: string) => {
   user-select: none;
   pointer-events: none;
 }
+
+/* ==========================================
+   PAGE 2 - PROPER INTERNAL PADDING
+   ========================================== */
+
+/* Outer page spacing */
+.valuation-doc > .valuation-page:nth-child(2) {
+  padding: 7mm 13mm 6mm 13mm !important;
+}
+
+/* Section headings */
+.valuation-doc > .valuation-page:nth-child(2) .vr-section-red {
+  padding: 1.5mm 1mm !important;
+  margin: 1mm 0 !important;
+}
+
+/* Accidental comments table */
+.valuation-doc > .valuation-page:nth-child(2) .vr-table {
+  margin-bottom: 2mm !important;
+}
+
+.valuation-doc > .valuation-page:nth-child(2) .vr-table td {
+  padding: 1.5mm 2mm !important;
+  line-height: 1.35 !important;
+  vertical-align: middle !important;
+}
+
+/* Notes section */
+.valuation-doc > .valuation-page:nth-child(2) .vr-notes-list {
+  margin-bottom: 2mm !important;
+}
+
+.valuation-doc > .valuation-page:nth-child(2) .vr-notes-row {
+  padding: 1.5mm 2mm !important;
+  line-height: 1.35 !important;
+  gap: 1mm;
+}
+
+/* Comment and IDV boxes */
+.valuation-doc > .valuation-page:nth-child(2) .vr-box {
+  margin: 2mm 0 !important;
+}
+
+.valuation-doc > .valuation-page:nth-child(2) .vr-box-row {
+  padding: 2mm 3mm !important;
+  line-height: 1.4 !important;
+}
+
+/* Recommendation */
+.valuation-doc > .valuation-page:nth-child(2) .vr-small {
+  padding: 1mm 1.5mm !important;
+  line-height: 1.4 !important;
+}
+
+/* Valuation table */
+.valuation-doc > .valuation-page:nth-child(2) .vr-valuation-table td {
+  padding: 2.5mm 3mm !important;
+  line-height: 1.4 !important;
+}
+
+/* Footer and signature */
+.valuation-doc > .valuation-page:nth-child(2) .vr-footer {
+  margin-top: 3mm !important;
+  padding: 1mm 1.5mm !important;
+}
+
+.valuation-doc > .valuation-page:nth-child(2) .vr-sign-block {
+  margin-top: 3mm !important;
+}
+
 
           @media print {
             @page { size: A4; margin: 0; }
@@ -722,7 +832,7 @@ const handleValuationAmount = (value: string) => {
             <span {...editableProps('verification-note')}>{f['verification-note']}</span>
           </div>
 
-          <table className="vr-table">
+          <table className="vr-table vr-page1-table">
             <tbody>
               <tr>
                 <td style={{ width: '4%' }} className="vr-bold">A.</td>
@@ -751,7 +861,7 @@ const handleValuationAmount = (value: string) => {
           <div className="vr-section-red">
             GENERAL DETAILS AS PER RC: Owner: <span {...editableProps('general-details-owner')}>{f['general-details-owner']}</span>
           </div>
-          <table className="vr-table">
+          <table className="vr-table vr-page1-table">
             <tbody>
               <tr><KVCell label="Reg. No." bold {...kv('gd-reg-no')} /><KVCell label="Model." {...kv('gd-model')} /></tr>
               <tr><KVCell label="DOR" {...kv('gd-dor')} /><KVCell label="Color" bold {...kv('gd-color')} /></tr>
@@ -771,7 +881,7 @@ const handleValuationAmount = (value: string) => {
           
 
           <div className="vr-section-red">INSURANCE CHECK:</div>
-          <table className="vr-table">
+          <table className="vr-table vr-page1-table">
             <tbody>
               <tr><KVCell label="Insurance Co." bold {...kv('ins-company')} /><KVCell label="IDV" bold {...kv('ins-idv')} /></tr>
               <tr><KVCell label="Policy No." bold {...kv('ins-policy-no')} /><KVCell label="NCB %" {...kv('ins-ncb')} /></tr>

@@ -28,4 +28,8 @@ public interface EngineeringService {
     // Replica method for Engineering
     ResponseModel replicateEngineeringRequest(ReplicateMarineRequestModel request);
     //kishore end
+ // Temporary Reference APIs for Engineering
+    ResponseModel createTempReplica(ReplicateMarineRequestModel request);
+
+    ResponseModel getTempReplicasByParentId(Long parentCattleIntimationGenId);
 }

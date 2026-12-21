@@ -190,7 +190,7 @@ export function DynamicPhotoWizard() {
   const [imageUuid, setImageUuid] = useState<string | null>(null);
   const [uploadedDocument, setUploadedDocument] = useState<string[]>([]);
 
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<GalleryItem | null>(null);
   const [zoomLevel, setZoomLevel] = useState(1);
 
   // Survey Details state - stores form data from SurveyDetailsModal
@@ -438,31 +438,45 @@ export function DynamicPhotoWizard() {
         );
 
         // Transform images from API to GalleryItem format
-        const transformedPhotos: GalleryItem[] = imagesResponse.data.map(
-          (file, index) => ({
-            id: `api-photo-${index}-${file.docName}`,
-            name: file.docName.replace(/\.[^/.]+$/, ""), // Remove extension
-            type: file.uploadType === "photo" ? "photo" : "video",
-            imageUrl: `data:image/${file.docType};base64,${file.base64Data}`,
-            category: "initial", // Default category
-            source: "api" as const,
-            uuid: file.docUuid,
-          }),
+        const transformedPhotos: GalleryItem[] = (
+          imagesResponse.data ?? []
+        ).map(
+          (file, index) => {
+            const isVideo = file.uploadType !== "photo";
+            const docType = String(file.docType || "jpeg").toLowerCase();
+            const base64Url = `data:${isVideo ? "video" : "image"}/${docType};base64,${file.base64Data}`;
+            return {
+              id: `api-photo-${index}-${file.docName}`,
+              name: file.docName.replace(/\.[^/.]+$/, ""), // Remove extension
+              type: isVideo ? "video" : "photo",
+              imageUrl: isVideo ? undefined : base64Url,
+              videoUrl: isVideo ? base64Url : undefined,
+              category: "initial", // Default category
+              source: "api" as const,
+              uuid: file.docUuid,
+            };
+          },
         );
 
         // Transform documents from API to GalleryItem format
-        const transformedDocuments: GalleryItem[] = documentsResponse.data.map(
-          (file, index) => ({
-            id: `api-document-${index}-${file.docName}`,
-            name: file.docName.replace(/\.[^/.]+$/, ""), // Remove extension
-            type: "document",
-            imageUrl: `data:image/${file.docType};base64,${file.base64Data}`,
-            category: "initial", // Default category
-            source: "api" as const,
-            documentType: file.docType.toUpperCase(),
-            isPDF: file.docType.toLowerCase() === "pdf",
-            uuid: file.docUuid,
-          }),
+        const transformedDocuments: GalleryItem[] = (
+          documentsResponse.data ?? []
+        ).map(
+          (file, index) => {
+            const docType = String(file.docType || "pdf").toLowerCase();
+            const isPDF = docType === "pdf";
+            return {
+              id: `api-document-${index}-${file.docName}`,
+              name: file.docName.replace(/\.[^/.]+$/, ""), // Remove extension
+              type: "document",
+              imageUrl: `data:${isPDF ? "application/pdf" : `image/${docType}`};base64,${file.base64Data}`,
+              category: "initial", // Default category
+              source: "api" as const,
+              documentType: docType.toUpperCase(),
+              isPDF,
+              uuid: file.docUuid,
+            };
+          },
         );
 
         setApiPhotos(transformedPhotos);
@@ -525,33 +539,43 @@ export function DynamicPhotoWizard() {
       );
 
       if (tab === "photos") {
-        const transformedPhotos: GalleryItem[] = files.map((file, index) => ({
-          id: `api-photo-${page}-${index}-${file.docName}`,
-          name: file.docName.replace(/\.[^/.]+$/, ""),
-          type: file.uploadType === "photo" ? "photo" : "video",
-          imageUrl: `data:image/${file.docType};base64,${file.base64Data}`,
-          category: "initial",
-          source: "api" as const,
-          uuid: file.docUuid,
-        }));
+        const transformedPhotos: GalleryItem[] = files.map((file, index) => {
+          const isVideo = file.uploadType !== "photo";
+          const docType = String(file.docType || "jpeg").toLowerCase();
+          const base64Url = `data:${isVideo ? "video" : "image"}/${docType};base64,${file.base64Data}`;
+          return {
+            id: `api-photo-${page}-${index}-${file.docName}`,
+            name: file.docName.replace(/\.[^/.]+$/, ""),
+            type: isVideo ? "video" : "photo",
+            imageUrl: isVideo ? undefined : base64Url,
+            videoUrl: isVideo ? base64Url : undefined,
+            category: "initial",
+            source: "api" as const,
+            uuid: file.docUuid,
+          };
+        });
 
         setApiPhotos(transformedPhotos);
         setHasNextPhotoPage(files.length === GALLERY_PAGE_SIZE);
         setPhotoPage(page);
       } else {
         const transformedDocuments: GalleryItem[] = files.map(
-          (file, index) => ({
-            id: `api-document-${page}-${index}-${file.docName}`,
-            name: file.docName.replace(/\.[^/.]+$/, ""),
-            type: "document",
-            imageUrl: file.base64Data
-              ? `data:application/pdf;base64,${file.base64Data}`
-              : "",
-            category: "initial",
-            source: "api" as const,
-            uuid: file.docUuid,
-            isPDF: file.docType === "pdf",
-          }),
+          (file, index) => {
+            const docType = String(file.docType || "pdf").toLowerCase();
+            const isPDF = docType === "pdf";
+            return {
+              id: `api-document-${page}-${index}-${file.docName}`,
+              name: file.docName.replace(/\.[^/.]+$/, ""),
+              type: "document",
+              imageUrl: file.base64Data
+                ? `data:${isPDF ? "application/pdf" : `image/${docType}`};base64,${file.base64Data}`
+                : "",
+              category: "initial",
+              source: "api" as const,
+              uuid: file.docUuid,
+              isPDF,
+            };
+          },
         );
 
         setApiDocuments(transformedDocuments);
@@ -2145,7 +2169,7 @@ export function DynamicPhotoWizard() {
             selectedItems={selectedItems}
             setSelectedItems={setSelectedItems}
             onPreviewItem={(item) => {
-              setPreviewImage(item.imageUrl || null);
+              setPreviewItem(item);
               setZoomLevel(1);
             }}
             //  onDeleteFile={handleDeleteFile}
@@ -2357,54 +2381,91 @@ export function DynamicPhotoWizard() {
           </div>
         </div>
       )}
-      {previewImage && (
-        <div
-          onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-[90vw] max-h-[90vh]"
-          >
-            {/* ZOOM BUTTONS */}
-            <div className="absolute -top-16 left-0 z-[10000] flex gap-3">
-              {/* ZOOM IN */}
-              <button
-                onClick={() => setZoomLevel((prev) => Math.min(prev + 0.2, 5))}
-                className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
-              >
-                +
-              </button>
+      {previewItem &&
+        (() => {
+          const previewSrc =
+            previewItem.type === "video"
+              ? previewItem.videoUrl || previewItem.imageUrl || ""
+              : previewItem.imageUrl || previewItem.videoUrl || "";
+          const isVideo = previewItem.type === "video";
+          const isPdf =
+            previewItem.isPDF ||
+            (typeof previewItem.imageUrl === "string" &&
+              previewItem.imageUrl.startsWith("data:application/pdf"));
 
-              {/* ZOOM OUT */}
-              <button
-                onClick={() =>
-                  setZoomLevel((prev) => Math.max(prev - 0.2, 0.5))
-                }
-                className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
-              >
-                −
-              </button>
-            </div>
-
-            {/* CLOSE BUTTON */}
-            <button
-              onClick={() => setPreviewImage(null)}
-              className="absolute -top-16 right-0 bg-red-600 hover:bg-red-700 text-white w-14 h-14 flex items-center justify-center rounded-xl shadow-2xl transition-all z-[10000]"
+          return (
+            <div
+              onClick={() => setPreviewItem(null)}
+              className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center"
             >
-              <X className="w-8 h-8" />
-            </button>
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative max-w-[90vw] max-h-[90vh]"
+              >
+                <div className="absolute -top-16 left-0 z-[10000] flex gap-3">
+                  <button
+                    onClick={() =>
+                      setZoomLevel((prev) => Math.min(prev + 0.2, 5))
+                    }
+                    className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+                  >
+                    +
+                  </button>
 
-            {/* IMAGE */}
-            <img
-              src={previewImage}
-              alt=""
-              className="max-w-full max-h-[90vh] rounded-xl transition-transform duration-200"
-              style={{ transform: `scale(${zoomLevel})` }}
-            />
-          </div>
-        </div>
-      )}
+                  <button
+                    onClick={() =>
+                      setZoomLevel((prev) => Math.max(prev - 0.2, 0.5))
+                    }
+                    className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+                  >
+                    −
+                  </button>
+
+                  {isPdf && (
+                    <a
+                      href={previewSrc}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 h-12 rounded-xl text-sm font-semibold flex items-center justify-center"
+                    >
+                      Open in new tab
+                    </a>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setPreviewItem(null)}
+                  className="absolute -top-16 right-0 bg-red-600 hover:bg-red-700 text-white w-14 h-14 flex items-center justify-center rounded-xl shadow-2xl transition-all z-[10000]"
+                >
+                  <X className="w-8 h-8" />
+                </button>
+
+                {isPdf ? (
+                  <iframe
+                    src={previewSrc}
+                    title={previewItem.name}
+                    className="w-[85vw] h-[85vh] bg-white rounded-xl"
+                  />
+                ) : isVideo ? (
+                  <video
+                    src={previewSrc}
+                    controls
+                    autoPlay
+                    className="max-w-full max-h-[90vh] rounded-xl transition-transform duration-200"
+                    style={{ transform: `scale(${zoomLevel})` }}
+                  />
+                ) : (
+                  <img
+                    src={previewSrc}
+                    alt={previewItem.name}
+                    className="max-w-full max-h-[90vh] rounded-xl transition-transform duration-200"
+                    style={{ transform: `scale(${zoomLevel})` }}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })()}
     </div>
   );
 }

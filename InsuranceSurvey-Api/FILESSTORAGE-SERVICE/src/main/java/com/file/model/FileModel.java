@@ -10,5 +10,6 @@ public class FileModel {
 	private byte[] fileByte;
 	private String originalFilename;
 	private String contentType;
+	private String docName;
 	
 }

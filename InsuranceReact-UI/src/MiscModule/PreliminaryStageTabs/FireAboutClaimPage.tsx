@@ -670,9 +670,7 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
             // Determine base URL based on environment
             const isProduction =
               window.location.hostname.includes("surveymaster");
-            const baseUrl = isProduction
-              ? "https://surveymaster.in"
-              : "https://motosurvey.in";
+            const baseUrl = window.location.origin;
 
             console.log("[FireAboutClaimPage] Environment detection:");
             console.log("  - Hostname:", window.location.hostname);

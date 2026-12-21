@@ -19,7 +19,7 @@ import com.misc.model.CattleScheduleTabModel;
 import com.misc.model.MarineCommunicationModel;
 import com.misc.model.PolicyApiRequestModel;
 import com.misc.model.ResponseModel;
-
+import com.misc.model.ReplicateMarineRequestModel;
 public interface CattelService {
 
 	ResponseModel saveCattelIntimationDetails(CattleIntimationDetailsModel cattelIntimationDetailsModel);
@@ -71,6 +71,10 @@ public interface CattelService {
 	ResponseModel getCattleParameters(Long cattleIntimationGenId);
 
 	ResponseModel saveCattleReport(MultipartFile htmlFile,Long cattleIntimationGenId,String docName);
+
+	ResponseModel deleteAllCattleReports(Long cattleIntimationGenId);
+
+	ResponseModel deleteCattleReport(Long cattleIntimationGenId, String docName);
 	
 	ResponseModel saveCattleAnnexureChecklist(CattleAnnexureChecklistModel cattleAnnexureChecklistModel);
 	
@@ -85,4 +89,10 @@ public interface CattelService {
 	ResponseModel getCommunicationByType(String nonMotorType);
 	
 	ResponseModel getConclusionByType(String nonMotorType);
+	//
+	ResponseModel createTempReplica(ReplicateMarineRequestModel request);
+
+	ResponseModel getTempReplicasByParentId(Long parentCattleIntimationGenId);
+
+	ResponseModel replicateCattleRequest(ReplicateMarineRequestModel request);
 }

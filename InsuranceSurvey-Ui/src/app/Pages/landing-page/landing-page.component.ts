@@ -382,27 +382,33 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   goToLogin() {
     if (!this.isBrowser) return;
-    window.location.href = 'https://motosurvey.in/insuretech/login';
+    window.location.href = '/insuretech/login';
   }
 
   goToAiInspection() {
     if (!this.isBrowser) return;
-    window.location.href = 'https://motosurvey.in/ai-wizard/';
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    window.location.href = isLocal
+      ? 'http://localhost:5173/ai-wizard/'
+      : `${window.location.origin}/ai-wizard/`;
   }
 
   goToPortalLogin() {
     if (!this.isBrowser) return;
-    window.location.href = 'https://motosurvey.in/reactLoginForm';
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    window.location.href = isLocal
+      ? 'http://localhost:3000/login'
+      : `${window.location.origin}/reactLoginForm`;
   }
 
   clickContact() {
     if (!this.isBrowser) return;
-    window.location.href = 'https://surveymaster.in/insuretech/home/contact_us';
+    window.location.href = '/insuretech/home/contact_us';
   }
 
   clickPrivacyPolicy() {
     if (!this.isBrowser) return;
-    window.location.href = 'https://surveymaster.in/insuretech/home/privacy_policy';
+    window.location.href = '/insuretech/home/privacy_policy';
   }
 
   ngAfterViewInit() {

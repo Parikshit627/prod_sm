@@ -13,7 +13,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule,FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { CommonService } from 'src/app/service/common.service';
 import { OnChanges, SimpleChanges } from '@angular/core';
@@ -156,7 +156,7 @@ const PREVIEW_TEMPLATE = `
 
   <p class="tlctl-title"><strong><u>Total Loss Calculation</u></strong> (<span class="tlctl-field" data-field="Policy_Type">&lt;Policy_Type&gt;</span>)</p>
 
-  <div class="tlctl-block" data-block="repairs">
+<div class="tlctl-block" data-block="repairs" data-section="showRepairs">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text with-col">
@@ -172,7 +172,7 @@ const PREVIEW_TEMPLATE = `
     <p class="tlctl-note">Remark: <em>The above Net assessed is <strong>without dismantling</strong> of the vehicle. The Net assessed Amount may exceed after dismantling of the same as the damages to the <strong>Steering system</strong>, <strong>Front suspension internal parts</strong>, <strong>Power steering pump</strong> etc. cannot be ruled out which may fetch around Rs. <strong><span class="tlctl-field" data-field="Dismantling_Est">XXXXXXX.XX</span></strong> /-.</em></p>
   </div>
 
-  <div class="tlctl-block" data-block="tl">
+  <div class="tlctl-block" data-block="tl" data-section="showTotalLoss">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on TOTAL LOSS Basis:</u></strong></span>
@@ -185,7 +185,7 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="sal-rc">
+  <div class="tlctl-block" data-block="sal-rc" data-section="showSalvageRC">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on NET OF SALVAGE LOSS Basis with RC:</u></strong></span>
@@ -199,7 +199,7 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="sal-norc">
+  <div class="tlctl-block" data-block="sal-norc" data-section="showSalvageNoRC">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on NET OF SALVAGE LOSS Basis without RC:</u></strong></span>
@@ -213,7 +213,7 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="rti-rc" data-req="rti">
+  <div class="tlctl-block" data-block="rti-rc" data-section="showRTIRC" data-req="rti">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on Return to invoice Basis with RC:</u></strong></span>
@@ -226,7 +226,7 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="rti-norc" data-req="rti">
+  <div class="tlctl-block" data-block="rti-norc" data-section="showRTINoRC" data-req="rti">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on Return to invoice Basis without RC:</u></strong></span>
@@ -239,7 +239,7 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="cl" data-req="cl">
+  <div class="tlctl-block" data-block="cl" data-section="showCashLoss" data-req="cl">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Assessment on CASH LOSS on Repairs Basis:</u></strong></span>
@@ -270,46 +270,23 @@ const PREVIEW_TEMPLATE = `
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="summary">
+<div class="tlctl-block" data-block="summary" data-section="showSummary">
     <p class="tlctl-section-head">
       <span class="tlctl-bullet" aria-hidden="true">➢</span>
       <span class="tlctl-heading-text"><strong><u>Summary of ASSESSMENT</u></strong></span>
     </p>
     <table class="tlctl-calc num-list" width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr class="num-row"><td class="tlctl-label">Assessment on <strong>Repairs Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Repair_Basis">&lt;Total_Repair_Basis&gt;</span></strong></td></tr>
-      <tr class="num-row"><td class="tlctl-label">Assessment on <strong>TOTAL LOSS Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_TL_Basis">&lt;Total_TL_Basis&gt;</span></strong></td></tr>
-      <tr class="num-row"><td class="tlctl-label">Assessment on <strong>NET OF SALVAGE LOSS Basis with RC</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis">&lt;Total_Salvage_Basis&gt;</span></strong></td></tr>
-      <tr class="num-row"><td class="tlctl-label">Assessment on <strong>NET OF SALVAGE LOSS Basis without RC</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC">&lt;Total_Salvage_Basis_WO_RC&gt;</span></strong></td></tr>
-      <tr class="num-row" data-req="rti"><td class="tlctl-label">Assessment on <strong>Return to invoice Basis with RC:</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_RTI">&lt;Total_Salvage_Basis_RTI&gt;</span></strong></td></tr>
-      <tr class="num-row" data-req="rti"><td class="tlctl-label">Assessment on <strong>Return to invoice Basis without RC:</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC_RTI">&lt;Total_Salvage_Basis_WO_RC_RTI&gt;</span></strong></td></tr>
-      <tr class="num-row" data-req="cl"><td class="tlctl-label">Assessment on <strong>CASH LOSS on Repairs Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_CL_Basis">&lt;Total_CL_Basis&gt;</span></strong></td></tr>
+      <tr class="num-row" data-section="showRepairs"><td class="tlctl-label">Assessment on <strong>Repairs Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Repair_Basis">&lt;Total_Repair_Basis&gt;</span></strong></td></tr>
+      <tr class="num-row" data-section="showTotalLoss"><td class="tlctl-label">Assessment on <strong>TOTAL LOSS Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_TL_Basis">&lt;Total_TL_Basis&gt;</span></strong></td></tr>
+      <tr class="num-row" data-section="showSalvageRC"><td class="tlctl-label">Assessment on <strong>NET OF SALVAGE LOSS Basis with RC</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis">&lt;Total_Salvage_Basis&gt;</span></strong></td></tr>
+     <tr class="num-row" data-section="showSalvageNoRC"><td class="tlctl-label">Assessment on <strong>NET OF SALVAGE LOSS Basis without RC</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC">&lt;Total_Salvage_Basis_WO_RC&gt;</span></strong></td></tr>
+     <tr class="num-row" data-req="rti" data-section="showRTIRC"><td class="tlctl-label">Assessment on <strong>Return to invoice Basis with RC:</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_RTI">&lt;Total_Salvage_Basis_RTI&gt;</span></strong></td></tr>
+    <tr class="num-row" data-req="rti" data-section="showRTINoRC"><td class="tlctl-label">Assessment on <strong>Return to invoice Basis without RC:</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC_RTI">&lt;Total_Salvage_Basis_WO_RC_RTI&gt;</span></strong></td></tr>
+      <tr class="num-row" data-req="cl" data-section="showCashLoss"><td class="tlctl-label">Assessment on <strong>CASH LOSS on Repairs Basis</strong></td><td class="tlctl-value" align="right"><strong><span class="tlctl-field" data-field="Total_CL_Basis">&lt;Total_CL_Basis&gt;</span></strong></td></tr>
     </table>
   </div>
 
-  <div class="tlctl-block" data-block="reco">
-    <p class="tlctl-section-head">
-      <span class="tlctl-bullet" aria-hidden="true">➢</span>
-      <span class="tlctl-heading-text"><strong><u>RECOMMENDATIONS:</u></strong></span>
-    </p>
-    <p class="tlctl-recommendation">The Net assessed Amount on repairs basis is <strong>not exceeding</strong> the prescribed limit of <strong>CTL</strong> i.e. <strong>75% of the IDV</strong>. The matter was discussed with at your *** officials and as instructed I worked out the insurers Net assessed Amount on different mode of settlement as above.</p>
-    <ol class="tlctl-reco-list">
-      <li>The Net assessed Amount of insurers (without dismantling of the vehicle) on <strong>REPAIR BASIS</strong> worked out is Rs. <strong><span class="tlctl-field" data-field="Total_Repair_Basis">&lt;Total_Repair_Basis&gt;</span></strong> and is liable to increase further, therefore is <em>uneconomical</em>.</li>
-      <li>The Net assessed Amount of insurers on <strong>TOTAL LOSS BASIS</strong> worked out is Rs. <strong><span class="tlctl-field" data-field="Total_TL_Basis">&lt;Total_TL_Basis&gt;</span></strong>. To this expenses to collect/scrutinize/store/advertise/sell the salvage, which would be <em>uneconomical</em>.</li>
-      <li>The Net assessed Amount for insurers on <strong>NET OF SALVAGE LOSS BASIS WITH RC</strong> worked out to Rs. <strong><span class="tlctl-field" data-field="Total_Salvage_Basis">&lt;Total_Salvage_Basis&gt;</span></strong> is the most <strong>economical</strong> mode of settlement for the insurers, if the decision to disposal of salvage is taken within stipulated time limit.</li>
-      <li>The Net assessed Amount for insurers on <strong>NET OF SALVAGE LOSS BASIS WITHOUT RC</strong> worked out to Rs. <strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC">&lt;Total_Salvage_Basis_WO_RC&gt;</span></strong> is the most <strong>economical</strong> mode of settlement for the insurers, if the decision to disposal of salvage is taken within stipulated time limit.</li>
-      <li data-req="rti">The Net assessed Amount for insurers on <strong>NET ASSESSED ON RETURN TO INVOICE BASIS WITH RC</strong> worked out to <strong><span class="tlctl-field" data-field="Total_Salvage_Basis_RTI">&lt;Total_Salvage_Basis_RTI&gt;</span></strong> is the most <strong>economical</strong> mode of settlement for the insurers, if the decision to disposal of salvage is taken within stipulated time limit.</li>
-      <li data-req="rti">The Net assessed Amount for insurers on <strong>NET ASSESSED ON RETURN TO INVOICE BASIS WITHOUT RC</strong> worked out to <strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC_RTI">&lt;Total_Salvage_Basis_WO_RC_RTI&gt;</span></strong> is another mode of settlement for the insurers if RC is cancelled and decision to disposal of salvage is taken within stipulated time limit.</li>
-      <li data-req="cl">The Net assessed Amount for insurers on <strong>CASH LOSS BASIS</strong> i.e. Rs. <strong><span class="tlctl-field" data-field="Total_CL_Basis">&lt;Total_CL_Basis&gt;</span></strong> will be the most economical hence <strong>RECOMMENDED</strong>, however insurers may suitably decide.</li>
-    </ol>
-  </div>
-
-  <div class="tlctl-block" data-block="notes">
-    <ul class="tlctl-bullet-list">
-      <li><em>I have tried my best to obtain the highest available market price for the <strong>Wreck</strong>, however in case the insurer gets greater value the assessment may be revised accordingly at your end.</em></li>
-      <li><em>The consent letter from the Insured to settle the claim on <strong>Net of Salvage loss basis</strong> for Rs. <strong><span class="tlctl-field" data-field="Total_Salvage_Basis">&lt;Total_Salvage_Basis&gt;</span></strong> is to be obtained at your end. If the claim is settled on Net of Salvage loss basis the policy will have to be cancelled with immediate effect without refund of any premium.</em></li>
-      <li><em>The consent letter from the Insured to settle the claim on <strong>Net of Salvage loss basis</strong> for Rs. <strong><span class="tlctl-field" data-field="Total_Salvage_Basis_RTI">&lt;Total_Salvage_Basis_RTI&gt;</span> with RC and RTI</strong> and Rs. <strong><span class="tlctl-field" data-field="Total_Salvage_Basis_WO_RC_RTI">&lt;Total_Salvage_Basis_WO_RC_RTI&gt;</span> without RC and RTI</strong> is obtained and enclosed herewith.</em></li>
-    </ul>
-  </div>
+ 
 
 </div>
 `;
@@ -317,11 +294,15 @@ const PREVIEW_TEMPLATE = `
 /* ═══════════════════════════════════════════════════════════════
    COMPONENT
    ═══════════════════════════════════════════════════════════════ */
-
+interface CustomField {
+  customFieldId?: number;
+  name: string;
+  value: string;
+}
 @Component({
   selector: 'app-total-loss-calculator',
   standalone: true,
-imports: [CommonModule, ReactiveFormsModule],  
+imports: [CommonModule, ReactiveFormsModule, FormsModule],  
 templateUrl: './total-loss-calculator.component.html',
   styleUrls: ['./total-loss-calculator.component.scss'],
 })
@@ -373,6 +354,7 @@ showDeletePopup = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private initTimer?: ReturnType<typeof setTimeout>;
 referenceNo: string = '';
+customFields: CustomField[] = [];
   /* Host classes replace the standalone page's  body.no-rti / body.no-cl  */
   @HostBinding('class.no-rti') get noRti(): boolean {
     return !this.rtiOn;
@@ -411,6 +393,15 @@ excessClause: [''],
       imt23_wo_tax: [''],
       rtiToggle: [false],
       clToggle: [false],
+      // Individual section toggles
+showRepairs: [true],
+showTotalLoss: [true],
+showSalvageRC: [true],
+showSalvageNoRC: [true],
+showRTIRC: [true],
+showRTINoRC: [true],
+showCashLoss: [true],
+showSummary: [true],
     });
 
     try {
@@ -420,7 +411,7 @@ excessClause: [''],
       this.bridgeChannel = null;
     }
   }
-
+  private recommendationHtml = '';
   get rtiOn(): boolean {
     return !!this.form.controls['rtiToggle'].value;
   }
@@ -430,19 +421,20 @@ excessClause: [''],
   }
 
   /* ─────────── lifecycle ─────────── */
-
-  ngOnInit(): void {
+ngOnInit(): void {
   this.referenceNo = localStorage.getItem('referenceNo') || '';
-
-  console.log('Total Loss Reference No:', this.referenceNo);
 
   this.valueSub = this.form.valueChanges.subscribe(() => this.compute());
 
   this.compute();
 
+  // First check whether Total Loss is already saved
   if (this.referenceNo) {
-    this.getTotalLossData();
-  }
+  this.getTotalLossData();
+  this.getTotalLossCustomFields();
+} else {
+  this.getRecommendationTemplate();
+}
 }
 
 ngOnChanges(changes: SimpleChanges): void {
@@ -525,6 +517,32 @@ confirmDeleteTotalLoss(): void {
 
         if (res?.httpStatus === 'OK') {
 
+          this.service.postService(
+  API_PATH.Delete_All_Total_Loss_Custom_Fields +
+  encodeURIComponent(this.referenceNo),
+  {}
+).subscribe({
+
+  next: (customRes: any) => {
+
+    if (customRes?.httpStatus === 'OK' ||
+        customRes?.httpStatus === 200) {
+
+      this.customFields = [];
+      this.refreshInlinePreview();
+      this.cdr.detectChanges();
+
+    } else {
+      console.error('Custom fields delete failed:', customRes);
+    }
+
+  },
+
+  error: (error: any) => {
+    console.error('Delete all custom fields error:', error);
+  }
+
+});
           this.form.reset({
             idv: '0.00',
             idv_rti: '0.00',
@@ -689,7 +707,32 @@ confirmDeleteTotalLoss(): void {
     }, 500);
   }
 
-  private getTotalLossData(): void {
+    /** GET the active recommendation template and re-render the preview with it. */
+ private getRecommendationTemplate(): void {
+
+  this.service
+    .getService(API_PATH.Get_Total_Loss_Recommendation_Template, '')
+    .subscribe({
+      next: (res: any) => {
+
+        if (res?.httpStatus === 'OK' && res?.data) {
+
+          this.recommendationHtml =
+            res.data.recommendationHtml ??
+            res.data.recommendation_html ??
+            '';
+
+          this.refreshInlinePreview();
+
+          this.cdr.detectChanges();
+        }
+      },
+      error: (error: any) => {
+        console.error('Recommendation template error:', error);
+      }
+    });
+}
+private getTotalLossData(): void {
   this.service
     .getService(
       API_PATH.Get_Total_Loss,
@@ -697,14 +740,71 @@ confirmDeleteTotalLoss(): void {
     )
     .subscribe({
       next: (res: any) => {
-        console.log('Total Loss GET Response:', res);
-
         if (res?.httpStatus === 'OK' && res?.data) {
+
+          // Saved calculator values
           this.patchTotalLossData(res.data);
+
+          // Saved HTML comes in jasperHtml
+          const savedHtml = res.data.jasperHtml || '';
+
+          const recoIndex = savedHtml.indexOf('RECOMMENDATIONS:');
+
+          if (recoIndex !== -1) {
+            const startIndex = savedHtml.lastIndexOf('<br/>', recoIndex);
+            this.recommendationHtml = savedHtml.substring(
+              startIndex !== -1 ? startIndex : recoIndex
+            );
+          } else {
+            this.getRecommendationTemplate();
+            return;
+          }
+
+          this.refreshInlinePreview();
+          this.cdr.detectChanges();
+
+        } else {
+          this.getRecommendationTemplate();
         }
       },
+      error: () => {
+        this.getRecommendationTemplate();
+      }
+    });
+}
+private getTotalLossCustomFields(): void {
+
+  if (!this.referenceNo) {
+    this.customFields = [];
+    return;
+  }
+
+  this.service
+    .getService(
+      API_PATH.Get_Total_Loss_Custom_Fields,
+      encodeURIComponent(this.referenceNo)
+    )
+    .subscribe({
+      next: (res: any) => {
+
+        if (res?.httpStatus === 'OK' && Array.isArray(res.data)) {
+
+         this.customFields = res.data.map((field: any) => ({
+  customFieldId: field.customFieldId ?? field.id,
+  name: field.name ?? field.fieldName ?? '',
+  value: field.value ?? field.fieldValue ?? ''
+}));
+
+        } else {
+          this.customFields = [];
+        }
+
+        this.refreshInlinePreview();
+        this.cdr.detectChanges();
+      },
       error: (error: any) => {
-        console.log('No Total Loss data found:', error);
+        console.error('Custom fields fetch error:', error);
+        this.customFields = [];
       }
     });
 }
@@ -736,6 +836,15 @@ private patchTotalLossData(data: any): void {
 
       clToggle: !!data.cashLoss,
 
+      showRepairs: data.showRepairs ?? true,
+showTotalLoss: data.showTotalLoss ?? true,
+showSalvageRC: data.showSalvageRC ?? true,
+showSalvageNoRC: data.showSalvageNoRC ?? true,
+showRTIRC: data.showRTIRC ?? true,
+showRTINoRC: data.showRTINoRC ?? true,
+showCashLoss: data.showCashLoss ?? true,
+showSummary: data.showSummary ?? true,
+
       parts_cost: data.newPartCost ?? '',
 suspected_parts: data.damagePartCost ?? '',
 tax_on_assessed_parts: data.tax ?? '',
@@ -763,6 +872,13 @@ imt23_wo_tax: data.imtLiability ?? '',
   // Make sure latest calculations are available
   this.compute();
 
+  const isRepairsOn = this.form.get('showRepairs')?.value ?? true;
+const isTotalLossOn = this.form.get('showTotalLoss')?.value ?? true;
+const isSalvageRCOn = this.form.get('showSalvageRC')?.value ?? true;
+const isSalvageNoRCOn = this.form.get('showSalvageNoRC')?.value ?? true;
+const isRTIRCOn = this.form.get('showRTIRC')?.value ?? true;
+const isRTINoRCOn = this.form.get('showRTINoRC')?.value ?? true;
+const isCashLossOn = this.form.get('showCashLoss')?.value ?? true;
   const payload = {
 
     // =====================================================
@@ -779,6 +895,7 @@ imt23_wo_tax: data.imtLiability ?? '',
 
     cashLoss: this.clOn,
 
+
     missingItem: this.num('missing_item'),
 
     wreckSalvageRc: this.num('wreck_value'),
@@ -786,23 +903,31 @@ imt23_wo_tax: data.imtLiability ?? '',
     wreckSalvageWithoutRc:
       this.num('wreck_value_wo_rc'),
 
+      // Individual section toggles
+showRepairs: this.form.get('showRepairs')?.value ?? true,
+showTotalLoss: this.form.get('showTotalLoss')?.value ?? true,
+showSalvageRC: this.form.get('showSalvageRC')?.value ?? true,
+showSalvageNoRC: this.form.get('showSalvageNoRC')?.value ?? true,
+showRTIRC: this.form.get('showRTIRC')?.value ?? true,
+showRTINoRC: this.form.get('showRTINoRC')?.value ?? true,
+showCashLoss: this.form.get('showCashLoss')?.value ?? true,
+showSummary: this.form.get('showSummary')?.value ?? true,
 
     // =====================================================
     // ASSESSMENT ON REPAIR BASIS
     // =====================================================
 
-   assssmentamountRepairBasis:
-  this.num('total_repair_basis'),
+   assssmentamountRepairBasis: isRepairsOn
+  ? this.num('total_repair_basis') : 0,
 
-lessDeduction:
-  this.num('trb_deductions'),
+lessDeduction: isRepairsOn
+  ? this.num('trb_deductions') : 0,
 
-assessmentRepairBasis:
-  this.shown(this.results.trbNet),
+assessmentRepairBasis: isRepairsOn
+  ? this.shown(this.results.trbNet) : 0,
 
-remarkAmount:
-  this.num('dismantling_est'),
-
+remarkAmount: isRepairsOn
+  ? this.num('dismantling_est') : 0,
 
     // =====================================================
     // ASSESSMENT ON TOTAL LOSS BASIS
@@ -810,27 +935,24 @@ remarkAmount:
 
     policyExcess:
   this.num('policyExcess'),
-
-    assessmentTotalLoss:
-      this.shown(this.results.tl),
-
+assessmentTotalLoss: isTotalLossOn
+  ? this.shown(this.results.tl) : 0,
 
     // =====================================================
     // ASSESSMENT ON NET OF SALVAGE LOSS
     // WITH RC
     // =====================================================
 
-    assessmentSalvageLossWithRc:
-      this.shown(this.results.sRC),
+   assessmentSalvageLossWithRc: isSalvageRCOn
+  ? this.shown(this.results.sRC) : 0,
 
 
     // =====================================================
     // ASSESSMENT ON NET OF SALVAGE LOSS
     // WITHOUT RC
     // =====================================================
-
-    assessmentSalvageLossWoRc:
-      this.shown(this.results.sNo),
+assessmentSalvageLossWoRc: isSalvageNoRCOn
+  ? this.shown(this.results.sNo) : 0,
 
 
     // =====================================================
@@ -839,72 +961,48 @@ remarkAmount:
     // =====================================================
 
     assessmentReturnInvoiceWithRc:
-      this.rtiOn
-        ? this.shown(this.results.rtiRC)
-        : 0,
+  (this.rtiOn && isRTIRCOn)
+    ? this.shown(this.results.rtiRC) : 0,
 
-
-    // =====================================================
-    // ASSESSMENT ON RETURN TO INVOICE
-    // WITHOUT RC
-    // =====================================================
-
-    assessmentReturnInvoiceWoRc:
-      this.rtiOn
-        ? this.shown(this.results.rtiNo)
-        : 0,
-
+assessmentReturnInvoiceWoRc:
+  (this.rtiOn && isRTINoRCOn)
+    ? this.shown(this.results.rtiNo) : 0,
 
    // =====================================================
 // CASH LOSS ON REPAIRS BASIS
 // =====================================================
+newPartCost: isCashLossOn ? this.num('parts_cost') : 0,
 
-newPartCost:
-  this.num('parts_cost'),
+damagePartCost: isCashLossOn ? this.num('suspected_parts') : 0,
 
-damagePartCost:
-  this.num('suspected_parts'),
+tax: isCashLossOn ? this.num('tax_on_assessed_parts') : 0,
 
-tax:
-  this.num('tax_on_assessed_parts'),
+totalPartValue: isCashLossOn ? this.shown(this.results.partsNet) : 0,
 
-totalPartValue:
-  this.shown(this.results.partsNet),
+depreciation: isCashLossOn ? this.num('dep_amt_wo_tax') : 0,
 
-depreciation:
-  this.num('dep_amt_wo_tax'),
+partDepreciation: isCashLossOn ? this.num('metal_dep_per') : 0,
 
-partDepreciation:
-  this.num('metal_dep_per'),
+partDepreciationValue: isCashLossOn ? this.shown(this.results.depSusp) : 0,
 
-partDepreciationValue:
-  this.shown(this.results.depSusp),
+labourCharges: isCashLossOn ? this.num('labour_wo_tax') : 0,
 
-labourCharges:
-  this.num('labour_wo_tax'),
+subTotal: isCashLossOn ? this.shown(this.results.subTotal) : 0,
 
-subTotal:
-  this.shown(this.results.subTotal),
+cashLossIndemnity: isCashLossOn ? this.shown(this.results.indemAmt) : 0,
 
-cashLossIndemnity:
-  this.shown(this.results.indemAmt),
+cashLossIndemnityValue: isCashLossOn ? this.num('indeminity_rate') : 0,
 
-  cashLossIndemnityValue:
-  this.num('indeminity_rate'),
-salvageValue:
-  this.num('salvage'),
+salvageValue: isCashLossOn ? this.num('salvage') : 0,
 
-excessClause:
-  this.num('excessClause'),
+excessClause: isCashLossOn ? this.num('excessClause') : 0,
 
-imtLiability:
-  this.num('imt23_wo_tax'),
+imtLiability: isCashLossOn ? this.num('imt23_wo_tax') : 0,
 
-assessmentCashLossRepairsBasis:
-  this.clOn
-    ? this.shown(this.results.cl)
-    : 0,
-    jasperHtml: this.buildJasperHTML()
+assessmentCashLossRepairsBasis: isCashLossOn
+  ? this.shown(this.results.cl) : 0,
+
+  jasperHtml: this.buildJasperHTML(),
   };
   
   console.log(
@@ -938,32 +1036,64 @@ assessmentCashLossRepairsBasis:
           res
         );
 
-        if (res?.httpStatus === 'OK') {
+       if (res?.httpStatus === 'OK') {
+
+  const customFieldsPayload = {
+    referenceNo: this.referenceNo,
+    customFields: this.customFields
+      .filter(field =>
+        field.name.trim() !== '' || field.value.trim() !== ''
+      )
+      .map(field => ({
+        name: field.name.trim(),
+        value: field.value.trim()
+      }))
+  };
+
+  // Save custom fields after Total Loss save succeeds
+  this.service
+    .postService(
+      API_PATH.Save_Total_Loss_Custom_Fields,
+      customFieldsPayload
+    )
+    .subscribe({
+
+      next: (customRes: any) => {
+
+        if (customRes?.httpStatus === 'OK') {
 
           this.publishTL('save');
 
           this.saved = true;
-
-           this.downloadTotalLossPDF();
           this.saveLabel = 'Saved ✓';
+
+          this.downloadTotalLossPDF();
 
           clearTimeout(this.saveTimer);
 
           this.saveTimer = setTimeout(() => {
-
             this.saved = false;
-
             this.saveLabel = 'Save';
-
           }, 1400);
 
         } else {
 
-          console.error(
-            'Total Loss save failed:',
-            res
-          );
+          console.error('Custom fields save failed:', customRes);
+          alert('Total Loss saved, but custom fields could not be saved.');
         }
+      },
+
+      error: (error: any) => {
+
+        console.error('Custom fields API error:', error);
+        alert('Total Loss saved, but custom fields could not be saved.');
+      }
+    });
+
+} else {
+
+  console.error('Total Loss save failed:', res);
+}
       },
 
       error: (error: any) => {
@@ -1003,7 +1133,7 @@ private async downloadTotalLossPDF(): Promise<void> {
   useCORS: true,
   backgroundColor: '#ffffff',
   logging: false,
-  // ▼ ADD THIS
+ 
   onclone: (clonedDoc: Document) => {
     const st = clonedDoc.createElement('style');
     st.textContent = '.tlctl-field { white-space: nowrap !important; }';
@@ -1129,6 +1259,54 @@ private findSafeBreak(canvas: HTMLCanvasElement, y: number, sliceHeight: number)
     if (blank) return sliceHeight - d;
   }
   return sliceHeight; // no gap found, keep the original cut
+}
+addCustomField(): void {
+  this.customFields.push({
+    name: '',
+    value: ''
+  });
+
+  this.refreshInlinePreview();
+}
+
+removeCustomField(index: number): void {
+
+  const field = this.customFields[index];
+
+  if (!field) return;
+
+  // If field is not saved in DB, remove only from UI
+  if (!field.customFieldId) {
+    this.customFields.splice(index, 1);
+    this.refreshInlinePreview();
+    return;
+  }
+
+  this.service.postService(
+    API_PATH.Delete_Single_Total_Loss_Custom_Field +
+    field.customFieldId,
+    {}
+  ).subscribe({
+
+    next: (res: any) => {
+
+      if (res?.httpStatus === 'OK' || res?.httpStatus === 200) {
+
+        this.customFields.splice(index, 1);
+        this.refreshInlinePreview();
+        this.cdr.detectChanges();
+
+      } else {
+        alert('Custom field deletion failed');
+      }
+    },
+
+    error: (error: any) => {
+      console.error('Custom field delete error:', error);
+      alert('Unable to delete custom field');
+    }
+
+  });
 }
   togglePreview(): void {
     if (!this.previewOpen) {
@@ -1364,7 +1542,58 @@ Excess_Clause: this.num('excessClause'),
   /* ═══════════════════════════════════════════════════════════
      INLINE TL/CTL PREVIEW
      ═══════════════════════════════════════════════════════════ */
+private buildCustomFieldsPreviewHTML(): string {
 
+  const validFields = this.customFields.filter(field =>
+    field.name?.trim() || field.value?.trim()
+  );
+
+  if (validFields.length === 0) {
+    return '';
+  }
+
+  let html = `
+    <div class="tlctl-block" data-block="custom-fields">
+
+      <p class="tlctl-section-head">
+        <strong><u>Custom Details</u></strong>
+      </p>
+
+      <table class="tlctl-calc num-list"
+             width="100%"
+             cellpadding="4"
+             cellspacing="0"
+             border="1">
+        <thead>
+          <tr>
+            <th width="50%" align="left">Field Name</th>
+            <th width="50%" align="left">Field Value</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  validFields.forEach(field => {
+    html += `
+      <tr class="num-row">
+        <td class="tlctl-label">
+          ${this.escHtml(field.name || '')}
+        </td>
+        <td class="tlctl-value">
+          ${this.escHtml(field.value || '')}
+        </td>
+      </tr>
+    `;
+  });
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  return html;
+}
   private refreshInlinePreview(): void {
     const host = this.previewContentEl?.nativeElement;
     if (!host) {
@@ -1377,6 +1606,32 @@ Excess_Clause: this.num('excessClause'),
     const tmp = this.doc.createElement('div');
     tmp.innerHTML = PREVIEW_TEMPLATE;
 
+ const reportBody = tmp.querySelector('.tlctl-content');
+
+// 1. Custom Details first
+if (reportBody) {
+  reportBody.insertAdjacentHTML(
+    'beforeend',
+    this.buildCustomFieldsPreviewHTML()
+  );
+}
+
+// 2. Recommendations after Custom Details
+if (reportBody && this.recommendationHtml) {
+  reportBody.insertAdjacentHTML(
+    'beforeend',
+    `<div data-block="recommendation">${this.recommendationHtml}</div>`
+  );
+}
+// Remove sections whose individual toggle is OFF
+Array.from(tmp.querySelectorAll('[data-section]')).forEach((node) => {
+  const controlName = node.getAttribute('data-section');
+
+  if (controlName && !this.form.get(controlName)?.value) {
+    node.remove();
+  }
+});
+    
     Array.from(tmp.querySelectorAll('[data-req]')).forEach((node) => {
       const req = node.getAttribute('data-req');
       const show = (req === 'rti' && rtiOn) || (req === 'cl' && clOn);
@@ -1387,11 +1642,26 @@ Excess_Clause: this.num('excessClause'),
 
     host.innerHTML = tmp.innerHTML;
 
+    const recommendation = host.querySelector(
+  '[data-block="recommendation"]'
+) as HTMLElement;
+
+if (recommendation) {
+  recommendation.contentEditable = 'true';
+
+  recommendation.addEventListener('input', () => {
+    this.recommendationHtml = recommendation.innerHTML;
+    this.updateInlinePreviewWordCount();
+    this.updateJasperOutputs();
+  });
+}
     this.populateInlinePreview(this.collectTLPayload().fields);
     this.updateInlinePreviewWordCount();
     this.updateJasperOutputs();
   }
-
+public refreshCustomFieldsPreview(): void {
+  this.refreshInlinePreview();
+}
   /** Fill every .tlctl-field[data-field] — money gets a ₹ prefix, % and text fields stay plain. */
   private populateInlinePreview(fields: TlFieldsPayload): void {
     const host = this.previewContentEl?.nativeElement;
@@ -1727,12 +1997,10 @@ for (let t = 0; t < tables.length; t++) {
         );
       }
     }
-
-    // Simple Jasper-safe spacing
-    out.push('<br/>');
-  }
-
-  return out.join('\n');
+// Simple Jasper-safe spacing
+out.push('<br/>');
+}
+return out.join('\n');
 }
 
   private buildJasperJSON(html?: string): TlJasperJson {

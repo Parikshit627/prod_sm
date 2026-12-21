@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { Toaster, toast } from "sonner";
 import { useDispatch, useSelector } from "react-redux";
+import { useAutoGenerateReport } from "../helperFunction/useAutoGenerateReport";
 import { useSearchParams } from "react-router-dom";
 import { updateFileBase64 } from "../../store/slices/fileInfoSlice";
 import { incrementStatusRefreshTrigger } from "../../store/slices/miscIntimationSlice";
@@ -94,6 +95,8 @@ export default function Annexure() {
 
   // Loading states for API operations
   const [isLoadingCheckList, setIsLoadingCheckList] = useState(false); // For CheckList GET API
+  const [checklistDataLoaded, setChecklistDataLoaded] = useState(false);
+  const [coverDataLoaded, setCoverDataLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false); // For Save API
   const [isPrinting, setIsPrinting] = useState(false); // For Print API
 
@@ -441,6 +444,32 @@ export default function Annexure() {
     }
   }, [activeTab, cattleIntimationGenId, dispatch]);
 
+  const coverIntimationReady = useSelector(
+    (state: any) =>
+      Boolean(
+        state.miscIntimation.cattleIntimationDetails?.metaData
+          ?.cattleIntimationGenId,
+      ),
+  );
+
+  useAutoGenerateReport(
+    printDocument,
+    activeTab,
+    setActiveTab,
+    activeTab === "check-list"
+      ? checklistDataLoaded
+      : coverDataLoaded && coverIntimationReady,
+  );
+
+  useEffect(() => {
+    if (activeTab === "cover-page") {
+      setCoverDataLoaded(false);
+      const timer = window.setTimeout(() => setCoverDataLoaded(true), 6000);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [activeTab]);
+
   const handleCSVUpload = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -647,6 +676,7 @@ export default function Annexure() {
 
     // Only fetch data when check-list tab becomes active
     if (activeTab === "check-list") {
+      setChecklistDataLoaded(false);
       console.log(
         "[Annexure] Check-list tab activated - fetching existing checklist data...",
       );
@@ -656,6 +686,7 @@ export default function Annexure() {
         console.warn(
           "[Annexure] No cattleIntimationGenId available - cannot fetch checklist data",
         );
+        setChecklistDataLoaded(true);
         return;
       }
 
@@ -737,6 +768,8 @@ export default function Annexure() {
 
           // Don't show error toast since this is expected behavior for new checklists
           // User can just fill out the form normally
+        } finally {
+          setChecklistDataLoaded(true);
         }
       };
 
@@ -963,6 +996,7 @@ export default function Annexure() {
                     selectedPattern={selectedPattern}
                     editMode={editMode}
                     readOnly={readOnly}
+                    onDataReady={() => setCoverDataLoaded(true)}
                   />
                 </div>
               )}

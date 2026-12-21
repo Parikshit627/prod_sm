@@ -696,7 +696,7 @@ private loadAiFile(
 
       location: ['', [Validators.maxLength(32)]],
       spotSurvey: ['Yes'],
-      causeOfLoss: ['As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(290)]],
+      causeOfLoss: ['As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(800)]],
       reportedTo: [' No FIR Lodged. The matter was not reported to police'],
       occupancy: ['Vehicle was occupied and driven by the specified individual'],
       injury: ['No T/P Loss or injuries reported in the claim-form'],
@@ -5975,7 +5975,7 @@ console.log('Survey Wizard IDV:', this.idv);
       dateOfSurvey: [data.lossDetailsForm?.dateOfSurvey || ''],
       timeOfSurvey: [data.lossDetailsForm?.timeOfSurvey || ''],
       policeAction: [data.lossDetailsForm?.policeAction || false],
-      causeOfLoss: [data.lossDetailsForm?.causeOfLoss || 'As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(290)]],
+      causeOfLoss: [data.lossDetailsForm?.causeOfLoss || 'As documented in claim-form & confirmed during discussions with the claimant, insured vehicle was en-route to ________ when it was suddenly involved in an incident: _______, resulting in loss/damage to the vehicle.',[Validators.maxLength(800)]],
       placeOfSurvey: [data.lossDetailsForm?.placeOfSurvey || data.userSurveyorBasicDetails?.surveyLocationName || ''],
       isDamageRelevant: [data.lossDetailsForm?.isDamageRelevant || ''],
       paymentInFavour: [data.lossDetailsForm?.paymentInFavour || ''],
@@ -9216,12 +9216,14 @@ window.open(url, '_blank');
       }
       request = `${Number(this.insurenceGenId)}&companyGenId=${this.companyGenId}`;
     }
-    else if (reportType == 'request_letter_report') {
+ else if (reportType == 'request_letter_report') {
+
   url = this.apiConstant.Generate_Request_Letter;
 
   request =
     `${Number(this.insurenceGenId)}` +
-    `&companyGenId=${encodeURIComponent(this.companyGenId)}`;
+    `&companyGenId=${encodeURIComponent(this.companyGenId)}` +
+    `&type=${docType}`;
 }
 const totalLossCheck: Promise<any> =
   reportType == 'report' ? this.fetchSavedTotalLoss() : Promise.resolve(null);

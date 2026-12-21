@@ -8,6 +8,7 @@ import com.insuretech.survey.model.CalculationPartAssessmentProModel;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.SaveCustomFieldsModel;
 import com.insuretech.survey.model.TotalLossModel;
 
 public interface CalculationService {
@@ -55,4 +56,12 @@ public interface CalculationService {
 	        List<String> assignedCompanyGenIds,
 	        String selectedCompanyGenId
 	);
+	
+	ResponseModel getActiveTotalLossRecommendationTemplate();
+	ResponseModel saveTotalLossCustomFields(SaveCustomFieldsModel model);
+
+	ResponseModel getTotalLossCustomFields(String referenceNo);
+	ResponseModel deleteAllTotalLossCustomFields(String referenceNo);
+
+	ResponseModel deleteSingleTotalLossCustomField(Long customFieldId);
 }

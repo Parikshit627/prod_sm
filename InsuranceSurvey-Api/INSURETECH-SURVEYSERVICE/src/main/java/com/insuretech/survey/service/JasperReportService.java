@@ -14,5 +14,5 @@ public interface JasperReportService {
     ResponseModel generateCommericalDetailedAssessmentReport(Long insurenceGenId, String companyGenId,String origin);
     
     ResponseModel generateComFinalReport (Long insurenceGenId, String companyGenId, String type,String origin);
-    ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId);
+    ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId,String type);
 }

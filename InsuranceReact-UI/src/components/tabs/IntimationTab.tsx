@@ -582,7 +582,7 @@ export function IntimationTab({ insuranceClaimId }: IntimationTabProps) {
   const handleLinkSurveyor = () => {
     console.log('[IntimationTab] handleLinkSurveyor called');
     if (claimDetails) {
-      const link = `https://motosurvey.in/survey?vehicleNumber=${claimDetails.asset}&companyGenId=${claimDetails.companyGenId}&referenceNo=${claimDetails.referenceNo}&insuranceGenId=${claimDetails.insuranceClaimId}`;
+      const link = `${window.location.origin}/survey?vehicleNumber=${claimDetails.asset}&companyGenId=${claimDetails.companyGenId}&referenceNo=${claimDetails.referenceNo}&insuranceGenId=${claimDetails.insuranceClaimId}`;
       setGeneratedSurveyLink(link);
       setShowLinkPopup(true);
     }

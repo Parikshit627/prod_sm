@@ -1,10 +1,7 @@
 package com.file.model;
 
+import java.util.HashMap;
 import java.util.List;
-
-import org.springframework.web.multipart.MultipartFile;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import lombok.Data;
 
@@ -15,6 +12,7 @@ public class AsyncFileSaveModel {
 	private List<FileModel> images;
 	private List<FileModel> documents;
 	private List<FileModel> video;
+	private HashMap<String,String> fileNames;
 	
 //	@JsonIgnore
 //	List<MultipartFile> images;

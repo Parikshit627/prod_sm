@@ -464,6 +464,9 @@ export function downloadPdfFromBase64(
   filename?: string,
   enableLogging = true
 ): void {
+  if (typeof window !== 'undefined' && (window as any).__CATTLE_AUTO_REPORT_GENERATION__) {
+    return;
+  }
   const logPrefix = '[PDF Downloader]';
 
   const log = (...args: any[]) => {

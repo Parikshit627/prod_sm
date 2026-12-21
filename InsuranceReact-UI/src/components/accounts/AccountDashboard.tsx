@@ -448,7 +448,7 @@ const [totalPages, setTotalPages] = useState(0);
         }
 
         // Set invoice type as "cattle"
-        const invoiceType = 'cattle';
+        const invoiceType = '';
         console.log('[AccountDashboard] Invoice Type:', invoiceType);
 
         // Call the API
@@ -1178,14 +1178,18 @@ useEffect(() => {
               const assetDetail = encodeURIComponent(
                 caseData.assetDetail,
               );
-              const cattleIntimationGenId =
-                caseData.cattleIntimationGenId;
-              const billingUrl = `/accounts/billing?refNo=${refNo}&assetDetail=${assetDetail}&cattleIntimationGenId=${cattleIntimationGenId}`;
+              //kishore start 10-12-2026
+              const billingUrl = caseData.inspectionGenId
+                ? `/accounts/billing?refNo=${refNo}&assetDetail=${assetDetail}&inspectionGenId=${caseData.inspectionGenId}`
+                : `/accounts/billing?refNo=${refNo}&assetDetail=${assetDetail}&cattleIntimationGenId=${caseData.cattleIntimationGenId}`;
+
               console.log(
                 "[AccountDashboard] Navigating to:",
                 billingUrl,
               );
               navigate(billingUrl);
+
+              //kishore end 10-12-2026
             }}
           />
         )}

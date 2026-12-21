@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+﻿import { useState, useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import {
   FileText,
@@ -51,6 +51,7 @@ import { miscSurveyWizardService } from "../services/misc-survey-wizard-service"
 import type { SaveIncidentDetailsRequest } from "../services/misc-survey-wizard-service";
 import { toast } from "sonner@2.0.3";
 import { IncidentDetailMarineForm } from "./IncidentDetailMarineForm";
+import IntelligentCopy from "../components/IntelligentCopy/IntelligentCopy";
 
 export interface IntimationData {
   department: string;
@@ -190,6 +191,7 @@ export interface IncidentDetailProps {
 
   /** Container max width */
   maxWidth?: string;
+  readOnly?: boolean;
 }
 
 // ==================== HELPER FUNCTIONS ====================
@@ -541,6 +543,7 @@ export function IncidentDetailNew({
   referenceNo,
   cattleIntimationGenId,
   onSave,
+  readOnly = false,
   onReset,
   onDownloadCSV,
   onUploadCSV,
@@ -672,6 +675,14 @@ export function IncidentDetailNew({
     ...initialFormData,
   });
 
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<keyof FormData>>(
+  () =>
+    new Set(
+      Object.entries(initialFormData ?? {})
+        .filter(([, value]) => String(value ?? "").trim() !== "")
+        .map(([key]) => key as keyof FormData)
+    )
+);
   // Store original form data from API for reset functionality
   const [originalFormData, setOriginalFormData] = useState<FormData>({
     ...defaultFormData,
@@ -776,6 +787,13 @@ export function IncidentDetailNew({
       });
 
       setFormData(updatedFormData);
+      setAutoFilledFields(
+  new Set(
+    Object.entries(reduxFormData)
+      .filter(([, value]) => String(value ?? "").trim() !== "")
+      .map(([key]) => key as keyof FormData)
+  )
+);
 
       // Store original data for reset functionality
       console.log(
@@ -949,6 +967,166 @@ export function IncidentDetailNew({
    */
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleCattleIntelligentCopyApply = (data: Record<string, string>) => {
+    const updates: Partial<FormData> = {};
+
+    const clean = (value?: string) =>
+      (value || "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s,.;:/-]+|[\s,.;:/-]+$/g, "")
+        .trim();
+
+    const normalizeDate = (value?: string) => {
+      const text = clean(value);
+      if (!text) return "";
+
+      let match = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+      if (match) {
+        return `${match[1].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[3]}`;
+      }
+
+      match = text.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+      if (match) {
+        return `${match[3].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[1]}`;
+      }
+
+      return "";
+    };
+
+    const currency = (value?: string) => {
+      const amount = Number(String(value || "").replace(/[^\d.]/g, ""));
+      return Number.isFinite(amount) && amount > 0
+        ? `₹ ${amount.toLocaleString("en-IN")}`
+        : "";
+    };
+
+    const assign = (field: keyof FormData, value: string) => {
+      if (!value) return;
+      (updates as Record<string, string>)[field] = value;
+    };
+
+    const tag = clean(
+      data.identificationTagNo ||
+        data.animalTagNumber ||
+        data.vehicleNumber,
+    );
+    const deathDate = normalizeDate(data.dateOfDeath || data.accidentDate);
+    const healthDate = normalizeDate(data.healthCertificateDate);
+    const lossRevealed = normalizeDate(
+      data.lossRevealedDate || data.dateOfDeath || data.accidentDate,
+    );
+    const totalSum = currency(data.totalSumInsured || data.sumInsured);
+    const relevantSum = currency(
+      data.relevantSumInsured || data.totalSumInsured || data.sumInsured,
+    );
+    const healthValue = currency(
+      data.valueInHealthCertificate ||
+        data.totalSumInsured ||
+        data.sumInsured,
+    );
+    const placeOfLoss = clean(
+      data.surveyLocationName || data.surveyLocation || data.placeOfLoss,
+    );
+
+    assign("healthCertificateNo", clean(data.healthCertificateNumber));
+    assign("healthCertificateDate", healthDate);
+    assign("totalSumInsured", totalSum);
+    assign("relevantSumInsured", relevantSum);
+    assign("valueInHealthCertificate", healthValue);
+    assign("identificationTagNo", tag);
+    assign("surveyLocation", placeOfLoss);
+    assign("lossRevealedDate", lossRevealed);
+    assign("dateTimeDeath", clean(data.dateTimeDeath) || deathDate);
+    assign("postMortemHeld", clean(data.postMortemHeld));
+    assign("valuationByDoctor", currency(data.valuationByDoctor));
+    assign("marketValueAtLoss", currency(data.marketValueAtLoss));
+
+    const directFields: (keyof FormData)[] = [
+      "financeBank",
+      "policyType",
+      "subjectMatter",
+      "endorsement",
+      "personAtLoss",
+      "witnessAtLoss",
+      "representativeAtSurvey",
+      "firStatus",
+      "otherAuthority",
+      "purposeOfLivestock",
+      "numberOfLivestock",
+      "treatmentByDoctor",
+      "doctorName",
+      "diseaseStartOn",
+      "treatmentDetails",
+      "postMortemHeldBy",
+      "postMortemDoctorName",
+      "identificationTagIntact",
+      "breed",
+      "age",
+      "colour",
+      "horns",
+      "marks",
+      "condition",
+      "milkAtStart",
+      "milk2MonthBefore",
+      "milkAtDeath",
+      "disposalMethod",
+      "causeOfLossByDoctor",
+    ];
+
+    directFields.forEach((field) => {
+      const rawValue =
+        field === "doctorName"
+          ? data.doctorName || data.veterinaryOfficerName
+          : data[field];
+      assign(field, clean(rawValue));
+    });
+
+    if (!data.subjectMatter) {
+      const animal = clean(data.animalType).replace(/[()]/g, "").trim();
+      if (animal) {
+        const animalLabel =
+          animal.charAt(0).toUpperCase() + animal.slice(1).toLowerCase();
+        assign("subjectMatter", `Cattle - ${animalLabel}`);
+      }
+    }
+
+    // Safety net: copy any parser key whose name already matches a form field.
+    Object.entries(data).forEach(([key, value]) => {
+      if ((updates as Record<string, string>)[key]) return;
+      if (Object.prototype.hasOwnProperty.call(defaultFormData, key)) {
+        assign(key as keyof FormData, clean(value));
+      }
+    });
+
+    const appliedCount = Object.keys(updates).length;
+    console.log(
+      "[IncidentDetailNew] Intelligent Copy fields received:",
+      Object.keys(data),
+    );
+    console.log(
+      "[IncidentDetailNew] Intelligent Copy fields applied:",
+      Object.keys(updates),
+    );
+    if (appliedCount > 0) {
+      setFormData((prev) => ({ ...prev, ...updates }));
+
+setAutoFilledFields((prev) => {
+  const updated = new Set(prev);
+
+  Object.keys(updates).forEach((key) => {
+    updated.add(key as keyof FormData);
+  });
+
+  return updated;
+});
+      toast.success(
+        `${appliedCount} cattle incident field(s) applied. Review before saving.`,
+      );
+    } else {
+      toast.error("No supported cattle incident fields were found.");
+    }
   };
 
   /**
@@ -1352,6 +1530,14 @@ export function IncidentDetailNew({
               {overallProgress}%
             </div>
           </div>
+          {/cattle|livestock/i.test(String(nonMotorType || "")) && (
+            <div className="mt-2 flex justify-end">
+              <IntelligentCopy
+                onApply={handleCattleIntelligentCopyApply}
+                disabled={isSubmitting}
+              />
+            </div>
+          )}
         </div>
 
         {/* Table Header */}
@@ -1521,175 +1707,198 @@ export function IncidentDetailNew({
             progress={additionalProgress}
             progressText={`${additionalProgress}%`}
           >
-            <EditableFieldRow
-              number={16}
-              name="Finance/Bank ?"
-              shortcut={formDataShortcuts["financeBank"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="M/s"
-              value={formData.financeBank}
-              onChange={(value) => handleInputChange("financeBank", value)}
-            />
-            <EditableFieldRow
-              number={17}
-              name="Type of Policy"
-              shortcut={formDataShortcuts["policyType"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Cattle: Scheme/Non-Scheme"
-              value={formData.policyType}
-              onChange={(value) => handleInputChange("policyType", value)}
-              important
-            />
-            <EditableFieldRow
-              number={18}
-              name="Subject Matter (Asset)"
-              shortcut={formDataShortcuts["subjectMatter"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Cattle Cow/Buffalo"
-              value={formData.subjectMatter}
-              onChange={(value) => handleInputChange("subjectMatter", value)}
-              important
-            />
-            <EditableFieldRow
-              number={19}
-              name="Endorsement, if any?"
-              shortcut={formDataShortcuts["endorsement"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="As per policy"
-              value={formData.endorsement}
-              onChange={(value) => handleInputChange("endorsement", value)}
-            />
-            <EditableFieldRow
-              number={20}
-              name="Total Sum Insured"
-              shortcut={formDataShortcuts["totalSumInsured"]}
-              showShortcut={shortcutsVisible}
-              type="currency"
-              placeholder="₹"
-              value={formData.totalSumInsured}
-              onChange={(value) => handleInputChange("totalSumInsured", value)}
-              important
-            />
-            <EditableFieldRow
-              number={21}
-              name="Relevant SUM Insured"
-              shortcut={formDataShortcuts["relevantSumInsured"]}
-              showShortcut={shortcutsVisible}
-              type="currency"
-              placeholder="₹"
-              value={formData.relevantSumInsured}
-              onChange={(value) =>
-                handleInputChange("relevantSumInsured", value)
-              }
-              important
-            />
-            <EditableFieldRow
-              number={22}
-              name="Loss revealed on (dated)"
-              shortcut={formDataShortcuts["lossRevealedDate"]}
-              showShortcut={shortcutsVisible}
-              type="datetime"
-              placeholder="DD/MM/YYYY at HH:MM AM/PM"
-              value={formData.lossRevealedDate}
-              onChange={(value) => handleInputChange("lossRevealedDate", value)}
-              important
-            />
-            <EditableFieldRow
-              number={23}
-              name="Person at the time of loss"
-              shortcut={formDataShortcuts["personAtLoss"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Insured Family"
-              value={formData.personAtLoss}
-              onChange={(value) => handleInputChange("personAtLoss", value)}
-            />
-            <EditableFieldRow
-              number={24}
-              name="Witness at the time of loss"
-              shortcut={formDataShortcuts["witnessAtLoss"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Neighbours/Ward Member"
-              value={formData.witnessAtLoss}
-              onChange={(value) => handleInputChange("witnessAtLoss", value)}
-            />
-            <EditableFieldRow
-              number={25}
-              name="Survey Location"
-              shortcut={formDataShortcuts["surveyLocation"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Insured Premises"
-              value={formData.surveyLocation}
-              onChange={(value) => handleInputChange("surveyLocation", value)}
-            />
-            <EditableFieldRow
-              number={26}
-              name="Representative at Survey"
-              shortcut={formDataShortcuts["representativeAtSurvey"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Owner/Insured/Family"
-              value={formData.representativeAtSurvey}
-              onChange={(value) =>
-                handleInputChange("representativeAtSurvey", value)
-              }
-            />
-            <EditableFieldRow
-              number={27}
-              name="FIR If any ?"
-              shortcut={formDataShortcuts["firStatus"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="Not Required"
-              value={formData.firStatus}
-              onChange={(value) => handleInputChange("firStatus", value)}
-            />
-            <EditableFieldRow
-              number={28}
-              name="Any Other Authority ?"
-              shortcut={formDataShortcuts["otherAuthority"]}
-              showShortcut={shortcutsVisible}
-              type="text"
-              placeholder="None"
-              value={formData.otherAuthority}
-              onChange={(value) => handleInputChange("otherAuthority", value)}
-            />
-            <>
-              {nonMotorType === "cattle" && (
-                <EditableFieldRow
-                  number={29}
-                  name="Purpose of Livestock ?"
-                  shortcut={formDataShortcuts["purposeOfLivestock"]}
-                  showShortcut={shortcutsVisible}
-                  type="text"
-                  placeholder="Milk Production"
-                  value={formData.purposeOfLivestock}
-                  onChange={(value) =>
-                    handleInputChange("purposeOfLivestock", value)
-                  }
-                />
-              )}
-              {nonMotorType === "cattle" && (
-                <EditableFieldRow
-                  number={30}
-                  name="Number of Livestock ?"
-                  shortcut={formDataShortcuts["numberOfLivestock"]}
-                  showShortcut={shortcutsVisible}
-                  type="text"
-                  placeholder="As per policy"
-                  value={formData.numberOfLivestock}
-                  onChange={(value) =>
-                    handleInputChange("numberOfLivestock", value)
-                  }
-                />
-              )}
-            </>
+            <fieldset disabled={readOnly} className="border-0 m-0 p-0 min-w-0">
+              <EditableFieldRow
+                number={16}
+                name="Finance/Bank ?"
+                shortcut={formDataShortcuts["financeBank"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="M/s"
+                value={formData.financeBank}
+                onChange={(value) => handleInputChange("financeBank", value)}
+                  autoFilled={autoFilledFields.has("financeBank")}
+              />
+              <EditableFieldRow
+                number={17}
+                name="Type of Policy"
+                shortcut={formDataShortcuts["policyType"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Cattle: Scheme/Non-Scheme"
+                value={formData.policyType}
+                onChange={(value) => handleInputChange("policyType", value)}
+                important
+                autoFilled={autoFilledFields.has("policyType")}
+              />
+              <EditableFieldRow
+                number={18}
+                name="Subject Matter (Asset)"
+                shortcut={formDataShortcuts["subjectMatter"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Cattle Cow/Buffalo"
+                value={formData.subjectMatter}
+                onChange={(value) => handleInputChange("subjectMatter", value)}
+                important
+                autoFilled={autoFilledFields.has("subjectMatter")}
+              />
+              <EditableFieldRow
+                number={19}
+                name="Endorsement, if any?"
+                shortcut={formDataShortcuts["endorsement"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="As per policy"
+                value={formData.endorsement}
+                onChange={(value) => handleInputChange("endorsement", value)}
+                autoFilled={autoFilledFields.has("endorsement")}
+              />
+              <EditableFieldRow
+                number={20}
+                name="Total Sum Insured"
+                shortcut={formDataShortcuts["totalSumInsured"]}
+                showShortcut={shortcutsVisible}
+                type="currency"
+                placeholder="₹"
+                value={formData.totalSumInsured}
+                onChange={(value) =>
+                  handleInputChange("totalSumInsured", value)
+                }
+                important
+                autoFilled={autoFilledFields.has("totalSumInsured")}
+              />
+              <EditableFieldRow
+                number={21}
+                name="Relevant SUM Insured"
+                shortcut={formDataShortcuts["relevantSumInsured"]}
+                showShortcut={shortcutsVisible}
+                type="currency"
+                placeholder="₹"
+                value={formData.relevantSumInsured}
+                onChange={(value) =>
+                  handleInputChange("relevantSumInsured", value)
+                }
+                important
+                autoFilled={autoFilledFields.has("relevantSumInsured")}
+              />
+              <EditableFieldRow
+                number={22}
+                name="Loss revealed on (dated)"
+                shortcut={formDataShortcuts["lossRevealedDate"]}
+                showShortcut={shortcutsVisible}
+                type="datetime"
+                placeholder="DD/MM/YYYY at HH:MM AM/PM"
+                value={formData.lossRevealedDate}
+                onChange={(value) =>
+                  handleInputChange("lossRevealedDate", value)
+                }
+                important
+                autoFilled={autoFilledFields.has("lossRevealedDate")}
+              />
+              <EditableFieldRow
+                number={23}
+                name="Person at the time of loss"
+                shortcut={formDataShortcuts["personAtLoss"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Insured Family"
+                value={formData.personAtLoss}
+                onChange={(value) => handleInputChange("personAtLoss", value)}
+                autoFilled={autoFilledFields.has("personAtLoss")}
+              />
+              <EditableFieldRow
+                number={24}
+                name="Witness at the time of loss"
+                shortcut={formDataShortcuts["witnessAtLoss"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Neighbours/Ward Member"
+                value={formData.witnessAtLoss}
+                onChange={(value) => handleInputChange("witnessAtLoss", value)}
+                autoFilled={autoFilledFields.has("witnessAtLoss")}
+              />
+              <EditableFieldRow
+                number={25}
+                name="Survey Location"
+                shortcut={formDataShortcuts["surveyLocation"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Insured Premises"
+                value={formData.surveyLocation}
+                onChange={(value) => handleInputChange("surveyLocation", value)}
+                autoFilled={autoFilledFields.has("surveyLocation")}
+              />
+              <EditableFieldRow
+                number={26}
+                name="Representative at Survey"
+                shortcut={formDataShortcuts["representativeAtSurvey"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Owner/Insured/Family"
+                value={formData.representativeAtSurvey}
+                onChange={(value) =>
+                  handleInputChange("representativeAtSurvey", value)
+                }
+                autoFilled={autoFilledFields.has("representativeAtSurvey")}
+              />
+              <EditableFieldRow
+                number={27}
+                name="FIR If any ?"
+                shortcut={formDataShortcuts["firStatus"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="Not Required"
+                value={formData.firStatus}
+                onChange={(value) => handleInputChange("firStatus", value)}
+                autoFilled={autoFilledFields.has("firStatus")}
+              />
+              <EditableFieldRow
+                number={28}
+                name="Any Other Authority ?"
+                shortcut={formDataShortcuts["otherAuthority"]}
+                showShortcut={shortcutsVisible}
+                type="text"
+                placeholder="None"
+                value={formData.otherAuthority}
+                onChange={(value) => handleInputChange("otherAuthority", value)}
+                autoFilled={autoFilledFields.has("otherAuthority")}
+              />
+              <>
+                {nonMotorType === "cattle" && (
+                  <EditableFieldRow
+                    number={29}
+                    name="Purpose of Livestock ?"
+                    shortcut={formDataShortcuts["purposeOfLivestock"]}
+                    showShortcut={shortcutsVisible}
+                    type="text"
+                    placeholder="Milk Production"
+                    value={formData.purposeOfLivestock}
+                    onChange={(value) =>
+                      handleInputChange("purposeOfLivestock", value)
+                    }
+                    autoFilled={autoFilledFields.has("purposeOfLivestock")}
+                  />
+                )}
+                {nonMotorType === "cattle" && (
+                  <EditableFieldRow
+                    number={30}
+                    name="Number of Livestock ?"
+                    shortcut={formDataShortcuts["numberOfLivestock"]}
+                    showShortcut={shortcutsVisible}
+                    type="text"
+                    placeholder="As per policy"
+                    value={formData.numberOfLivestock}
+                    onChange={(value) =>
+                      handleInputChange("numberOfLivestock", value)
+                    }
+                    autoFilled={autoFilledFields.has("numberOfLivestock")}
+                  />
+                    
+                )}
+
+              </>
+            </fieldset>
           </FormSection>
 
           {/* LIVESTOCK/CATTLE-DETAIL Section (33-58) - Editable */}
@@ -1702,308 +1911,323 @@ export function IncidentDetailNew({
               progress={livestockProgress}
               progressText={`${livestockProgress}%`}
             >
-              <EditableFieldRow
-                number={33}
-                name="Health Certificate Date ?"
-                shortcut={formDataShortcuts["healthCertificateDate"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Enter date as text"
-                value={formData.healthCertificateDate}
-                onChange={(value) =>
-                  handleInputChange("healthCertificateDate", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={34}
-                name="Health Certificate (No.) ?"
-                shortcut={formDataShortcuts["healthCertificateNo"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder=""
-                value={formData.healthCertificateNo}
-                onChange={(value) =>
-                  handleInputChange("healthCertificateNo", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={35}
-                name="Value in Health Certificate ?"
-                shortcut={formDataShortcuts["valueInHealthCertificate"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder=""
-                value={formData.valueInHealthCertificate}
-                onChange={(value) =>
-                  handleInputChange("valueInHealthCertificate", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={36}
-                name="Treatment by Doctor ?"
-                shortcut={formDataShortcuts["treatmentByDoctor"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Government Vet. Doctor"
-                value={formData.treatmentByDoctor}
-                onChange={(value) =>
-                  handleInputChange("treatmentByDoctor", value)
-                }
-              />
-              <EditableFieldRow
-                number={37}
-                name="Doctor Name"
-                shortcut={formDataShortcuts["doctorName"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Dr. Rajesh Kumar"
-                value={formData.doctorName}
-                onChange={(value) => handleInputChange("doctorName", value)}
-              />
-              <EditableFieldRow
-                number={38}
-                name="Disease Start on ?"
-                shortcut={formDataShortcuts["diseaseStartOn"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="2 Days ago"
-                value={formData.diseaseStartOn}
-                onChange={(value) => handleInputChange("diseaseStartOn", value)}
-              />
-              <EditableFieldRow
-                number={39}
-                name="Treatment Details ?"
-                shortcut={formDataShortcuts["treatmentDetails"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Attached"
-                value={formData.treatmentDetails}
-                onChange={(value) =>
-                  handleInputChange("treatmentDetails", value)
-                }
-              />
-              <EditableFieldRow
-                number={40}
-                name="Post-Mortem held by ?"
-                shortcut={formDataShortcuts["postMortemHeldBy"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="—"
-                value={formData.postMortemHeldBy}
-                onChange={(value) =>
-                  handleInputChange("postMortemHeldBy", value)
-                }
-              />
-              <EditableFieldRow
-                number={41}
-                name="Post-Mortem Doctor Name"
-                shortcut={formDataShortcuts["postMortemDoctorName"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Dr. Suresh Sharma"
-                value={formData.postMortemDoctorName}
-                onChange={(value) =>
-                  handleInputChange("postMortemDoctorName", value)
-                }
-              />
-              <EditableFieldRow
-                number={42}
-                name="Date & Time (Death) ?"
-                shortcut={formDataShortcuts["dateTimeDeath"]}
-                showShortcut={shortcutsVisible}
-                type="datetime"
-                placeholder="DD/MM/YYYY at 00:00"
-                value={formData.dateTimeDeath}
-                onChange={(value) => handleInputChange("dateTimeDeath", value)}
-                important
-              />
-              <EditableFieldRow
-                number={43}
-                name="Post-Mortem held ?"
-                shortcut={formDataShortcuts["postMortemHeld"]}
-                showShortcut={shortcutsVisible}
-                type="datetime"
-                placeholder="DD/MM/YYYY at 00:00"
-                value={formData.postMortemHeld}
-                onChange={(value) => handleInputChange("postMortemHeld", value)}
-                important
-              />
-              <EditableFieldRow
-                number={44}
-                name="Identification /Tag No. ?"
-                shortcut={formDataShortcuts["identificationTagNo"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="—"
-                value={formData.identificationTagNo}
-                onChange={(value) =>
-                  handleInputChange("identificationTagNo", value)
-                }
-              />
-              <EditableFieldRow
-                number={45}
-                name="Identification/Tag Intact ?"
-                shortcut={formDataShortcuts["identificationTagIntact"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Yes"
-                value={formData.identificationTagIntact}
-                onChange={(value) =>
-                  handleInputChange("identificationTagIntact", value)
-                }
-              />
-              <EditableFieldRow
-                number={46}
-                name="Breed ?"
-                shortcut={formDataShortcuts["breed"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="H/F, Murrah etc"
-                value={formData.breed}
-                onChange={(value) => handleInputChange("breed", value)}
-                important
-              />
-              <EditableFieldRow
-                number={47}
-                name="Age (Years) ?"
-                shortcut={formDataShortcuts["age"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="—"
-                value={formData.age}
-                onChange={(value) => handleInputChange("age", value)}
-                important
-              />
-              <EditableFieldRow
-                number={48}
-                name="Colour ?"
-                shortcut={formDataShortcuts["colour"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="—"
-                value={formData.colour}
-                onChange={(value) => handleInputChange("colour", value)}
-                important
-              />
-              <EditableFieldRow
-                number={49}
-                name="Horns ?"
-                shortcut={formDataShortcuts["horns"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="None"
-                value={formData.horns}
-                onChange={(value) => handleInputChange("horns", value)}
-                important
-              />
-              <EditableFieldRow
-                number={50}
-                name="Marks ?"
-                shortcut={formDataShortcuts["marks"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="None"
-                value={formData.marks}
-                onChange={(value) => handleInputChange("marks", value)}
-                important
-              />
-              <EditableFieldRow
-                number={51}
-                name="Condition?"
-                shortcut={formDataShortcuts["condition"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Average"
-                value={formData.condition}
-                onChange={(value) => handleInputChange("condition", value)}
-              />
-              <EditableFieldRow
-                number={52}
-                name="Milk at Start ?"
-                shortcut={formDataShortcuts["milkAtStart"]}
-                showShortcut={shortcutsVisible}
-                type="milk"
-                placeholder="0 Litres"
-                value={formData.milkAtStart}
-                onChange={(value) => handleInputChange("milkAtStart", value)}
-                important
-              />
-              <EditableFieldRow
-                number={53}
-                name="Milk 2-month before ?"
-                shortcut={formDataShortcuts["milk2MonthBefore"]}
-                showShortcut={shortcutsVisible}
-                type="milk"
-                placeholder="0 Litres"
-                value={formData.milk2MonthBefore}
-                onChange={(value) =>
-                  handleInputChange("milk2MonthBefore", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={54}
-                name="Milk at death"
-                shortcut={formDataShortcuts["milkAtDeath"]}
-                showShortcut={shortcutsVisible}
-                type="milk"
-                placeholder="00 Litres"
-                value={formData.milkAtDeath}
-                onChange={(value) => handleInputChange("milkAtDeath", value)}
-                important
-              />
-              <EditableFieldRow
-                number={55}
-                name="Valuation by Doctor"
-                shortcut={formDataShortcuts["valuationByDoctor"]}
-                showShortcut={shortcutsVisible}
-                type="currency"
-                placeholder="₹"
-                value={formData.valuationByDoctor}
-                onChange={(value) =>
-                  handleInputChange("valuationByDoctor", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={56}
-                name="Market Value at loss"
-                shortcut={formDataShortcuts["marketValueAtLoss"]}
-                showShortcut={shortcutsVisible}
-                type="currency"
-                placeholder="₹"
-                value={formData.marketValueAtLoss}
-                onChange={(value) =>
-                  handleInputChange("marketValueAtLoss", value)
-                }
-                important
-              />
-              <EditableFieldRow
-                number={57}
-                name="Disposal Method"
-                shortcut={formDataShortcuts["disposalMethod"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Buried"
-                value={formData.disposalMethod}
-                onChange={(value) => handleInputChange("disposalMethod", value)}
-              />
-              <EditableFieldRow
-                number={58}
-                name="Cause of loss by doctor"
-                shortcut={formDataShortcuts["causeOfLossByDoctor"]}
-                showShortcut={shortcutsVisible}
-                type="text"
-                placeholder="Disease"
-                value={formData.causeOfLossByDoctor}
-                onChange={(value) =>
-                  handleInputChange("causeOfLossByDoctor", value)
-                }
-                important
-              />
+              <fieldset
+                disabled={readOnly}
+                className="border-0 m-0 p-0 min-w-0"
+              >
+                <EditableFieldRow
+                  number={33}
+                  name="Health Certificate Date ?"
+                  shortcut={formDataShortcuts["healthCertificateDate"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Enter date as text"
+                  value={formData.healthCertificateDate}
+                  onChange={(value) =>
+                    handleInputChange("healthCertificateDate", value)
+                  }
+                  autoFilled={autoFilledFields.has("healthCertificateDate")}
+                  important
+                />
+                <EditableFieldRow
+                  number={34}
+                  name="Health Certificate (No.) ?"
+                  shortcut={formDataShortcuts["healthCertificateNo"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder=""
+                  value={formData.healthCertificateNo}
+                  onChange={(value) =>
+                    handleInputChange("healthCertificateNo", value)
+                  }
+                  autoFilled={autoFilledFields.has("healthCertificateNo")}
+                  important
+                />
+                <EditableFieldRow
+                  number={35}
+                  name="Value in Health Certificate ?"
+                  shortcut={formDataShortcuts["valueInHealthCertificate"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder=""
+                  value={formData.valueInHealthCertificate}
+                  onChange={(value) =>
+                    handleInputChange("valueInHealthCertificate", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={36}
+                  name="Treatment by Doctor ?"
+                  shortcut={formDataShortcuts["treatmentByDoctor"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Government Vet. Doctor"
+                  value={formData.treatmentByDoctor}
+                  onChange={(value) =>
+                    handleInputChange("treatmentByDoctor", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={37}
+                  name="Doctor Name"
+                  shortcut={formDataShortcuts["doctorName"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Dr. Rajesh Kumar"
+                  value={formData.doctorName}
+                  onChange={(value) => handleInputChange("doctorName", value)}
+                />
+                <EditableFieldRow
+                  number={38}
+                  name="Disease Start on ?"
+                  shortcut={formDataShortcuts["diseaseStartOn"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="2 Days ago"
+                  value={formData.diseaseStartOn}
+                  onChange={(value) =>
+                    handleInputChange("diseaseStartOn", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={39}
+                  name="Treatment Details ?"
+                  shortcut={formDataShortcuts["treatmentDetails"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Attached"
+                  value={formData.treatmentDetails}
+                  onChange={(value) =>
+                    handleInputChange("treatmentDetails", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={40}
+                  name="Post-Mortem held by ?"
+                  shortcut={formDataShortcuts["postMortemHeldBy"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="—"
+                  value={formData.postMortemHeldBy}
+                  onChange={(value) =>
+                    handleInputChange("postMortemHeldBy", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={41}
+                  name="Post-Mortem Doctor Name"
+                  shortcut={formDataShortcuts["postMortemDoctorName"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Dr. Suresh Sharma"
+                  value={formData.postMortemDoctorName}
+                  onChange={(value) =>
+                    handleInputChange("postMortemDoctorName", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={42}
+                  name="Date & Time (Death) ?"
+                  shortcut={formDataShortcuts["dateTimeDeath"]}
+                  showShortcut={shortcutsVisible}
+                  type="datetime"
+                  placeholder="DD/MM/YYYY at 00:00"
+                  value={formData.dateTimeDeath}
+                  onChange={(value) =>
+                    handleInputChange("dateTimeDeath", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={43}
+                  name="Post-Mortem held ?"
+                  shortcut={formDataShortcuts["postMortemHeld"]}
+                  showShortcut={shortcutsVisible}
+                  type="datetime"
+                  placeholder="DD/MM/YYYY at 00:00"
+                  value={formData.postMortemHeld}
+                  onChange={(value) =>
+                    handleInputChange("postMortemHeld", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={44}
+                  name="Identification /Tag No. ?"
+                  shortcut={formDataShortcuts["identificationTagNo"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="—"
+                  value={formData.identificationTagNo}
+                  onChange={(value) =>
+                    handleInputChange("identificationTagNo", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={45}
+                  name="Identification/Tag Intact ?"
+                  shortcut={formDataShortcuts["identificationTagIntact"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Yes"
+                  value={formData.identificationTagIntact}
+                  onChange={(value) =>
+                    handleInputChange("identificationTagIntact", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={46}
+                  name="Breed ?"
+                  shortcut={formDataShortcuts["breed"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="H/F, Murrah etc"
+                  value={formData.breed}
+                  onChange={(value) => handleInputChange("breed", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={47}
+                  name="Age (Years) ?"
+                  shortcut={formDataShortcuts["age"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="—"
+                  value={formData.age}
+                  onChange={(value) => handleInputChange("age", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={48}
+                  name="Colour ?"
+                  shortcut={formDataShortcuts["colour"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="—"
+                  value={formData.colour}
+                  onChange={(value) => handleInputChange("colour", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={49}
+                  name="Horns ?"
+                  shortcut={formDataShortcuts["horns"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="None"
+                  value={formData.horns}
+                  onChange={(value) => handleInputChange("horns", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={50}
+                  name="Marks ?"
+                  shortcut={formDataShortcuts["marks"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="None"
+                  value={formData.marks}
+                  onChange={(value) => handleInputChange("marks", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={51}
+                  name="Condition?"
+                  shortcut={formDataShortcuts["condition"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Average"
+                  value={formData.condition}
+                  onChange={(value) => handleInputChange("condition", value)}
+                />
+                <EditableFieldRow
+                  number={52}
+                  name="Milk at Start ?"
+                  shortcut={formDataShortcuts["milkAtStart"]}
+                  showShortcut={shortcutsVisible}
+                  type="milk"
+                  placeholder="0 Litres"
+                  value={formData.milkAtStart}
+                  onChange={(value) => handleInputChange("milkAtStart", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={53}
+                  name="Milk 2-month before ?"
+                  shortcut={formDataShortcuts["milk2MonthBefore"]}
+                  showShortcut={shortcutsVisible}
+                  type="milk"
+                  placeholder="0 Litres"
+                  value={formData.milk2MonthBefore}
+                  onChange={(value) =>
+                    handleInputChange("milk2MonthBefore", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={54}
+                  name="Milk at death"
+                  shortcut={formDataShortcuts["milkAtDeath"]}
+                  showShortcut={shortcutsVisible}
+                  type="milk"
+                  placeholder="00 Litres"
+                  value={formData.milkAtDeath}
+                  onChange={(value) => handleInputChange("milkAtDeath", value)}
+                  important
+                />
+                <EditableFieldRow
+                  number={55}
+                  name="Valuation by Doctor"
+                  shortcut={formDataShortcuts["valuationByDoctor"]}
+                  showShortcut={shortcutsVisible}
+                  type="currency"
+                  placeholder="₹"
+                  value={formData.valuationByDoctor}
+                  onChange={(value) =>
+                    handleInputChange("valuationByDoctor", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={56}
+                  name="Market Value at loss"
+                  shortcut={formDataShortcuts["marketValueAtLoss"]}
+                  showShortcut={shortcutsVisible}
+                  type="currency"
+                  placeholder="₹"
+                  value={formData.marketValueAtLoss}
+                  onChange={(value) =>
+                    handleInputChange("marketValueAtLoss", value)
+                  }
+                  important
+                />
+                <EditableFieldRow
+                  number={57}
+                  name="Disposal Method"
+                  shortcut={formDataShortcuts["disposalMethod"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Buried"
+                  value={formData.disposalMethod}
+                  onChange={(value) =>
+                    handleInputChange("disposalMethod", value)
+                  }
+                />
+                <EditableFieldRow
+                  number={58}
+                  name="Cause of loss by doctor"
+                  shortcut={formDataShortcuts["causeOfLossByDoctor"]}
+                  showShortcut={shortcutsVisible}
+                  type="text"
+                  placeholder="Disease"
+                  value={formData.causeOfLossByDoctor}
+                  onChange={(value) =>
+                    handleInputChange("causeOfLossByDoctor", value)
+                  }
+                  important
+                />
+              </fieldset>
             </FormSection>
           )}
 
@@ -2207,6 +2431,7 @@ function ReadOnlyFieldRow({
   showShortcut,
   important = false,
 }: ReadOnlyFieldRowProps) {
+  const isAutoPopulated = value?.trim() !== "" && value !== "—";
   return (
     <div className="flex items-center border-b border-[#f0f0f0] min-h-[28px] hover:bg-[#f8f9fa] transition-colors">
       <div className="w-[0.5in] text-center flex-shrink-0 px-1 text-xs text-[#7f8c8d] font-bold">
@@ -2222,9 +2447,15 @@ function ReadOnlyFieldRow({
         className="flex-shrink-0 px-1 transition-all duration-300 flex-grow"
         style={{ width: showShortcut ? "2.75in" : "3.5in" }}
       >
-        <div className="bg-[#f8f9fa] text-[#6c757d] opacity-80 px-1.5 py-1 rounded border border-[#e9ecef] text-xs h-[26px] flex items-center">
-          {value}
-        </div>
+        <div
+  className={`px-1.5 py-1 rounded border text-xs h-[26px] flex items-center ${
+    isAutoPopulated
+      ? "bg-blue-50 border-blue-300 text-blue-900"
+      : "bg-[#f8f9fa] border-[#e9ecef] text-[#6c757d]"
+  }`}
+>
+  {value}
+</div>
       </div>
       {showShortcut && (
         <div className="w-[1.5in] flex-shrink-0 px-1 flex items-center justify-between group">
@@ -2281,6 +2512,7 @@ interface EditableFieldRowProps {
   options?: { value: string; label: string }[];
   important?: boolean;
   shortcut?: string;
+  autoFilled?: boolean;
 }
 
 function EditableFieldRow({
@@ -2294,6 +2526,7 @@ function EditableFieldRow({
   options,
   important = false,
   shortcut = "",
+  autoFilled = false,
 }: EditableFieldRowProps) {
   const selectOptions = options?.filter((opt) => opt.value !== "") || [];
   const selectPlaceholder =
@@ -2359,7 +2592,11 @@ function EditableFieldRow({
       >
         {type === "select" && selectOptions.length > 0 ? (
           <Select value={value || undefined} onValueChange={onChange}>
-            <SelectTrigger className="h-[26px] text-xs border-[#ddd] focus:border-[#3498db] focus:ring-2 focus:ring-[rgba(52,152,219,0.2)] placeholder:text-[#adb5bd] placeholder:opacity-60">
+            <SelectTrigger className={`h-[26px] text-xs focus:border-[#3498db] focus:ring-2 focus:ring-[rgba(52,152,219,0.2)] ${
+  autoFilled
+    ? "bg-blue-50 border-blue-400 text-blue-900"
+    : "bg-white border-[#ddd] text-gray-800"
+}`}>
               <SelectValue placeholder={selectPlaceholder} />
             </SelectTrigger>
             <SelectContent>
@@ -2380,7 +2617,11 @@ function EditableFieldRow({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="h-[26px] text-xs px-1.5 border-[#ddd] focus:border-[#3498db] focus:ring-2 focus:ring-[rgba(52,152,219,0.2)] placeholder:text-[#adb5bd] placeholder:opacity-60"
+            className={`h-[26px] text-xs px-1.5 focus:border-[#3498db] focus:ring-2 focus:ring-[rgba(52,152,219,0.2)] placeholder:text-[#adb5bd] placeholder:opacity-60 ${
+  autoFilled
+    ? "bg-blue-50 border-blue-400 text-blue-900"
+    : "bg-white border-[#ddd] text-gray-800"
+}`}
           />
         )}
       </div>

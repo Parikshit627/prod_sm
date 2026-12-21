@@ -61,7 +61,9 @@ public interface FinalDocumentSubmissionRepo extends JpaRepository<FinalDocument
 	
 	@Query("SELECT f.docUuid as docUuid ,f.docName as docName  FROM FinalDocumentSubmission f WHERE f.referenceNo = :referenceNo  and f.docUuid = :docUuid ")
 	Map<String,String> findByReferenceNoAnDocUuid(@Param("referenceNo") String referenceNo,@Param("docUuid") String docUuid);
- 
+	
+	@Query("SELECT f  FROM FinalDocumentSubmission f WHERE f.referenceNo = :referenceNo  and f.docUuid = :docUuid ")
+	FinalDocumentSubmission findByReferenceNoAnUuid(@Param("referenceNo") String referenceNo,@Param("docUuid") String docUuid);
 
 	
 	

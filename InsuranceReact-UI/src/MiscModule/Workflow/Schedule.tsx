@@ -1,8 +1,8 @@
-/**
+﻿/**
  * Schedule Component - Insurance Policy Schedule
  * 
  * Main component for the Schedule tab featuring:
- * - A4 Size: 210mm × 297mm with exact print dimensions
+ * - A4 Size: 210mm Ã— 297mm with exact print dimensions
  * - Editable recipient and company details
  * - Rich text content area
  * - Auto-save functionality
@@ -142,7 +142,7 @@ export function Schedule() {
         width: contentWidthMm.toFixed(2)
       });
 
-      // A4 dimensions: 210mm × 297mm
+      // A4 dimensions: 210mm Ã— 297mm
       // With margins (5mm top/bottom, 5mm left/right): available space is ~287mm height, ~200mm width
       const A4_HEIGHT_MM = 297;
       const A4_WIDTH_MM = 210;
@@ -263,7 +263,6 @@ export function Schedule() {
           currentFocusedElement={currentFocusedElement}
           activeFormats={activeFormats}
           onCommand={execCommand}
-          onPrint={printDocument}
           onImageUpload={() => imageInputRef.current?.click()}
         />
 
@@ -345,20 +344,11 @@ export function Schedule() {
           <div className="flex items-center gap-2">
             <Button
               onClick={handleSave}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
+              className="h-10 min-w-[160px] rounded-md border-2 border-[#1565c0] bg-[#e3f2fd] px-6 font-semibold text-black shadow-sm hover:bg-[#bbdefb] disabled:bg-slate-200 disabled:text-black disabled:opacity-100"
               disabled={saveStatus === 'saving'}
             >
               <Save className="w-4 h-4" />
               {saveStatus === 'saving' ? 'Saving...' : 'Save Now'}
-            </Button>
-
-            {/* Print Button */}
-            <Button
-              onClick={printDocument}
-              className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-            >
-              <Printer className="w-4 h-4" />
-              Print
             </Button>
           </div>
         </div>

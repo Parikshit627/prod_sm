@@ -1334,3 +1334,173 @@ mat-form-field:hover {
   }
 
 }
+
+// live stream
+
+.dashboard-title-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.dashboard-title-row h2 {
+  margin: 0;
+}
+
+.live-stream-btn {
+  background: #0878e8 !important;
+  color: white !important;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.live-meeting-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  z-index: 9999;
+  padding: 90px 20px 20px;
+  box-sizing: border-box;
+}
+
+.live-meeting-modal {
+  width: 420px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.3);
+}
+
+.meeting-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  background: #102b55;
+  color: white;
+}
+
+.meeting-modal-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+}
+
+.meeting-modal-header button {
+  color: white;
+}
+
+.meeting-modal-body {
+  padding: 24px;
+}
+
+.meeting-modal-body label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.meeting-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  outline: none;
+}
+
+.create-meeting-btn,
+.whatsapp-btn {
+  margin-top: 18px;
+  width: 100%;
+}
+
+.meeting-link-section {
+  margin-top: 20px;
+}
+
+.meeting-link-section h3 {
+  color: #168348;
+  font-size: 17px;
+}
+
+.meeting-link-box {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meeting-link-box input {
+  min-width: 0;
+}
+// .live-meeting-modal {
+//   width: 95%;
+//   max-width: 1200px;
+//   max-height: 90vh;
+//   overflow-y: auto;
+// }
+
+.live-meeting-host {
+  width: 100%;
+  margin-top: 20px;
+}
+//
+.live-stream-restore-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+  border-radius: 28px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.live-meeting-host[hidden] {
+  display: none !important;
+}
+
+.live-meeting-overlay[hidden] {
+  display: none !important;
+}
+.live-control-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-radius: 8px 8px 0 0;
+}
+
+.live-control-header button {
+  margin-left: auto;
+}
+
+.copy-success-message {
+  display: inline-block;
+  color: #198754;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 8px;
+  white-space: nowrap;
+  animation: copySuccessFade 0.3s ease-in-out;
+}
+
+@keyframes copySuccessFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

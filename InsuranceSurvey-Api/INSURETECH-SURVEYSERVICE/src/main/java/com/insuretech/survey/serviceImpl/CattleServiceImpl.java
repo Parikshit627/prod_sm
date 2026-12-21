@@ -1457,6 +1457,18 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 			// 1️⃣3️⃣ SAVE
 			cattleAssessmentRepo.save(entity);
 
+			CattleIntimationDetails intimationDetails = cattleIntimationDetailsRepo
+					.findById(intimationGenId).orElse(null);
+			if (intimationDetails != null) {
+				Integer currentStatus = intimationDetails.getCurrentStatus();
+				if (currentStatus == null
+						|| (currentStatus < CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED
+								&& !CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED.equals(currentStatus))) {
+					intimationDetails.setCurrentStatus(CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
+					cattleIntimationDetailsRepo.save(intimationDetails);
+				}
+			}
+
 			// 1️⃣4️⃣ RESPONSE
 			response.setHttpStatus(HttpStatus.OK);
 			response.setMessage("Cattle assessment saved successfully");

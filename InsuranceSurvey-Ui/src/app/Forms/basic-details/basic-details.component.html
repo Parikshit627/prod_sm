@@ -259,12 +259,12 @@
             required
           />
           <mat-hint>e.g., DL-07CAH-5045 / DL 07 CAH 5045 / DL/07/CAH/5045</mat-hint>
-          <mat-error *ngIf="claimForm.get('asset')?.hasError('invalidVehicleNumber')">
+          <!-- <mat-error *ngIf="claimForm.get('asset')?.hasError('invalidVehicleNumber')">
             Enter a valid vehicle number (letters/numbers; hyphen, space and slash allowed).
           </mat-error>
             <mat-error *ngIf="claimForm.get('asset')?.hasError('duplicate')">
     {{ duplicateMessage || 'Duplicate Vehicle & Date of Loss found.' }}
-  </mat-error>
+  </mat-error> -->
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="w-100">

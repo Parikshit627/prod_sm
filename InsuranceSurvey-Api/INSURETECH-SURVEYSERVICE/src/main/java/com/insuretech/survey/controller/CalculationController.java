@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.SaveCustomFieldsModel;
 import com.insuretech.survey.model.TotalLossModel;
 import com.insuretech.survey.service.CalculationService;
 
@@ -246,7 +247,69 @@ public class CalculationController {
 	}
 		//chnges aayush end
 	
-	
+
+@GetMapping("/getTotalLossRecommendationTemplate")
+public ResponseModel getTotalLossRecommendationTemplate() {
+
+    String methodName = "getTotalLossRecommendationTemplate";
+
+    try {
+
+        log.info(
+            "Request: Fetching active Total Loss Recommendation Template, Method: {}",
+            methodName
+        );
+
+        return calculationService
+                .getActiveTotalLossRecommendationTemplate();
+
+    } catch (Exception e) {
+
+        log.error(
+            "Error while fetching recommendation template",
+            e
+        );
+
+        ResponseModel response = new ResponseModel();
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+            "Error while fetching recommendation template"
+        );
+
+        return response;
+    }
+}
+
+
+@PostMapping("/saveTotalLossCustomFields")
+public ResponseModel saveTotalLossCustomFields(
+        @RequestBody SaveCustomFieldsModel model) {
+
+    return calculationService.saveTotalLossCustomFields(model);
+}
+
+@GetMapping("/getTotalLossCustomFields")
+public ResponseModel getTotalLossCustomFields(
+        @RequestParam String referenceNo) {
+
+    return calculationService.getTotalLossCustomFields(referenceNo);
+}
+
+@PostMapping("/deleteTotalLossCustomFields")
+public ResponseModel deleteAllTotalLossCustomFields(
+        @RequestParam String referenceNo) {
+
+    return calculationService.deleteAllTotalLossCustomFields(referenceNo);
+}
+
+
+@PostMapping("/deleteTotalLossCustomField")
+public ResponseModel deleteSingleTotalLossCustomField(
+        @RequestParam Long customFieldId) {
+
+    return calculationService.deleteSingleTotalLossCustomField(customFieldId);
+}
+
 //	Change -- Aayush -- Start
 	@GetMapping("/insurerDashboardRequestStatus")
 	public ResponseModel insurerDashboardRequestStatus(

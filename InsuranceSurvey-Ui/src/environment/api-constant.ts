@@ -157,7 +157,7 @@ export const API_PATH = {
   getFileRestore: `${api}/restore/getFileByReferenceNoAndUid?uuid=`,
   // Change -- Aman -- End 03-11-2025
 
-  reactApplicationLink: `${API_URL.linkUrl}/misc/`,
+  reactApplicationLink: `${window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:3000' : API_URL.reactLinkUrl || API_URL.linkUrl}/misc/`,
   Contact_Us_API: `${api}/ticket/ContactUs`,
   Save_Survey_Links: `${api}/userSurveyor/saveSurveyLinks`,
 
@@ -244,6 +244,17 @@ Delete_Workshop_Parts: `${api}/surveyWizad/deleteWorkshopParts`,
 
 Send_First_Login_Email: `${api}/email/sendFirstLoginEmail`,
 Get_All_Surveyor_Companies: `${api}/userSurveyor/getAllSurveyorCompanies`,
+Get_Total_Loss_Recommendation_Template: `${api}/calc/getTotalLossRecommendationTemplate`,
+Save_Total_Loss_Custom_Fields: `${api}/calc/saveTotalLossCustomFields`,
+Get_Total_Loss_Custom_Fields: `${api}/calc/getTotalLossCustomFields?referenceNo=`,
+Delete_All_Total_Loss_Custom_Fields:
+  `${api}/calc/deleteTotalLossCustomFields?referenceNo=`,
+
+Delete_Single_Total_Loss_Custom_Field:
+  `${api}/calc/deleteTotalLossCustomField?customFieldId=`,
+
+  //today admin dashboard
+  AdminTodayDashboardData: `${api}/userSurveyor/getAdminTodayDashboardData?`,
 }
 /////////////
 

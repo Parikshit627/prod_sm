@@ -1,8 +1,8 @@
-/**
+﻿/**
  * Conclusion Component - Insurance Survey Conclusion
  *
  * Main component for the Conclusion tab featuring:
- * - A4 Size: 210mm × 297mm with exact print dimensions
+ * - A4 Size: 210mm Ã— 297mm with exact print dimensions
  * - Rich text editing for observations
  * - Signature section
  * - Account details
@@ -16,6 +16,7 @@ import { toast } from "sonner@2.0.3";
 import printJS from "print-js";
 import { useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { useAutoGenerateReport } from "../helperFunction/useAutoGenerateReport";
 import { updateFileBase64 } from "../../store/slices/fileInfoSlice";
 import { incrementStatusRefreshTrigger } from "../../store/slices/miscIntimationSlice";
 import {
@@ -55,6 +56,8 @@ export function Conclusion() {
   // ===== URL PARAMS =====
   const [searchParams] = useSearchParams();
   const cattleIntimationGenIdParam = searchParams.get("cattleIntimationGenId");
+  
+const readOnly = searchParams.get("readOnly") === "true";
 
   console.log("[Conclusion] URL Search Params:", {
     cattleIntimationGenId: cattleIntimationGenIdParam,
@@ -328,7 +331,7 @@ export function Conclusion() {
       //           'Survey Conclusion Report'
       //         );
 
-      //         console.log('[Conclusion] ✓ HTML file downloaded locally: conclusion.html');
+      //         console.log('[Conclusion] âœ“ HTML file downloaded locally: conclusion.html');
       //         toast.success('HTML file downloaded locally: conclusion.html', { duration: 3000 });
 
       //       } catch (htmlError) {
@@ -429,7 +432,7 @@ ${htmlContent}
       );
       const response = await miscReportService.saveCattleReport(reportRequest);
 
-      console.log("[Conclusion] ✓ API Response:", response);
+      console.log("[Conclusion] âœ“ API Response:", response);
       console.log("[Conclusion] - HTTP Status:", response.httpStatus);
       console.log("[Conclusion] - Message:", response.message);
       console.log("[Conclusion] - Document ID:", response.data.documentId);
@@ -465,7 +468,7 @@ ${htmlContent}
         });
 
         console.log(
-          "[Conclusion] ✓ getFileByReferenceNoAndUid API Response:",
+          "[Conclusion] âœ“ getFileByReferenceNoAndUid API Response:",
           pdfResponse,
         );
         console.log("[Conclusion] - Message:", pdfResponse.message);
@@ -499,7 +502,7 @@ ${htmlContent}
           // Use downloadPdfFromBase64 helper function
           downloadPdfFromBase64(base64WithPrefix, pdfFilename, true);
 
-          console.log("[Conclusion] ✓ PDF downloaded to device:", pdfFilename);
+          console.log("[Conclusion] âœ“ PDF downloaded to device:", pdfFilename);
           toast.success(`PDF downloaded: ${pdfFilename}`, { duration: 3000 });
 
           // ========== UPDATE REDUX STATE WITH PDF BASE64 ==========
@@ -520,7 +523,7 @@ ${htmlContent}
             }),
           );
 
-          console.log("[Conclusion] ✓ PDF saved to Redux state successfully!");
+          console.log("[Conclusion] âœ“ PDF saved to Redux state successfully!");
           console.log("[Conclusion] - Page: Conclusion");
           console.log("[Conclusion] - Tab: Conclusion");
           console.log("[Conclusion] - File Size:", fileSizeKB, "KB");
@@ -542,12 +545,12 @@ ${htmlContent}
       }
 
       console.log("[Conclusion] === REPORT PROCESS COMPLETE ===");
-      console.log("[Conclusion] ✓ HTML downloaded locally as conclusion.html");
+      console.log("[Conclusion] âœ“ HTML downloaded locally as conclusion.html");
       console.log(
-        "[Conclusion] ✓ HTML uploaded to server as Conclusion_report",
+        "[Conclusion] âœ“ HTML uploaded to server as Conclusion_report",
       );
       console.log(
-        "[Conclusion] ✓ PDF fetched from server and downloaded to device",
+        "[Conclusion] âœ“ PDF fetched from server and downloaded to device",
       ); //abhi
     } catch (error) {
       console.error("[Conclusion] Report process error:", error);
@@ -566,6 +569,8 @@ ${htmlContent}
       setIsPrinting(false);
     }
   }, [activeTab, CATTLE_INTIMATION_GEN_ID, dispatch]);
+
+  useAutoGenerateReport(printDocument, undefined, undefined, !isLoadingData);
 
   /**
    * Manual save handler
@@ -598,6 +603,7 @@ ${htmlContent}
 
       // Get form data from ConclusionPage component
       const formDataPayload = conclusionPageRef.current.getFormData();
+      
       console.log(
         "[Conclusion] Form data retrieved from ConclusionPage:",
         formDataPayload,
@@ -659,7 +665,7 @@ ${htmlContent}
       );
       const response = await miscSurveyWizardService.saveConclusion(apiPayload);
 
-      console.log("[Conclusion] ✓ API Response:", response);
+      console.log("[Conclusion] âœ“ API Response:", response);
       console.log("[Conclusion] - HTTP Status:", response.httpStatus);
       console.log("[Conclusion] - Message:", response.message);
 
@@ -681,7 +687,7 @@ ${htmlContent}
       );
       dispatch(incrementStatusRefreshTrigger());
       console.log(
-        "[Conclusion] ✓ Status refresh triggered - MiscTabBar will fetch latest currentStatus",
+        "[Conclusion] âœ“ Status refresh triggered - MiscTabBar will fetch latest currentStatus",
       );
       console.log(
         "[Conclusion] ========== STATUS REFRESH DISPATCHED ==========",
@@ -691,7 +697,7 @@ ${htmlContent}
         "[Conclusion] =================================================",
       );
     } catch (error) {
-      console.error("[Conclusion] ✗ Save failed:", error);
+      console.error("[Conclusion] âœ— Save failed:", error);
 
       if (error instanceof Error) {
         console.error("[Conclusion] Error message:", error.message);
@@ -729,14 +735,14 @@ ${htmlContent}
 
     try {
       console.log(
-        "[Conclusion] ✓ conclusionPageRef found, calling generatePdfBase64()",
+        "[Conclusion] âœ“ conclusionPageRef found, calling generatePdfBase64()",
       );
       toast.info("Generating PDF... Please wait", { duration: 2000 });
 
       // Use the reusable helper to generate PDF
       const pdfBase64 = await conclusionPageRef.current.generatePdfBase64();
 
-      console.log("[Conclusion] ✓ PDF generated successfully!");
+      console.log("[Conclusion] âœ“ PDF generated successfully!");
       console.log("[Conclusion] Base64 string length:", pdfBase64.length);
       console.log(
         "[Conclusion] First 150 characters:",
@@ -770,7 +776,7 @@ ${htmlContent}
         }),
       );
 
-      console.log("[Conclusion] ✓ PDF saved to Redux state successfully!");
+      console.log("[Conclusion] âœ“ PDF saved to Redux state successfully!");
 
       // Download the PDF to device using reusable helper
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -820,13 +826,13 @@ ${htmlContent}
       // Generate and download PDF
       await generateConclusionPdf(conclusionData);
 
-      console.log("[Conclusion] ✅ Experimental PDF generation complete!");
+      console.log("[Conclusion] âœ… Experimental PDF generation complete!");
       toast.success("Experimental PDF generated and downloaded!", {
         duration: 5000,
       });
     } catch (error) {
       console.error(
-        "[Conclusion] ❌ Experimental PDF generation failed:",
+        "[Conclusion] âŒ Experimental PDF generation failed:",
         error,
       );
       if (error instanceof Error) {
@@ -861,7 +867,7 @@ ${htmlContent}
           cattleIntimationGenId: CATTLE_INTIMATION_GEN_ID,
         });
 
-        console.log("[Conclusion] ✓ GET API Response:", response);
+        console.log("[Conclusion] âœ“ GET API Response:", response);
         console.log("[Conclusion] - HTTP Status:", response.httpStatus);
         console.log("[Conclusion] - Message:", response.message);
 
@@ -870,7 +876,7 @@ ${htmlContent}
           const conclusionData = response.data.data;
 
           console.log(
-            "[Conclusion] ✓ Conclusion data found, populating form fields",
+            "[Conclusion] âœ“ Conclusion data found, populating form fields",
           );
           console.log(
             "[Conclusion] - Observations Length:",
@@ -1034,14 +1040,14 @@ ${htmlContent}
 
           setFieldData(transformedData);
           console.log(
-            "[Conclusion] ✓ Form fields populated with backend data + Redux fallbacks",
+            "[Conclusion] âœ“ Form fields populated with backend data + Redux fallbacks",
           );
           toast.success("Conclusion data loaded successfully", {
             duration: 2000,
           });
         } else {
           console.log(
-            "[Conclusion] ⚠ No conclusion data found, using default template",
+            "[Conclusion] âš  No conclusion data found, using default template",
           );
           toast.info("No saved data found. Using default template.", {
             duration: 2000,
@@ -1052,7 +1058,7 @@ ${htmlContent}
           "[Conclusion] =================================================",
         );
       } catch (error) {
-        console.error("[Conclusion] ✗ Failed to fetch conclusion data:", error);
+        console.error("[Conclusion] âœ— Failed to fetch conclusion data:", error);
 
         if (error instanceof Error) {
           console.error("[Conclusion] Error message:", error.message);
@@ -1088,7 +1094,7 @@ ${htmlContent}
       );
 
       if (!surveyorSignUUID) {
-        console.log("[Conclusion] ⚠ No surveyorSignUUID found in Redux state");
+        console.log("[Conclusion] âš  No surveyorSignUUID found in Redux state");
         console.log(
           "[Conclusion] =================================================",
         );
@@ -1103,7 +1109,7 @@ ${htmlContent}
       );
 
       if (!regAbbreviation) {
-        console.log("[Conclusion] ⚠ No regAbbreviation found in localStorage");
+        console.log("[Conclusion] âš  No regAbbreviation found in localStorage");
         console.log(
           "[Conclusion] =================================================",
         );
@@ -1127,7 +1133,7 @@ ${htmlContent}
           },
         );
 
-        console.log("[Conclusion] ✓ API Response:", response);
+        console.log("[Conclusion] âœ“ API Response:", response);
         console.log("[Conclusion] - HTTP Status:", response.httpStatus);
         console.log("[Conclusion] - Message:", response.message);
         console.log("[Conclusion] - File Name:", response.fileName);
@@ -1140,20 +1146,20 @@ ${htmlContent}
           // Add data URI prefix to base64 string
           const base64WithPrefix = `data:image/png;base64,${response.base64Data}`;
           console.log(
-            "[Conclusion] ✓ Added data URI prefix: data:image/png;base64,",
+            "[Conclusion] âœ“ Added data URI prefix: data:image/png;base64,",
           );
 
           setSignatureBase64(base64WithPrefix);
-          console.log("[Conclusion] ✓ Signature image saved to state");
+          console.log("[Conclusion] âœ“ Signature image saved to state");
         } else {
-          console.warn("[Conclusion] ⚠ No base64 data in response");
+          console.warn("[Conclusion] âš  No base64 data in response");
         }
 
         console.log(
           "[Conclusion] =================================================",
         );
       } catch (error) {
-        console.error("[Conclusion] ✗ Failed to fetch signature image:", error);
+        console.error("[Conclusion] âœ— Failed to fetch signature image:", error);
 
         if (error instanceof Error) {
           console.error("[Conclusion] Error message:", error.message);
@@ -1298,7 +1304,6 @@ ${htmlContent}
           currentFocusedElement={currentFocusedElement}
           activeFormats={activeFormats}
           onCommand={execCommand}
-          onPrint={printDocument}
           onImageUpload={() => imageInputRef.current?.click()}
         />
 
@@ -1337,6 +1342,7 @@ ${htmlContent}
                 onFormatUpdate={updateFormatStates}
                 signatureBase64={signatureBase64}
                 ref={conclusionPageRef}
+                readOnly={readOnly}
               />
             )}
           </div>
@@ -1409,20 +1415,11 @@ ${htmlContent}
           <div className="flex items-center gap-2">
             <Button
               onClick={handleSave}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-              disabled={saveStatus === "saving"}
+              className="h-10 min-w-[160px] rounded-md border-2 border-[#1565c0] bg-[#e3f2fd] px-6 font-semibold text-black shadow-sm hover:bg-[#bbdefb] disabled:bg-slate-200 disabled:text-black disabled:opacity-100"
+              disabled={readOnly || saveStatus === "saving"}
             >
               <Save className="w-4 h-4" />
               {saveStatus === "saving" ? "Saving..." : "Save Now"}
-            </Button>
-
-            {/* Print Button */}
-            <Button
-              onClick={printDocument}
-              className="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 font-semibold flex items-center gap-2"
-            >
-              <Printer className="w-4 h-4" />
-              Print
             </Button>
 
             {/* TEST: Generate PDF Button */}

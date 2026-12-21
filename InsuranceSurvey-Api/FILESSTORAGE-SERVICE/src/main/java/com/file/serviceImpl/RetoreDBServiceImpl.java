@@ -514,7 +514,10 @@ public class RetoreDBServiceImpl extends AbstractMasterRepository implements Res
 				Map<String, String> docName = repo.findByReferenceNoAnDocUuid(referenceNo, uuid);
 
 				Path resourceDir = Paths.get(companyDir, folderName, docTypeFolder, uuid);
-				String fileName = docName.getOrDefault("docName", uuid);
+				// Files uploaded directly through /restore/uploadFile (for example live
+				// verification photos and recordings) have no final_document_submission row.
+				String fileName = (docName != null && docName.get("docName") != null) ? docName.get("docName")
+						: uuid;
 				if (Files.exists(resourceDir)) {
 
 					byte[] fileBytes = Files.readAllBytes(resourceDir);
@@ -913,6 +916,14 @@ public class RetoreDBServiceImpl extends AbstractMasterRepository implements Res
                     
 					//delete file 
 				    Files.deleteIfExists(resourceDir);
+				    
+				    
+				    FinalDocumentSubmission fileDoc=repo.findByReferenceNoAnUuid(referenceNo,uuid);
+				    
+				    if(fileDoc!=null) {
+				    	fileDoc.setIsDeleted(true);
+				    	repo.save(fileDoc);
+				    }
 
 				    response.setMessage("file deleted successfully");
 				    response.setHttpStatus(HttpStatus.OK);

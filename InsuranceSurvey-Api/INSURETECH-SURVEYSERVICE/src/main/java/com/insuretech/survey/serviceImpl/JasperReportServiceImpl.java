@@ -1628,11 +1628,21 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 	
 	
 	@Override
-	public ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId) {
+	public ResponseModel generateRequestLetter(Long insurenceGenId, String companyGenId, String type) {
 
 		String methodName = "generateRequestLetter";
 
 		ResponseModel responseModel = new ResponseModel();
+		String outputType = type == null ? "pdf" : type.trim().toLowerCase();
+
+		if (!"pdf".equals(outputType)
+		        && !"word".equals(outputType)
+		        && !"docx".equals(outputType)) {
+
+		    responseModel.setHttpStatus(HttpStatus.BAD_REQUEST);
+		    responseModel.setMessage("Type must be pdf or word");
+		    return responseModel;
+		}
 
 		InputStream signInputStream = null;
 		InputStream logoInputStream = null;
@@ -1808,15 +1818,10 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				 */
 				JasperReport jasperTitle = JasperCompileManager.compileReport(inputStreamTitle);
 
-				/*
-				 * Set Data Source
-				 */
-				JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(mapListBean);
-
-				/*
-				 * 
-				 * Add Parameters
-				 */
+				JRBeanCollectionDataSource dataSource =
+				        new JRBeanCollectionDataSource(
+				                java.util.Collections.singletonList(mapListBean.get(0))
+				        );
 				Map<String, Object> parameters = new HashMap<>();
 
 				// Letter head
@@ -1881,16 +1886,41 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 				JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
 
 				/*
-				 * Export PDF
+				 * Export PDF / WORD
 				 */
-				byte[] pdfData = JasperExportManager.exportReportToPdf(jasperPrint);
+				byte[] reportData;
 
-				/*
-				 * Save Report in DMS
-				 */
-				ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(pdfData,
-						mapListBean.get(0).get("reference_no").toString(), "report");
+				if ("pdf".equals(outputType)) {
 
+				    reportData = JasperExportManager.exportReportToPdf(jasperPrint);
+
+				} else {
+
+				    ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+
+				    JRDocxExporter exporter = new JRDocxExporter();
+
+				    exporter.setExporterInput(
+				            new SimpleExporterInput(jasperPrint)
+				    );
+
+				    exporter.setExporterOutput(
+				            new SimpleOutputStreamExporterOutput(outputStream)
+				    );
+
+				    exporter.exportReport();
+
+				    reportData = outputStream.toByteArray();
+				}
+
+				String fileExt = "pdf".equals(outputType) ? "pdf" : "docx";
+
+				ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(
+				        reportData,
+				        mapListBean.get(0).get("reference_no").toString(),
+				        "report",
+				        fileExt
+				);
 				if (dmsResponse != null) {
 
 					log.info("Respond : Request Letter saved in DMS successfully " + " Method Name" + methodName
@@ -1901,10 +1931,15 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 					/*
 					 * Find Existing Request Letter Document
 					 */
-					List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo
-							.findByCompanyGenIdAndAndInsurenceGenIdAndDocName(companyGenId, insurenceGenId,
-									"request_letter_report");
+					String docName = "request_letter_report_" + fileExt;
 
+					List<FinalDocumentSubmission> docList =
+					        finalDocumentSubmissionRepo
+					        .findByCompanyGenIdAndAndInsurenceGenIdAndDocName(
+					                companyGenId,
+					                insurenceGenId,
+					                docName
+					        );
 					FinalDocumentSubmission doc = new FinalDocumentSubmission();
 
 					if (docList == null || docList.isEmpty()) {
@@ -1919,9 +1954,9 @@ public class JasperReportServiceImpl extends AbstractMasterRepository implements
 					/*
 					 * Set Document Details
 					 */
-					doc.setDocName("request_letter_report");
+					doc.setDocName(docName);
 
-					doc.setDocType("pdf");
+					doc.setDocType(fileExt);
 
 					doc.setDocUuid(apacheModel.getUuid());
 

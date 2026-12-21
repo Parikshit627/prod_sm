@@ -8,6 +8,7 @@ import { CommonService } from './service/common.service';
 import { SeoService } from './service/seo.service';
 import { isPlatformBrowser } from '@angular/common';
 import { Inject, PLATFORM_ID } from '@angular/core';
+import { LiveMeetingService } from './service/live-meeting.service';//abhi
 
 
 @Component({
@@ -32,6 +33,7 @@ export class AppComponent implements OnInit {
     private loaderService: LoaderService,
     private service: CommonService,
     private seoService: SeoService,
+    public liveMeetingService: LiveMeetingService,//abhi
     @Inject(PLATFORM_ID) private platformId: object
   ) { }
 

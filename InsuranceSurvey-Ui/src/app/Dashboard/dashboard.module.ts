@@ -11,6 +11,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { LiveMeetingComponent } from '../live-meeting/live-meeting.component';//abhi
 
 
 @NgModule({
@@ -18,7 +19,8 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
         DashboardComponent,
         MotorDashboardComponent,
         ShareWizardComponent,
-        EmailDialogComponent
+        EmailDialogComponent,
+        LiveMeetingComponent
     ],
     imports: [
         CommonModule,
@@ -32,7 +34,8 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
     ],
     exports: [
        DashboardComponent,
-        ShareWizardComponent//abhi
+        ShareWizardComponent,//abhi
+         LiveMeetingComponent
     ],
     providers: [DatePipe] 
 })

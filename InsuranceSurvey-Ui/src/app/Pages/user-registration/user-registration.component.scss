@@ -504,3 +504,31 @@ body, html {
     width: 100%;
   }
 }
+
+.understanding-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.understanding-cancel-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  background: #a70202;
+  color: #fcf4f5;
+  border: 1px solid #dc3545;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.3s ease;
+}
+
+.understanding-cancel-top:hover {
+  background: #dc3545;
+  color: #fff;
+}

@@ -6,6 +6,7 @@ import {
   MiscDashboard,
   type CaseData,
 } from "../MiscModule/Pages/MiscDashboard";
+import { CattleClaimSync } from "../MiscModule/Pages/CattleClaimSync";
 import { MiscSurveyWizard } from "../MiscModule/Workflow/MiscSurveyWizard";
 import { IntimationMisc } from "../MiscModule/Workflow/IntimationMisc";
 import { DynamicPhotoWizard } from "../MiscModule/MIscPhotoWizard/DynamicPhotoWizard";
@@ -17,6 +18,10 @@ import InspectionView from "../MiscModule/Pages/InspectionView";
 
 import { EngineeringIntimation } from "../MiscModule/Workflow/EngineeringIntimation";
 import PiDashboard from "../components/dashboards/PiDashboard";
+
+const OwnerLivePage = React.lazy(
+  () => import("../MiscModule/LiveVerification/OwnerLivePage"),
+);
 console.log("[MiscRouter] Component imports loaded");
 
 interface MiscRouterProps {
@@ -71,9 +76,24 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
     );
 
     // Navigate with cattleIntimationGenId as query parameter
-    navigate(
-      `/misc/${encodedRefNo}?cattleIntimationGenId=${caseData.cattleIntimationGenId}`,
-    );
+    // Navigate with cattleIntimationGenId and optional Cattle photo bypass
+const queryParams = new URLSearchParams();
+
+queryParams.set(
+  "cattleIntimationGenId",
+  String(caseData.cattleIntimationGenId),
+);
+
+// Bypass photo upload only for Cattle cases
+if (
+  caseData.photoUploadBypassed === true &&
+  (caseData.dashboardType === "misc" ||
+    caseData.dashboardType === "cattle")
+) {
+  queryParams.set("photoUploadBypassed", "true");
+}
+
+navigate(`/misc/${encodedRefNo}?${queryParams.toString()}`);
   };
 
   // Handle "Add New Case" button click - navigate to create new case page
@@ -111,8 +131,27 @@ export function MiscRouter({ showToast }: MiscRouterProps) {
       <Route path="/pi-dashboard" element={<PiDashboard />} />
 
       <Route path="/inspection/view" element={<MiscSurveyWizard />} />
+
+      {/* Cattle claim synchronization */}
+      <Route path="/cattle-claim-sync" element={<CattleClaimSync />} />
       {/* Photo Wizard View - Public page accessible without authentication */}
       <Route path="/photowizardView" element={<PhotoWizardView />} />
+
+      {/* Live verification owner page - public, token bound, header hidden */}
+      <Route
+        path="/live/:token"
+        element={
+          <React.Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-600">
+                Loading live verification...
+              </div>
+            }
+          >
+            <OwnerLivePage />
+          </React.Suspense>
+        }
+      />
 
       {/* Photo Wizard - Dynamic route with refNo parameter */}
       <Route path="/photo-wizard/:refNo" element={<DynamicPhotoWizard />} />

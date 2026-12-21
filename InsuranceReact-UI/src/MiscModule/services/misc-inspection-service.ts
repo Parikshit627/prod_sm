@@ -31,7 +31,36 @@ export interface PhotoResponse {
   fileBytes?: string;
   uploadType: string;
 }
+//kishore change 03-12-2026
+export interface ExpressInspectionField {
+  fieldGenId: number | null;
+  fieldName: string;
+  fieldValue: string;
+  displayOrder: number | null;
+  isActive: boolean;
+}
 
+export interface ExpressInspectionCard {
+  cardGenId: number | null;
+  inspectionGenId?: number;
+  companyGenId: string;
+  cardName: string;
+  cardType: string;
+  isActive: boolean;
+  fields: ExpressInspectionField[];
+}
+
+export interface ExpressInspectionSheetData {
+  inspectionGenId: number;
+  companyGenId: string;
+  cardType: string;
+  createdBy: string | null;
+  updatedBy: string | null;
+  note?: string;
+  recommendedForInsurance?: string;
+  cards: ExpressInspectionCard[];
+}
+//kishore end
 class MiscInspectionService {
   private apiService: AxiosInstance;
 
@@ -194,6 +223,90 @@ class MiscInspectionService {
 
     const response = await this.apiService.post(url, payload);
 
+    return response.data;
+  }
+
+  //kishoore start 03-12-2026
+  async getExpressInspectionSheet(
+    inspectionGenId: number,
+    cardType: string,
+    companyGenId: string,
+  ): Promise<{
+    httpStatus: string;
+    message: string;
+    data: ExpressInspectionSheetData;
+  }> {
+    const params = new URLSearchParams({
+      inspectionGenId: String(inspectionGenId),
+      cardType,
+      companyGenId,
+    });
+
+    const url =
+      `${buildMainApiUrl(miscInspectionRoutes.Get_Express_Inspection_Sheet)}` +
+      `?${params.toString()}`;
+
+    const response = await this.apiService.get(url);
+    return response.data;
+  }
+
+  async saveExpressInspectionSheet(payload: ExpressInspectionSheetData) {
+    const url = buildMainApiUrl(
+      miscInspectionRoutes.Save_Express_Inspection_Sheet,
+    );
+
+    const response = await this.apiService.post(url, payload);
+    return response.data;
+  }
+
+  //kishore start 09-12-2026
+  async getInspectionDashboardData(params: {
+    companyRegGenId: string;
+    page?: number;
+    size?: number;
+  }) {
+    const query = new URLSearchParams({
+      companyRegGenId: params.companyRegGenId,
+      page: String(params.page ?? 0),
+      size: String(params.size ?? 100),
+    });
+    const url = `${buildMainApiUrl("/inspection/getInspectionDashboardData")}?${query.toString()}`;
+    const response = await this.apiService.get(url);
+    return response.data;
+  }
+
+  async updateInspectionStatus(params: {
+    inspectionGenId?: number;
+    referenceNo?: string;
+    status?: number;
+    updatedBy?: string;
+  }) {
+    const query = new URLSearchParams();
+    if (params.inspectionGenId)
+      query.append("inspectionGenId", String(params.inspectionGenId));
+    if (params.referenceNo) query.append("referenceNo", params.referenceNo);
+    query.append("status", String(params.status ?? 26));
+    if (params.updatedBy) query.append("updatedBy", params.updatedBy);
+
+    const url = `${buildMainApiUrl("/inspection/updateInspectionStatus")}?${query.toString()}`;
+    const response = await this.apiService.post(url);
+    return response.data;
+  }
+
+  async saveInspectionReport(params: {
+    file: Blob;
+    inspectionGenId: number;
+    docName: string;
+  }) {
+    const formData = new FormData();
+    formData.append('file', params.file, `${params.docName}.html`);
+    formData.append('inspectionGenId', String(params.inspectionGenId));
+    formData.append('docName', params.docName);
+
+    const url = buildMainApiUrl('/inspection/saveInspectionReport');
+    const response = await this.apiService.post(url, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data;
   }
 }

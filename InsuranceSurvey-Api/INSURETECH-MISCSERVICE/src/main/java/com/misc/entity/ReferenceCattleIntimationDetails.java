@@ -23,6 +23,9 @@ public class ReferenceCattleIntimationDetails {
 
     @Column(name = "parent_cattle_intimation_gen_id", nullable = false)
     private Long parentCattleIntimationGenId;
+    
+    @Column(name = "product_type", length = 30)
+    private String productType;
 
     @Column(name = "temp_reference_no", length = 100)
     private String tempReferenceNo;

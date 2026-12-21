@@ -185,7 +185,18 @@ export const miscSurveyWizardRoutes = {
   Get_Temp_Marine_Replicas: "/marine/getTempReplicas", 
   //kishore end
 
+  // Engineering Temporary Reference APIs
+Create_Temp_Engineering_Replica: "/engineering/createTempReplica",
 
+Get_Temp_Engineering_Replicas: "/engineering/getTempReplicas",
+//
+// Cattle Temporary Reference APIs
+Create_Temp_Cattle_Replica: "/cattle/createTempReplica",
+
+Get_Temp_Cattle_Replicas: "/cattle/getTempReplicas",
+
+Replicate_Cattle_Request: "/cattle/replicateCattleRequest",
+//
   Save_Marine_Communication: 'cattle/saveMarineCommunication',
 
 Get_Marine_Communication: 'cattle/getMarineCommunication',

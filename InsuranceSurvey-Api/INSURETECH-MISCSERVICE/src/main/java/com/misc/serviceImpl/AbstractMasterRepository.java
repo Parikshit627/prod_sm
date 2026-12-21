@@ -18,6 +18,8 @@ import com.misc.repo.CattleLivestockDetailRepo;
 import com.misc.repo.CattleParametersRepo;
 import com.misc.repo.CattleScheduleRepo;
 import com.misc.repo.CommunicationMasterRepo;
+import com.misc.repo.CompanyInspectionCardMasterRepository;
+import com.misc.repo.CompanyInspectionCardRepository;
 import com.misc.repo.ConclusionMasterRepo;
 import com.misc.repo.EfficiencyRepo;
 import com.misc.repo.EngineeringAssessmentDetailsRepository;
@@ -25,6 +27,7 @@ import com.misc.repo.EngineeringAssessmentSheetRepository;
 import com.misc.repo.EngineeringEsrDetailsRepo;
 import com.misc.repo.EngineeringEsrItemRepo;
 import com.misc.repo.EngineeringFieldSurveyDetailsRepo;
+
 import com.misc.repo.FinalDocumentSubmissionRepo;
 import com.misc.repo.InspectionCommentsRepo;
 import com.misc.repo.InspectionEvaluationRepo;
@@ -385,4 +388,12 @@ abstract class AbstractMasterRepository {
     
     @Autowired
     EngineeringFieldSurveyDetailsRepo engineeringFieldSurveyDetailsRepo;
+    
+    //kishore change 03-12-2026
+    @Autowired
+    CompanyInspectionCardMasterRepository companyInspectionCardMasterRepo;
+
+    @Autowired
+    CompanyInspectionCardRepository companyInspectionCardRepo;
+    //kishore end
 }

@@ -1498,7 +1498,7 @@ openPublicWorkshopShare(): void {
 
   if (!companyGenId || !insurenceGenId || !referenceNo || !assetNumber) {
     window.alert(
-      'Workshop link generate nahi hui. Company ID, Insurance ID, Reference No. aur Asset Number check karo.'
+    'Unable to generate the workshop link. Please verify the Company ID, Insurance ID, Reference No. and Asset Number.'
     );
     return;
   }
@@ -2426,7 +2426,7 @@ async openShare(): Promise<void> {
   // Existing link: save the report and open sharing.
   if (this.token) {
     if (!this.reportLocked && !(await this.save())) {
-      this.say('Report save nahi hui. Please retry.', true);
+      this.say('Report not saved. Please retry.', true);
       return;
     }
 
@@ -2451,7 +2451,7 @@ async openShare(): Promise<void> {
   }).subscribe({
     next: async (res) => {
       if (!res?.token) {
-        this.say('Server ne link token return nahi kiya.', true);
+        this.say('Server did not return a link token.', true);
         this.saving = false;
         return;
       }
@@ -2467,13 +2467,13 @@ async openShare(): Promise<void> {
 if (saved) {
   this.saveILA('LINK_GENERATED');
   this.showShare();
-  this.say('Workshop link ready hai. Ab ise copy ya WhatsApp se share kar sakte ho.');
+ this.say('Workshop link is ready. You can now share it with the workshop.');
 }
     },
     error: (err) => {
       console.error('Create Work Approval link failed:', err);
       this.saving = false;
-      this.say('Link create nahi hui. Backend API check karo.', true);
+      this.say('Link create failed. Please check the backend API.', true);
       this.cdr.markForCheck();
     }
   });
@@ -2531,7 +2531,7 @@ async submitWorkshopDetails(
   this.saving = false;
 
   this.say(
-    'Workshop details save nahi hue. Please retry.',
+    'Workshop details not saved. Please retry.',
     true
   );
 
@@ -2659,14 +2659,14 @@ private async uploadWorkshopMedia(): Promise<void> {
  
 onReissue(reason: 'replaced' | 'reissue'): void {
   if (!this.token) {
-    this.say('Link token nahi mila.', true);
+    this.say('Link token not found.', true);
     return;
   }
 
   this.api.reissue(this.token, reason).subscribe({
     next: (r) => {
       if (!r?.token) {
-        this.say('Naya link generate nahi hua.', true);
+        this.say('New link generation failed.', true);
         return;
       }
 
@@ -2682,17 +2682,17 @@ onReissue(reason: 'replaced' | 'reissue'): void {
 
       this.say(
         reason === 'replaced'
-          ? 'Purana link revoke ho gaya. Naya link generate ho gaya.'
-          : 'Naya workshop link generate ho gaya.'
+         ? 'The previous workshop link has been revoked successfully.'
+          : 'New workshop link generated.'
       );
     },
     error: (e) => {
-      this.say(
-        e?.status === 409
-          ? 'Claim settled hai. Naya link nahi ban sakta.'
-          : 'Revoke/link generate nahi hua. Backend API check karein.',
-        true
-      );
+     this.say(
+  e?.status === 409
+    ? 'The claim has been settled. A new link cannot be generated.'
+    : 'Unable to revoke or generate the link. Please check the backend API.',
+  true
+);
     }
   });
 }

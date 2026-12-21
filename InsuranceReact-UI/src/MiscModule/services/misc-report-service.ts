@@ -566,7 +566,41 @@ class MiscReportService {
    * Save Cattle Report
    * Saves a cattle report file
    */
-  async saveCattleReport(request: SaveCattleReportRequest): Promise<SaveCattleReportResponse> {
+  async deleteReportFile(docUuid: string, referenceNo: string): Promise<any> {
+  const params = new URLSearchParams({
+    uuid: docUuid,
+    referenceNo,
+    uploadType: 'report',
+  });
+  const url = `${buildMainApiUrl('restore/deleteFileByReferenceNoAndUid')}?${params.toString()}`;
+  const response = await this.apiService.post(url, {});
+  return response.data;
+}
+
+async deleteAllReportFiles(referenceNo: string): Promise<any> {
+  const url = `${buildMainApiUrl('restore/deleteAllReportsByReferenceNo')}?referenceNo=${encodeURIComponent(referenceNo)}`;
+  const response = await this.apiService.post(url, {});
+  return response.data;
+}
+
+async deleteCattleReport(cattleIntimationGenId: number, docName: string): Promise<any> {
+  const params = new URLSearchParams({
+    cattleIntimationGenId: String(cattleIntimationGenId),
+    docName,
+  });
+  const url = `${buildMainApiUrl(miscReportRoutes.Delete_Cattle_Report)}?${params.toString()}`;
+  const response = await this.apiService.post(url, {});
+  return response.data;
+}
+
+async deleteAllCattleReports(cattleIntimationGenId: number): Promise<any> {
+  const route = miscReportRoutes.Delete_All_Cattle_Reports;
+  const url = `${buildMainApiUrl(route)}?cattleIntimationGenId=${cattleIntimationGenId}`;
+  const response = await this.apiService.post(url, {});
+  return response.data;
+}
+
+async saveCattleReport(request: SaveCattleReportRequest): Promise<SaveCattleReportResponse> {
     console.log('[MiscReportService] Saving cattle report:', request);
     
     const formData = new FormData();

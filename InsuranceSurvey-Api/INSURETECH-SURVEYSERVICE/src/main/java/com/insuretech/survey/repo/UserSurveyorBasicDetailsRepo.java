@@ -419,5 +419,18 @@ List<UserSurveyorBasicDetails> findInsurerDashboardDataBySearch(
         @Param("branchId") Long branchId,
         @Param("searchText") String searchText);
 
+//New Admin Today API - All Companies / Selected Company
+@Query("SELECT u FROM UserSurveyorBasicDetails u " +
+    "WHERE (:companyGenId IS NULL OR u.companyGenId = :companyGenId) " +
+    "AND (u.branchId = :branchId OR :branchId IS NULL) " +
+    "AND DATE(u.createdDate) = :today " +
+    "ORDER BY u.insuranceClaimId DESC " +
+    "LIMIT :limit OFFSET :offset")
+List<UserSurveyorBasicDetails> findAdminTodayDashboardData(
+     @Param("companyGenId") String companyGenId,
+     @Param("offset") int offset,
+     @Param("limit") int limit,
+     @Param("branchId") Long branchId,
+     @Param("today") LocalDate today);
 
 }                   

@@ -22,6 +22,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.insuretech.survey.constant.CommonConstants;
+import com.insuretech.survey.entity.EmailAuditHistory;
 import com.insuretech.survey.entity.EmailHistory;
 import com.insuretech.survey.entity.EmailTemplate;
 import com.insuretech.survey.entity.FinalDocumentSubmission;
@@ -797,21 +798,37 @@ public class EmailServiceImpl extends AbstractMasterRepository implements EmailS
         commonMailModel.setTemplateName(
                 emailTemplate.getTemplateName());
 
-        // STEP 1: Send email
+     // STEP 1: Send email
         response = sendDirectEmail(commonMailModel);
 
+        // STEP 2: Save email audit history
+        String emailStatus =
+                response != null && HttpStatus.OK.equals(response.getHttpStatus())
+                        ? "SUCCESS"
+                        : "FAILED";
+
+        String errorMessage = null;
+
+        if ("FAILED".equals(emailStatus)) {
+            if (response != null) {
+            	errorMessage = response.getMessage() != null
+            	        ? response.getMessage().toString()
+            	        : "Email sending failed";
+            } else {
+                errorMessage = "Email sending failed";
+            }
+        }
+
+        saveEmailAuditHistory(commonMailModel, emailStatus, errorMessage);
+
+        // Check email response
         if (response == null
                 || !HttpStatus.OK.equals(response.getHttpStatus())) {
 
             log.error("First login email sending failed");
-
             return response;
         }
-
-        // STEP 2: Update undertaking flags in Auth Service
-        // Call Auth Service API here.
-
-     // STEP 2: Update undertaking flags in registered table
+      
 
         int updatedRows = registeredRepo.updateUndertakingStatus(
                 commonMailModel.getUserName()
@@ -851,5 +868,47 @@ public class EmailServiceImpl extends AbstractMasterRepository implements EmailS
     return response;
 }
 	
+
+	public void saveEmailAuditHistory(
+        CommonMailModel commonMailModel,
+        String status,
+        String errorMessage) {
+
+    try {
+        EmailAuditHistory history = new EmailAuditHistory();
+
+        history.setTemplateId(commonMailModel.getTemplateId());
+        history.setTemplateName(commonMailModel.getTemplateName());
+
+        history.setToEmail(commonMailModel.getTo());
+        history.setCcEmail(commonMailModel.getCc());
+
+        history.setSubject(commonMailModel.getSubject());
+        history.setEmailBody(commonMailModel.getBody());
+
+        history.setUserName(commonMailModel.getUserName());
+        history.setCompanyGenId(commonMailModel.getCompanyGenId());
+
+        history.setEmailStatus(status);
+        history.setErrorMessage(errorMessage);
+
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+        if ("SUCCESS".equals(status)) {
+            history.setSentDateTime(now);
+        }
+
+        history.setCreatedDtm(now);
+        history.setCreatedBy(commonMailModel.getCreatedBy());
+
+        emailAuditHistoryRepository.save(history);
+
+        log.info("Email audit history saved successfully");
+
+    } catch (Exception e) {
+        log.error("Error saving email audit history", e);
+    }
+}
+
 
 }

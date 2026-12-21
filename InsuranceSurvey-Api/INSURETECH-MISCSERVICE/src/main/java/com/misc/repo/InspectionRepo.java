@@ -52,4 +52,8 @@ public interface InspectionRepo extends JpaRepository<InspectionForm, Long>{
 		Page<InspectionDashboardModel> findInspectionDashboard(
 		        @Param("companyGenId") String companyGenId,
 		        Pageable pageable);
+	
+	//kishore start 10-12-2026
+	InspectionForm findByReferenceNo(String referenceNo);
+	//kishore end 10-12-2026
 }

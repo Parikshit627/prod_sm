@@ -561,7 +561,10 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
         String method = "createTempReplica";
         ResponseModel response = new ResponseModel();
 
-        if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+        if (request == null
+                || request.getCattleIntimationGenId() == null
+                || request.getCreatedBy() == null
+                || request.getCreatedBy().trim().isEmpty()) {
             response.setHttpStatus(HttpStatus.BAD_REQUEST);
             response.setMessage("Invalid parameter -- [cattleIntimationGenId, createdBy]");
             return response;
@@ -579,8 +582,12 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
 
             // 2. Count existing temp replicas to determine sequence (e.g., 0 existing -> TEMP1, 1 existing -> TEMP2, etc.)
             // Check limit
-            int activeCount =referenceCattleIntimationDetailsRepo
-                            .countByParentCattleIntimationGenIdAndCurrentStatus(parentId,CommonConstants.TEMP_REFERENCE_ACTIVE);
+            int activeCount = referenceCattleIntimationDetailsRepo
+                    .countByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+                            parentId,
+                            CommonConstants.TEMP_REFERENCE_ACTIVE,
+                            "MARINE"
+                    );
             if (activeCount >= 3) {
                 response.setHttpStatus(HttpStatus.BAD_REQUEST);
                 response.setMessage("Maximum 3 active temporary references are allowed.");
@@ -589,7 +596,10 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
             // Use total count for numbering
             int totalCount =
                     referenceCattleIntimationDetailsRepo
-                            .countByParentCattleIntimationGenId(parentId);
+                            .countByParentCattleIntimationGenIdAndProductType(
+                                    parentId,
+                                    "MARINE"
+                            );
 
             int nextSequence = totalCount + 1;
 
@@ -606,6 +616,7 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
             tempEntity.setParentCattleIntimationGenId(parentId);
             tempEntity.setTempReferenceNo(tempRefNo);
             tempEntity.setCreatedBy(actor);
+            tempEntity.setProductType("MARINE");
             tempEntity.setCurrentStatus(CommonConstants.TEMP_REFERENCE_ACTIVE);
             tempEntity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
             tempEntity.setUpdatedBy(null);
@@ -655,7 +666,12 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
             log.info("Fetching temporary replicas for parent ID: {} | Method: {}", parentCattleIntimationGenId, method);
             
             List<ReferenceCattleIntimationDetails> entityList =
-                    referenceCattleIntimationDetailsRepo.findByParentCattleIntimationGenIdAndCurrentStatus(parentCattleIntimationGenId,CommonConstants.TEMP_REFERENCE_ACTIVE);
+                    referenceCattleIntimationDetailsRepo
+                            .findByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+                                    parentCattleIntimationGenId,
+                                    CommonConstants.TEMP_REFERENCE_ACTIVE,
+                                    "MARINE"
+                            );
 
             if (entityList != null && !entityList.isEmpty()) {
                 List<TempReplicaListItemModel> resultList = entityList.stream().map(entity -> {
@@ -695,18 +711,38 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
         String method = "replicateMarineRequest";
         ResponseModel response = new ResponseModel();
 
-        if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+        if (request == null
+                || request.getCattleIntimationGenId() == null
+                || request.getCreatedBy() == null
+                || request.getCreatedBy().trim().isEmpty()
+                || request.getTempRefGenId() == null) {
+
             response.setHttpStatus(HttpStatus.BAD_REQUEST);
-            response.setMessage("Invalid request payload: cattleIntimationGenId and createdBy are required.");
+            response.setMessage(
+                    "cattleIntimationGenId, createdBy and tempRefGenId are required."
+            );
             return response;
         }
-
         Long sourceId = request.getCattleIntimationGenId();
         String createdBy = request.getCreatedBy();
 
         log.info("Executing replication for source ID: {} by user: {}", sourceId, createdBy);
 
         try {
+        	// Validate Marine temporary reference before cloning
+        	ReferenceCattleIntimationDetails tempReference =
+        	        referenceCattleIntimationDetailsRepo
+        	                .findByTempRefGenIdAndParentCattleIntimationGenIdAndProductTypeAndCurrentStatus(
+        	                        request.getTempRefGenId(),
+        	                        sourceId,
+        	                        "MARINE",
+        	                        CommonConstants.TEMP_REFERENCE_ACTIVE
+        	                )
+        	                .orElseThrow(() ->
+        	                        new RuntimeException(
+        	                                "Invalid, already used, or non-Marine temporary reference."
+        	                        )
+        	                );
             // 1. Master Record & Reference No
         	CattleIntimationDetails newMaster = cloneMaster(sourceId,createdBy,request.getIntimation());
             Long newCattleIntimationGenId = newMaster.getCattleIntimationGenId();
@@ -736,11 +772,7 @@ public class MarineServiceImpl extends AbstractMasterRepository implements Marin
             cloneAnnexure(sourceId, newCattleIntimationGenId, createdBy);
             
             // 7. Mark temporary reference as USED
-            ReferenceCattleIntimationDetails tempReference =
-                    referenceCattleIntimationDetailsRepo
-                            .findById(request.getTempRefGenId())
-                            .orElseThrow(() -> new RuntimeException("Temporary Reference not found"));
-
+         // Mark validated Marine temporary reference as USED
             tempReference.setCurrentStatus(CommonConstants.TEMP_REFERENCE_USED);
             tempReference.setUpdatedBy(createdBy);
             tempReference.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));

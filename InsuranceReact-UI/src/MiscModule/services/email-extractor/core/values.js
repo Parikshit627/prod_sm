@@ -15,7 +15,7 @@
  */
 
 /** Characters that may sit between a label and its value. */
-const SEPARATORS = new Set([' ', '\t', ':', '-', '–', '—', '=', '.']);
+const SEPARATORS = new Set([' ', '\t', ':', '-', '–', '—', '=', '.', '?', ',']);
 
 /**
  * @typedef {Object} Region
@@ -57,7 +57,7 @@ export function valueRegion(text, occ, occurrences, lineAt) {
     if (!next) return null;
     start = next.start;
     const lineEnd = next.end;
-    const boundary = boundaryAfter(occurrences, start);
+    const boundary = boundaryAfter(occurrences, start, occ.field);
     const end = Math.min(lineEnd, boundary ?? lineEnd);
     if (end <= start) return null;
     return { raw: text.slice(start, end), start, end, line: lineAt(start), tight: false };
@@ -65,7 +65,7 @@ export function valueRegion(text, occ, occurrences, lineAt) {
 
   // 3. value is inline
   const lineEnd = lineEndAt(text, start);
-  const boundary = boundaryAfter(occurrences, start);
+  const boundary = boundaryAfter(occurrences, start, occ.field);
   const end = Math.min(lineEnd, boundary ?? lineEnd);
   if (end <= start) return null;
   return { raw: text.slice(start, end), start, end, line: lineAt(start), tight };
@@ -104,9 +104,9 @@ function lineEndAt(text, from) {
  * @param {number} from
  * @returns {number|null}
  */
-function boundaryAfter(occurrences, from) {
+function boundaryAfter(occurrences, from, fieldKey) {
   for (const occ of occurrences) {
-    if (occ.start >= from) return occ.start;
+    if (occ.start >= from && occ.field !== fieldKey) return occ.start;
   }
   return null;
 }

@@ -7,6 +7,13 @@ public interface OrientalService {
 	public ResponseModel encryptRequest(String plainText,String encryptedJson,String company);
 	
 	public ResponseModel viewClaim(String claimNo, String accessBy,String companyGenId);
+
+public ResponseModel fetchCattleClaimDetails(
+        String claimNo,
+        String accessBy,
+        String companyGenId
+);
+
 	
 	public ResponseModel createClaimRequest(String claimNo,String accessBy,String companyGenId);
 	

@@ -61,7 +61,7 @@ public interface FinalDocumentSubmissionRepo extends JpaRepository<FinalDocument
 		    SELECT f
 		    FROM FinalDocumentSubmission f
 		    WHERE f.insurenceGenId = :insurenceGenId
-		      AND f.companyGenId = :companyGenId
+		      AND (:companyGenId IS NULL OR :companyGenId = '' OR f.companyGenId = :companyGenId)
 		      AND LOWER(f.vehicleNumber) LIKE LOWER(CONCAT('%', :vehicleNumber, '%'))
 		      AND f.uploadType IN :formatsToFetch
 		      AND (f.isDeleted = false OR f.isDeleted IS NULL)

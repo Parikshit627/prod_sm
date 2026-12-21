@@ -19,6 +19,7 @@ import QRCode from "qrcode";
 import axios from "axios";
 import { buildOfficeAddress } from "../../helperFunction/companyHelpers";
 import { API_BASE_URL } from "../../../api-constants/baseUrls";
+import { miscSurveyWizardService } from "../../services/misc-survey-wizard-service";
 
 interface CoverPageProps {
   fieldData: AnnexureFieldData;
@@ -31,11 +32,18 @@ interface CoverPageProps {
   selectedPattern?: string;
   editMode?: boolean;
   readOnly?: boolean;
+  onDataReady?: () => void;
 }
 
 export interface CoverPageRef {
   generatePdfBase64: () => Promise<string>;
 }
+
+const getCurrentFinancialYear = (date = new Date()) => {
+  const year = date.getFullYear();
+  const financialYearStart = date.getMonth() >= 3 ? year : year - 1;
+  return `${financialYearStart}-${String((financialYearStart + 1) % 100).padStart(2, "0")}`;
+};
 
 // Theme definitions
 const themes = {
@@ -96,10 +104,11 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         printFriendlyMode: propPrintFriendly = false,
         selectedPattern: propPattern = "stripes",
         editMode: propEditMode = false,
-        readOnly = false,
-      },
-      ref,
-    ) => {
+    readOnly = false,
+    onDataReady,
+  },
+  ref,
+) => {
       // ===== GET URL PARAMS =====
       const { refNo } = useParams<{ refNo: string }>();
       const decodedRefNo = refNo ? decodeURIComponent(refNo) : "";
@@ -145,9 +154,14 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       const selectedDeputingOffice = useSelector(selectSelectedDeputingOffice);
 
       // Redux - Get map snapshot from store
-      const mapSnapshotData = useSelector(
-        (state: RootState) => state.mapSnapshot,
-      );
+      const mapSnapshotData = useSelector((state: RootState) => {
+        const details = state.miscIntimation.cattleIntimationDetails;
+        const genId =
+          details?.metaData?.cattleIntimationGenId ??
+          (details as any)?.insuranceGenId;
+        if (!genId) return undefined;
+        return state.mapSnapshot.snapshots?.[String(genId)];
+      });
 
       const assetDetail = useSelector(
         (state: RootState) =>
@@ -303,6 +317,23 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
             ?.cattleIntimationGenId,
       );
 
+      const urlParams = new URLSearchParams(window.location.search);
+      const effectiveCattleIntimationGenId =
+        cattleIntimationGenId ??
+        (Number(
+          urlParams.get("cattleIntimationGenId") ||
+            urlParams.get("insuranceGenId") ||
+            0,
+        ) ||
+          null);
+      const effectiveCompanyGenId =
+        companyGenId || localStorage.getItem("companyGenId") || "";
+      const effectiveAssetDetail =
+        assetDetail ||
+        localStorage.getItem("assetNumber") ||
+        urlParams.get("assetNumber") ||
+        "";
+
       // Helper function to build insurance company address from deputing office
       const buildInsuranceCompanyAddress = () => {
         console.log(
@@ -378,7 +409,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         accountNumber: cattleIntimationDetails?.insuredAccountNo || "",
         ifsc: cattleIntimationDetails?.insuredIFSC || "",
         reportTitle: "MISCELLANEOUS (CATTLE) SURVEY REPORT",
-        reportYear: "2025-26",
+        reportYear: getCurrentFinancialYear(),
         taskCompanyName: companyRegistration.fullName || "",
         taskCompanyTitle: "",
         taskIRDALicense: buildIRDALicense() || "",
@@ -422,9 +453,46 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       const taskLogoInputRef = useRef<HTMLInputElement>(null);
       const qrInputRef = useRef<HTMLInputElement>(null);
 
-      useEffect(() => {
-        const theme = themes[currentTheme];
-        const newQr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${apiPayload.qrData}&format=png&margin=0&color=${theme.qrColor}&bgcolor=ffffff`;
+  useEffect(() => {
+    if (!effectiveCattleIntimationGenId) return;
+    let cancelled = false;
+
+    miscSurveyWizardService
+      .getConclusion({ cattleIntimationGenId: effectiveCattleIntimationGenId })
+      .then((response: any) => {
+        if (cancelled) return;
+        const account = response?.data?.data?.accountDetails;
+        if (!account) return;
+
+        setApiPayload((prev) => ({
+          ...prev,
+          insuredName: prev.insuredName || account.legalName || "",
+          legalName: account.legalName || prev.legalName,
+          aadhar: account.aadhaar || prev.aadhar,
+          pan: account.pan || prev.pan,
+          bankName: account.bankName || prev.bankName,
+          accountNumber: account.accountNumber || prev.accountNumber,
+          ifsc: account.ifsc || prev.ifsc,
+        }));
+      })
+      .catch((error: any) => {
+        console.log(
+          "[CoverPage] Unable to load Conclusion account details:",
+          error?.message || error,
+        );
+      })
+      .finally(() => {
+        if (!cancelled) onDataReady?.();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveCattleIntimationGenId]);
+
+  useEffect(() => {
+    const theme = themes[currentTheme];
+    const newQr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${apiPayload.qrData}&format=png&margin=0&color=${theme.qrColor}&bgcolor=ffffff`;
         setQrCode(newQr);
       }, [currentTheme, apiPayload.qrData]);
 
@@ -440,21 +508,28 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
       useEffect(() => {
         console.log("[CoverPage] Checking for map snapshot in Redux...");
-        if (mapSnapshotData.snapshot) {
+        const localSnapshot =
+          effectiveCattleIntimationGenId != null
+            ? localStorage.getItem(
+                `surveymaster_map_snapshot_${effectiveCattleIntimationGenId}`,
+              )
+            : null;
+
+        if (mapSnapshotData?.snapshot) {
           setSurveyPhoto(mapSnapshotData.snapshot);
+        } else if (localSnapshot) {
+          setSurveyPhoto(localSnapshot);
         } else {
           console.log("[CoverPage] No map snapshot found in Redux");
         }
-      }, [mapSnapshotData.snapshot]);
+      }, [mapSnapshotData?.snapshot, effectiveCattleIntimationGenId]);
 
       useEffect(() => {
         const generateQRCode = async () => {
           try {
             const isProduction =
               window.location.hostname.includes("surveymaster");
-            const baseUrl = isProduction
-              ? "https://surveymaster.in"
-              : "https://motosurvey.in";
+            const baseUrl = window.location.origin;
             const assetNumber = cattleIntimationDetails?.assetDetail || "";
             const companyGenId = localStorage.getItem("companyGenId") || "";
             const referenceNo =
@@ -532,7 +607,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         await handleImageUploadFlow(file);
       };
       //const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
-      const FINAL_DOCUMENT_COMPANY_ID = companyGenId || localStorage.getItem("companyGenId") || "";
+      const FINAL_DOCUMENT_COMPANY_ID = effectiveCompanyGenId;
       const submitFinalDocument = async (uuid: string, fileType: string) => {
         try {
           const urlParams = new URLSearchParams(window.location.search);
@@ -553,7 +628,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
           }
 
           const payload = {
-            vehicleNumber: cattleIntimationDetails?.assetDetail,
+            vehicleNumber: effectiveAssetDetail,
             insurenceGenId: Number(insuranceGenId),
             referenceNo,
             companyGenId: FINAL_DOCUMENT_COMPANY_ID,
@@ -610,8 +685,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
             {
               params: {
                 companyGenId: FINAL_DOCUMENT_COMPANY_ID,
-                insurenceGenId: cattleIntimationGenId,
-                vehicleNumber: assetDetail,
+                insurenceGenId: effectiveCattleIntimationGenId,
+                vehicleNumber: effectiveAssetDetail,
                 requestFor: "images",
               },
             },
@@ -638,12 +713,26 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
             return;
           }
 
-          // Get latest image
-          const latestImage = [...images].sort(
-            (a: any, b: any) =>
-              new Date(b.docUploadTime).getTime() -
-              new Date(a.docUploadTime).getTime(),
-          )[0];
+          // Prefer the dedicated cover image, then non-map images, then any image
+          const coverImage = images.find((img: any) =>
+            String(img.docName || "").toLowerCase().includes("_cover"),
+          );
+          const nonMapImages = images.filter(
+            (img: any) =>
+              !String(img.docName || "").toLowerCase().includes("_map"),
+          );
+          const latestImage =
+            coverImage ||
+            [...nonMapImages].sort(
+              (a: any, b: any) =>
+                new Date(b.docUploadTime).getTime() -
+                new Date(a.docUploadTime).getTime(),
+            )[0] ||
+            [...images].sort(
+              (a: any, b: any) =>
+                new Date(b.docUploadTime).getTime() -
+                new Date(a.docUploadTime).getTime(),
+            )[0];
 
           console.log("🖼️ Latest image:", latestImage);
 
@@ -697,13 +786,18 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       useEffect(() => {
         if (
           referenceNo &&
-          companyGenId &&
-          cattleIntimationGenId &&
-          assetDetail
+          effectiveCompanyGenId &&
+          effectiveCattleIntimationGenId &&
+          effectiveAssetDetail
         ) {
           fetchLatestImage();
         }
-      }, [referenceNo, companyGenId, cattleIntimationGenId, assetDetail]);
+      }, [
+        referenceNo,
+        effectiveCompanyGenId,
+        effectiveCattleIntimationGenId,
+        effectiveAssetDetail,
+      ]);
 
       const handleImageUpload = useCallback(
         (
@@ -815,6 +909,20 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         marine: "Miscellaneous (Marine) SURVEY REPORT",
         
       };
+
+      const displayClaimNo =
+        cattleIntimationDetails?.claimNo || apiPayload.claimNo || "";
+      const displayPolicyNo =
+        cattleIntimationDetails?.policyNo || apiPayload.policyNo || "";
+      const displayPolicyPeriod =
+        policyPeriod || apiPayload.policyPeriod || "";
+      const displayDateOfLoss = (
+        formattedDateOfLoss ||
+        apiPayload.dateOfLoss ||
+        ""
+      ).split(" at ")[0];
+      const displayAssetDetail =
+        cattleIntimationDetails?.assetDetail || apiPayload.assetDetail || "";
 
       return (
         <>
@@ -1508,11 +1616,12 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
                   {apiPayload.considerationText}
                 </div>
                 <div className="company-name">
-                  {apiPayload.insuranceCompanyName}
-                </div>
-                <div className="company-address">
-                  {apiPayload.insuranceCompanyAddress}
-                </div>
+  {apiPayload.insuranceCompanyName}
+</div>
+
+<div className="company-address">
+  {apiPayload.insuranceCompanyAddress}
+</div>
                 <div className="separator-line"></div>
               </div>
 
@@ -1520,29 +1629,29 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
               <div className="claim-details">
                 <div className="claim-row">
                   <span className="claim-label">Claim No:</span>
-                  <span className="claim-value maroon-text">
-                    {apiPayload.claimNo}
-                  </span>
+              <span className="claim-value maroon-text">
+                {displayClaimNo}
+              </span>
                 </div>
                 <div className="claim-row">
                   <span className="claim-label">Policy No:</span>
-                  <span className="claim-value">{apiPayload.policyNo}</span>
+                  <span className="claim-value">{displayPolicyNo}</span>
                 </div>
                 <div className="claim-row">
                   <span className="claim-label">Period:</span>
-                  <span className="claim-value">{apiPayload.policyPeriod}</span>
+                  <span className="claim-value">{displayPolicyPeriod}</span>
                 </div>
                 <div className="claim-row">
                   <span className="claim-label">Date of Loss:</span>
-                  <span className="claim-value maroon-text">
-                    {apiPayload.dateOfLoss?.split(" at ")[0]}
-                  </span>
+              <span className="claim-value maroon-text">
+                {displayDateOfLoss}
+              </span>
                 </div>
                 <div className="claim-row">
                   <span className="claim-label">Asset-Detail:</span>
-                  <span className="claim-value maroon-text">
-                    {apiPayload.assetDetail}
-                  </span>
+              <span className="claim-value maroon-text">
+                {displayAssetDetail}
+              </span>
                 </div>
               </div>
 
@@ -1604,7 +1713,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
               >
                 <div className="grey-bar-title">
                   {" "}
-                  {titleMap[nonMotorType || ""] || "Select Insurance Type"}
+                  {titleMap[nonMotorType || ""] ||
+                (effectiveCattleIntimationGenId ? titleMap.cattle : "Select Insurance Type")}
                 </div>
                 <div className="year-in-front">{apiPayload.reportYear}</div>
               </div>
@@ -1680,60 +1790,36 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
                   position: "relative",
                 }}
               >
-                {/* Insurance Logo - Display only from Redux */}
-                <div className="logo-container">
-                  {companyRegistration.logoBase64 ? (
-                    <img
-                      src={
-                        companyRegistration.logoBase64.startsWith("data:image")
-                          ? companyRegistration.logoBase64
-                          : `data:image/png;base64,${companyRegistration.logoBase64}`
-                      }
-                      alt="Insurance Logo"
-                      className="logo-img"
-                    />
-                  ) : (
-                    <div
-                      className="dummy-logo"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #1e3a8a 0%, #2d4da0 100%)",
-                        color: "white",
-                        borderRadius: "1mm",
-                      }}
-                    >
-                      <div style={{ fontSize: "5mm", marginBottom: "1mm" }}>
-                        NEW INDIA
-                      </div>
-                      <div style={{ fontSize: "4mm", marginBottom: "0.5mm" }}>
-                        ASSURANCE
-                      </div>
-                      <div style={{ fontSize: "2.5mm", opacity: 0.9 }}>
-                        INSURANCE COMPANY
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "2mm",
-                          marginTop: "1mm",
-                          opacity: 0.7,
-                        }}
-                      >
-                        No Logo Available
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "1.8mm",
-                          marginTop: "0.5mm",
-                          opacity: 0.6,
-                        }}
-                      >
-                        Upload in Company Settings
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* QR Code - PhotoWizard View */}
+               {/* Company Logo - Display from Company Registration */}
+<div className="logo-container">
+  {companyRegistration.logoBase64 ? (
+    <img
+      src={
+        companyRegistration.logoBase64.startsWith("data:image")
+          ? companyRegistration.logoBase64
+          : `data:image/png;base64,${companyRegistration.logoBase64}`
+      }
+      alt="Company Logo"
+      className="logo-img"
+    />
+  ) : (
+    <div
+      className="dummy-logo"
+      style={{
+        background: "linear-gradient(135deg, #1e3a8a 0%, #2d4da0 100%)",
+        color: "white",
+        borderRadius: "1mm",
+      }}
+    >
+      <div style={{ fontSize: "4mm", fontWeight: 700 }}>
+        {companyRegistration.fullName || "COMPANY LOGO"}
+      </div>
+      <div style={{ fontSize: "2mm", marginTop: "1mm" }}>
+        No Logo Available
+      </div>
+    </div>
+  )}
+</div>
                 {qrCodeDataUrl && (
                   <div className="qr-container" style={{ marginTop: "10mm" }}>
                     <img

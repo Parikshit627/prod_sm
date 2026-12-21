@@ -39,11 +39,16 @@ public class Utils {
                                          
                 boolean isChecklist = (boolean) page.evaluate("() => document.body.innerText.toUpperCase().includes('CATTLE-CLAIM CHECKLIST')") 
                                       || (filename != null && filename.toLowerCase().contains("check"));
+
+                boolean isConclusion = (boolean) page.evaluate(
+                        "() => { const t = document.body.innerText.toUpperCase(); return t.includes('OBSERVATIONS & NOTES') || t.includes('CONCLUDING REMARKS'); }")
+                        || (filename != null && filename.toLowerCase().contains("conclusion"));
                 
              
                 log.info("PDF DEBUG -> Received Filename: " + filename);
                 log.info("PDF DEBUG -> isPolicyReport evaluated as: " + isPolicyReport);
                 log.info("PDF DEBUG -> isChecklist evaluated as: " + isChecklist);
+                log.info("PDF DEBUG -> isConclusion evaluated as: " + isConclusion);
                 log.info("PDF DEBUG -> HTML snippet (first 100 chars): " + 
                          (htmlContent.length() > 100 ? htmlContent.substring(0, 100) : htmlContent));
                 
@@ -69,6 +74,8 @@ public class Utils {
                         "   height: auto !important; " +
                         "   min-height: 0 !important; " +
                         "   overflow: visible !important; " +
+                        "   overflow-wrap: break-word !important; " +
+                        "   word-wrap: break-word !important; " +
                         "   line-height: 1.1 !important; " + 
                         "} " +
                         "body, div, p, span, h1, h2, h3, h4, td, th { " +
@@ -88,7 +95,13 @@ public class Utils {
                 Page.PdfOptions options = new Page.PdfOptions();
                 options.setFormat("A4");
                 options.setPrintBackground(true);
-                options.setMargin(new Margin().setTop("0").setBottom("0").setLeft("0").setRight("0"));
+                if (isConclusion) {
+                    options.setMargin(new Margin()
+                            .setTop("12mm").setBottom("12mm")
+                            .setLeft("12mm").setRight("12mm"));
+                } else {
+                    options.setMargin(new Margin().setTop("0").setBottom("0").setLeft("0").setRight("0"));
+                }
                 
                 if (isChecklist) {
                     options.setScale(0.96); 

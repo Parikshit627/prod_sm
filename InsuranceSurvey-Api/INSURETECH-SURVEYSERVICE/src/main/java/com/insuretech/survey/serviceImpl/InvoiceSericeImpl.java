@@ -334,31 +334,44 @@ public class InvoiceSericeImpl extends AbstractMasterRepository implements Invoi
 		        
 		        savedModel.setItems(invoiceModel.getItems());
 		        
-		        if(invoiceModel.getInvoiceType()!=null && invoiceModel.getInvoiceType().equalsIgnoreCase(CommonConstants.INVOICE_TYPE_CATTLE)) {
-		        	
-		        	CattleIntimationDetails cattleIntimationDetails = null;
-		        	
-		        	if(invoiceModel.getReferenceNumber() != null) {
-		        		cattleIntimationDetails = cattleIntimationDetailsRepo.findByReferenceNo(invoiceModel.getReferenceNumber());
-					    }else if(invoiceModel.getSubjectMatter() != null) {
-					    	cattleIntimationDetails = cattleIntimationDetailsRepo.findByAssetDetail(invoiceModel.getSubjectMatter());
-						}
-				    	   cattleIntimationDetails.setCurrentStatus(CommonConstants.CLOSED_STATUS);
-				    	   cattleIntimationDetailsRepo.save(cattleIntimationDetails);
+		        //kishore change 10-12-2026
+		        
+		        if (invoiceModel.getInvoiceType() != null
+		                && invoiceModel.getInvoiceType().equalsIgnoreCase(CommonConstants.INVOICE_TYPE_CATTLE)) {
 
-		        	
-		        }else {
-		        	
-		        	   UserSurveyorBasicDetails userSurveyorBasicDetails=null;
-		        	
-				       if(invoiceModel.getReferenceNumber() != null) {
-				    	   userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.findByReferenceNo(invoiceModel.getReferenceNumber());
-					    }else if(invoiceModel.getSubjectMatter() != null) {
-					      userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.findByAsset(invoiceModel.getSubjectMatter());
-						}
-				    		userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CLOSED_STATUS);
-					        userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+		            CattleIntimationDetails cattleIntimationDetails = null;
+
+		            if (invoiceModel.getReferenceNumber() != null) {
+		                cattleIntimationDetails = cattleIntimationDetailsRepo.findByReferenceNo(invoiceModel.getReferenceNumber());
+		            } else if (invoiceModel.getSubjectMatter() != null) {
+		                cattleIntimationDetails = cattleIntimationDetailsRepo.findByAssetDetail(invoiceModel.getSubjectMatter());
+		            }
+		            if (cattleIntimationDetails != null) {
+		                cattleIntimationDetails.setCurrentStatus(CommonConstants.CLOSED_STATUS);
+		                cattleIntimationDetailsRepo.save(cattleIntimationDetails);
+		            }
+
+		        } else if (invoiceModel.getInvoiceType() != null
+		                && invoiceModel.getInvoiceType().equalsIgnoreCase("pi")) {
+		            // PI & Valuation status is closed via INSURETECH-MISCSERVICE (/inspection/updateInspectionStatus)
+		            log.info("PI & Valuation invoice saved for ReferenceNo: {}", invoiceModel.getReferenceNumber());
+
+		        } else {
+
+		            UserSurveyorBasicDetails userSurveyorBasicDetails = null;
+
+		            if (invoiceModel.getReferenceNumber() != null) {
+		                userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.findByReferenceNo(invoiceModel.getReferenceNumber());
+		            } else if (invoiceModel.getSubjectMatter() != null) {
+		                userSurveyorBasicDetails = userSurveyorBasicDetailsRepo.findByAsset(invoiceModel.getSubjectMatter());
+		            }
+		            if (userSurveyorBasicDetails != null) {
+		                userSurveyorBasicDetails.setCurrentStatus(CommonConstants.CLOSED_STATUS);
+		                userSurveyorBasicDetailsRepo.save(userSurveyorBasicDetails);
+		            }
 		        }
+		        
+		        //kishore change end 12-12-2026
 		        
 		        
 

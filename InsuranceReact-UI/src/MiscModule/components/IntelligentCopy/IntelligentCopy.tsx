@@ -317,7 +317,7 @@ export default function IntelligentCopy({
 
     onApply(data);
     setSuccess(
-      `${Object.keys(data).length} fields sent to the inspection form.`,
+      `${Object.keys(data).length} fields sent to the form.`,
     );
 
     setTimeout(() => {

@@ -154,13 +154,13 @@ public class JasperReportController {
     
     @PostMapping("/generateRequestLetter")
    	public ResponseModel generateRequestLetter(@RequestParam Long insurenceGenId,
-                                             @RequestParam String companyGenId) {
+                                             @RequestParam String companyGenId , @RequestParam(defaultValue = "pdf") String type) {
    		String methodName = "generateRequestLetter";
    		try {
                log.info("Request : Finding  All Details companyGenId , insurenceGenId, userId  " + "companyGenId : " + companyGenId
                                        + ", insurenceGenId : " + insurenceGenId +" Method Name" + methodName + " Class : "
                                        + this.getClass());
-   			return jasperReportService.generateRequestLetter(insurenceGenId, companyGenId);
+   			return jasperReportService.generateRequestLetter(insurenceGenId, companyGenId, type);
 
    		} catch (Exception e) {
    			log.error("An error occurred while generating the Jasper report: ", e);

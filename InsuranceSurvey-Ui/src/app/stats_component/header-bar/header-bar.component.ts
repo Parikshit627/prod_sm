@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { CommonService } from 'src/app/service/common.service';
 import { SideNavService } from 'src/app/service/SideNavService';
 import { API_PATH } from 'src/environment/api-constant';
+import { appendReactAuth } from '../../utils/react-auth.util';
 import { interval, Subscription } from 'rxjs';
 import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 
@@ -155,9 +156,9 @@ console.log('Is Insurer Dashboard:', this.isInsurerDashboard);
 
   getReactLink(type: string): string {
     if (type === 'pi-dashboard') {
-      return `${this.reactApplicationLink}pi-dashboard`;
+      return appendReactAuth(`${this.reactApplicationLink}pi-dashboard`);
     }
-    return `${this.reactApplicationLink}?type=${type}`;
+    return appendReactAuth(`${this.reactApplicationLink}?type=${type}`);
   }
 
   toggleSideNav() {

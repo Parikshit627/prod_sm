@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -188,16 +189,16 @@ public class RetoreDBController {
 					&& (asyncFileSaveModel.getCompanyGenId() != null
 							&& !asyncFileSaveModel.getCompanyGenId().trim().equals(""))) {
 				if (images != null && !images.isEmpty()) {
-					asyncFileSaveModel.setImages(convertToBytes(images));
+					asyncFileSaveModel.setImages(convertToBytes(images,asyncFileSaveModel));
 //					asyncFileSaveModel.setImages(images);
 
 				}
 				if (documents != null && !documents.isEmpty()) {
-					asyncFileSaveModel.setDocuments(convertToBytes(documents));
+					asyncFileSaveModel.setDocuments(convertToBytes(documents,asyncFileSaveModel));
 //					asyncFileSaveModel.setDocuments(documents);
 				}
 				if (video != null && !video.isEmpty()) {
-					asyncFileSaveModel.setVideo(convertToBytes(video));
+					asyncFileSaveModel.setVideo(convertToBytes(video,asyncFileSaveModel));
 //					asyncFileSaveModel.setVideo(video);
 				}
 				response = retoreDB.uploadsMultipleFile(asyncFileSaveModel);
@@ -219,14 +220,20 @@ public class RetoreDBController {
 		return response;
 	}
 
-	private List<FileModel> convertToBytes(List<MultipartFile> files) throws IOException {
+	private List<FileModel> convertToBytes(List<MultipartFile> files,AsyncFileSaveModel asyncFileSaveModel) throws IOException {
 		List<FileModel> list = new ArrayList<>();
+		
+		HashMap<String,String> fileNames=asyncFileSaveModel.getFileNames();
 		for (MultipartFile file : files) {
 			FileModel fileModel = new FileModel();
 			fileModel.setFileByte(file.getBytes());
 			fileModel.setOriginalFilename(file.getOriginalFilename());
 			fileModel.setContentType(file.getContentType());
 			list.add(fileModel);
+			
+			if(fileNames!=null && fileNames.containsKey(file.getOriginalFilename())) {
+				fileModel.setDocName(fileNames.get(file.getOriginalFilename()));
+			}
 		}
 		return list;
 	}

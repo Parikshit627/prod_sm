@@ -80,6 +80,10 @@ import com.misc.repo.AboutPolicyRepo;
 import com.misc.service.CattelService;
 
 import jakarta.transaction.Transactional;
+import com.misc.entity.ReferenceCattleIntimationDetails;
+import com.misc.entity.CattleCoordinates;
+import com.misc.model.ReplicateMarineRequestModel;
+import com.misc.model.TempReplicaListItemModel;
 
 @Service
 public class CattleServiceImpl extends AbstractMasterRepository implements CattelService {
@@ -2451,6 +2455,101 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 	}
 
 	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel deleteCattleReport(Long cattleIntimationGenId, String docName) {
+		ResponseModel response = new ResponseModel();
+		try {
+			CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo
+					.findById(cattleIntimationGenId).orElse(null);
+			if (cattleIntimationDetails == null) {
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+				response.setMessage("Cattle intimation not found: " + cattleIntimationGenId);
+				return response;
+			}
+
+			List<FinalDocumentSubmission> reports = finalDocumentSubmissionRepo
+					.findByCompanyGenIdAndInsurenceGenIdAndUploadType(
+							cattleIntimationDetails.getCompanyGenId(),
+							cattleIntimationGenId,
+							CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+			int deleted = 0;
+			for (FinalDocumentSubmission report : reports) {
+				if (docName != null && report.getDocName() != null
+						&& report.getDocName().equalsIgnoreCase(docName)) {
+					try {
+						fileSystem.deleteFileByReferenceNoAndUid(
+								report.getDocUuid(),
+								report.getReferenceNo(),
+								CommonConstants.DOC_TYPE_FOLDER_REPORT);
+					} catch (Exception fileError) {
+						log.warn("Unable to delete report file {}: {}", report.getDocUuid(), fileError.getMessage());
+					}
+					finalDocumentSubmissionRepo.delete(report);
+					deleted++;
+				}
+			}
+			finalDocumentSubmissionRepo.flush();
+			response.setHttpStatus(deleted > 0 ? HttpStatus.OK : HttpStatus.NO_CONTENT);
+			response.setMessage(deleted > 0 ? "Report deleted" : "Report not found: " + docName);
+			response.setData(deleted);
+		} catch (Exception e) {
+			log.error("Unable to delete report {}", docName, e);
+			response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+			response.setMessage("Unable to delete report: " + e.getLocalizedMessage());
+		}
+		return response;
+	}
+
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel deleteAllCattleReports(Long cattleIntimationGenId) {
+		String methodName = "deleteAllCattleReports";
+		ResponseModel response = new ResponseModel();
+		try {
+			CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo
+					.findById(cattleIntimationGenId).orElse(null);
+			if (cattleIntimationDetails == null) {
+				response.setHttpStatus(HttpStatus.NO_CONTENT);
+				response.setMessage("Cattle intimation not found: " + cattleIntimationGenId);
+				return response;
+			}
+
+			List<FinalDocumentSubmission> reports = finalDocumentSubmissionRepo
+					.findByCompanyGenIdAndInsurenceGenIdAndUploadType(
+							cattleIntimationDetails.getCompanyGenId(),
+							cattleIntimationGenId,
+							CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+			int deleted = 0;
+			for (FinalDocumentSubmission report : reports) {
+				try {
+					fileSystem.deleteFileByReferenceNoAndUid(
+							report.getDocUuid(),
+							report.getReferenceNo(),
+							CommonConstants.DOC_TYPE_FOLDER_REPORT);
+				} catch (Exception fileError) {
+					log.warn("Unable to delete report file {}: {}", report.getDocUuid(), fileError.getMessage());
+				}
+				finalDocumentSubmissionRepo.delete(report);
+				deleted++;
+			}
+			finalDocumentSubmissionRepo.flush();
+
+			response.setHttpStatus(HttpStatus.OK);
+			response.setMessage("All generated reports deleted");
+			response.setData(deleted);
+			log.info("Response : deleted {} reports for cattleIntimationGenId {} Method Name {}",
+					deleted, cattleIntimationGenId, methodName);
+		} catch (Exception e) {
+			log.error("Error deleting cattle reports: {}", e.getMessage(), e);
+			response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+			response.setMessage("Unable to delete generated reports: " + e.getLocalizedMessage());
+		}
+		return response;
+	}
+
+	@Override
 	public ResponseModel saveCattleReport(MultipartFile htmlFile, Long cattleIntimationGenId, String docName) {
 		String methodName = "saveCattleReport";
 		ResponseModel response = new ResponseModel();
@@ -3018,5 +3117,564 @@ public class CattleServiceImpl extends AbstractMasterRepository implements Catte
 
 		return response;
 	}
-	
+	//abhi start
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel createTempReplica(ReplicateMarineRequestModel request) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    if (request == null
+	            || request.getCattleIntimationGenId() == null
+	            || request.getCreatedBy() == null
+	            || request.getCreatedBy().trim().isEmpty()) {
+	        response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	        response.setMessage("cattleIntimationGenId and createdBy are required.");
+	        return response;
+	    }
+
+	    Long parentId = request.getCattleIntimationGenId();
+	    String actor = request.getCreatedBy();
+
+	    try {
+	        CattleIntimationDetails parentMaster = cattleIntimationDetailsRepo
+	                .findById(parentId)
+	                .orElseThrow(() -> new RuntimeException("Parent Cattle record not found"));
+
+	        int activeCount = referenceCattleIntimationDetailsRepo
+	                .countByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+	                        parentId, CommonConstants.TEMP_REFERENCE_ACTIVE, "CATTLE");
+
+	        if (activeCount >= 3) {
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Maximum 3 active Cattle temporary references are allowed.");
+	            return response;
+	        }
+
+	        int totalCount = referenceCattleIntimationDetailsRepo
+	                .countByParentCattleIntimationGenIdAndProductType(parentId, "CATTLE");
+
+	        ReferenceCattleIntimationDetails tempEntity =
+	                new ReferenceCattleIntimationDetails();
+
+	        BeanUtils.copyProperties(parentMaster, tempEntity,
+	                "cattleIntimationGenId", "latestTempRefId");
+
+	        tempEntity.setParentCattleIntimationGenId(parentId);
+	        tempEntity.setTempReferenceNo(
+	                "TEMP" + (totalCount + 1) + "-" + parentMaster.getReferenceNo());
+	        tempEntity.setCreatedBy(actor);
+	        tempEntity.setProductType("CATTLE");
+	        tempEntity.setCurrentStatus(CommonConstants.TEMP_REFERENCE_ACTIVE);
+	        tempEntity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+	        tempEntity.setUpdatedBy(null);
+	        tempEntity.setUpdatedDtm(null);
+
+	        
+	        ReferenceCattleIntimationDetails saved =
+	                referenceCattleIntimationDetailsRepo.save(tempEntity);
+	        
+
+	        parentMaster.setLatestTempRefId(saved.getTempRefGenId());
+	        cattleIntimationDetailsRepo.save(parentMaster);
+
+	        Map<String, Object> data = new HashMap<>();
+	        data.put("tempRefGenId", saved.getTempRefGenId());
+	        data.put("parentCattleIntimationGenId", saved.getParentCattleIntimationGenId());
+	        data.put("tempReferenceNo", saved.getTempReferenceNo());
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Cattle Temporary Reference Created Successfully");
+	        response.setData(data);
+
+	    } catch (Exception e) {
+	        log.error("Cattle temporary reference creation failed", e);
+	        throw new RuntimeException("Failed to create Cattle temporary reference: "
+	                + e.getLocalizedMessage(), e);
+	    }
+
+	    return response;
+	}
+
+
+	@Override
+	public ResponseModel getTempReplicasByParentId(Long parentCattleIntimationGenId) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    if (parentCattleIntimationGenId == null || parentCattleIntimationGenId <= 0) {
+	        response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	        response.setMessage("Invalid parentCattleIntimationGenId");
+	        return response;
+	    }
+
+	    try {
+	        List<ReferenceCattleIntimationDetails> entityList =
+	                referenceCattleIntimationDetailsRepo
+	                        .findByParentCattleIntimationGenIdAndCurrentStatusAndProductType(
+	                                parentCattleIntimationGenId,
+	                                CommonConstants.TEMP_REFERENCE_ACTIVE,
+	                                "CATTLE");
+
+	        List<TempReplicaListItemModel> resultList = entityList.stream().map(entity -> {
+	            TempReplicaListItemModel item = new TempReplicaListItemModel();
+	            item.setTempRefGenId(entity.getTempRefGenId());
+	            item.setParentCattleIntimationGenId(entity.getParentCattleIntimationGenId());
+	            item.setTempReferenceNo(entity.getTempReferenceNo());
+	            item.setCreatedBy(entity.getCreatedBy());
+	            item.setCreatedDtm(entity.getCreatedDtm());
+	            return item;
+	        }).collect(Collectors.toList());
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Cattle Temporary References Retrieved Successfully");
+	        response.setData(resultList);
+
+	    } catch (Exception e) {
+	        log.error("Error fetching Cattle temporary references", e);
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage(e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel replicateCattleRequest(ReplicateMarineRequestModel request) {
+
+	    ResponseModel response = new ResponseModel();
+
+	    if (request == null
+	            || request.getCattleIntimationGenId() == null
+	            || request.getCreatedBy() == null
+	            || request.getCreatedBy().trim().isEmpty()
+	            || request.getTempRefGenId() == null) {
+
+	        response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	        response.setMessage(
+	                "cattleIntimationGenId, createdBy and tempRefGenId are required.");
+	        return response;
+	    }
+
+	    Long sourceId = request.getCattleIntimationGenId();
+	    String createdBy = request.getCreatedBy();
+
+	    try {
+	        ReferenceCattleIntimationDetails tempReference =
+	                referenceCattleIntimationDetailsRepo
+	                        .findByTempRefGenIdAndParentCattleIntimationGenIdAndProductTypeAndCurrentStatus(
+	                                request.getTempRefGenId(),
+	                                sourceId,
+	                                "CATTLE",
+	                                CommonConstants.TEMP_REFERENCE_ACTIVE)
+	                        .orElseThrow(() -> new RuntimeException(
+	                                "Invalid, already used, or non-CATTLE temporary reference."));
+
+	        CattleIntimationDetails newMaster =
+	                cloneCattleMaster(sourceId, createdBy, request.getIntimation());
+
+	        Long newId = newMaster.getCattleIntimationGenId();
+
+	        cloneCattleComments(sourceId, newId, createdBy);
+	        cloneCattleAdditionalDetails(sourceId, newId, createdBy);
+	        cloneCattleLivestock(sourceId, newId, createdBy);
+
+	        cloneCattlePolicy(sourceId, newId, createdBy);
+	        cloneCattleAboutClaim(sourceId, newId);
+	        cloneCattleAboutLoss(sourceId, newId);
+	        cloneCattleCommunication(sourceId, newId);
+
+	        cloneCattleAssessment(sourceId, newId, createdBy);
+	        cloneCattleCoordinates(sourceId, newId, createdBy);
+	        cloneCattleSchedule(sourceId, newId, createdBy);
+	        cloneCattleParameters(sourceId, newId, createdBy);
+
+	        cloneCattleConclusion(sourceId, newId, createdBy);
+	        cloneCattleAnnexure(sourceId, newId, createdBy);
+
+	        tempReference.setCurrentStatus(CommonConstants.TEMP_REFERENCE_USED);
+	        tempReference.setUpdatedBy(createdBy);
+	        tempReference.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        referenceCattleIntimationDetailsRepo.save(tempReference);
+
+	        Map<String, Object> responseData = new HashMap<>();
+	        responseData.put("newCattleIntimationGenId", newId);
+	        responseData.put("referenceNo", newMaster.getReferenceNo());
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Cattle Request Replicated Successfully");
+	        response.setData(responseData);
+
+	    } catch (Exception e) {
+	        log.error("Cattle replication failed for source ID: {}. Error: {}",
+	                sourceId, e.getMessage(), e);
+
+	        throw new RuntimeException("Cattle replication failed: "
+	                + e.getLocalizedMessage(), e);
+	    }
+
+	    return response;
+	}
+	private CattleIntimationDetails cloneCattleMaster(
+	        Long sourceId, String createdBy,
+	        CattleIntimationDetails editedIntimation) {
+
+	    CattleIntimationDetails source = cattleIntimationDetailsRepo
+	            .findById(sourceId)
+	            .orElseThrow(() -> new RuntimeException("Source Cattle record not found"));
+
+	    CattleIntimationDetails entity = new CattleIntimationDetails();
+
+	    BeanUtils.copyProperties(source, entity,
+	            "cattleIntimationGenId", "referenceNo",
+	            "createdBy", "createdDtm", "updatedBy", "updatedDtm",
+	            "latestTempRefId");
+
+	    String newRefNo = generateCattleReplicaReferenceNo(source, createdBy);
+
+	    if (editedIntimation != null) {
+	        BeanUtils.copyProperties(editedIntimation, entity,
+	                "cattleIntimationGenId", "referenceNo",
+	                "createdBy", "createdDtm", "updatedBy", "updatedDtm",
+	                "companyGenId", "latestTempRefId");
+	    }
+
+	    entity.setReferenceNo(newRefNo);
+	    entity.setCreatedBy(createdBy);
+	    entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+	    entity.setUpdatedBy(null);
+	    entity.setUpdatedDtm(null);
+
+	 // New claim reference should remain editable
+	    entity.setCurrentStatus(CommonConstants.STATUS_CATTLE_CONCLUSION_UPLOADED);
+	    return cattleIntimationDetailsRepo.save(entity);
+	}
+
+	private void cloneCattleComments(Long oldId, Long newId, String actor) {
+
+	    List<CattleCommentsModel> list =
+	            cattleCommentsRepo.findByCattleIntimationGenId(oldId);
+
+	    if (list == null || list.isEmpty()) {
+	        return;
+	    }
+
+	    for (CattleCommentsModel source : list) {
+
+	        CattleComments entity = new CattleComments();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleCommentsGenId",
+	                "cattleIntimationGenId",
+	                "createdDtm",
+	                "updatedDtm",
+	                "createdBy",
+	                "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleCommentsRepo.save(entity);
+	    }
+	}
+
+	private void cloneCattleAdditionalDetails(Long oldId, Long newId, String actor) {
+
+	    CattleAdditionalDetails source =
+	            cattleAdditionalDetailsRepo.findByCattleIntimationGenId(oldId);
+
+	    if (source == null) return;
+
+	    CattleAdditionalDetails entity = new CattleAdditionalDetails();
+
+	    BeanUtils.copyProperties(source, entity,
+	            "cattleAdditionalDetailsGenId", "cattleIntimationGenId",
+	            "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	    entity.setCattleIntimationGenId(newId);
+	    entity.setCreatedBy(actor);
+	    entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	    cattleAdditionalDetailsRepo.save(entity);
+	}
+
+	private void cloneCattleLivestock(Long oldId, Long newId, String actor) {
+
+	    CattleLivestockDetail source =
+	            cattleLivestockDetailRepo.findByCattleIntimationGenId(oldId);
+
+	    if (source == null) return;
+
+	    CattleLivestockDetail entity = new CattleLivestockDetail();
+
+	    BeanUtils.copyProperties(source, entity,
+	            "cattleLivestockDetailsGenId", "cattleIntimationGenId",
+	            "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	    entity.setCattleIntimationGenId(newId);
+	    entity.setCreatedBy(actor);
+	    entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	    cattleLivestockDetailRepo.save(entity);
+	}
+
+	private void cloneCattlePolicy(Long oldId, Long newId, String actor) {
+
+	    aboutPolicyRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        AboutPolicy entity = new AboutPolicy();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "aboutPolicyGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        aboutPolicyRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleAboutClaim(Long oldId, Long newId) {
+
+	    aboutClaimRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        AboutClaim entity = new AboutClaim();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "aboutClaimGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm");
+
+	        entity.setCattleIntimationGenId(newId);
+	        aboutClaimRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleAboutLoss(Long oldId, Long newId) {
+
+	    aboutLossRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        AboutLoss entity = new AboutLoss();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "aboutLossGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm");
+
+	        entity.setCattleIntimationGenId(newId);
+	        aboutLossRepo.save(entity);
+	    });
+
+	    List<AboutLossLor> lorList =
+	            aboutLossLorRepo.findByCattleIntimationGenId(oldId);
+
+	    if (lorList != null) {
+	        for (AboutLossLor source : lorList) {
+
+	            AboutLossLor entity = new AboutLossLor();
+
+	            BeanUtils.copyProperties(source, entity,
+	                    "aboutLossLorGenId", "cattleIntimationGenId");
+
+	            entity.setCattleIntimationGenId(newId);
+	            aboutLossLorRepo.save(entity);
+	        }
+	    }
+	}
+
+	private void cloneCattleCommunication(Long oldId, Long newId) {
+
+	    marineCommunicationRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        MarineCommunication entity = new MarineCommunication();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "communicationGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm");
+
+	        entity.setCattleIntimationGenId(newId);
+	        marineCommunicationRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleAssessment(Long oldId, Long newId, String actor) {
+
+	    cattleAssessmentRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        CattleAssessment entity = new CattleAssessment();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleAssessmentGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleAssessmentRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleCoordinates(Long oldId, Long newId, String actor) {
+
+	    List<CattleCoordinates> list =
+	            cattleCoordinatesRepo.findByCattleIntimationGenId(oldId);
+
+	    if (list == null) return;
+
+	    for (CattleCoordinates source : list) {
+
+	        CattleCoordinates entity = new CattleCoordinates();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleCoordinatesGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleCoordinatesRepo.save(entity);
+	    }
+	}
+
+	private void cloneCattleSchedule(Long oldId, Long newId, String actor) {
+
+	    cattleScheduleRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        CattleScheduleTab entity = new CattleScheduleTab();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleScheduleGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleScheduleRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleParameters(Long oldId, Long newId, String actor) {
+
+	    cattleParametersRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        CattleParametersTab entity = new CattleParametersTab();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleParametersGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleParametersRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleConclusion(Long oldId, Long newId, String actor) {
+
+	    cattleConclusionRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        CattleConclusion entity = new CattleConclusion();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleConclusionGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleConclusionRepo.save(entity);
+	    });
+	}
+
+	private void cloneCattleAnnexure(Long oldId, Long newId, String actor) {
+
+	    annexureCoverPageRepo.findByCattleIntimationGenId(oldId).ifPresent(source -> {
+
+	        AnnexureCoverPage entity = new AnnexureCoverPage();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "annexureCoverPageGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+
+	        annexureCoverPageRepo.save(entity);
+	    });
+
+	    CattleAnnexureChecklist source =
+	            cattleAnnexureChecklistRepo.findByCattleIntimationGenId(oldId);
+
+	    if (source != null) {
+
+	        CattleAnnexureChecklist entity = new CattleAnnexureChecklist();
+
+	        BeanUtils.copyProperties(source, entity,
+	                "cattleAnnexureChecklistGenId", "cattleIntimationGenId",
+	                "createdDtm", "updatedDtm", "createdBy", "updatedBy");
+
+	        entity.setCattleIntimationGenId(newId);
+	        entity.setCreatedBy(actor);
+	        entity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	        cattleAnnexureChecklistRepo.save(entity);
+	    }
+	}
+
+	private String generateCattleReplicaReferenceNo(
+	        CattleIntimationDetails source, String actor) {
+
+	    LocalDate today = LocalDate.now();
+
+	    int startYear = today.getMonthValue() >= 4
+	            ? today.getYear() : today.getYear() - 1;
+
+	    int endYear = startYear + 1;
+
+	    String financialYear = startYear + "-"
+	            + String.format("%02d", endYear % 100);
+
+	    ReferenceNoCounter counter =
+	            referenceNoCounterRepo.findByCreatedBy(source.getCompanyGenId());
+
+	    if (counter == null) {
+	        throw new RuntimeException(
+	                "ReferenceNoCounter configuration not found.");
+	    }
+
+	    Timestamp now = new Timestamp(System.currentTimeMillis());
+
+	    int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+
+	    Timestamp marchEnd = Timestamp.valueOf(
+	            currentYear + "-03-31 23:59:59");
+
+	    if (counter.getUpdatedDtm() != null
+	            && !counter.getUpdatedDtm().after(marchEnd)
+	            && now.after(marchEnd)) {
+
+	        counter.setCounter(1);
+	    } else {
+	        counter.setCounter(counter.getCounter() + 1);
+	    }
+
+	    String referenceNo = counter.getRegCode() + "/"
+	            + counter.getRegAbbreviation() + "/"
+	            + financialYear + "/0" + counter.getCounter();
+
+	    counter.setUpdatedDtm(now);
+	    counter.setUpdatedBy(actor);
+
+	    referenceNoCounterRepo.save(counter);
+
+	    return referenceNo;
+	}
 }

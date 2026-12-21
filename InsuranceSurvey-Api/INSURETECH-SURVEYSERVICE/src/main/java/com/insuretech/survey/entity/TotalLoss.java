@@ -82,4 +82,28 @@ public class TotalLoss {
 
     @Column(name = "updated_by", length = 100)
     private String updatedBy;
+    
+    @Column(name = "show_repairs")
+    private Boolean showRepairs = true;
+
+    @Column(name = "show_total_loss")
+    private Boolean showTotalLoss = true;
+
+    @Column(name = "show_salvage_rc")
+    private Boolean showSalvageRC = true;
+
+    @Column(name = "show_salvage_no_rc")
+    private Boolean showSalvageNoRC = true;
+
+    @Column(name = "show_rti_rc")
+    private Boolean showRTIRC = true;
+
+    @Column(name = "show_rti_no_rc")
+    private Boolean showRTINoRC = true;
+
+    @Column(name = "show_cash_loss")
+    private Boolean showCashLoss = true;
+
+    @Column(name = "show_summary")
+    private Boolean showSummary = true;
 }

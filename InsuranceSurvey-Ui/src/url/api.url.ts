@@ -1,46 +1,34 @@
-export const API_URL = {
+const LOCAL_HOST =
+  typeof window !== 'undefined' && window.location.hostname
+    ? window.location.hostname
+    : 'localhost';
+const PAGE_PROTOCOL =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? 'https:'
+    : 'http:';
 
-  //  api : '157.20.215.186:4001', // Local API path
-  // api: '157.20.215.186:4001', //server
-  // // api: 'insuretech.motosurvey.in:4001', //server
+const IS_PRODUCTION_DOMAIN =
+  LOCAL_HOST.includes('motosurvey.in') || LOCAL_HOST.includes('surveymaster.in');
 
-  // local
-  // api: 'http://localhost:4001',
-  //api1: 'https://surveymaster.in:4001',
-  //  apiFileSystem: 'http://localhost:4001',
+const PROD_ORIGIN = `${PAGE_PROTOCOL}//${LOCAL_HOST}`;
+const LOCAL_ORIGIN = `http://${LOCAL_HOST}`;
 
-  // dmsApi:'http://localhost:4001',
-
-  // linkUrl:'http://localhost:4001',
-
-  //Prod server
-  linkUrl: 'https://surveymaster.in',
-  dmsApi: 'https://surveymaster.in:4001',
-  api: 'https://surveymaster.in:4001',
-  apiFileSystem: 'https://surveymaster.in:4001',
-  aiApi: 'https://surveymaster.in:8001',
-
-  //  apiFileSystem: 'http://157.20.215.197:4004',
-
-  // dmsApi:'http://localhost:4001',
-  // linkUrl:'https://localhost:4001',
-
-  //Test server
-  // linkUrl: 'https://motosurvey.in',
-  // api: 'https://motosurvey.in:4001',
-  // dmsApi: 'https://motosurvey.in:4001',
-  // apiFileSystem: 'https://motosurvey.in:4001',
-  // aiApi: 'https://motosurvey.in:8001',
-
-
-  // linkUrl:'https://motosurvey.in',
-  //  api: 'https://motosurvey.in:4001',
-  // dmsApi:'http://157.20.215.186:9077',
-
-
-  //  api: 'https://surveymaster.in:4001',
-  //   linkUrl: 'https://surveymaster.in',
-  //   dmsApi: 'https://surveymaster.in:4001',
-  //   apiFileSystem: 'https://surveymaster.in:4001',
-  //api1 : 'http://localhost:4001',
-}
+export const API_URL = IS_PRODUCTION_DOMAIN
+  ? {
+      // motosurvey.in / surveymaster.in production
+      linkUrl: PROD_ORIGIN,
+      reactLinkUrl: PROD_ORIGIN,
+      api: `${PROD_ORIGIN}:4001`,
+      dmsApi: `${PROD_ORIGIN}:4001`,
+      apiFileSystem: `${PROD_ORIGIN}:4001`,
+      aiApi: `${PROD_ORIGIN}:8001`,
+    }
+  : {
+      // localhost / LAN development
+      linkUrl: `${LOCAL_ORIGIN}:4200`,
+      reactLinkUrl: `${LOCAL_ORIGIN}:3000`,
+      api: `${LOCAL_ORIGIN}:4001`,
+      dmsApi: `${LOCAL_ORIGIN}:4001`,
+      apiFileSystem: `${LOCAL_ORIGIN}:4001`,
+      aiApi: 'http://localhost:5173',
+    };

@@ -29,10 +29,14 @@ import com.insuretech.survey.entity.LossDetails;
 import com.insuretech.survey.entity.MetalCalculation;
 import com.insuretech.survey.entity.MetalType;
 import com.insuretech.survey.entity.TotalLoss;
+import com.insuretech.survey.entity.TotalLossCustomField;
+import com.insuretech.survey.entity.TotalLossRecommendationTemplate;
 import com.insuretech.survey.model.CalculationPartAssessmentProModel;
+import com.insuretech.survey.model.CustomFieldModel;
 import com.insuretech.survey.model.DashboardStatusmodel;
 import com.insuretech.survey.model.MetalCalculationModel;
 import com.insuretech.survey.model.ResponseModel;
+import com.insuretech.survey.model.SaveCustomFieldsModel;
 import com.insuretech.survey.model.TotalLossModel;
 import com.insuretech.survey.service.CalculationService;
 
@@ -729,6 +733,14 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
         totalLoss.setJasperHtml(model.getJasperHtml());
 
 
+        totalLoss.setShowRepairs(model.getShowRepairs());
+        totalLoss.setShowTotalLoss(model.getShowTotalLoss());
+        totalLoss.setShowSalvageRC(model.getShowSalvageRC());
+        totalLoss.setShowSalvageNoRC(model.getShowSalvageNoRC());
+        totalLoss.setShowRTIRC(model.getShowRTIRC());
+        totalLoss.setShowRTINoRC(model.getShowRTINoRC());
+        totalLoss.setShowCashLoss(model.getShowCashLoss());
+        totalLoss.setShowSummary(model.getShowSummary());
         // =====================================================
         // SAVE
         // =====================================================
@@ -852,7 +864,250 @@ public ResponseModel saveTotalLoss(TotalLossModel model) {
 	    return response;
 	}
 	
-	
+
+@Override
+public ResponseModel getActiveTotalLossRecommendationTemplate() {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+
+        Optional<TotalLossRecommendationTemplate> template =
+                totalLossRecommendationTemplateRepo
+                .findTopByActiveTrueOrderByRecommendationGenIdDesc();
+
+        if (template.isPresent()) {
+
+            response.setHttpStatus(HttpStatus.OK);
+            response.setMessage(
+                "Recommendation template fetched successfully"
+            );
+            response.setData(template.get());
+
+        } else {
+
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage(
+                "Active recommendation template not found"
+            );
+            response.setData(null);
+        }
+
+    } catch (Exception e) {
+
+        log.error(
+            "Error while fetching recommendation template",
+            e
+        );
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+            "Error while fetching recommendation template: "
+            + e.getLocalizedMessage()
+        );
+        response.setData(null);
+    }
+
+    return response;
+}
+
+@Override
+public ResponseModel saveTotalLossCustomFields(SaveCustomFieldsModel model) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+
+        if (model == null || model.getReferenceNo() == null
+                || model.getReferenceNo().trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Reference number is required");
+            return response;
+        }
+
+        String referenceNo = model.getReferenceNo().trim();
+
+        // Delete previous custom fields for this reference number
+     // Fetch existing custom fields
+        List<TotalLossCustomField> existingFields =
+                totalLossCustomFieldRepository.findByReferenceNo(referenceNo);
+
+        // Delete old custom fields
+        if (!existingFields.isEmpty()) {
+            totalLossCustomFieldRepository.deleteAll(existingFields);
+        }
+        List<TotalLossCustomField> savedFields = new java.util.ArrayList<>();
+
+        if (model.getCustomFields() != null) {
+
+            for (CustomFieldModel field : model.getCustomFields()) {
+
+                if (field == null) {
+                    continue;
+                }
+
+                String name = field.getName() == null ? "" : field.getName().trim();
+                String value = field.getValue() == null ? "" : field.getValue().trim();
+
+                if (name.isEmpty() && value.isEmpty()) {
+                    continue;
+                }
+
+                TotalLossCustomField entity = new TotalLossCustomField();
+
+                entity.setReferenceNo(referenceNo);
+                entity.setFieldName(name);
+                entity.setFieldValue(value);
+
+                savedFields.add(entity);
+            }
+        }
+
+        List<TotalLossCustomField> result =
+                totalLossCustomFieldRepository.saveAll(savedFields);
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Custom fields saved successfully");
+        response.setData(result);
+
+    } catch (Exception e) {
+
+        log.error("Error while saving Total Loss custom fields", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while saving custom fields: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+@Override
+public ResponseModel getTotalLossCustomFields(String referenceNo) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+
+        if (referenceNo == null || referenceNo.trim().isEmpty()) {
+
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Reference number is required");
+            return response;
+        }
+
+        List<TotalLossCustomField> fields =
+                totalLossCustomFieldRepository.findByReferenceNo(referenceNo.trim());
+
+        List<CustomFieldModel> result = new java.util.ArrayList<>();
+
+        for (TotalLossCustomField field : fields) {
+
+            CustomFieldModel customField = new CustomFieldModel();
+
+            customField.setName(field.getFieldName());
+            customField.setValue(field.getFieldValue());
+            customField.setCustomFieldId(field.getCustomFieldId());
+
+            result.add(customField);
+        }
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Custom fields fetched successfully");
+        response.setData(result);
+
+    } catch (Exception e) {
+
+        log.error("Error while fetching Total Loss custom fields", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage("Error while fetching custom fields: " + e.getLocalizedMessage());
+    }
+
+    return response;
+}
+
+
+
+@Override
+public ResponseModel deleteAllTotalLossCustomFields(String referenceNo) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (referenceNo == null || referenceNo.trim().isEmpty()) {
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Reference number is required");
+            return response;
+        }
+
+        List<TotalLossCustomField> fields =
+                totalLossCustomFieldRepository.findByReferenceNo(
+                        referenceNo.trim()
+                );
+
+        if (!fields.isEmpty()) {
+            totalLossCustomFieldRepository.deleteAll(fields);
+        }
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("All custom fields deleted successfully");
+        response.setData(null);
+
+    } catch (Exception e) {
+        log.error("Error deleting custom fields", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+                "Error deleting custom fields: " + e.getLocalizedMessage()
+        );
+    }
+
+    return response;
+}
+
+
+
+@Override
+public ResponseModel deleteSingleTotalLossCustomField(Long customFieldId) {
+
+    ResponseModel response = new ResponseModel();
+
+    try {
+        if (customFieldId == null) {
+            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+            response.setMessage("Custom field ID is required");
+            return response;
+        }
+
+        Optional<TotalLossCustomField> field =
+                totalLossCustomFieldRepository.findById(customFieldId);
+
+        if (field.isEmpty()) {
+            response.setHttpStatus(HttpStatus.NOT_FOUND);
+            response.setMessage("Custom field not found");
+            return response;
+        }
+
+        totalLossCustomFieldRepository.delete(field.get());
+
+        response.setHttpStatus(HttpStatus.OK);
+        response.setMessage("Custom field deleted successfully");
+        response.setData(null);
+
+    } catch (Exception e) {
+        log.error("Error deleting custom field", e);
+
+        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setMessage(
+                "Error deleting custom field: " + e.getLocalizedMessage()
+        );
+    }
+
+    return response;
+}
+
+
 	@Override
 	public ResponseModel insurerDashboardRequestStatus(
 	        String userLoginId,

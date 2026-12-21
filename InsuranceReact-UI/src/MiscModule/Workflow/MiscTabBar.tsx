@@ -15,6 +15,7 @@ import {
   Paperclip,
   Camera,
   FilePlus2,
+  Video,
 } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "../../store/hooks";
 import { selectSelectedCase } from "../../store/selectors/selectedCaseSelectors";
@@ -25,6 +26,7 @@ import {
 import { setCattleIntimationDetails } from "../../store/slices/miscIntimationSlice";
 import { RootState } from "../../store/store";
 import { miscIntimationService } from "../services/misc-intimation-service";
+import { miscReportService } from "../services/misc-report-service";
 import { toast } from "sonner";
 import { useSelector } from "react-redux";
 
@@ -60,6 +62,10 @@ export function MiscTabBar({
   const [searchParams] = useSearchParams();
 
   const sharedTab = searchParams.get("sharedTab");
+
+const cattlePhotoUploadBypassed =
+  searchParams.get("photoUploadBypassed") === "true";
+
 
   const sharedNonMotorType =
     searchParams.get("nonMotorType") || searchParams.get("type");
@@ -107,12 +113,19 @@ export function MiscTabBar({
   //kishore start
   console.log("selectedCase:", selectedCase);
   console.log("cattleIntimationDetails:", cattleIntimationDetails);
+  const [isViewingReport, setIsViewingReport] = useState(false);
+
   const refNo =
     cattleIntimationDetails?.metaData?.referenceNo ??
     selectedCase?.refNo ??
     "REF-001";
   const assetDetail =
     cattleIntimationDetails?.assetDetail ?? selectedCase?.assetDetail ?? "N/A";
+  const isCattleCase =
+    String(cattleIntimationDetails?.nonMotorType || "").toLowerCase() ===
+      "cattle" ||
+    String(selectedCase?.nonMotorType || "").toLowerCase() === "cattle" ||
+    selectedCase?.dashboardType === "misc";
   //kishore end
   // Get current status from cattleIntimationDetails (fresher data) or fallback to selectedCase
   const currentStatus =
@@ -186,6 +199,18 @@ export function MiscTabBar({
       return caseType !== "Valuation";
     }
 
+
+// Only unlock Cattle workflow when user selects Open Case Anyway
+// Open only Incident Detail for Cattle when photo upload is bypassed
+if (
+  isCattleCase &&
+  cattlePhotoUploadBypassed &&
+  tabName === "Incident detail"
+) {
+  return false;
+}
+
+
     if (
       tabName === "Assessment Details" ||
       tabName === "Analysis & Inspection"
@@ -223,6 +248,7 @@ export function MiscTabBar({
         ESR: 35,
         "Preliminary Stage": 36,
         Assessment: 36,
+        "Live Verification": 1,
         Conclusion: 39,
         Annexure: 39,
         "Report Generation": 39,
@@ -247,6 +273,7 @@ export function MiscTabBar({
       Procedure: 39,
       Schedule: 39,
       "General Details": 39,
+      "Live Verification": 1,
       Annexure: 39,
       "Report Generation": 39,
     };
@@ -268,6 +295,7 @@ export function MiscTabBar({
       Procedure: FileCheck,
       "General Details": Info,
       Assessment: Calculator,
+      "Live Verification": Video,
       Conclusion: FileSpreadsheet,
       Annexure: Paperclip,
       "Report Generation": FilePlus2,
@@ -372,6 +400,68 @@ export function MiscTabBar({
     dispatch,
   ]);
 
+  const handleViewReport = async () => {
+    if (!refNo || refNo === "REF-001") {
+      toast.error("Reference number is not available for this case.");
+      return;
+    }
+
+    setIsViewingReport(true);
+    try {
+      const response = await miscReportService.fetchFilesFromFileSystem({
+        referenceNo: refNo,
+        type: "document",
+        size: 200,
+      });
+      const files = response?.data || [];
+      let mergedReport = files.find((file) =>
+        /merge(file)?|merged[_\s-]?report/i.test(file.docName || ""),
+      );
+
+      if (!mergedReport?.base64Data) {
+        const reportFiles = await miscReportService.fetchFilesFromFileSystem({
+          referenceNo: refNo,
+          type: "report",
+          size: 200,
+        });
+        mergedReport = (reportFiles?.data || []).find((file) =>
+          /merge(file)?|merged[_\s-]?report/i.test(file.docName || ""),
+        );
+      }
+
+      if (!mergedReport?.base64Data) {
+        toast.error("Final report has not been generated yet.", {
+          description:
+            "Please generate the report from the Report Generation tab first. Existing reports are opened without regeneration.",
+          duration: 6000,
+        });
+        return;
+      }
+
+      const base64 = mergedReport.base64Data.includes(",")
+        ? mergedReport.base64Data.split(",")[1]
+        : mergedReport.base64Data;
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const opened = window.open(url, "_blank");
+      if (!opened) {
+        toast.error("Unable to open the report. Please allow pop-ups.");
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error: any) {
+      toast.error("Unable to open the saved report.", {
+        description: error?.message || "Please try again later.",
+      });
+    } finally {
+      setIsViewingReport(false);
+    }
+  };
+
   return (
     <>
       {/* SubBar - Orange Bar */}
@@ -406,13 +496,28 @@ export function MiscTabBar({
               Asset: <strong className="text-blue-200">{assetDetail}</strong>
             </span>
           </div>
+
+          {isCattleCase && (
+            <button
+              type="button"
+              onClick={() => navigate("/misc/dashboard?type=misc")}
+              title="Back to Cattle Dashboard"
+              className="ml-1.5 px-3 py-1.5 rounded-lg border border-white/40 bg-white/10 text-white hover:bg-white/20 transition-colors text-xs lg:text-sm font-semibold flex items-center gap-1.5 flex-shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Dashboard
+            </button>
+          )}
         </div>
 
         <div className="ml-auto flex gap-2 items-center flex-shrink-0">
-          <button
-            title="View Report"
-            className="bg-gradient-to-r from-green-500 to-green-600 text-white border border-green-400 px-3 lg:px-4 py-1.5 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold hover:shadow-lg transform hover:scale-105 shadow-md flex items-center gap-2"
-          >
+        <button
+          type="button"
+          title="View the saved report without regenerating it"
+          onClick={handleViewReport}
+          disabled={isViewingReport}
+          className="bg-gradient-to-r from-green-500 to-green-600 text-white border border-green-400 px-3 lg:px-4 py-1.5 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold hover:shadow-lg transform hover:scale-105 shadow-md flex items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+        >
             <svg
               className="w-4 h-4 flex-shrink-0"
               fill="none"
@@ -426,10 +531,10 @@ export function MiscTabBar({
                 d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
               />
             </svg>
-            <span className="hidden lg:inline whitespace-nowrap">
-              View Report
-            </span>
-          </button>
+          <span className="hidden lg:inline whitespace-nowrap">
+            {isViewingReport ? "Opening..." : "View Report"}
+          </span>
+        </button>
         </div>
       </div>
 
@@ -442,7 +547,7 @@ export function MiscTabBar({
             const isCompleted = tab.completed || false;
             const isDisabled = isTabDisabled(tab.name, currentStatus);
 
-            return (
+  return (
               <div
                 key={tab.name}
                 onClick={() => {

@@ -1,0 +1,25 @@
+/* Hide the global app navigation while the surveyor live call overlay is open. */
+body.live-call-active .app-header {
+  display: none !important;
+}
+
+/* Keep the surveyor video area large on phones by capping and compacting the control bar. */
+.live-call-footer {
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+  .live-call-footer {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 639px) {
+  .live-call-footer button {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}

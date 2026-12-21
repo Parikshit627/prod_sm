@@ -20,8 +20,9 @@ function AppContent() {
   // Check if current route is photo wizard or photowizardView
   const isPhotoWizardRoute = location.pathname.startsWith('/misc/photo-wizard');
   const isPhotoWizardViewRoute = location.pathname.startsWith('/misc/photowizardView');
+  const isLiveVerificationRoute = location.pathname.startsWith('/misc/live');
   const isAuthRoute = ['/login', '/forgot-password', '/register-company'].includes(location.pathname);
-  const shouldHideHeader = isPhotoWizardRoute || isPhotoWizardViewRoute || isAuthRoute;
+  const shouldHideHeader = isPhotoWizardRoute || isPhotoWizardViewRoute || isLiveVerificationRoute || isAuthRoute;
   
   console.log('[App.tsx] Current pathname:', location.pathname);
   console.log('[App.tsx] Is photo wizard route:', isPhotoWizardRoute);
@@ -45,14 +46,15 @@ function AppContent() {
 
     // Handle Dashboard and Motor differently based on environment
     if (tabName === 'dashboard' || tabName === 'motor') {
-      // On production domains, route to external URLs
-      if (currentHostname === 'motosurvey.in' || currentHostname === 'www.motosurvey.in') {
-        console.log('[App.tsx] Routing to motosurvey.in/insuretech/dashboard/');
-        window.location.href = 'https://motosurvey.in/insuretech/dashboard/';
-        return;
-      } else if (currentHostname === 'surveymaster.in' || currentHostname === 'www.surveymaster.in') {
-        console.log('[App.tsx] Routing to surveymaster.in/insuretech/dashboard/');
-        window.location.href = 'https://surveymaster.in/insuretech/dashboard/';
+      // Stay on the current origin; never bounce localhost to motosurvey/surveymaster.
+      if (
+        currentHostname === 'motosurvey.in' ||
+        currentHostname === 'www.motosurvey.in' ||
+        currentHostname === 'surveymaster.in' ||
+        currentHostname === 'www.surveymaster.in'
+      ) {
+        console.log('[App.tsx] Routing to same-origin /insuretech/dashboard/');
+        window.location.href = `${window.location.origin}/insuretech/dashboard/`;
         return;
       }
       // On localhost, use React Router

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { MiscTabBar } from "./MiscTabBar";
+﻿import React, { useState, useEffect } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Camera, Info } from "lucide-react";
 import { IntimationMisc } from "./IntimationMisc";
 import { IncidentDetailNew } from "./IncidentDetailNew";
 import { PreliminaryStage } from "./PreliminaryStage";
@@ -10,10 +10,12 @@ import { ScheduleNew } from "./ScheduleNew";
 import { useAppDispatch } from "../../store/hooks";
 import {
   clearCattleIntimationDetails,
+  setCattleIntimationDetails,
   setNonMotorType,
 } from "../../store/slices/miscIntimationSlice";
 import { updateFormData as updateReduxFormData } from "../../store/slices/incidentDetailSlice";
 import { miscSurveyWizardService } from "../services/misc-survey-wizard-service";
+import { miscIntimationService } from "../services/misc-intimation-service";
 import { miscPhotoWizardService } from "../services/misc-photo-wizard-service";
 import { setSurveyDatePhotoTaken } from "../../store/slices/surveyDatePhotoTakenSlice";
 import { setPhotoTakenSurveyAddress } from "../../store/slices/photoTakenSurveyAddressSlice";
@@ -39,15 +41,30 @@ import EngineeringFieldSurvey from "./EngineeringFieldSurvey/EngineeringFieldSur
 import  FireFieldSurvey  from "./FireFieldSurvey/FireFieldSurvey";
 
 import { FireIntimation } from "./FireIntimation";
+import { MiscTabBar } from "./MiscTabBar";
+import { LiveVerificationTab } from "../LiveVerification/LiveVerificationTab";
+import { LIVE_VERIFICATION_ENABLED } from "../LiveVerification/config";
+
+const isFormInitiatedStatus = (value?: string): boolean => {
+  const normalized = String(value || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  return (
+    normalized.includes("form") &&
+    (normalized.includes("initiat") || normalized.includes("intitiat"))
+  );
+};
 
 export function MiscSurveyWizard() {
   console.log("[MiscSurveyWizard] Component rendered");
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const { refNo } = useParams<{ refNo: string }>();
   const [searchParams] = useSearchParams();
   const inspectionGenId =
     searchParams.get("InspectionGenId") || searchParams.get("inspectionGenId");
   const sharedTab = searchParams.get("sharedTab");
+  const requestedTab = searchParams.get("tab");
   const sharedNonMotorType =
     searchParams.get("nonMotorType") || searchParams.get("type");
   useEffect(() => {
@@ -74,6 +91,12 @@ export function MiscSurveyWizard() {
     }
   }, [sharedTab, dispatch]);
   
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
+
   const [activeTab, setActiveTab] = useState(
     inspectionGenId ? "Assessment Details" : "Intimation",
   );
@@ -128,11 +151,47 @@ export function MiscSurveyWizard() {
 
     return () => {
       console.log(
-        "[MiscSurveyWizard] Component unmounting - clearing misc intimation Redux state",
+        "[MiscSurveyWizard] Component unmounting - clearing cattle intimation details",
       );
       dispatch(clearCattleIntimationDetails());
     };
   }, [dispatch]);
+
+  const hasCattleIntimationDetails = useSelector(
+    (state: any) =>
+      Boolean(
+        state.miscIntimation.cattleIntimationDetails?.metaData
+          ?.cattleIntimationGenId,
+      ),
+  );
+
+  // A report-generation iframe mounts directly on the requested tab, so the
+  // intimation details may not have been fetched in that app instance yet.
+  useEffect(() => {
+    if (!cattleIntimationGenId || hasCattleIntimationDetails) return;
+
+    let cancelled = false;
+    miscIntimationService
+      .getCattleIntimationDetails({
+        cattleIntimationGenId: Number(cattleIntimationGenId),
+      })
+      .then((response) => {
+        if (!cancelled && response?.data) {
+          dispatch(setCattleIntimationDetails(response.data));
+        }
+      })
+      .catch((error) => {
+        console.error(
+          "[MiscSurveyWizard] Unable to hydrate cattle intimation details:",
+          error,
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cattleIntimationGenId, hasCattleIntimationDetails, dispatch]);
+
 
   // Fetch incident details from API on component mount and store in Redux
   // This ensures the data is available for all pages, not just when Incident Detail page is visited
@@ -514,6 +573,17 @@ export function MiscSurveyWizard() {
   const companyRegistration = useSelector(
     (state: any) => state.companyRegistration,
   );
+  const selectedCase = useSelector(
+    (state: any) => state.selectedCase?.selectedCase,
+  );
+  const selectedCaseStatus =
+    selectedCase?.currentStatusDes || selectedCase?.status || "";
+  const photoUploadBypassed =
+  searchParams.get("photoUploadBypassed") === "true";
+
+const showPhotoPendingGuide =
+  isFormInitiatedStatus(selectedCaseStatus) &&
+  !(nonMotorType?.toLowerCase() === "cattle" && photoUploadBypassed);
 
   const tabs = inspectionGenId
     ? [
@@ -543,6 +613,16 @@ export function MiscSurveyWizard() {
           active: activeTab === "Intimation",
           completed: false,
         },
+        ...(LIVE_VERIFICATION_ENABLED && nonMotorType === "cattle"
+          ? [
+              {
+                name: "Live Verification",
+                visited: true,
+                active: activeTab === "Live Verification",
+                completed: false,
+              },
+            ]
+          : []),
         ...(nonMotorType?.toLowerCase() !== "liability" &&
         nonMotorType?.toLowerCase() !== "engineering"
           ? [
@@ -707,6 +787,37 @@ export function MiscSurveyWizard() {
 
       {/* pt-[152px] = Header (56px) + Orange Bar (48px) + Yellow Bar (48px) = 152px */}
       <main className="pt-[152px] px-2 sm:px-4 pb-4 print:p-0 print:m-0 print:pt-0">
+        {showPhotoPendingGuide && (
+          <div className="mb-3 flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+              <div>
+                <div className="font-semibold">
+                  Photo / document upload is pending
+                </div>
+                <div>
+                  This case is at <strong>Form Initiated</strong> stage. Please
+                  complete the photo survey and upload the required documents
+                  first. The Incident Detail and the remaining tabs will open
+                  for data entry after this step is completed.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-orange-600 px-3 py-2 font-semibold text-white hover:bg-orange-700"
+              onClick={() => {
+                const refNo = selectedCase?.referenceNo || surveyId;
+                const photoUrl = `/misc/photo-wizard/${encodeURIComponent(refNo)}?cattleIntimationGenId=${cattleIntimationGenId ?? ""}&assetDetail=${encodeURIComponent(selectedCase?.assetDetail || "")}`;
+                navigate(photoUrl);
+              }}
+            >
+              <Camera className="h-4 w-4" />
+              Open Photo Upload
+            </button>
+          </div>
+        )}
+
         <div className="w-full h-[calc(100vh-168px)] bg-white rounded-lg shadow-md transition-colors duration-200 overflow-y-auto overflow-x-hidden print:h-auto print:overflow-visible print:shadow-none print:rounded-none">
           {/* Render active tab content */}
           {activeTab === "Assessment Details" ? (
@@ -739,6 +850,7 @@ export function MiscSurveyWizard() {
                     ? parseInt(cattleIntimationGenId, 10)
                     : undefined
                 }
+                readOnly={!!tempRefGenId && readOnly}
               />
             )
           ) : activeTab === "Analysis & Inspection" ? (
@@ -813,6 +925,16 @@ export function MiscSurveyWizard() {
             </div>
           ) : activeTab === "Preliminary Stage" ? (
             <PreliminaryStage surveyId={surveyId} readOnly={readOnly} />
+          ) : activeTab === "Live Verification" && nonMotorType === "cattle" ? (
+            <LiveVerificationTab
+              cattleIntimationGenId={
+                cattleIntimationGenId
+                  ? parseInt(cattleIntimationGenId, 10)
+                  : undefined
+              }
+              referenceNo={surveyId}
+              readOnly={readOnly}
+            />
           ) : activeTab === "Assessment" ? (
             nonMotorType?.toLowerCase() === "marine" ? (
               <MarineAssessment
@@ -872,11 +994,11 @@ export function MiscSurveyWizard() {
             ) : (
               <Conclusion />
             )
-          ) : activeTab === "Schedule" ? (
-            nonMotorType === "cattle" ? (
-              <ScheduleNew />
-            ) : null
-          ) : // : activeTab === 'Annexure' ? (
+         ) : activeTab === "Schedule" ? (
+  nonMotorType === "cattle" ? (
+    <ScheduleNew readOnly={readOnly} />
+  ) : null
+) : // : activeTab === 'Annexure' ? (
           //   nonMotorType === 'cattle' ? <Annexure /> : null
           // )
           //  : activeTab === 'Schedule' ? (

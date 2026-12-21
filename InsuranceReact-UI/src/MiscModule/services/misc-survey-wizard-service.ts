@@ -878,6 +878,28 @@ export interface GetTempMarineReplicaResponse {
   data: TempMarineReplicaItem[];
 }
 //KISHORE END
+// ENGINEERING TEMPORARY REFERENCE TYPES
+
+export interface CreateTempEngineeringReplicaRequest {
+  cattleIntimationGenId: number;
+  createdBy: string;
+}
+
+export interface CreateTempEngineeringReplicaResponse {
+  message: string;
+  httpStatus: string;
+  data: {
+    tempRefGenId: number;
+    parentCattleIntimationGenId: number;
+    tempReferenceNo: string;
+  } | null;
+}
+
+export interface GetTempEngineeringReplicaResponse {
+  message: string;
+  httpStatus: string;
+  data: TempMarineReplicaItem[];
+}
 // ============================================================================
 // Misc Survey Wizard Service
 // ============================================================================
@@ -1351,7 +1373,9 @@ class MiscSurveyWizardService {
     return response.data;
   }
 
-  async getTempMarineReplicas(parentCattleIntimationGenId: number): Promise<GetTempMarineReplicaResponse> {
+  async getTempMarineReplicas(
+  parentCattleIntimationGenId: number
+): Promise<TempMarineReplicaItem[]>  {
     console.log("[MiscSurveyWizardService] Fetching Temporary Marine References",parentCattleIntimationGenId);
     const queryParams = new URLSearchParams();
     queryParams.append("parentCattleIntimationGenId",parentCattleIntimationGenId.toString());
@@ -1362,6 +1386,120 @@ class MiscSurveyWizardService {
     return response.data.data;
   }
   //kishore end
+  async createTempEngineeringReplica(
+  request: CreateTempEngineeringReplicaRequest
+): Promise<CreateTempEngineeringReplicaResponse> {
+
+  console.log(
+    "[MiscSurveyWizardService] Creating Temporary Engineering Replica",
+    request
+  );
+
+  const route = miscSurveyWizardRoutes.Create_Temp_Engineering_Replica;
+  const url = buildMainApiUrl(route);
+
+  const response =
+    await this.apiService.post<CreateTempEngineeringReplicaResponse>(
+      url,
+      request
+    );
+
+  return response.data;
+}
+//
+async getTempEngineeringReplicas(
+  parentCattleIntimationGenId: number
+): Promise<TempMarineReplicaItem[]> {
+
+  console.log(
+    "[MiscSurveyWizardService] Fetching Temporary Engineering References",
+    parentCattleIntimationGenId
+  );
+
+  const queryParams = new URLSearchParams();
+
+  queryParams.append(
+    "parentCattleIntimationGenId",
+    parentCattleIntimationGenId.toString()
+  );
+
+  const route = miscSurveyWizardRoutes.Get_Temp_Engineering_Replicas;
+
+  const baseUrl = buildMainApiUrl(route);
+
+  const url = `${baseUrl}?${queryParams.toString()}`;
+
+  const response =
+    await this.apiService.get<GetTempEngineeringReplicaResponse>(url);
+
+  return response.data.data || [];
+}
+
+
+  // CATTLE TEMPORARY REFERENCE METHODS
+
+  async createTempCattleReplica(
+    request: CreateTempMarineReplicaRequest
+  ): Promise<CreateTempMarineReplicaApiResponse> {
+    console.log(
+      "[MiscSurveyWizardService] Creating Temporary Cattle Replica",
+      request
+    );
+
+    const route = miscSurveyWizardRoutes.Create_Temp_Cattle_Replica;
+    const url = buildMainApiUrl(route);
+
+    const response =
+      await this.apiService.post<CreateTempMarineReplicaApiResponse>(
+        url,
+        request
+      );
+
+    return response.data;
+  }
+
+  async getTempCattleReplicas(
+    parentCattleIntimationGenId: number
+  ): Promise<TempMarineReplicaItem[]> {
+    console.log(
+      "[MiscSurveyWizardService] Fetching Temporary Cattle References",
+      parentCattleIntimationGenId
+    );
+
+    const queryParams = new URLSearchParams();
+
+    queryParams.append(
+      "parentCattleIntimationGenId",
+      parentCattleIntimationGenId.toString()
+    );
+
+    const route = miscSurveyWizardRoutes.Get_Temp_Cattle_Replicas;
+    const baseUrl = buildMainApiUrl(route);
+    const url = `${baseUrl}?${queryParams.toString()}`;
+
+    const response = await this.apiService.get<GetTempMarineReplicaResponse>(url);
+
+    return response.data.data || [];
+  }
+
+  async replicateCattleRequest(
+    request: ReplicateMarineRequest
+  ): Promise<ReplicateMarineResponse> {
+    console.log(
+      "[MiscSurveyWizardService] Replicating Cattle Request",
+      request
+    );
+
+    const route = miscSurveyWizardRoutes.Replicate_Cattle_Request;
+    const url = buildMainApiUrl(route);
+
+    const response = await this.apiService.post<ReplicateMarineResponse>(
+      url,
+      request
+    );
+
+    return response.data;
+  }
 
   /**
  * Save Marine Communication

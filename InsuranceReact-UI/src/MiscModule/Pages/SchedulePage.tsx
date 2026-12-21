@@ -19,6 +19,7 @@ interface SchedulePageProps {
   onFocus: (element: HTMLElement | null) => void;
   onFieldChange: (fieldId: string, value: string) => void;
   onFormatUpdate: (element: HTMLElement) => void;
+  readOnly?: boolean;
 }
 
 const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
@@ -26,7 +27,8 @@ const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
   currentFocusedElement,
   onFocus,
   onFieldChange,
-  onFormatUpdate
+  onFormatUpdate,
+  readOnly = false,
 }) => {
   const recipientAuthorityRef = useRef<HTMLTableCellElement>(null);
   const companyNameRef = useRef<HTMLTableCellElement>(null);
@@ -57,7 +59,7 @@ const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
                 border: '1px dashed transparent',
                 transition: 'all 0.2s ease'
               }}
-              contentEditable
+              contentEditable={!readOnly}
               suppressContentEditableWarning
               onFocus={(e) => {
                 onFocus(e.currentTarget);
@@ -87,7 +89,7 @@ const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
                 border: '1px dashed transparent',
                 transition: 'all 0.2s ease'
               }}
-              contentEditable
+              contentEditable={!readOnly}
               suppressContentEditableWarning
               onFocus={(e) => {
                 onFocus(e.currentTarget);
@@ -116,7 +118,7 @@ const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
                 border: '1px dashed transparent',
                 transition: 'all 0.2s ease'
               }}
-              contentEditable
+              contentEditable={!readOnly}
               suppressContentEditableWarning
               onFocus={(e) => {
                 onFocus(e.currentTarget);
@@ -156,7 +158,7 @@ const SchedulePage: React.FC<SchedulePageProps> = React.memo(({
           minHeight: '200px',
           margin: '10px 0'
         }}
-        contentEditable
+        contentEditable={!readOnly}
         suppressContentEditableWarning
         onFocus={(e) => {
           onFocus(e.currentTarget);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import {
   useLocation,
   useParams,
@@ -67,6 +67,8 @@ import {
   convertDateToISO,
   convertISOToDateString,
 } from "../helperFunction/intimationHelper";
+import IntelligentCopy from "../components/IntelligentCopy/IntelligentCopy";
+import { miscSurveyWizardService } from "../services/misc-survey-wizard-service";
 
 interface IntimationMiscProps {
   /** Initial form data - defaults to sample cattle data if not provided */
@@ -74,6 +76,44 @@ interface IntimationMiscProps {
   /** Whether to use empty form (for new cases) - defaults to false */
   useEmptyForm?: boolean;
 }
+
+const toCattleDate = (value?: string): string => {
+  const text = (value || "").trim();
+  if (!text) return "";
+
+  let match = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (match) {
+    return `${match[1].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[3]}`;
+  }
+
+  match = text.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+  if (match) {
+    return `${match[3].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[1]}`;
+  }
+
+  return "";
+};
+
+const datesFromPeriod = (value?: string): string[] => {
+  const matches =
+    (value || "").match(
+      /\b(?:\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b/g,
+    ) || [];
+
+  return matches.map(toCattleDate).filter(Boolean);
+};
+
+const cleanCattleText = (value?: string): string =>
+  (value || "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.;:/-]+|[\s,.;:/-]+$/g, "")
+    .trim();
+
+const amountFromText = (value?: string): number => {
+  const numeric = String(value || "").replace(/[^\d.]/g, "");
+  const parsed = Number(numeric);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
 
 export function IntimationMisc({
   initialData,
@@ -105,7 +145,10 @@ export function IntimationMisc({
   const cattleIntimationGenId = cattleIntimationGenIdFromUrl
     ? parseInt(cattleIntimationGenIdFromUrl, 10)
     : null;
+  const tempRefGenId = searchParams.get("tempRefGenId");
+  const readOnly = searchParams.get("readOnly") === "true";
 
+  const isTempReference = !!tempRefGenId && readOnly;
   console.log("[IntimationMisc] Route information:", {
     currentRoute,
     isCreateNewCase,
@@ -172,11 +215,221 @@ export function IntimationMisc({
     watch,
     reset,
     setValue,
+    setError,
+    clearErrors,
+    getValues,
     formState: { errors },
   } = useForm<IntimationFormData>({
     defaultValues: formInitialData,
     mode: "onBlur", // Requirement 4: Triggers validation when user clicks off
   });
+
+  const parseDateValue = (value?: string): number | null => {
+    if (!value) return null;
+    const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return null;
+    const date = new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1]),
+    );
+    return Number.isNaN(date.getTime()) ? null : date.getTime();
+  };
+
+  const validateCattleIntimation = (data: IntimationFormData): boolean => {
+    clearErrors();
+    let valid = true;
+
+    const fail = (field: keyof IntimationFormData, message: string) => {
+      setError(field, { type: "manual", message });
+      valid = false;
+    };
+
+    if (!companyGenId) {
+      toast.error("Login context is missing", {
+        description:
+          "Please open Cattle again from the SurveyMaster dashboard so the company and user context is available.",
+        duration: 6000,
+      });
+      return false;
+    }
+
+    if (!data.claimNo?.trim()) {
+      fail("claimNo", "Claim No. is required");
+    } else if (!/^[A-Za-z0-9][A-Za-z0-9/_-]{2,39}$/.test(data.claimNo.trim())) {
+      fail("claimNo", "Use 3-40 letters, numbers, /, _ or -");
+    }
+
+    if (!data.assetDetail?.trim()) {
+      fail("assetDetail", "Asset Detail / Tag No. is required");
+    } else if (!/^[A-Za-z0-9][A-Za-z0-9/_-]{1,39}$/.test(data.assetDetail.trim())) {
+      fail("assetDetail", "Use 2-40 letters, numbers, /, _ or -");
+    }
+
+    if (!data.policyNo?.trim()) {
+      fail("policyNo", "Policy No. is required");
+    } else if (!/^[A-Za-z0-9][A-Za-z0-9/_-]{3,39}$/.test(data.policyNo.trim())) {
+      fail("policyNo", "Use at least 4 letters, numbers, /, _ or -");
+    }
+
+    if (!data.policyStart) fail("policyStart", "Policy Start is required");
+    if (!data.policyEnd) fail("policyEnd", "Policy End is required");
+    if (!data.policyTime) fail("policyTime", "Policy Time is required");
+
+   // Insured Mobile - Required
+if (!data.insuredMobile?.trim()) {
+  fail("insuredMobile", "Mobile No. is required");
+} else if (!/^[6-9]\d{9}$/.test(data.insuredMobile.trim())) {
+  fail("insuredMobile", "Enter valid 10-digit Indian mobile number");
+}
+
+// Workshop Mobile - Optional
+if (
+  data.workshopMobile?.trim() &&
+  !/^[6-9]\d{9}$/.test(data.workshopMobile.trim())
+) {
+  fail("workshopMobile", "Enter valid 10-digit mobile number");
+}
+
+// PAN - Optional
+if (
+  data.insuredPAN?.trim() &&
+  !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(data.insuredPAN.trim())
+) {
+  fail("insuredPAN", "Enter valid PAN (ABCDE1234F)");
+}
+
+// Aadhaar - Optional
+const aadhaar = (data.insuredAadhaar || "").replace(/[\s-]/g, "");
+
+if (aadhaar && !/^\d{12}$/.test(aadhaar)) {
+  fail("insuredAadhaar", "Aadhaar must contain 12 digits");
+}
+
+// Insured Account Number - Optional
+if (
+  data.insuredAccountNo?.trim() &&
+  !/^\d{9,18}$/.test(data.insuredAccountNo.trim())
+) {
+  fail("insuredAccountNo", "Account number must contain 9-18 digits");
+}
+
+// Workshop Account Number - Optional
+if (
+  data.workshopAccountNo?.trim() &&
+  !/^\d{9,18}$/.test(data.workshopAccountNo.trim())
+) {
+  fail("workshopAccountNo", "Account number must contain 9-18 digits");
+}
+
+    if (
+      data.insuredEmail?.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.insuredEmail.trim())
+    ) {
+      fail("insuredEmail", "Enter a valid e-mail address");
+    }
+
+    if (!data.branch || data.branch === "select") {
+      fail("branch", "Branch selection is required");
+    }
+    if (!data.surveyor || data.surveyor === "select") {
+      fail("surveyor", "Surveyor selection is required");
+    }
+    if (!data.backOfficer || data.backOfficer === "select") {
+      fail("backOfficer", "Back Officer selection is required");
+    }
+
+    const policyStart = parseDateValue(data.policyStart);
+    const policyEnd = parseDateValue(data.policyEnd);
+    const lossDate = parseDateValue(data.dateLoss);
+    const intimationDate = parseDateValue(data.dateIntimation);
+
+    if (policyStart && policyEnd && policyStart > policyEnd) {
+      fail("policyEnd", "Policy End must be after Policy Start");
+    }
+    if (lossDate && intimationDate && lossDate > intimationDate) {
+      fail("dateLoss", "Date of Loss cannot be after Date of Intimation");
+    }
+    if (lossDate && policyStart && lossDate < policyStart) {
+      fail("dateLoss", "Date of Loss cannot be before Policy Start");
+    }
+    if (lossDate && policyEnd && lossDate > policyEnd) {
+      fail("dateLoss", "Date of Loss cannot be after Policy End");
+    }
+
+    if (Number.isFinite(data.estimatedAmount) && data.estimatedAmount < 0) {
+      fail("estimatedAmount", "Expected Amount cannot be negative");
+    }
+    if (
+      Number.isFinite(data.provisionalAmount) &&
+      data.provisionalAmount < 0
+    ) {
+      fail("provisionalAmount", "Provisional Amount cannot be negative");
+    }
+
+    if (!valid) {
+      toast.error("Please correct the highlighted fields", {
+        description: "Fix the field errors shown in red before submitting.",
+        duration: 5000,
+      });
+    }
+
+    return valid;
+  };
+
+  const handleCattleIntelligentCopyApply = (data: Record<string, string>) => {
+    let appliedCount = 0;
+
+    const assign = (field: keyof IntimationFormData, value: string | number) => {
+      if (value === "" || value === null || value === undefined) return;
+      setValue(field, value as never, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      appliedCount++;
+    };
+
+    const lossDate =
+      toCattleDate(data.dateOfDeath) || toCattleDate(data.accidentDate);
+    const intimationDate = toCattleDate(data.dateOfIntimation);
+    const periodDates = datesFromPeriod(data.policyPeriod);
+
+    const policyStart =
+      toCattleDate(data.policyStartDate) || periodDates[0] || "";
+    const policyEnd =
+      toCattleDate(data.policyEndDate) || periodDates[1] || "";
+
+    const tagNumber = cleanCattleText(
+      data.animalTagNumber || data.vehicleNumber,
+    );
+    const placeOfLoss = cleanCattleText(data.placeOfLoss);
+
+    assign("insuredName", cleanCattleText(data.insuredName));
+    assign("insuredMobile", cleanCattleText(data.mobileNumber));
+    assign("assetDetail", tagNumber);
+    assign("policyNo", cleanCattleText(data.policyNumber));
+    assign("claimNo", cleanCattleText(data.claimNumber));
+    assign("dateIntimation", intimationDate);
+    assign("dateLoss", lossDate);
+    assign("policyStart", policyStart);
+    assign("policyEnd", policyEnd);
+    assign("placeLoss", placeOfLoss);
+
+    const amountValue = data.estimatedLoss || data.sumInsured;
+    const amount = amountFromText(amountValue);
+    if (amount > 0) {
+      assign("estimatedAmount", amount);
+    }
+
+    if (appliedCount > 0) {
+      toast.success(
+        `${appliedCount} cattle intimation field(s) applied. Review before saving.`,
+      );
+    } else {
+      toast.error("No supported cattle intimation fields were found.");
+    }
+  };
+
   // UI State
   const [insurerExpanded, setInsurerExpanded] = useState(false);
   const [insuredExpanded, setInsuredExpanded] = useState(false);
@@ -625,8 +878,13 @@ export function IntimationMisc({
           // Basic Claim Information
           nonMotorType: data.nonMotorType || "",
           surveyType: data.surveyType || "",
-          dateIntimation: convertISOToDateString(data.dateIntimation) || "",
-          dateLoss: convertISOToDateString(data.dateLoss) || "",
+          dateIntimation: isTempReference
+            ? ""
+            : convertISOToDateString(data.dateIntimation) || "",
+
+          dateLoss: isTempReference
+            ? ""
+            : convertISOToDateString(data.dateLoss) || "",
           placeLoss: data.placeLoss || "",
 
           // Asset & Policy Details
@@ -635,7 +893,7 @@ export function IntimationMisc({
           policyTime: data.policyTime || "",
           policyEnd: convertISOToDateString(data.policyEnd) || "",
           policyNo: data.policyNo || "",
-          claimNo: data.claimNo || "",
+          claimNo: isTempReference ? "" : data.claimNo || "",
           tempRefNo: data.tempRefNo || "",
 
           // Insurer Details
@@ -1123,7 +1381,53 @@ export function IntimationMisc({
     console.log("  ✅ No duplicates found");
     return false;
   };
+  const handleCreateNewReference = async () => {
+    try {
+      if (!cattleIntimationGenId || !tempRefGenId) {
+        toast.error("Temporary Reference details missing");
+        return;
+      }
 
+      setIsSubmitting(true);
+
+      const data = getValues();
+
+      const intimation = {
+        ...data,
+        dateIntimation: convertDateToISO(data.dateIntimation),
+        dateLoss: convertDateToISO(data.dateLoss),
+        dateSurvey: convertDateToISO(data.dateSurvey),
+        policyStart: convertDateToISO(data.policyStart),
+        policyEnd: convertDateToISO(data.policyEnd),
+        estimateDate: convertDateToISO(data.estimateDate),
+        claimNo: data.claimNo || "",
+      };
+
+      console.log("========== CREATE CATTLE REFERENCE ==========");
+      console.log("Cattle Form Data:", intimation);
+
+      const response = await miscSurveyWizardService.replicateCattleRequest({
+        cattleIntimationGenId,
+        tempRefGenId: Number(tempRefGenId),
+        createdBy: storedUserName,
+        intimation,
+      });
+
+      console.log("Cattle Replicate Response:", response);
+
+      if (response.httpStatus === "OK" || response.httpStatus === "200") {
+        setSavedReferenceNo(response.data.referenceNo);
+        setShowSuccessDialog(true);
+      } else {
+        toast.error(response.message || "Failed to create Cattle reference");
+      }
+    } catch (error) {
+      console.error("Cattle Replicate Error:", error);
+      toast.error("Failed to create Cattle reference");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   // Form submission handler
   const onSubmit = async (data: IntimationFormData) => {
     console.log("[IntimationMisc] === FORM SUBMISSION START ===");
@@ -1133,6 +1437,12 @@ export function IntimationMisc({
       isEditMode,
       referenceNo,
     });
+
+    // Basic field validation must pass before any API call
+    if (!validateCattleIntimation(data)) {
+      console.log("[IntimationMisc] Validation failed, submission stopped");
+      return;
+    }
 
     // Set submitting state to true (show loading overlay and prevent multiple clicks)
     console.log(
@@ -1431,21 +1741,30 @@ export function IntimationMisc({
           );
         }
       } else {
+        const responseStatus = String(response?.httpStatus || "UNKNOWN");
+        const responseMessage =
+          response?.message ||
+          "The server did not return a success status. Please review the highlighted fields and try again.";
         console.warn(
-          "[IntimationMisc] ⚠️ Unexpected response status:",
-          response.httpStatus,
+          "[IntimationMisc] Save failed. Status:",
+          responseStatus,
+          "Message:",
+          responseMessage,
         );
-        toast.error("Unexpected response status", {
-          description:
-            "Form submitted but received unexpected status. Please check the console.",
-          duration: 4000,
+        toast.error(`Save failed (${responseStatus})`, {
+          description: responseMessage,
+          duration: 6000,
         });
       }
-    } catch (error) {
-      console.error("[IntimationMisc] ❌ Error saving intimation:", error);
+    } catch (error: any) {
+      const apiMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "An error occurred while saving. Please try again.";
+      console.error("[IntimationMisc] Error saving intimation:", error);
       toast.error("Failed to save form", {
-        description: "An error occurred while saving. Please try again.",
-        duration: 4000,
+        description: apiMessage,
+        duration: 6000,
       });
     } finally {
       // Reset submitting state (hide loading overlay)
@@ -1717,7 +2036,31 @@ export function IntimationMisc({
                   </span>
                 </div>
               </div>
-              <div className="w-full sm:flex-1"></div>
+              {watchedValues.nonMotorType === "cattle" && (
+                <div className="w-full sm:flex-1 flex items-start justify-end">
+                  <IntelligentCopy
+                    onApply={handleCattleIntelligentCopyApply}
+                    disabled={isSubmitting}
+                    allowedFieldKeys={[
+                      "insuredName",
+                      "mobileNumber",
+                      "animalTagNumber",
+                      "vehicleNumber",
+                      "policyNumber",
+                      "claimNumber",
+                      "sumInsured",
+                      "estimatedLoss",
+                      "dateOfDeath",
+                      "accidentDate",
+                      "dateOfIntimation",
+                      "policyStartDate",
+                      "policyEndDate",
+                      "policyPeriod",
+                      "placeOfLoss",
+                    ]}
+                  />
+                </div>
+              )}
             </div>
 
             {/* First Row - 4 Columns */}
@@ -1772,7 +2115,7 @@ export function IntimationMisc({
                     validate: validateDateString,
                     // onChange: handleDateMask
                   })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateIntimation ? "border-red-500" : "border-orange-600 dark:border-orange-500"} text-gray-900 dark:text-slate-100`}
+                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateIntimation ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                 />
                 {errors.dateIntimation && (
                   <p className="text-red-500 text-xs mt-1">
@@ -1797,7 +2140,7 @@ export function IntimationMisc({
                     validate: validateDateString,
                     // onChange: handleDateMask
                   })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateLoss ? "border-red-500" : "border-orange-600 dark:border-orange-500"} text-gray-900 dark:text-slate-100`}
+                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateLoss ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                 />
                 {errors.dateLoss && (
                   <p className="text-red-500 text-xs mt-1">
@@ -1816,7 +2159,7 @@ export function IntimationMisc({
                   id="placeLoss"
                   {...register("placeLoss")}
                   placeholder="e.g., BARAUT (BAGHPAT)"
-                  className="border-2 bg-white dark:bg-slate-900 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 border-orange-600 dark:border-orange-500 hover:border-orange-700 dark:hover:border-orange-400 text-gray-900 dark:text-slate-100"
+                  className="border-2 bg-white dark:bg-slate-900 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 border-slate-300 dark:border-slate-600 hover:border-slate-400 text-gray-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -1832,10 +2175,21 @@ export function IntimationMisc({
                 </Label>
                 <Input
                   id="assetDetail"
-                  {...register("assetDetail")}
+                  {...register("assetDetail", {
+                    required: "Asset Detail / Tag No. is required",
+                    pattern: {
+                      value: /^[A-Za-z0-9][A-Za-z0-9/_-]{1,39}$/,
+                      message: "Use 2-40 letters, numbers, /, _ or -",
+                    },
+                  })}
                   placeholder="e.g., OIC1008A"
-                  className={`border-2 transition-colors border-orange-600 bg-orange-50 dark:bg-orange-950/30 placeholder:text-orange-400 dark:placeholder:text-orange-600 hover:border-orange-700 text-gray-900 dark:text-slate-100 ${watchedValues.assetDetail ? "font-bold" : "font-normal"}`}
+                  className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.assetDetail ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100 ${watchedValues.assetDetail ? "font-bold" : "font-normal"}`}
                 />
+                {errors.assetDetail && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.assetDetail.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label
@@ -1850,14 +2204,15 @@ export function IntimationMisc({
                   placeholder="DD/MM/YYYY"
                   maxLength={10}
                   {...register("policyStart", {
+                    required: "Policy Start is required",
                     validate: validateDateString,
                     // onChange: handleDateMask
                   })}
                   className={`border-2 bg-white dark:bg-slate-900 transition-colors ${
                     errors.policyStart
-                      ? "border-red-500 bg-red-50"
-                      : "border-orange-600 dark:border-orange-500"
-                  } hover:border-orange-700 dark:hover:border-orange-400 text-gray-900 dark:text-slate-100`}
+                      ? "border-red-500 bg-red-50 dark:bg-red-950/20"
+                      : "border-slate-300 dark:border-slate-600 hover:border-slate-400"
+                  } text-gray-900 dark:text-slate-100`}
                 />
                 {errors.policyStart && (
                   <p className="text-red-500 text-xs font-medium mt-1">
@@ -1878,7 +2233,7 @@ export function IntimationMisc({
                   {...register("policyTime", {
                     required: "Policy Time is required",
                   })}
-                  className="border-2 bg-white dark:bg-slate-900 transition-colors border-orange-600 dark:border-orange-500 hover:border-orange-700 dark:hover:border-orange-400 text-gray-900 dark:text-slate-100"
+                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.policyTime ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                 />
                 {errors.policyTime && (
                   <p className="text-red-500 text-xs mt-1">
@@ -1899,14 +2254,15 @@ export function IntimationMisc({
                   placeholder="DD/MM/YYYY"
                   maxLength={10}
                   {...register("policyEnd", {
+                    required: "Policy End is required",
                     validate: validateDateString,
                     // onChange: handleDateMask
                   })}
                   className={`border-2 bg-white dark:bg-slate-900 transition-colors ${
                     errors.policyEnd
-                      ? "border-red-500 bg-red-50"
-                      : "border-orange-600 dark:border-orange-500"
-                  } hover:border-orange-700 dark:hover:border-orange-400 text-gray-900 dark:text-slate-100`}
+                      ? "border-red-500 bg-red-50 dark:bg-red-950/20"
+                      : "border-slate-300 dark:border-slate-600 hover:border-slate-400"
+                  } text-gray-900 dark:text-slate-100`}
                 />
                 {errors.policyEnd && (
                   <p className="text-red-500 text-xs font-medium mt-1">
@@ -1927,10 +2283,21 @@ export function IntimationMisc({
                 </Label>
                 <Input
                   id="policyNo"
-                  {...register("policyNo")}
+                  {...register("policyNo", {
+                    required: "Policy No. is required",
+                    pattern: {
+                      value: /^[A-Za-z0-9][A-Za-z0-9/_-]{3,39}$/,
+                      message: "Use at least 4 letters, numbers, /, _ or -",
+                    },
+                  })}
                   placeholder="e.g., POL2024123456"
-                  className={`border-2 transition-colors border-orange-400 bg-orange-50 dark:bg-orange-950/30 placeholder:text-orange-400 dark:placeholder:text-orange-600 hover:border-orange-500 text-gray-900 dark:text-slate-100 ${watchedValues.policyNo ? "font-bold" : "font-normal"}`}
+                  className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.policyNo ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100 ${watchedValues.policyNo ? "font-bold" : "font-normal"}`}
                 />
+                {errors.policyNo && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.policyNo.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label
@@ -1942,10 +2309,14 @@ export function IntimationMisc({
                 <Input
                   id="claimNo"
                   {...register("claimNo", {
-                    // required: 'Claim Number is required'
+                    required: "Claim No. is required",
+                    pattern: {
+                      value: /^[A-Za-z0-9][A-Za-z0-9/_-]{2,39}$/,
+                      message: "Use 3-40 letters, numbers, /, _ or -",
+                    },
                   })}
                   placeholder="e.g., CLM2024123456"
-                  className={`border-2 transition-colors border-orange-400 bg-orange-50 dark:bg-orange-950/30 placeholder:text-orange-400 dark:placeholder:text-orange-600 hover:border-orange-500 text-gray-900 dark:text-slate-100 ${watchedValues.claimNo ? "font-bold" : "font-normal"}`}
+                  className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.claimNo ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100 ${watchedValues.claimNo ? "font-bold" : "font-normal"}`}
                 />
                 {errors.claimNo && (
                   <p className="text-red-500 text-xs mt-1">
@@ -1964,7 +2335,7 @@ export function IntimationMisc({
                   id="tempRefNo"
                   {...register("tempRefNo")}
                   placeholder="e.g., TMP2024123456"
-                  className="border-2 transition-colors border-orange-400 bg-orange-50 dark:bg-orange-950/30 placeholder:text-orange-400 dark:placeholder:text-orange-600 hover:border-orange-500 text-gray-900 dark:text-slate-100"
+                  className="border-2 transition-colors border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 placeholder:text-gray-400 dark:placeholder:text-slate-500 hover:border-slate-400 text-gray-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -2541,7 +2912,7 @@ export function IntimationMisc({
                       required: "Insured Name is required",
                     })}
                     placeholder="e.g., Rajesh Kumar"
-                    className={`border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100 ${watchedValues.insuredName ? "font-bold" : "font-normal"}`}
+                    className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.insuredName ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100 ${watchedValues.insuredName ? "font-bold" : "font-normal"}`}
                   />
                   {errors.insuredName && (
                     <p className="text-red-500 text-xs mt-1">
@@ -2557,11 +2928,26 @@ export function IntimationMisc({
                     Mobile No.
                   </Label>
                   <Input
-                    id="insuredMobile"
-                    {...register("insuredMobile")}
-                    placeholder="e.g., 9876543210"
-                    className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
-                  />
+  id="insuredMobile"
+  type="tel"
+  maxLength={10}
+  inputMode="numeric"
+  {...register("insuredMobile", {
+    required: "Mobile No. is required",
+    pattern: {
+      value: /^[6-9]\d{9}$/,
+      message: "Enter valid 10-digit mobile number",
+    },
+  })}
+  placeholder="e.g., 9876543210"
+  className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.insuredMobile ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
+/>
+{errors.insuredMobile && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.insuredMobile.message}
+  </p>
+)}
+                  
                 </div>
                 <div className="lg:col-span-5 space-y-2">
                   <Label
@@ -2573,10 +2959,20 @@ export function IntimationMisc({
                   <Input
                     id="insuredEmail"
                     type="email"
-                    {...register("insuredEmail")}
+                    {...register("insuredEmail", {
+                      pattern: {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: "Enter a valid e-mail address",
+                      },
+                    })}
                     placeholder="e.g., rajesh@example.com"
-                    className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
+                    className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.insuredEmail ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                   />
+                  {errors.insuredEmail && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.insuredEmail.message}
+                    </p>
+                  )}
                 </div>
                 <div className="lg:col-span-1">
                   <Button
@@ -2622,11 +3018,22 @@ export function IntimationMisc({
                         PAN
                       </Label>
                       <Input
-                        id="insuredPAN"
-                        {...register("insuredPAN")}
-                        placeholder="e.g., ABCDE1234F"
-                        className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
-                      />
+  id="insuredPAN"
+  maxLength={10}
+  {...register("insuredPAN", {
+    validate: (value) =>
+      !value?.trim() ||
+      /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(value.trim()) ||
+      "Enter valid PAN (ABCDE1234F)",
+  })}
+  placeholder="e.g., ABCDE1234F"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
+/>
+{errors.insuredPAN && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.insuredPAN.message}
+  </p>
+)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -2636,11 +3043,23 @@ export function IntimationMisc({
                         AADHAAR
                       </Label>
                       <Input
-                        id="insuredAadhaar"
-                        {...register("insuredAadhaar")}
-                        placeholder="e.g., 1234 5678 9012"
-                        className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
-                      />
+  id="insuredAadhaar"
+  maxLength={14}
+  {...register("insuredAadhaar", {
+    validate: (value) => {
+      const digits = (value || "").replace(/[\s-]/g, "");
+      return !digits || /^\d{12}$/.test(digits) ||
+        "Aadhaar must contain 12 digits";
+    },
+  })}
+  placeholder="e.g., 1234 5678 9012"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
+/>
+{errors.insuredAadhaar && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.insuredAadhaar.message}
+  </p>
+)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -2666,12 +3085,24 @@ export function IntimationMisc({
                       >
                         Account No
                       </Label>
-                      <Input
-                        id="insuredAccountNo"
-                        {...register("insuredAccountNo")}
-                        placeholder="e.g., 1234567890123456"
-                        className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
-                      />
+                     <Input
+  id="insuredAccountNo"
+  maxLength={18}
+  inputMode="numeric"
+  {...register("insuredAccountNo", {
+    validate: (value) =>
+      !value?.trim() ||
+      /^\d{9,18}$/.test(value.trim()) ||
+      "Account number must contain 9-18 digits",
+  })}
+  placeholder="e.g., 1234567890123456"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
+/>
+{errors.insuredAccountNo && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.insuredAccountNo.message}
+  </p>
+)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -2733,11 +3164,24 @@ export function IntimationMisc({
                     Mobile No.
                   </Label>
                   <Input
-                    id="workshopMobile"
-                    {...register("workshopMobile")}
-                    placeholder="e.g., 9876543210"
-                    className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-cyan-500 dark:placeholder:text-cyan-700 text-gray-900 dark:text-slate-100"
-                  />
+  id="workshopMobile"
+  type="tel"
+  maxLength={10}
+  inputMode="numeric"
+  {...register("workshopMobile", {
+    validate: (value) =>
+      !value?.trim() ||
+      /^[6-9]\d{9}$/.test(value.trim()) ||
+      "Enter valid 10-digit mobile number",
+  })}
+  placeholder="e.g., 9876543210"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 text-gray-900 dark:text-slate-100"
+/>
+{errors.workshopMobile && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.workshopMobile.message}
+  </p>
+)}
                 </div>
                 <div className="lg:col-span-4 space-y-2">
                   <Label
@@ -2859,11 +3303,23 @@ export function IntimationMisc({
                         Account No
                       </Label>
                       <Input
-                        id="workshopAccountNo"
-                        {...register("workshopAccountNo")}
-                        placeholder="e.g., 1234567890123456"
-                        className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 hover:border-gray-500 dark:hover:border-slate-500 transition-colors placeholder:text-cyan-500 dark:placeholder:text-cyan-700 text-gray-900 dark:text-slate-100"
-                      />
+  id="workshopAccountNo"
+  maxLength={18}
+  inputMode="numeric"
+  {...register("workshopAccountNo", {
+    validate: (value) =>
+      !value?.trim() ||
+      /^\d{9,18}$/.test(value.trim()) ||
+      "Account number must contain 9-18 digits",
+  })}
+  placeholder="e.g., 1234567890123456"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 text-gray-900 dark:text-slate-100"
+/>
+{errors.workshopAccountNo && (
+  <p className="text-red-500 text-xs mt-1">
+    {errors.workshopAccountNo.message}
+  </p>
+)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -2919,11 +3375,7 @@ export function IntimationMisc({
                       validate: validateDateString,
                       // onChange: handleDateMask
                     })}
-                    className={`border-2 text-center transition-colors bg-orange-100 dark:bg-orange-950/30 ${
-                      errors.estimateDate
-                        ? "border-red-500 bg-red-50"
-                        : "border-orange-400 dark:border-orange-600"
-                    } hover:border-orange-500 dark:hover:border-orange-500 text-gray-900 dark:text-slate-100`}
+                    className={`border-2 text-center transition-colors ${errors.estimateDate ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                   />
                   {errors.estimateDate && (
                     <p className="text-red-500 text-xs text-center font-medium mt-1">
@@ -2942,10 +3394,18 @@ export function IntimationMisc({
                     id="estimatedAmount"
                     type="number"
                     step="0.01"
-                    {...register("estimatedAmount", { valueAsNumber: true })}
+                    {...register("estimatedAmount", {
+                      valueAsNumber: true,
+                      min: { value: 0, message: "Amount cannot be negative" },
+                    })}
                     placeholder="e.g., 50000.00"
-                    className="border-2 text-center transition-colors bg-orange-100 dark:bg-orange-950/30 border-orange-400 dark:border-orange-600 hover:border-orange-500 dark:hover:border-orange-500 placeholder:text-orange-400 dark:placeholder:text-orange-600 text-gray-900 dark:text-slate-100"
+                    className={`border-2 text-center transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.estimatedAmount ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                   />
+                  {errors.estimatedAmount && (
+                    <p className="text-red-500 text-xs text-center mt-1">
+                      {errors.estimatedAmount.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label
@@ -2958,10 +3418,18 @@ export function IntimationMisc({
                     id="provisionalAmount"
                     type="number"
                     step="0.01"
-                    {...register("provisionalAmount", { valueAsNumber: true })}
+                    {...register("provisionalAmount", {
+                      valueAsNumber: true,
+                      min: { value: 0, message: "Amount cannot be negative" },
+                    })}
                     placeholder="e.g., 35000.00"
-                    className="border-2 text-center transition-colors bg-orange-100 dark:bg-orange-950/30 border-orange-400 dark:border-orange-600 hover:border-orange-500 dark:hover:border-orange-500 placeholder:text-orange-400 dark:placeholder:text-orange-600 text-gray-900 dark:text-slate-100"
+                    className={`border-2 text-center transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.provisionalAmount ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
                   />
+                  {errors.provisionalAmount && (
+                    <p className="text-red-500 text-xs text-center mt-1">
+                      {errors.provisionalAmount.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -3063,7 +3531,7 @@ export function IntimationMisc({
                         "[IntimationMisc] Navigating to Cattle dashboard",
                       ); //abhi
                       setShowSuccessDialog(false);
-                      navigate("/misc/dashboard?type=misc"); //abhi
+                      navigate("/misc/dashboard?type=cattle"); //abhi
                     }}
                     className="bg-green-600 hover:bg-green-700 text-white w-full"
                   >
@@ -3641,7 +4109,10 @@ export function IntimationMisc({
                     Reset Form
                   </Button>
                   <Button
-                    type="submit"
+                    type={isTempReference ? "button" : "submit"}
+                    onClick={
+                      isTempReference ? handleCreateNewReference : undefined
+                    }
                     disabled={isSubmitting}
                     className={`text-white px-6 sm:px-8 transition-all shadow-md hover:shadow-lg ${
                       isSubmitting
@@ -3650,10 +4121,14 @@ export function IntimationMisc({
                     }`}
                   >
                     {isSubmitting
-                      ? "Saving..."
-                      : isCreateNewCase
+                      ? isTempReference
+                        ? "Creating..."
+                        : "Saving..."
+                      : isTempReference
                         ? "Create Claim Reference"
-                        : "Save Changes"}
+                        : isCreateNewCase
+                          ? "Create Claim Reference"
+                          : "Save Changes"}
                   </Button>
                 </div>
               </div>

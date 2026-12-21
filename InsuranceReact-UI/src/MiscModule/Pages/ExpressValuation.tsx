@@ -11,6 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
+import { API_BASE_URL } from "../../api-constants/baseUrls";
 
 /**
  * Express Automobile valuation report UI.
@@ -317,14 +318,14 @@ export default function ExpressValuation({
       try {
         const [detailsResponse, sheetResponse] = await Promise.all([
           axios.get(
-            "https://motosurvey.in:4001/inspection/getInspectionDetails",
+            `${API_BASE_URL}/inspection/getInspectionDetails`,
             {
               params: { InspectionGenId: id, referenceNo: ref },
               signal: controller.signal,
             },
           ),
           axios.get(
-            "https://motosurvey.in:4001/inspection/getInspectionSheet",
+            `${API_BASE_URL}/inspection/getInspectionSheet`,
             {
               params: { inspectionGenId: id, cardType: "PRIVATE" },
               signal: controller.signal,
@@ -423,7 +424,7 @@ export default function ExpressValuation({
       setSavedPhotoError("");
       try {
         const response = await axios.get(
-          "https://motosurvey.in:4001/restore/fetchFileFromFileSystem",
+          `${API_BASE_URL}/restore/fetchFileFromFileSystem`,
           {
             params: {
               referenceNo: documentReference,

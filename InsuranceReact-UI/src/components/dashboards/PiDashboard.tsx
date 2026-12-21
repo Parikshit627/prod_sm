@@ -568,10 +568,7 @@ const companyGenId = localStorage.getItem('companyGenId') || '';
 
   if (!selectedCase) return { copyUrl: "", qrUrl: "" };
 
-  const baseUrl =
-    window.location.hostname === "surveymaster.in"
-      ? "https://surveymaster.in"
-      : "https://motosurvey.in";
+  const baseUrl = window.location.origin;
 
   const copyUrl =
     `${baseUrl}/survey?assetNumber=${selectedCase.vehicleNo}` +

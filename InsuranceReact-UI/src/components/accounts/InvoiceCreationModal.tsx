@@ -5,7 +5,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { miscDashboardService, CattleDashboardCase } from '../../MiscModule/services/misc-dashboard-service';
 import { toast } from 'sonner@2.0.3';
-
+import { miscInspectionService } from '../../MiscModule/services/misc-inspection-service';
 interface InvoiceCreationModalProps {
   onClose: () => void;
   onNavigateToBilling: (caseData: CaseData, formData: any) => void;
@@ -26,6 +26,7 @@ interface CaseData {
   gstnNo: string;
   state: string;
   cattleIntimationGenId: number;
+  inspectionGenId?: number;
 }
 
 export function InvoiceCreationModal({ onClose, onNavigateToBilling }: InvoiceCreationModalProps) {
@@ -105,10 +106,52 @@ export function InvoiceCreationModal({ onClose, onNavigateToBilling }: InvoiceCr
           cattleIntimationGenId: item.cattleIntimationGenId || 0,
         }));
 
+        //kishore start 09-12-2026
+        let mappedPiCases: CaseData[] = [];
+        try {
+          const piResponse = await miscInspectionService.getInspectionDashboardData({
+            companyRegGenId: companyGenId,
+            page: 0,
+            size: 100,
+          });
+
+          if (piResponse?.httpStatus === 'OK' && piResponse?.data?.requests) {
+            const filteredPiCases = piResponse.data.requests.filter((item: any) =>
+              [40, 41].includes(Number(item.currentStatus))
+            );
+
+            mappedPiCases = filteredPiCases.map((item: any, index: number) => ({
+  id: Number(`90000${item.inspectionGenId || index}`),
+  refNo: item.referenceNo || '',
+  policyNo: item.policyNo || '-',
+  claimNo: item.claimNo || '-',
+  insuredName: item.assigningBankName || item.ownerName || '',
+  assetDetail: item.registrationNumber || '',
+  dateOfIntimation: item.assignmentDate || item.createdDtm || '',
+  assetDetails: `${item.make || ''} ${item.model || ''} (${item.registrationNumber || ''})`.trim(),
+  surveyor: item.surveyor || '',
+  companyName: item.assigningBankName || '',
+  officeName: item.branch || '',
+  gstnNo: '',
+  state: 'Haryana',
+  cattleIntimationGenId: 0,
+  inspectionGenId: item.inspectionGenId || 0,
+}));
+          }
+        } catch (piError) {
+          console.error('[InvoiceCreationModal] Error fetching PI & Valuation cases:', piError);
+        }
+
+        const combinedCases = [...mappedCases, ...mappedPiCases];
+        setAllCases(combinedCases);
+        setCaseResults(combinedCases);
+        toast.success(`Loaded ${combinedCases.length} billable case(s)`);
+        //kishore end 09-12-2026
+
         console.log('[InvoiceCreationModal] Mapped cases:', mappedCases);
-        setAllCases(mappedCases);
-        setCaseResults(mappedCases); // Show all cases initially
-        toast.success(`Loaded ${mappedCases.length} cases with status 'Cattle Conclusion || preliminary(claim , about , loss) Uploaded'`);
+        //setAllCases(mappedCases);
+        //setCaseResults(mappedCases); // Show all cases initially
+        //toast.success(`Loaded ${mappedCases.length} cases with status 'Cattle Conclusion || preliminary(claim , about , loss) Uploaded'`);
       } else {
         console.error('[InvoiceCreationModal] Invalid response:', response);
         toast.error('Failed to load cases');

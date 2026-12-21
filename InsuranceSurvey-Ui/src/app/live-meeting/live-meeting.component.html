@@ -1,0 +1,170 @@
+
+<div class="live-page">
+
+  <header class="live-header">
+    <div>
+      <h2>Live Stream</h2>
+      <p>Survey Master Live Streaming Room</p>
+    </div>
+
+    <span class="live-status">
+      <span class="status-dot"></span>
+      LIVE ROOM
+    </span>
+  </header>
+
+  <div class="meeting-layout">
+
+    <main class="video-section">
+
+      <!-- Screen Sharing Preview -->
+      <div class="main-screen">
+
+        <video
+  #screenVideo
+  autoplay
+  muted
+  playsinline
+  class="screen-video">
+</video>
+
+        <div class="screen-placeholder" *ngIf="!isScreenSharing">
+          <div class="screen-icon">▣</div>
+          <h3>Screen Sharing Area</h3>
+          <p>Click Share Screen to share your website.</p>
+          <span>Waiting for screen sharing...</span>
+        </div>
+
+        <div class="screen-label">
+          Host Screen
+        </div>
+
+      </div>
+
+      <!-- Participant Videos -->
+      <div class="participant-videos">
+
+        <!-- Host Camera -->
+        <div class="video-card">
+
+          <video
+            #cameraVideo
+            autoplay
+            muted
+            playsinline
+            *ngIf="isCameraOn">
+          </video>
+
+          <div class="avatar" *ngIf="!isCameraOn">H</div>
+
+          <span>Host</span>
+          <small>{{ isCameraOn ? 'Camera On' : 'Camera Off' }}</small>
+
+        </div>
+
+        <!-- Guest 1 -->
+        <div class="video-card">
+          <div class="avatar">G</div>
+          <span>Guest 1</span>
+          <small>Waiting to join</small>
+        </div>
+
+        <!-- Guest 2 -->
+        <div class="video-card">
+          <div class="avatar">G</div>
+          <span>Guest 2</span>
+          <small>Waiting to join</small>
+        </div>
+
+      </div>
+
+      <!-- Meeting Controls -->
+      <div class="meeting-controls">
+
+        <button
+          type="button"
+          class="control-btn"
+          (click)="toggleMicrophone()">
+          {{ isMicOn ? 'Mute Mic' : 'Unmute Mic' }}
+        </button>
+
+        <button
+          type="button"
+          class="control-btn"
+          (click)="toggleCamera()">
+          {{ isCameraOn ? 'Camera Off' : 'Camera On' }}
+        </button>
+
+        <button
+          type="button"
+          class="control-btn share-btn"
+          (click)="toggleScreenShare()">
+          {{ isScreenSharing ? 'Stop Sharing' : 'Share Screen' }}
+        </button>
+
+        <button
+          type="button"
+          class="control-btn record-btn"
+          (click)="isRecording ? stopRecording() : startRecording()">
+          {{ isRecording ? 'Stop Recording' : 'Start Recording' }}
+        </button>
+
+        <button
+          type="button"
+          class="control-btn end-btn"
+          (click)="endStream()">
+          End Stream
+        </button>
+
+      </div>
+
+    </main>
+
+    <!-- Participants Sidebar -->
+    <aside class="meeting-sidebar">
+
+      <div class="sidebar-tabs">
+        <button type="button" class="active">
+          Participants (3)
+        </button>
+        <button type="button">
+          Chat
+        </button>
+      </div>
+
+      <div class="participants-list">
+
+        <h3>Participants</h3>
+
+        <div class="participant">
+          <div class="small-avatar">H</div>
+          <div>
+            <strong>Host</strong>
+            <small>Meeting Organizer</small>
+          </div>
+          <span>Host</span>
+        </div>
+
+        <div class="participant">
+          <div class="small-avatar">G</div>
+          <div>
+            <strong>Guest 1</strong>
+            <small>Waiting to join</small>
+          </div>
+        </div>
+
+        <div class="participant">
+          <div class="small-avatar">G</div>
+          <div>
+            <strong>Guest 2</strong>
+            <small>Waiting to join</small>
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+</div>

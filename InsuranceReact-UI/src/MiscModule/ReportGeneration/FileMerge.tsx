@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, GripVertical, FileText, Calendar, HardDrive, FileStack, Loader2, CheckCircle, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { Eye, EyeOff, GripVertical, FileText, Calendar, HardDrive, FileStack, Loader2, CheckCircle, X, Trash2 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import { selectAllFiles } from '../../store/selectors/fileInfoSelectors';
 import {
@@ -10,6 +12,16 @@ import {
 } from '../../store/selectors/miscIntimationSelectors';
 import type { FileEntry } from '../../store/slices/fileInfoSlice';
 import PDFPreviewModal from '../components/PDFPreviewModal';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 // 1. Updated Import: Added StandardFonts and rgb
 import { PDFDocument } from 'pdf-lib';
 import { miscReportService } from '../services/misc-report-service';
@@ -38,8 +50,31 @@ function fileKey(file: FileEntry): string {
   return `${file.page}::${file.tab}`;
 }
 
+function isChecklistReport(file: FileEntry): boolean {
+  return file.page === 'Annexure' && file.tab === 'Check-List';
+}
+
+function enforceReportOrder(files: FileEntry[]): FileEntry[] {
+  const checklistReports = files.filter(isChecklistReport);
+  const otherReports = files.filter((file) => !isChecklistReport(file));
+  return [...otherReports, ...checklistReports];
+}
+
 export default function FileMerge() {
   console.log('[FileMerge] Component rendered');
+  const location = useLocation();
+  const [selectedReportKey, setSelectedReportKey] = useState('');
+  const [selectedReportKeys, setSelectedReportKeys] = useState<Set<string>>(new Set());
+  const [generationProgress, setGenerationProgress] = useState({ done: 0, total: 0 });
+  const [generationFrameUrl, setGenerationFrameUrl] = useState('');
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [resetKeys, setResetKeys] = useState<Set<string>>(new Set());
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const generationResolverRef = useRef<((ok: boolean) => void) | null>(null);
+  const generationTimeoutRef = useRef<number | null>(null);
+  const generationTotalRef = useRef(0);
+  const generationDoneRef = useRef(0);
 
   // Get all files from Redux
   const allFiles = useAppSelector(selectAllFiles);
@@ -70,7 +105,9 @@ export default function FileMerge() {
     return true;
   });
 
-  const [orderedFiles, setOrderedFiles] = useState<FileEntry[]>(filteredInitialFiles);
+  const [orderedFiles, setOrderedFiles] = useState<FileEntry[]>(() =>
+    enforceReportOrder(filteredInitialFiles),
+  );
   const [hiddenFiles, setHiddenFiles] = useState<Set<string>>(() => {
     console.log('[FileMerge] Initializing hiddenFiles set with default hidden pages:', DEFAULT_HIDDEN_PAGES);
     const initialHidden = new Set<string>();
@@ -111,7 +148,7 @@ export default function FileMerge() {
       return true;
     });
 
-    setOrderedFiles(filtered);
+    setOrderedFiles(enforceReportOrder(filtered));
     setHiddenFiles(new Set());
 
   }, [nonMotorType, allFiles]);
@@ -156,18 +193,21 @@ export default function FileMerge() {
             console.log(`[FileMerge] Processing file: ${file.page} - ${file.tab}`);
 
             // Find matching docName from API response
-            const matchingApiFile = response.data.find(apiFile => {
-              const mapping = DOC_NAME_MAPPING[apiFile.docName];
+            const shouldAttachSavedFile = !resetKeys.has(fileKey(file));
+            const matchingApiFile = shouldAttachSavedFile
+              ? response.data.find(apiFile => {
+                  const mapping = DOC_NAME_MAPPING[apiFile.docName];
 
-              if (mapping) {
-                const matches = mapping.page === file.page && mapping.tab === file.tab;
-                if (matches) {
-                  console.log(`[FileMerge] ✓ Match found! docName: ${apiFile.docName} -> ${file.page} - ${file.tab}`);
-                }
-                return matches;
-              }
-              return false;
-            });
+                  if (mapping) {
+                    const matches = mapping.page === file.page && mapping.tab === file.tab;
+                    if (matches) {
+                      console.log(`[FileMerge] ✓ Match found! docName: ${apiFile.docName} -> ${file.page} - ${file.tab}`);
+                    }
+                    return matches;
+                  }
+                  return false;
+                })
+              : undefined;
 
             if (matchingApiFile) {
               console.log(`[FileMerge] Setting base64 data for ${file.page} - ${file.tab}`);
@@ -210,7 +250,7 @@ export default function FileMerge() {
             return true;
           });
 
-          setOrderedFiles(filteredUpdatedFiles);
+          setOrderedFiles(enforceReportOrder(filteredUpdatedFiles));
           console.log('[FileMerge] ✅ orderedFiles state updated successfully!');
 
         } else {
@@ -239,8 +279,20 @@ export default function FileMerge() {
     };
 
     fetchFiles();
-  }, [referenceNo, allFiles, nonMotorType]); 
+  }, [referenceNo, allFiles, nonMotorType, refreshKey, resetKeys]);
+
+  useEffect(() => {
+    const handleReportGenerated = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type !== 'CATTLE_REPORT_GENERATED') return;
+      generationResolverRef.current?.(true);
+    };
+
+    window.addEventListener('message', handleReportGenerated);
+    return () => window.removeEventListener('message', handleReportGenerated);
+  }, []);
   const handleDragStart = (index: number) => {
+    if (isChecklistReport(orderedFiles[index])) return;
     setDraggedIndex(index);
   };
 
@@ -248,6 +300,12 @@ export default function FileMerge() {
   const handleDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault();
     if (draggedIndex === null || draggedIndex === index) return;
+    if (
+      isChecklistReport(orderedFiles[draggedIndex]) ||
+      isChecklistReport(orderedFiles[index])
+    ) {
+      return;
+    }
 
     // Reorder the array
     const newFiles = [...orderedFiles];
@@ -255,8 +313,13 @@ export default function FileMerge() {
     newFiles.splice(draggedIndex, 1);
     newFiles.splice(index, 0, draggedItem);
 
-    setOrderedFiles(newFiles);
-    setDraggedIndex(index);
+    const reorderedFiles = enforceReportOrder(newFiles);
+    setOrderedFiles(reorderedFiles);
+    setDraggedIndex(
+      reorderedFiles.findIndex(
+        (file) => fileKey(file) === fileKey(draggedItem),
+      ),
+    );
   };
 
   // Handle drag end
@@ -268,6 +331,268 @@ export default function FileMerge() {
   const handlePreview = (file: FileEntry) => {
     if (!file.fileBase64) return;
     setPreviewFile(file);
+  };
+
+  const handleResetSelectedReports = async () => {
+    setShowResetConfirm(false);
+    if (!cattleIntimationGenId) {
+      toast.error('Cattle Intimation ID is missing.');
+      return;
+    }
+
+    const filesToReset = orderedFiles.filter((file) =>
+      selectedReportKeys.has(fileKey(file)),
+    );
+
+    if (filesToReset.length === 0) {
+      toast.error('Select at least one generated report to reset.');
+      return;
+    }
+
+    const resetReportKeys = new Set<string>();
+    let failureMessage = '';
+
+    for (const file of filesToReset) {
+      const reportDocName = Object.entries(DOC_NAME_MAPPING).find(
+        ([, mapping]) =>
+          mapping.page === file.page && mapping.tab === file.tab,
+      )?.[0];
+
+      if (!reportDocName) {
+        failureMessage = `Unable to identify ${file.page} - ${file.tab}.`;
+        continue;
+      }
+
+      try {
+        const response = await miscReportService.deleteCattleReport(
+          Number(cattleIntimationGenId),
+          reportDocName,
+        );
+
+        if (
+          response?.httpStatus === 'OK' ||
+          response?.httpStatus === 'NO_CONTENT'
+        ) {
+          resetReportKeys.add(fileKey(file));
+        } else {
+          failureMessage =
+            response?.message || `Unable to reset ${file.page} - ${file.tab}.`;
+        }
+      } catch (error: any) {
+        failureMessage =
+          error?.message || `Unable to reset ${file.page} - ${file.tab}.`;
+      }
+    }
+
+    if (resetReportKeys.size > 0) {
+      setResetKeys((previous) => {
+        const next = new Set(previous);
+        resetReportKeys.forEach((key) => next.add(key));
+        return next;
+      });
+      setSelectedReportKeys((previous) => {
+        const next = new Set(previous);
+        resetReportKeys.forEach((key) => next.delete(key));
+        return next;
+      });
+      setSelectedReportKey('');
+      setRefreshKey((value) => value + 1);
+    }
+
+    if (resetReportKeys.size === filesToReset.length) {
+      toast.success(
+        `${resetReportKeys.size} selected report${resetReportKeys.size === 1 ? '' : 's'} reset.`,
+      );
+    } else if (resetReportKeys.size > 0) {
+      toast.warning(
+        `${resetReportKeys.size} of ${filesToReset.length} selected reports reset.`,
+        { description: failureMessage },
+      );
+    } else {
+      toast.error('Reset failed', {
+        description: failureMessage || 'Unable to reset the selected reports.',
+      });
+    }
+  };
+
+  const handleResetSingleReport = async (file: FileEntry) => {
+    const reportDocName = Object.entries(DOC_NAME_MAPPING).find(
+      ([, mapping]) =>
+        mapping.page === file.page && mapping.tab === file.tab,
+    )?.[0];
+
+    if (!reportDocName || !cattleIntimationGenId) {
+      toast.error('Unable to identify this report for reset.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Delete the generated ${file.page} – ${file.tab} report? You can regenerate it afterwards.`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await miscReportService.deleteCattleReport(
+        Number(cattleIntimationGenId),
+        reportDocName,
+      );
+      if (response?.httpStatus !== 'OK') {
+        toast.error('Reset failed', {
+          description: response?.message || 'Unable to delete the report.',
+        });
+        return;
+      }
+
+      setResetKeys((previous) => {
+        const next = new Set(previous);
+        next.add(fileKey(file));
+        return next;
+      });
+      setRefreshKey((value) => value + 1);
+      toast.success('Report deleted. Generate it again when needed.');
+    } catch (error: any) {
+      toast.error('Reset failed', {
+        description: error?.message || 'Unable to delete the report.',
+      });
+    }
+  };
+
+  const buildReportGenerationUrl = (file: FileEntry) => {
+    const params = new URLSearchParams(location.search);
+    params.set('tab', file.page);
+    params.set('autoGenerate', '1');
+    params.set('iframe', '1');
+    params.set('nonMotorType', nonMotorType || 'cattle');
+    params.delete('prelimTab');
+    params.delete('annexureTab');
+    params.delete('scheduleTab');
+
+    if (file.page === 'Preliminary Stage') {
+      const prelimTabs: Record<string, string> = {
+        'About Claim': 'about-claim',
+        'About Policy': 'about-policy',
+        'About Loss': 'about-loss',
+      };
+      params.set('prelimTab', prelimTabs[file.tab] || 'about-claim');
+    } else if (file.page === 'Annexure') {
+      params.set(
+        'annexureTab',
+        file.tab === 'Check-List' ? 'check-list' : 'cover-page',
+      );
+    } else if (file.page === 'Schedule') {
+      params.set(
+        'scheduleTab',
+        file.tab === 'Parameters' ? 'parameters' : 'schedule',
+      );
+    }
+
+    return `${location.pathname}?${params.toString()}`;
+  };
+
+  const generateReportForFile = (file: FileEntry) =>
+    new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (generationTimeoutRef.current !== null) {
+          window.clearTimeout(generationTimeoutRef.current);
+          generationTimeoutRef.current = null;
+        }
+        generationResolverRef.current = null;
+        resolve(ok);
+      };
+
+      generationResolverRef.current = finish;
+      setSelectedReportKey(fileKey(file));
+      setIsGeneratingReport(true);
+      setGenerationFrameUrl(buildReportGenerationUrl(file));
+
+      generationTimeoutRef.current = window.setTimeout(() => {
+        finish(false);
+      }, 90000);
+    });
+
+  const handleGenerateSelected = async () => {
+    if (isGeneratingReport) return;
+
+    const filesToGenerate = orderedFiles.filter((file) =>
+      selectedReportKeys.has(fileKey(file)),
+    );
+
+    if (filesToGenerate.length === 0) {
+      toast.error('Select at least one report to generate.');
+      return;
+    }
+
+    generationTotalRef.current = filesToGenerate.length;
+    generationDoneRef.current = 0;
+    setGenerationProgress({ done: 0, total: filesToGenerate.length });
+
+    let failed = false;
+    const generatedKeys = new Set<string>();
+
+    for (const file of filesToGenerate) {
+      const ok = await generateReportForFile(file);
+      setGenerationFrameUrl('');
+
+      if (!ok) {
+        failed = true;
+        toast.error(`Report generation timed out: ${file.page} - ${file.tab}`);
+        break;
+      }
+
+      generationDoneRef.current += 1;
+      generatedKeys.add(fileKey(file));
+      setGenerationProgress({
+        done: generationDoneRef.current,
+        total: generationTotalRef.current,
+      });
+
+      await new Promise((resolve) => window.setTimeout(resolve, 200));
+    }
+
+    if (generatedKeys.size > 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, 600));
+      setResetKeys((previous) => {
+        const next = new Set(previous);
+        generatedKeys.forEach((key) => next.delete(key));
+        return next.size === previous.size ? previous : next;
+      });
+      setRefreshKey((value) => value + 1);
+    }
+
+    setIsGeneratingReport(false);
+
+    if (!failed) {
+      toast.success(
+        `${generationDoneRef.current} of ${generationTotalRef.current} reports generated.`,
+      );
+    }
+  };
+
+  const allReportsSelected =
+    orderedFiles.length > 0 &&
+    orderedFiles.every((file) => selectedReportKeys.has(fileKey(file)));
+
+  const toggleSelectAllReports = () => {
+    if (allReportsSelected) {
+      setSelectedReportKeys(new Set());
+    } else {
+      setSelectedReportKeys(new Set(orderedFiles.map((file) => fileKey(file))));
+    }
+  };
+
+  const toggleReportSelection = (file: FileEntry) => {
+    const key = fileKey(file);
+    setSelectedReportKeys((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   };
 
   // Close preview modal
@@ -612,6 +937,82 @@ export default function FileMerge() {
         </div>
       )}
 
+      {generationFrameUrl && (
+        <iframe
+          title="Cattle report generator"
+          src={generationFrameUrl}
+          aria-hidden="true"
+          tabIndex={-1}
+          style={{
+            position: 'fixed',
+            left: '-12000px',
+            top: 0,
+            width: '1200px',
+            height: '1200px',
+            opacity: 0,
+            pointerEvents: 'none',
+            border: 0,
+          }}
+        />
+      )}
+
+      {/* Loading Overlay - Generating Reports Sequentially */}
+      {isGeneratingReport &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 2147483647,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 24,
+              background: 'rgba(15, 23, 42, 0.82)',
+              backdropFilter: 'blur(3px)',
+            }}
+          >
+            <div
+              className="bg-white rounded-2xl shadow-2xl flex flex-col items-center"
+              style={{ width: 'min(92vw, 330px)', padding: '30px 28px 26px' }}
+            >
+              <Loader2 className="h-12 w-12 text-blue-600 animate-spin" />
+              <div className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+                Generating Reports
+              </div>
+              <div className="mt-1 text-4xl font-black text-slate-900">
+                {generationProgress.done}
+                <span className="text-slate-400 font-semibold"> / </span>
+                {generationProgress.total}
+              </div>
+              <div className="mt-1 text-xs text-slate-500">
+                {generationProgress.done >= generationProgress.total &&
+                generationProgress.total > 0
+                  ? 'Finishing up…'
+                  : 'Please wait…'}
+              </div>
+              <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                  style={{
+                    width: `${
+                      generationProgress.total > 0
+                        ? (generationProgress.done /
+                            generationProgress.total) *
+                          100
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
       {/* Loading Overlay - Merging and Uploading PDFs */}
       {isMerging && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
@@ -704,16 +1105,82 @@ export default function FileMerge() {
       </div>
 
       {/* File Cards */}
+      {/* Report type selector */}
+      <div className="mb-5 flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center">
+        <div className="flex-1 min-w-[260px]">
+          <select
+            id="reportType"
+            aria-label="Select report type to add to selection"
+            value={selectedReportKey}
+            onChange={(event) => {
+              const key = event.target.value;
+              setSelectedReportKey(key);
+              if (key) {
+                setSelectedReportKeys((previous) => {
+                  const next = new Set(previous);
+                  next.add(key);
+                  return next;
+                });
+              }
+            }}
+            className="h-10 w-full rounded-md border border-blue-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Choose a report…</option>
+            {orderedFiles.map((file) => {
+              const key = fileKey(file);
+              return (
+                <option key={key} value={key}>
+                  {file.page} — {file.tab} {file.fileBase64 ? '(generated)' : '(pending)'}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+        <label className="flex h-10 items-center gap-2 whitespace-nowrap text-sm font-semibold text-blue-900">
+          <input
+            type="checkbox"
+            checked={allReportsSelected}
+            onChange={toggleSelectAllReports}
+            disabled={isGeneratingReport || orderedFiles.length === 0}
+            className="h-4 w-4 accent-blue-700"
+          />
+          Select All ({selectedReportKeys.size}/{orderedFiles.length})
+        </label>
+        <button
+          type="button"
+          onClick={() => setShowResetConfirm(true)}
+          disabled={
+            selectedReportKeys.size === 0 ||
+            isGeneratingReport ||
+            isLoadingFiles
+          }
+          className="h-10 whitespace-nowrap rounded-md border border-red-300 bg-red-50 px-5 font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Reset Selected ({selectedReportKeys.size})
+        </button>
+        <button
+          type="button"
+          onClick={handleGenerateSelected}
+          disabled={selectedReportKeys.size === 0 || isGeneratingReport}
+          className="h-10 rounded-md border-2 border-[#2e7d32] bg-[#e8f5e9] px-5 font-semibold text-[#1b5e20] hover:bg-[#c8e6c9] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-[#1b5e20]"
+        >
+          {isGeneratingReport
+            ? `Generating ${generationProgress.done}/${generationProgress.total}…`
+            : `Generate Selected (${selectedReportKeys.size})`}
+        </button>
+      </div>
+
       <div className="space-y-3">
         {orderedFiles.map((file, index) => {
           const hasFile = !!file.fileBase64;
           const isDragging = draggedIndex === index;
           const isHidden = hiddenFiles.has(fileKey(file));
+          const isChecklist = isChecklistReport(file);
 
           return (
             <div
               key={`${file.page}-${file.tab}-${file.index}`}
-              draggable
+              draggable={!isChecklist}
               onDragStart={() => handleDragStart(index)}
               onDragOver={(e) => handleDragOver(e, index)}
               onDragEnd={handleDragEnd}
@@ -726,10 +1193,23 @@ export default function FileMerge() {
                     ? 'bg-white border-green-300 hover:border-green-400 hover:shadow-md'
                     : 'bg-white border-gray-200 hover:border-gray-300'
                 }
-                cursor-move
+                ${isChecklist ? 'cursor-default' : 'cursor-move'}
               `}
             >
               <div className={`flex items-center gap-4 ${isHidden ? 'opacity-50' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={selectedReportKeys.has(fileKey(file))}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    toggleReportSelection(file);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  disabled={isGeneratingReport}
+                  className="h-4 w-4 flex-shrink-0 accent-blue-700"
+                  title="Select this report for generation"
+                />
                 {/* Drag Handle */}
                 <div className="flex-shrink-0">
                   <GripVertical className="w-5 h-5 text-gray-400" />
@@ -765,6 +1245,9 @@ export default function FileMerge() {
                     <span className="text-gray-400">•</span>
                     <span className={`text-sm truncate ${isHidden ? 'text-gray-400 line-through' : 'text-gray-600'}`}>
                       {file.tab}
+                    </span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${hasFile ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                      {hasFile ? 'DONE' : 'PENDING'}
                     </span>
                     {isHidden && (
                       <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">
@@ -817,8 +1300,9 @@ export default function FileMerge() {
                 </div>
 
                 {/* Preview Action */}
-                <div className="flex-shrink-0">
-                  {hasFile ? (
+              <div className="flex flex-shrink-0 items-center gap-2">
+                {hasFile ? (
+                  <>
                     <button
                       onClick={() => handlePreview(file)}
                       className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium text-sm"
@@ -827,12 +1311,21 @@ export default function FileMerge() {
                       <Eye className="w-4 h-4" />
                       <span>Preview</span>
                     </button>
-                  ) : (
-                    <div className="px-4 py-2 bg-gray-100 text-gray-400 rounded-lg text-sm font-medium">
-                      No PDF
-                    </div>
-                  )}
-                </div>
+                    <button
+                      onClick={() => handleResetSingleReport(file)}
+                      className="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+                      title="Delete this generated report for regeneration"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Reset</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="px-4 py-2 bg-gray-100 text-gray-400 rounded-lg text-sm font-medium">
+                    No PDF
+                  </div>
+                )}
+              </div>
               </div>
             </div>
           );
@@ -884,6 +1377,30 @@ export default function FileMerge() {
           </div>
         </div>
       )}
+      <AlertDialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Reset {selectedReportKeys.size} selected report
+              {selectedReportKeys.size === 1 ? '' : 's'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete only the selected report
+              {selectedReportKeys.size === 1 ? '' : 's'} from the database and
+              file system. Reports that are not selected will remain unchanged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No, keep reports</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              onClick={handleResetSelectedReports}
+            >
+              Yes, reset selected reports
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

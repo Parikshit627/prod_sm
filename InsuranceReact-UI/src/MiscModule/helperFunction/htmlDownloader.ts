@@ -32,6 +32,9 @@ export async function downloadHtmlWithInlineStyles(
   filename: string = 'document.html',
   pageTitle: string = 'Document'
 ): Promise<void> {
+  if (typeof window !== 'undefined' && (window as any).__CATTLE_AUTO_REPORT_GENERATION__) {
+    return;
+  }
   console.log('[HTML Downloader] === STARTING HTML DOWNLOAD ===');
   console.log('[HTML Downloader] Filename:', filename);
   console.log('[HTML Downloader] Page Title:', pageTitle);
@@ -161,6 +164,45 @@ export async function downloadHtmlWithInlineStyles(
  * );
  * ```
  */
+/**
+ * Fast HTML builder for background report generation.
+ * Reuses the already-loaded stylesheet rules instead of walking every element
+ * and calling getComputedStyle, which is very slow on Schedule/Parameters.
+ */
+function buildFastReportHtml(target: HTMLElement, pageTitle: string): string {
+  const clone = target.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('script, input[type="file"]').forEach((el) => el.remove());
+
+  let css = '';
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      for (const rule of Array.from(sheet.cssRules || [])) {
+        const text = rule.cssText;
+        if (text && !text.startsWith('@import')) css += text + '\n';
+      }
+    } catch {
+      // Cross-origin/font stylesheet: skip; fallback fonts still render.
+    }
+  }
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <base href="${document.baseURI}" />
+  <title>${pageTitle}</title>
+  <style>
+    ${css}
+    @page { size: A4; margin: 8mm; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    .print\\:hidden, [data-html2canvas-ignore="true"] { display: none !important; }
+  </style>
+</head>
+<body>${clone.outerHTML}</body>
+</html>`;
+}
+
+
 export async function generateHtmlWithInlineStyles(
   element: HTMLElement | string,
   pageTitle: string = 'Document'

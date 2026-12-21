@@ -77,5 +77,14 @@ public interface UserSurveyorService {
 		// change --aayush -- end 28-10-2026
 
 	 ResponseModel getAllSurveyorCompanies();//abhi
+	 
+	// Admin Today Dashboard API - Role ID 008
+	 ResponseModel getAdminTodayDashboardData(
+	         String userSurveyorLoginId,
+	         String companyRegGenId,
+	         List<String> roleId,
+	         List<String> dashboardRange,
+	         String branchId,
+	         String selectedCompanyGenId);
 }
 

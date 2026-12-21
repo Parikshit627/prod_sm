@@ -18,13 +18,20 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.misc.constant.CommonConstants;
 import com.misc.entity.CattleComments;
 import com.misc.entity.CattleIntimationDetails;
+import com.misc.entity.CompanyInspectionCard;
+import com.misc.entity.CompanyInspectionCardMaster;
+import com.misc.entity.CompanyInspectionField;
+import com.misc.entity.CompanyInspectionFieldMaster;
 import com.misc.entity.Efficiency;
+
 import com.misc.entity.FeatureMaster;
+import com.misc.entity.FinalDocumentSubmission;
 import com.misc.entity.InspectionCardField;
 import com.misc.entity.InspectionComments;
 import com.misc.entity.InspectionCardMaster;
@@ -37,6 +44,14 @@ import com.misc.entity.Registered;
 import com.misc.entity.Status;
 import com.misc.entity.UserFeatureOverride;
 import com.misc.helper.FileSystem;
+import com.misc.helper.Utils;
+import com.misc.model.ApacheModel;
+import com.misc.model.ExpressInspectionCardMasterModel;
+import com.misc.model.ExpressInspectionCardModel;
+import com.misc.model.ExpressInspectionFieldMasterModel;
+import com.misc.model.ExpressInspectionFieldModel;
+import com.misc.model.ExpressInspectionMasterModel;
+import com.misc.model.ExpressInspectionSheetModel;
 import com.misc.model.InspectionCardMasterModel;
 import com.misc.model.InspectionCardModel;
 import com.misc.model.InspectionCommentsModel;
@@ -48,6 +63,8 @@ import com.misc.model.InspectionFullSheetModel;
 import com.misc.model.MetaDataModel;
 import com.misc.model.ResponseModel;
 import com.misc.service.InspectionService;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.transaction.Transactional;
 
@@ -390,14 +407,22 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
             		inspectionRepo.findById(inspectionGenId)
                     .orElseThrow(() ->
                          new RuntimeException("Inspection not found"));
+            //kishore change start 09/12/2026
 
-            if (inspection.getCurrentStatus() < CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED) {
-            	inspection.setCurrentStatus(CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
-            	inspection.setUpdatedBy(actor);
-            	inspection.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+            boolean isValuation = CommonConstants.CASE_TYPE_VALUATION.equalsIgnoreCase(inspection.getCaseType());
+
+            if (!isValuation
+                    && inspection.getCurrentStatus() != null
+                    && inspection.getCurrentStatus() != CommonConstants.CLOSED_STATUS
+                    && inspection.getCurrentStatus() < CommonConstants.STATUS_INSPECTION_COMPLETED) {
+                inspection.setCurrentStatus(CommonConstants.STATUS_INSPECTION_COMPLETED);
+                inspection.setUpdatedBy(actor);
+                inspection.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
                 inspectionRepo.save(inspection);
-                log.debug("Process : Core workflow lifecycle state advanced successfully to status configuration code: {}", CommonConstants.STATUS_CATTLE_ASSESSMENT_UPLOADED);
+                log.debug("Process : Pre-Inspection workflow status updated to {} for ID: {}",
+                        CommonConstants.STATUS_INSPECTION_COMPLETED, inspectionGenId);
             }
+            //kishore change end 09/12/2026
                   
             log.info("Deleting existing inspection sheet for InspectionGenId : {}", inspectionGenId);
             marineControlCardRepo.deleteByInspectionGenId(inspectionGenId );
@@ -639,6 +664,861 @@ public class InspectionServiceImp extends AbstractMasterRepository implements In
 		return response;
 	}
 	// kishore end
+	
+	//kishore start 03-12-2026
+	
+	@Override
+	@Transactional
+	public ResponseModel getExpressInspectionMaster(String cardType, String companyGenId) {
+
+	    String method = "getExpressInspectionMaster";
+
+	    log.info("Request : Initializing Express master configuration fetch workflow in {} for Card Type: {} and CompanyGenId: {}",
+	            method, cardType, companyGenId);
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        if (cardType == null || cardType.trim().isEmpty()
+	                || companyGenId == null || companyGenId.trim().isEmpty()) {
+
+	            log.warn("Respond : Validation failed inside {} due to missing cardType or companyGenId.",
+	                    method);
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Missing cardType or companyGenId.");
+	            return response;
+	        }
+
+	        List<CompanyInspectionCardMaster> masterCards =
+	                companyInspectionCardMasterRepo
+	                .findByCompanyGenIdAndCardTypeIgnoreCaseAndIsActiveTrueOrderByDisplayOrderAsc(
+	                        companyGenId, cardType);
+
+	        log.info("Process : Retrieved Express master cards count: {} for CompanyGenId: {} and CardType: {}",
+	                masterCards.size(), companyGenId, cardType);
+
+	        if (masterCards.isEmpty()) {
+
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("No Express master configuration found for card type: " + cardType);
+
+	            return response;
+	        }
+
+	        ExpressInspectionMasterModel output = new ExpressInspectionMasterModel();
+
+	        output.setCompanyGenId(companyGenId);
+	        output.setCardType(cardType);
+
+	        List<ExpressInspectionCardMasterModel> cardModels = new ArrayList<>();
+
+	        for (CompanyInspectionCardMaster cardEntity : masterCards) {
+
+	            ExpressInspectionCardMasterModel cardModel =
+	                    new ExpressInspectionCardMasterModel();
+
+	            BeanUtils.copyProperties(cardEntity, cardModel, "fields");
+
+	            List<ExpressInspectionFieldMasterModel> fieldModels = new ArrayList<>();
+
+	            if (cardEntity.getFields() != null) {
+
+	                for (CompanyInspectionFieldMaster fieldEntity : cardEntity.getFields()) {
+
+	                    if (Boolean.TRUE.equals(fieldEntity.getIsActive())) {
+
+	                        ExpressInspectionFieldMasterModel fieldModel =
+	                                new ExpressInspectionFieldMasterModel();
+
+	                        BeanUtils.copyProperties(fieldEntity, fieldModel);
+
+	                        fieldModels.add(fieldModel);
+	                    }
+	                }
+	            }
+
+	            cardModel.setFields(fieldModels);
+	            cardModels.add(cardModel);
+	        }
+
+	        output.setCards(cardModels);
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Express master configuration fetched successfully.");
+	        response.setData(output);
+
+	        log.info("Respond : Finished fetching Express master configuration successfully inside {}. Total cards: {}",
+	                method, cardModels.size());
+
+	    } catch (Exception e) {
+
+	        log.error("Respond : An error occurred while fetching Express master configuration inside {}. Error: {}",
+	                method, e.getMessage(), e);
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Failed fetching Express master configuration: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
+	
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel saveExpressInspectionMaster(ExpressInspectionMasterModel request) {
+
+	    String method = "saveExpressInspectionMaster";
+
+	    log.info(
+	            "Request : Initializing Express master configuration save workflow in {} for CompanyGenId: {}",
+	            method, request != null ? request.getCompanyGenId() : "NULL"
+	    );
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        // 1. Validate the main request
+	        if (request == null
+	                || request.getCompanyGenId() == null
+	                || request.getCompanyGenId().trim().isEmpty()
+	                || request.getCardType() == null
+	                || request.getCardType().trim().isEmpty()
+	                || request.getCards() == null
+	                || request.getCards().isEmpty()) {
+
+	            log.warn("Validation failed inside {}. Missing companyGenId, cardType or cards.", method);
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Missing companyGenId, cardType or card configurations.");
+	            return response;
+	        }
+
+	        String companyGenId = request.getCompanyGenId().trim();
+	        String cardType = request.getCardType().trim().toUpperCase();
+
+	        // 2. Validate every card and field BEFORE saving anything
+	        java.util.Map<Long, CompanyInspectionCardMaster> existingCards = new java.util.HashMap<>();
+	        java.util.Set<Long> processedCardIds = new java.util.HashSet<>();
+
+	        for (ExpressInspectionCardMasterModel cardModel : request.getCards()) {
+
+	            if (cardModel == null
+	                    || cardModel.getCardName() == null
+	                    || cardModel.getCardName().trim().isEmpty()) {
+
+	                log.warn("Validation failed inside {}. Card name is missing.", method);
+
+	                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                response.setMessage("Card name is mandatory.");
+	                return response;
+	            }
+
+	            if (cardModel.getCardGenId() != null) {
+
+	                Long cardGenId = cardModel.getCardGenId();
+
+	                if (!processedCardIds.add(cardGenId)) {
+	                    response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                    response.setMessage("Duplicate cardGenId found: " + cardGenId);
+	                    return response;
+	                }
+
+	                CompanyInspectionCardMaster existingCard =
+	                		companyInspectionCardMasterRepo.findById(cardGenId).orElse(null);
+
+	                if (existingCard == null) {
+
+	                    response.setHttpStatus(HttpStatus.NOT_FOUND);
+	                    response.setMessage("Express master card not found: " + cardGenId);
+	                    return response;
+	                }
+
+	                if (!companyGenId.equals(existingCard.getCompanyGenId())
+	                        || !cardType.equalsIgnoreCase(existingCard.getCardType())) {
+
+	                    log.warn(
+	                            "Validation failed inside {}. Card {} does not belong to CompanyGenId: {} and CardType: {}",
+	                            method, cardGenId, companyGenId, cardType
+	                    );
+
+	                    response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                    response.setMessage(
+	                            "Express master card does not belong to the specified company or card type."
+	                    );
+	                    return response;
+	                }
+
+	                existingCards.put(cardGenId, existingCard);
+	            }
+
+	            if (cardModel.getFields() != null) {
+
+	                for (ExpressInspectionFieldMasterModel fieldModel : cardModel.getFields()) {
+
+	                    if (fieldModel == null
+	                            || fieldModel.getFieldName() == null
+	                            || fieldModel.getFieldName().trim().isEmpty()) {
+
+	                        log.warn("Validation failed inside {}. Field name is missing.", method);
+
+	                        response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                        response.setMessage("Field name is mandatory.");
+	                        return response;
+	                    }
+	                }
+	            }
+	        }
+
+	        log.info(
+	                "Process : Express master request validation completed. Method: {}, Total cards: {}",
+	                method, request.getCards().size()
+	        );
+
+	        // 3. Save all validated master cards
+	        for (ExpressInspectionCardMasterModel cardModel : request.getCards()) {
+
+	        	CompanyInspectionCardMaster cardEntity;
+
+	            if (cardModel.getCardGenId() != null) {
+
+	                cardEntity = existingCards.get(cardModel.getCardGenId());
+
+	            } else {
+
+	                cardEntity = new CompanyInspectionCardMaster();
+	                cardEntity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+	            }
+
+	            cardEntity.setCompanyGenId(companyGenId);
+	            cardEntity.setCardType(cardType);
+	            cardEntity.setCardName(cardModel.getCardName().trim());
+	            cardEntity.setDisplayOrder(cardModel.getDisplayOrder());
+
+	            cardEntity.setIsActive(
+	                    cardModel.getIsActive() == null
+	                            ? true
+	                            : cardModel.getIsActive()
+	            );
+
+	            cardEntity.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	            // 4. Replace the existing master fields
+	            if (cardEntity.getFields() == null) {
+	                cardEntity.setFields(new ArrayList<>());
+	            } else {
+	                cardEntity.getFields().clear();
+	            }
+
+	            if (cardModel.getFields() != null) {
+
+	                for (ExpressInspectionFieldMasterModel fieldModel : cardModel.getFields()) {
+
+	                	CompanyInspectionFieldMaster fieldEntity =
+	                            new CompanyInspectionFieldMaster();
+
+	                    fieldEntity.setCardMaster(cardEntity);
+	                    fieldEntity.setFieldName(fieldModel.getFieldName().trim());
+
+	                    fieldEntity.setDefaultValue(
+	                            fieldModel.getDefaultValue() == null
+	                                    || fieldModel.getDefaultValue().trim().isEmpty()
+	                                    ? "SAFE"
+	                                    : fieldModel.getDefaultValue()
+	                    );
+
+	                    fieldEntity.setDisplayOrder(fieldModel.getDisplayOrder());
+
+	                    fieldEntity.setIsActive(
+	                            fieldModel.getIsActive() == null
+	                                    ? true
+	                                    : fieldModel.getIsActive()
+	                    );
+
+	                    cardEntity.getFields().add(fieldEntity);
+	                }
+	            }
+
+	            companyInspectionCardMasterRepo.save(cardEntity);
+
+	            log.debug(
+	                    "Process : Express master card saved successfully. CardName: {}, CardType: {}, CompanyGenId: {}",
+	                    cardEntity.getCardName(),
+	                    cardEntity.getCardType(),
+	                    cardEntity.getCompanyGenId()
+	            );
+	        }
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Express master configuration saved successfully.");
+	        response.setData(request);
+
+	        log.info(
+	                "Respond : Finished saving Express master configuration successfully inside {}. Total cards: {}",
+	                method, request.getCards().size()
+	        );
+
+	    } catch (Exception e) {
+
+	        log.error(
+	                "Respond : Transaction execution failed inside {}. Error: {}",
+	                method, e.getMessage(), e
+	        );
+
+	        // Ensure that unexpected exceptions roll back the transaction
+	        org.springframework.transaction.interceptor.TransactionAspectSupport
+	                .currentTransactionStatus().setRollbackOnly();
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage(
+	                "Failed saving Express master configuration: " + e.getLocalizedMessage()
+	        );
+	    }
+
+	    return response;
+	}
+	
+	@Override
+	@Transactional
+	public ResponseModel getExpressInspectionSheet(
+	        Long inspectionGenId, String cardType, String companyGenId) {
+
+	    String method = "getExpressInspectionSheet";
+
+	    log.info("Request : Initializing Express inspection sheet fetch workflow in {} for InspectionGenId: {}, CardType: {}, CompanyGenId: {}",
+	            method, inspectionGenId, cardType, companyGenId);
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        if (inspectionGenId == null
+	                || cardType == null || cardType.trim().isEmpty()
+	                || companyGenId == null || companyGenId.trim().isEmpty()) {
+
+	            log.warn("Respond : Validation failed inside {} due to missing request parameters.",
+	                    method);
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Missing inspectionGenId, cardType or companyGenId.");
+	            return response;
+	        }
+
+	        InspectionForm inspection = inspectionRepo.findById(inspectionGenId).orElse(null);
+
+	        if (inspection == null) {
+
+	            response.setHttpStatus(HttpStatus.NOT_FOUND);
+	            response.setMessage("Inspection not found.");
+	            return response;
+	        }
+
+	        if (!companyGenId.equals(inspection.getCompanyGenId())) {
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Company does not match the inspection.");
+	            return response;
+	        }
+
+	        List<CompanyInspectionCard> savedCards =
+	        		companyInspectionCardRepo
+	                .findByInspectionGenIdAndCompanyGenIdAndCardTypeIgnoreCaseAndIsActiveTrue(
+	                        inspectionGenId, companyGenId, cardType);
+
+	        log.info("Process : Retrieved saved Express inspection cards count: {} for InspectionGenId: {}",
+	                savedCards.size(), inspectionGenId);
+
+	        ExpressInspectionSheetModel output = new ExpressInspectionSheetModel();
+
+	        output.setInspectionGenId(inspectionGenId);
+	        output.setCompanyGenId(companyGenId);
+	        output.setCardType(cardType);
+
+	        List<ExpressInspectionCardModel> cardModels = new ArrayList<>();
+
+	        if (!savedCards.isEmpty()) {
+
+	        	log.info("Process : Saved Express inspection data found. Loading saved card values.");
+	        	
+	        	// Read saved note and recommendation from the first card
+	            CompanyInspectionCard firstCard = savedCards.get(0);
+	            output.setNote(firstCard.getNote());
+	            output.setRecommendedForInsurance(firstCard.getRecommendedForInsurance());
+
+	            for (CompanyInspectionCard cardEntity : savedCards) {
+
+	                ExpressInspectionCardModel cardModel =
+	                        new ExpressInspectionCardModel();
+
+	                BeanUtils.copyProperties(cardEntity, cardModel, "fields");
+
+	                List<ExpressInspectionFieldModel> fieldModels = new ArrayList<>();
+
+	                if (cardEntity.getFields() != null) {
+
+	                    for (CompanyInspectionField fieldEntity : cardEntity.getFields()) {
+
+	                        if (Boolean.TRUE.equals(fieldEntity.getIsActive())) {
+
+	                            ExpressInspectionFieldModel fieldModel =
+	                                    new ExpressInspectionFieldModel();
+
+	                            BeanUtils.copyProperties(fieldEntity, fieldModel);
+
+	                            fieldModels.add(fieldModel);
+	                        }
+	                    }
+	                }
+
+	                cardModel.setFields(fieldModels);
+	                cardModels.add(cardModel);
+	            }
+
+	        } else {
+
+	            log.info("Process : No saved Express sheet found. Loading company-specific master template for CardType: {}",
+	                    cardType);
+
+	            List<CompanyInspectionCardMaster> masterCards =
+	            		companyInspectionCardMasterRepo
+	                    .findByCompanyGenIdAndCardTypeIgnoreCaseAndIsActiveTrueOrderByDisplayOrderAsc(
+	                            companyGenId, cardType);
+
+	            if (masterCards.isEmpty()) {
+
+	                response.setHttpStatus(HttpStatus.NO_CONTENT);
+	                response.setMessage("No Express master template found for card type: " + cardType);
+	                return response;
+	            }
+	            
+	            output.setNote("RECOMMENDED");
+	            output.setRecommendedForInsurance("YES");
+
+	            for (CompanyInspectionCardMaster masterCard : masterCards) {
+
+	                ExpressInspectionCardModel cardModel =
+	                        new ExpressInspectionCardModel();
+
+	                cardModel.setCardName(masterCard.getCardName());
+	                cardModel.setCardType(masterCard.getCardType());
+	                cardModel.setCompanyGenId(companyGenId);
+	                cardModel.setInspectionGenId(inspectionGenId);
+	                cardModel.setIsActive(true);
+
+	                List<ExpressInspectionFieldModel> fieldModels = new ArrayList<>();
+
+	                if (masterCard.getFields() != null) {
+
+	                    for (CompanyInspectionFieldMaster masterField : masterCard.getFields()) {
+
+	                        if (Boolean.TRUE.equals(masterField.getIsActive())) {
+
+	                            ExpressInspectionFieldModel fieldModel =
+	                                    new ExpressInspectionFieldModel();
+
+	                            fieldModel.setFieldName(masterField.getFieldName());
+
+	                            fieldModel.setFieldValue(
+	                                    masterField.getDefaultValue() == null
+	                                            ? "SAFE" : masterField.getDefaultValue());
+
+	                            fieldModel.setDisplayOrder(masterField.getDisplayOrder());
+	                            fieldModel.setIsActive(true);
+
+	                            fieldModels.add(fieldModel);
+	                        }
+	                    }
+	                }
+
+	                cardModel.setFields(fieldModels);
+	                cardModels.add(cardModel);
+	            }
+	        }
+
+	        output.setCards(cardModels);
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Express inspection sheet fetched successfully.");
+	        response.setData(output);
+
+	        log.info("Respond : Finished fetching Express inspection sheet successfully inside {}. Total cards: {}",
+	                method, cardModels.size());
+
+	    } catch (Exception e) {
+
+	        log.error("Respond : An error occurred while fetching Express inspection sheet inside {}. Error: {}",
+	                method, e.getMessage(), e);
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage("Failed fetching Express inspection sheet: " + e.getLocalizedMessage());
+	    }
+
+	    return response;
+	}
+	
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel saveExpressInspectionSheet(ExpressInspectionSheetModel request) {
+
+	    String method = "saveExpressInspectionSheet";
+
+	    log.info(
+	            "Request : Initializing Express inspection sheet save workflow in {} for InspectionGenId: {}",
+	            method, request != null ? request.getInspectionGenId() : "NULL"
+	    );
+
+	    ResponseModel response = new ResponseModel();
+
+	    try {
+
+	        // 1. Validate the main request
+	        if (request == null
+	                || request.getInspectionGenId() == null
+	                || request.getInspectionGenId() <= 0
+	                || request.getCompanyGenId() == null
+	                || request.getCompanyGenId().trim().isEmpty()
+	                || request.getCardType() == null
+	                || request.getCardType().trim().isEmpty()
+	                || request.getCards() == null) {
+
+	            log.warn(
+	                    "Validation failed inside {}. Missing or invalid inspectionGenId, companyGenId, cardType or cards.",
+	                    method
+	            );
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Invalid Express inspection sheet request.");
+	            return response;
+	        }
+
+	        Long inspectionGenId = request.getInspectionGenId();
+	        String companyGenId = request.getCompanyGenId().trim();
+	        String cardType = request.getCardType().trim().toUpperCase();
+
+
+	        // 2. Validate ALL cards and fields BEFORE deleting existing data
+	        for (ExpressInspectionCardModel cardModel : request.getCards()) {
+
+	            if (cardModel == null
+	                    || cardModel.getCardName() == null
+	                    || cardModel.getCardName().trim().isEmpty()) {
+
+	                log.warn("Validation failed inside {}. Card name is missing.", method);
+
+	                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                response.setMessage("Card name is mandatory.");
+	                return response;
+	            }
+
+	            if (cardModel.getFields() != null) {
+
+	                for (ExpressInspectionFieldModel fieldModel : cardModel.getFields()) {
+
+	                    if (fieldModel == null
+	                            || fieldModel.getFieldName() == null
+	                            || fieldModel.getFieldName().trim().isEmpty()) {
+
+	                        log.warn("Validation failed inside {}. Field name is missing.", method);
+
+	                        response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	                        response.setMessage("Field name is mandatory.");
+	                        return response;
+	                    }
+	                }
+	            }
+	        }
+
+	        log.info(
+	                "Process : Express inspection sheet validation completed. InspectionGenId: {}, Total cards: {}",
+	                inspectionGenId, request.getCards().size()
+	        );
+
+	        // 3. Verify inspection exists
+	        InspectionForm inspection = inspectionRepo
+	                .findById(inspectionGenId)
+	                .orElse(null);
+
+	        if (inspection == null) {
+
+	            log.warn(
+	                    "Process : Inspection not found for InspectionGenId: {} inside {}",
+	                    inspectionGenId, method
+	            );
+
+	            response.setHttpStatus(HttpStatus.NOT_FOUND);
+	            response.setMessage("Inspection not found.");
+	            return response;
+	        }
+
+	        // 4. Verify company ownership
+	        if (!companyGenId.equals(inspection.getCompanyGenId())) {
+
+	            log.warn(
+	                    "Process : Company mismatch for InspectionGenId: {}. Requested CompanyGenId: {}",
+	                    inspectionGenId, companyGenId
+	            );
+
+	            response.setHttpStatus(HttpStatus.BAD_REQUEST);
+	            response.setMessage("Company does not match the inspection.");
+	            return response;
+	        }
+
+	        String actor = (request.getUpdatedBy() != null
+	                && !request.getUpdatedBy().trim().isEmpty())
+	                        ? request.getUpdatedBy()
+	                        : request.getCreatedBy();
+
+	        // 5. Update inspection workflow status, following existing Marine flow
+	        boolean isValuation = CommonConstants.CASE_TYPE_VALUATION.equalsIgnoreCase(inspection.getCaseType());
+
+	        if (!isValuation
+	                && (inspection.getCurrentStatus() == null
+	                    || (inspection.getCurrentStatus() != CommonConstants.CLOSED_STATUS
+	                        && inspection.getCurrentStatus() < CommonConstants.STATUS_INSPECTION_COMPLETED))) {
+	            inspection.setCurrentStatus(CommonConstants.STATUS_INSPECTION_COMPLETED);
+	            inspection.setUpdatedBy(actor);
+	            inspection.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+	            inspectionRepo.save(inspection);
+	            log.debug("Process : Express Pre-Inspection workflow status updated to {} for ID: {}",
+	                    CommonConstants.STATUS_INSPECTION_COMPLETED, inspectionGenId);
+	        }
+
+	        // 6. Delete only matching Express inspection records
+	        log.info(
+	                "Process : Deleting existing Express inspection cards for InspectionGenId: {}, CompanyGenId: {}, CardType: {}",
+	                inspectionGenId, companyGenId, cardType
+	        );
+
+	        companyInspectionCardRepo
+	                .deleteByInspectionGenIdAndCompanyGenIdAndCardTypeIgnoreCase(
+	                        inspectionGenId,
+	                        companyGenId,
+	                        cardType
+	                );
+
+	        log.debug(
+	                "Process : Existing matching Express inspection records deleted successfully."
+	        );
+
+	        // 7. Save the validated runtime cards and fields
+	        for (ExpressInspectionCardModel cardModel : request.getCards()) {
+
+	        	CompanyInspectionCard cardEntity = new CompanyInspectionCard();
+
+	            cardEntity.setInspectionGenId(inspectionGenId);
+	            cardEntity.setCompanyGenId(companyGenId);
+	            cardEntity.setCardType(cardType);
+	            cardEntity.setCardName(cardModel.getCardName().trim());
+	            cardEntity.setNote(
+	                    request.getNote() != null ? request.getNote().trim() : ""
+	            );
+	            cardEntity.setRecommendedForInsurance(
+	                    request.getRecommendedForInsurance() != null
+	                            && !request.getRecommendedForInsurance().trim().isEmpty()
+	                            ? request.getRecommendedForInsurance().trim().toUpperCase()
+	                            : "YES"
+	            );
+	            cardEntity.setIsActive(true);
+
+	            cardEntity.setCreatedBy(actor);
+	            cardEntity.setCreatedDtm(new Timestamp(System.currentTimeMillis()));
+
+	            cardEntity.setFields(new ArrayList<>());
+
+	            if (cardModel.getFields() != null) {
+
+	                for (ExpressInspectionFieldModel fieldModel : cardModel.getFields()) {
+
+	                	CompanyInspectionField fieldEntity =
+	                            new CompanyInspectionField();
+
+	                    fieldEntity.setControlCard(cardEntity);
+	                    fieldEntity.setFieldName(fieldModel.getFieldName().trim());
+
+	                    fieldEntity.setFieldValue(
+	                            fieldModel.getFieldValue() == null
+	                                    || fieldModel.getFieldValue().trim().isEmpty()
+	                                    ? "SAFE"
+	                                    : fieldModel.getFieldValue()
+	                    );
+
+	                    fieldEntity.setDisplayOrder(fieldModel.getDisplayOrder());
+
+	                    fieldEntity.setIsActive(
+	                            fieldModel.getIsActive() == null
+	                                    ? true
+	                                    : fieldModel.getIsActive()
+	                    );
+
+	                    cardEntity.getFields().add(fieldEntity);
+	                }
+	            }
+
+	            companyInspectionCardRepo.save(cardEntity);
+
+	            log.debug(
+	                    "Process : Express inspection card saved successfully. CardName: {}, InspectionGenId: {}, CompanyGenId: {}",
+	                    cardEntity.getCardName(),
+	                    inspectionGenId,
+	                    companyGenId
+	            );
+	        }
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Express inspection sheet saved successfully.");
+	        response.setData(request);
+
+	        log.info(
+	                "Respond : Finished saving Express inspection sheet successfully inside {}. Total cards saved: {}",
+	                method, request.getCards().size()
+	        );
+
+	    } catch (Exception e) {
+
+	        log.error(
+	                "Respond : Transaction execution failed inside {}. InspectionGenId: {}. Error: {}",
+	                method,
+	                request != null ? request.getInspectionGenId() : null,
+	                e.getMessage(),
+	                e
+	        );
+
+	        // Ensure that unexpected exceptions roll back the transaction
+	        org.springframework.transaction.interceptor.TransactionAspectSupport
+	                .currentTransactionStatus().setRollbackOnly();
+
+	        response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+	        response.setMessage(
+	                "Failed saving Express inspection sheet: " + e.getLocalizedMessage()
+	        );
+	    }
+
+	    return response;
+	}
+	//kishore end 03-12-2026
+	//kishore start 09/12/2026
+	@Override
+	@Transactional(rollbackOn = Exception.class)
+	public ResponseModel updateInspectionStatus(Long inspectionGenId, String referenceNo, Integer status, String updatedBy) {
+	    String methodName = "updateInspectionStatus";
+	    ResponseModel response = new ResponseModel();
+	    try {
+	        InspectionForm inspectionForm = null;
+
+	        if (inspectionGenId != null && inspectionGenId != 0L) {
+	            inspectionForm = inspectionRepo.findById(inspectionGenId).orElse(null);
+	        } else if (referenceNo != null && !referenceNo.trim().isEmpty()) {
+	            inspectionForm = inspectionRepo.findByReferenceNo(referenceNo.trim());
+	        }
+
+	        if (inspectionForm == null) {
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("Inspection record not found");
+	            return response;
+	        }
+
+	        inspectionForm.setCurrentStatus(status != null ? status : CommonConstants.CLOSED_STATUS);
+	        if (updatedBy != null && !updatedBy.trim().isEmpty()) {
+	            inspectionForm.setUpdatedBy(updatedBy);
+	        }
+	        inspectionForm.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+	        inspectionRepo.save(inspectionForm);
+
+	        response.setHttpStatus(HttpStatus.OK);
+	        response.setMessage("Inspection status updated successfully");
+	        response.setData(inspectionForm.getCurrentStatus());
+	    } catch (Exception e) {
+	        log.error("Error in {} : {}", methodName, e.getMessage(), e);
+	        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+	        response.setMessage("Error : " + e.getLocalizedMessage());
+	    }
+	    return response;
+	}
+	
+	@Override
+	public ResponseModel saveInspectionReport(MultipartFile htmlFile, Long inspectionGenId, String docName) {
+	    String methodName = "saveInspectionReport";
+	    ResponseModel response = new ResponseModel();
+	    byte[] pdfBytes = null;
+
+	    try {
+	        log.info("Request : saving Inspection Report by inspectionGenId : " + inspectionGenId
+	                + " Method Name : " + methodName + " Class : " + this.getClass());
+
+	        InspectionForm inspectionForm = inspectionRepo.findById(inspectionGenId).orElse(null);
+
+	        if (inspectionForm == null) {
+	            log.info("Response : NO Inspection Details found by inspectionGenId : " + inspectionGenId);
+	            response.setHttpStatus(HttpStatus.NO_CONTENT);
+	            response.setMessage("NO Inspection Details found by inspectionGenId : " + inspectionGenId);
+	            return response;
+	        }
+
+	        pdfBytes = new Utils().generatePdfFromHtml(htmlFile);
+
+	        String fileName = (docName != null && !docName.trim().isEmpty())
+	                ? docName
+	                : "Inspection_report" + inspectionForm.getInspectionGenId();
+
+	        if (pdfBytes != null && pdfBytes.length != 0) {
+	            ResponseEntity<ApacheModel> dmsResponse = fileSystem.saveDMS(
+	                    pdfBytes,
+	                    inspectionForm.getReferenceNo(),
+	                    CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+	            if (dmsResponse != null && dmsResponse.getBody() != null) {
+	                ApacheModel apacheModel = (ApacheModel) dmsResponse.getBody();
+	                List<FinalDocumentSubmission> docList = finalDocumentSubmissionRepo
+	                        .findByCompanyGenIdAndAndInsurenceGenIdAndDocName(
+	                                inspectionForm.getCompanyGenId(),
+	                                inspectionGenId,
+	                                fileName);
+
+	                FinalDocumentSubmission doc;
+	                if (docList == null || docList.isEmpty()) {
+	                    doc = new FinalDocumentSubmission();
+	                } else {
+	                    doc = docList.get(0);
+	                    fileSystem.deleteFileByReferenceNoAndUid(
+	                            doc.getDocUuid(),
+	                            doc.getReferenceNo(),
+	                            CommonConstants.DOC_TYPE_FOLDER_REPORT);
+	                }
+
+	                doc.setDocName(fileName);
+	                doc.setDocType("pdf");
+	                doc.setDocUuid(apacheModel.getUuid());
+	                doc.setDocUploadTime(new Timestamp(System.currentTimeMillis()));
+	                doc.setVehicleNumber(inspectionForm.getRegistrationNumber());
+	                doc.setCompanyGenId(inspectionForm.getCompanyGenId());
+	                doc.setInsurenceGenId(inspectionForm.getInspectionGenId());
+	                doc.setReferenceNo(inspectionForm.getReferenceNo());
+	                doc.setUploadType(CommonConstants.DOC_TYPE_FOLDER_REPORT);
+
+	                FinalDocumentSubmission savedDoc = finalDocumentSubmissionRepo.saveAndFlush(doc);
+
+	                response.setHttpStatus(HttpStatus.OK);
+	                response.setMessage("Report Generated successfully");
+	                response.setData(savedDoc);
+	            } else {
+	                response.setHttpStatus(HttpStatus.FAILED_DEPENDENCY);
+	                response.setMessage("unsuccessful - saving Inspection InvoiceReport in DMS");
+	            }
+	        } else {
+	            response.setHttpStatus(HttpStatus.FAILED_DEPENDENCY);
+	            response.setMessage("unsuccessful - generating PDF bytes for Inspection InvoiceReport");
+	        }
+
+	    } catch (Exception e) {
+	        log.error("Respond : An error occurred while Saving Inspection InvoiceReport, error : " + e.getMessage(), e);
+	        response.setHttpStatus(HttpStatus.EXPECTATION_FAILED);
+	        response.setMessage("Error : " + e.getLocalizedMessage());
+	    }
+	    return response;
+	}
+	//kishore end 09/12/2026
+	 
     
     private String generateInspectionRefrenceNo(String companyGenId,String createdBy,String caseType) {
 		String methodName = "generateRefrenceNo";
@@ -826,17 +1706,17 @@ public ResponseModel saveInspectionEvaluation(InspectionValuationModel request) 
         }
 
         inspectionEvaluationRepo.save(entity);
-
-        if (!isUpdate) {
-            CattleIntimationDetails cattleIntimationDetails = cattleIntimationDetailsRepo
-                    .findById(inspectionId).orElse(null);
-
-            if (cattleIntimationDetails != null
-                    && cattleIntimationDetails.getCurrentStatus() < CommonConstants.STATUS_CATTLE_ABOUT_POLICY_UPLOADED) {
-                cattleIntimationDetails.setCurrentStatus(CommonConstants.STATUS_CATTLE_ABOUT_POLICY_UPLOADED);
-                cattleIntimationDetailsRepo.save(cattleIntimationDetails);
-            }
+        
+        //kishore start 09/12/206
+        InspectionForm inspectionForm = inspectionRepo.findById(inspectionId).orElse(null);
+        if (inspectionForm != null
+                && (inspectionForm.getCurrentStatus() == null
+                    || inspectionForm.getCurrentStatus() != CommonConstants.CLOSED_STATUS)) {
+            inspectionForm.setCurrentStatus(CommonConstants.STATUS_VALUATION_COMPLETED);
+            inspectionForm.setUpdatedDtm(new Timestamp(System.currentTimeMillis()));
+            inspectionRepo.save(inspectionForm);
         }
+        //kishore end
 
         response.setHttpStatus(HttpStatus.OK);
         response.setMessage("Inspection evaluation saved successfully");

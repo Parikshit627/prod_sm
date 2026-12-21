@@ -41,6 +41,7 @@ interface AboutLossPageProps {
 
   cattleintimationgenid: number;
   tagNo: string;
+  readOnly?: boolean;
 }
 interface LorRequirement {
   left: string;
@@ -70,12 +71,14 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       referenceNo,
       cattleintimationgenid,
       tagNo,
+      readOnly = false,
     },
     ref,
   ) => {
     const initialInfoRef = useRef<HTMLDivElement>(null);
     const assetDescriptionRef = useRef<HTMLDivElement>(null);
     const pageRef = useRef<HTMLDivElement>(null);
+    const lorSectionRef = useRef<HTMLDivElement>(null);
 
     const lastValidContentRef = useRef({
       initialInfo: "",
@@ -385,6 +388,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       fetchAboutLossByType();
     }, [nonMotorType]);
     const addLorRow = () => {
+      if (readOnly) return;
       if (!isContentWithinPage()) {
         return;
       }
@@ -400,6 +404,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       });
     };
     const removeLorRow = () => {
+      if (readOnly) return;
       if (lorRequirements.length > 1) {
         setLorRequirements(lorRequirements.slice(0, -1));
       } else {
@@ -413,6 +418,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       field: "left" | "right",
       value: string,
     ) => {
+      if (readOnly) return;
       console.log(
         `[AboutLossPageNew] LOR cell updated - Row ${index + 1}, Field: ${field}, Value:`,
         value,
@@ -422,9 +428,11 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       setLorRequirements(updated);
     };
     const handleImageClick = () => {
+      if (readOnly) return;
       fileInputRef.current?.click();
     };
     const uploadImageToServer = async (file: File) => {
+      if (readOnly) return;
       try {
         setIsUploading(true);
         const formData = new FormData();
@@ -584,12 +592,21 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
         console.error("Delete failed:", error);
       }
     };
+
     const handleDragOver = (e: React.DragEvent) => {
       e.preventDefault();
-      setIsDragging(true);
+      e.dataTransfer.dropEffect = "copy";
+      if (!readOnly) {
+        setIsDragging(true);
+      }
     };
-    const handleDragLeave = () => {
-      setIsDragging(false);
+
+    const handleDragLeave = (e: React.DragEvent) => {
+      e.preventDefault();
+
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+        setIsDragging(false);
+      }
     };
 
     useEffect(() => {
@@ -598,6 +615,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       fetchLossImageFromFinalDocument();
     }, [assetDetail, cattleintimationgenid, referenceNo]);
     const handleDrop = async (e: React.DragEvent) => {
+      if (readOnly) return;
       e.preventDefault();
       setIsDragging(false);
       const file = e.dataTransfer.files?.[0];
@@ -671,7 +689,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
             4. INITIAL INFORMATION OF LOSS OCCURANCE:
           </h2>
           <div
-            contentEditable
+            contentEditable={!readOnly}
             suppressContentEditableWarning
             onFocus={(e) => onFocus(e.target as HTMLElement)}
             onBlur={(e) =>
@@ -704,10 +722,10 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
           >
             4.1) AFFECTED ASSET-DESCRIPTION
           </h2>
-          <div className="flex gap-3 mt-0 mb-2">
-            <div className="flex-1">
+          <div className="flex gap-3 mt-0 mb-2 items-start">
+            <div className="flex-1 min-w-0">
               <div
-                contentEditable
+                contentEditable={!readOnly}
                 suppressContentEditableWarning
                 onFocus={(e) => onFocus(e.target as HTMLElement)}
                 onBlur={(e) =>
@@ -719,12 +737,15 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                     e.currentTarget as HTMLDivElement,
                   )
                 }
-                className="w-full min-h-[200px] p-2 outline-none border border-[#ddd] bg-white my-1 focus:border-[#0066cc] focus:bg-[#f9fbff] text-justify"
+                className="w-full min-h-[200px] max-h-[240px] overflow-y-auto p-2 outline-none border border-[#ddd] bg-white my-1 focus:border-[#0066cc] focus:bg-[#f9fbff] text-justify"
                 style={{
                   lineHeight: "1.3",
                   fontFamily: "Times New Roman, serif",
                   fontSize: "13pt",
                   color: "#0f1c5a",
+                  overflowWrap: "anywhere",
+                  wordBreak: "break-word",
+                  boxSizing: "border-box",
                 }}
                 dangerouslySetInnerHTML={{
                   __html:
@@ -733,27 +754,37 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                 ref={assetDescriptionRef}
               />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <input
                 type="file"
                 ref={fileInputRef}
                 onChange={handleImageChange}
                 accept="image/*"
                 className="hidden"
+                disabled={readOnly}
               />
+
               <div
                 onClick={handleImageClick}
+                onDragEnter={handleDragOver}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`w-full h-full min-h-[200px] ${isDragging ? "bg-[#e6f2ff] border-[#0066cc]" : "bg-[#f5f5f5] border-[#999]"} border border-dashed flex flex-col items-center justify-center cursor-pointer relative overflow-hidden`}
-                style={{ color: "#666", fontSize: "10pt" }}
+                className={`w-full h-[200px] max-h-[200px] shrink-0 ${isDragging ? "bg-[#e6f2ff] border-[#0066cc]" : "bg-[#f5f5f5] border-[#999]"} border border-dashed flex flex-col items-center justify-center cursor-pointer relative overflow-hidden`}
+                style={{
+                  color: "#666",
+                  fontSize: "10pt",
+                  height: "200px",
+                  maxHeight: "200px",
+                  flexShrink: 0,
+                  boxSizing: "border-box",
+                }}
               >
                 {uploadedImage ? (
                   <img
                     src={uploadedImage}
                     alt="Uploaded"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full max-w-full max-h-full object-contain"
                   />
                 ) : (
                   <>
@@ -775,7 +806,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
               </div>
             </div>
           </div>
-          <div>
+          <div ref={lorSectionRef}>
             <div className="flex justify-between items-center mt-2 mb-1">
               <h2
                 className="text-[13pt]"
@@ -790,6 +821,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
               <div className="flex gap-1">
                 <button
                   onClick={addLorRow}
+                  disabled={readOnly}
                   className="bg-[#f0f0f0] border border-[#ccc] rounded-[3px] cursor-pointer w-[22px] h-[22px] flex items-center justify-center hover:bg-[#e0e0e0]"
                   style={{ fontSize: "12px" }}
                   title="Add row"
@@ -798,6 +830,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                 </button>
                 <button
                   onClick={removeLorRow}
+                  disabled={readOnly}
                   className="bg-[#f0f0f0] border border-[#ccc] rounded-[3px] cursor-pointer w-[22px] h-[22px] flex items-center justify-center hover:bg-[#e0e0e0]"
                   style={{ fontSize: "12px" }}
                   title="Remove row"
@@ -813,6 +846,8 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                 fontFamily: "Roboto Condensed, sans-serif",
                 fontSize: "10pt",
                 color: "#5a0f1c",
+                width: "100%",
+                tableLayout: "fixed",
               }}
             >
               <tbody>
@@ -834,7 +869,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                       style={{ padding: "0 6px" }}
                     >
                       <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onBlur={(e) =>
                           updateLorCell(
@@ -847,6 +882,11 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                         style={{
                           fontFamily: "Roboto Condensed, sans-serif",
                           padding: 0,
+                          width: "100%",
+                          whiteSpace: "pre-wrap",
+                          overflowWrap: "anywhere",
+                          wordBreak: "break-word",
+                          boxSizing: "border-box",
                         }}
                         dangerouslySetInnerHTML={{ __html: req.left }}
                       />
@@ -867,7 +907,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                       style={{ padding: "0 6px" }}
                     >
                       <div
-                        contentEditable
+                        contentEditable={!readOnly}
                         suppressContentEditableWarning
                         onBlur={(e) =>
                           updateLorCell(
@@ -880,6 +920,11 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                         style={{
                           fontFamily: "Roboto Condensed, sans-serif",
                           padding: 0,
+                          width: "100%",
+                          whiteSpace: "pre-wrap",
+                          overflowWrap: "anywhere",
+                          wordBreak: "break-word",
+                          boxSizing: "border-box",
                         }}
                         dangerouslySetInnerHTML={{ __html: req.right }}
                       />

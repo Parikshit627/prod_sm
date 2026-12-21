@@ -10,6 +10,7 @@ import { ArrowLeft, User, Mail, Phone, Lock, Eye, EyeOff, Upload, Calendar } fro
 import { toast } from 'sonner@2.0.3';
 import { INDIAN_STATES } from '../data/india-states-districts';
 import { userSettingsService, SaveAnotherRegistrationRequest } from '../services/user-settings-service';
+import { API_BASE_URL } from '../api-constants/baseUrls';
 import { apiService } from '../services/api-service';
 import { surveyWizardService } from '../services/survey-wizard-service';
 
@@ -154,7 +155,7 @@ export function AddNewRolePage() {
 
     try {
       const response = await fetch(
-        `https://motosurvey.in:4001/registration/findDuplicateByEmail?emailId=${encodeURIComponent(email)}`
+        `${API_BASE_URL}/registration/findDuplicateByEmail?emailId=${encodeURIComponent(email)}`
       );
       const data = await response.json();
       console.log('[AddNewRolePage] Email duplicacy check response:', data);
@@ -179,7 +180,7 @@ export function AddNewRolePage() {
 
     try {
       const response = await fetch(
-        `https://motosurvey.in:4001/registration/findDuplicateByPhone?phoneNo=${phone}`
+        `${API_BASE_URL}/registration/findDuplicateByPhone?phoneNo=${phone}`
       );
       const data = await response.json();
       console.log('[AddNewRolePage] Phone duplicacy check response:', data);

@@ -199,7 +199,10 @@ public class EngineeringController {
         ResponseModel response = new ResponseModel();
         try {
             log.info("Request context received inside /engineering/{} mapping configuration.", method);
-            if (request == null || request.getCattleIntimationGenId() == null || request.getCreatedBy() == null) {
+            if (request == null ||
+            	    request.getCattleIntimationGenId() == null ||
+            	    request.getCreatedBy() == null ||
+            	    request.getTempRefGenId() == null) {
                 response.setHttpStatus(HttpStatus.BAD_REQUEST);
                 response.setMessage("Malformed payload structure exception: Missing cattleIntimationGenId or createdBy.");
                 return response;
@@ -213,4 +216,59 @@ public class EngineeringController {
         return response;
     }
     //kishore end
+    //abhi start
+    @PostMapping("/createTempReplica")
+    public ResponseModel createTempReplica(@RequestBody ReplicateMarineRequestModel request) {
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info("Request received inside /engineering/createTempReplica");
+
+            if (request == null ||
+                request.getCattleIntimationGenId() == null ||
+                request.getCreatedBy() == null) {
+
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("Missing cattleIntimationGenId or createdBy.");
+                return response;
+            }
+
+            response = engineeringService.createTempReplica(request);
+
+        } catch (Exception e) {
+            log.error("Error executing createTempReplica: {}", e.getMessage(), e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+
+    @GetMapping("/getTempReplicas")
+    public ResponseModel getTempReplicas(
+            @RequestParam(required = true) Long parentCattleIntimationGenId) {
+
+        ResponseModel response = new ResponseModel();
+
+        try {
+            log.info("Request received inside /engineering/getTempReplicas for parent ID: {}",
+                    parentCattleIntimationGenId);
+
+            if (parentCattleIntimationGenId == null || parentCattleIntimationGenId == 0L) {
+                response.setHttpStatus(HttpStatus.BAD_REQUEST);
+                response.setMessage("parentCattleIntimationGenId must be provided.");
+                return response;
+            }
+
+            response = engineeringService.getTempReplicasByParentId(parentCattleIntimationGenId);
+
+        } catch (Exception e) {
+            log.error("Error executing getTempReplicas: {}", e.getMessage(), e);
+            response.setHttpStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            response.setMessage("Error: " + e.getLocalizedMessage());
+        }
+
+        return response;
+    }
+    //abhi end
 }

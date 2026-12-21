@@ -38,6 +38,7 @@ interface CheckListPageProps {
   onFocus: (element: HTMLElement) => void;
   onFieldChange: (fieldId: string, value: string) => void;
   onFormatUpdate: () => void;
+  readOnly?: boolean; // ADD THIS
 }
 
 export interface CheckListPageRef {
@@ -111,7 +112,7 @@ interface ChecklistRow {
 }
 
 const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<CheckListPageRef, CheckListPageProps>((
-  { onFieldChange, onFocus, currentFocusedElement },
+  { onFieldChange, onFocus, currentFocusedElement, readOnly = false },
   ref
 ) => {
   // ===== GET URL PARAMS =====
@@ -416,11 +417,9 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
         // Step 2: Generate QR code
         console.log('[CheckListPage] Building QR code URL from multiple sources...');
 
-        // Determine base URL based on environment
+        // Always stay on the current local origin (no external motosurvey/surveymaster host)
         const isProduction = window.location.hostname.includes('surveymaster');
-        const baseUrl = isProduction
-          ? 'https://surveymaster.in'
-          : 'https://motosurvey.in';
+        const baseUrl = window.location.origin;
 
         console.log('[CheckListPage] Environment detection:');
         console.log('  - Hostname:', window.location.hostname);
