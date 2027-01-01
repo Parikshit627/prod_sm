@@ -38,3 +38,4 @@ export default function DynamicTable({ fieldId }: { fieldId: string }) {
     </>
   );
 }
+

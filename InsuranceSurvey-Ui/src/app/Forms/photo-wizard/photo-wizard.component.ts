@@ -93,6 +93,7 @@ export class PhotoWizardComponent implements OnInit {
     
 
     this.fetchMediaFiles();
+    this.fetchLiveVerificationPhotos();
 
     const request = this.userName + '&companyRegGenId=' + this.companyGenId;
 
@@ -328,6 +329,87 @@ export class PhotoWizardComponent implements OnInit {
       }
     );
   }
+
+  async fetchLiveVerificationPhotos(): Promise<void> {
+  console.log('PHOTO WIZARD: Live Verification API called');
+
+  try {
+    const params = {
+      cattleIntimationGenId: String(this.insurenceGenId),
+      companyGenId: String(this.companyGenId),
+      claimType: 'MOTOR'
+    };
+
+    console.log('Live Verification params:', params);
+
+    const response: any = await this.http.get(
+      this.apiConstant.Live_Verification_Sessions,
+      { params }
+    ).toPromise();
+
+    console.log('Live Verification response:', response);
+
+    const sessions = response?.data?.sessions || [];
+
+    const photos = sessions.flatMap((session: any) =>
+      (session.media || [])
+        .filter((media: any) => media.mediaType === 'PHOTO')
+        .map((media: any) => ({
+          ...media,
+          referenceNo: media.referenceNo || session.referenceNo
+        }))
+    );
+
+    for (const media of photos) {
+      const fileResponse: any = await this.http.get(
+        this.apiConstant.getFileByReferenceNoAndUid,
+        {
+          params: {
+            uuid: media.fileUuid,
+            referenceNo: media.referenceNo,
+            uploadType: media.uploadType || 'images'
+          }
+        }
+      ).toPromise();
+
+      let base64 = fileResponse?.data?.base64Data;
+
+      if (!base64) {
+        console.warn('Photo data missing:', media.fileUuid);
+        continue;
+      }
+
+      if (!base64.startsWith('data:')) {
+        const extension = String(
+          fileResponse?.data?.docType || media.extension || 'jpg'
+        ).replace('.', '').toLowerCase();
+
+        const mimeType = getMimeType(extension);
+        base64 = `data:${mimeType};base64,${base64.replace(/\s/g, '')}`;
+      }
+
+      const documentId = -(Number(media.mediaId) || this.galleryDocs.length + 1);
+
+      if (this.galleryImages.includes(base64)) {
+        continue;
+      }
+
+      this.galleryDocs.push({
+        documentId,
+        preview: base64
+      });
+
+      this.galleryImages.push(base64);
+    }
+
+    this.cdr.detectChanges();
+
+    console.log('Live Verification photos added:', photos.length);
+
+  } catch (error) {
+    console.error('Live Verification Photo Wizard error:', error);
+  }
+} 
 
   addPage(): void {
     this.pages.push({

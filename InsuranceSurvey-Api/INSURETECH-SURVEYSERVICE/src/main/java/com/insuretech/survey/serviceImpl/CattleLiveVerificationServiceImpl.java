@@ -29,6 +29,8 @@ import com.insuretech.survey.entity.CattleIntimationDetails;
 import com.insuretech.survey.entity.CattleLiveMedia;
 import com.insuretech.survey.entity.CattleLiveSession;
 import com.insuretech.survey.entity.CattleLiveSessionEvent;
+import com.insuretech.survey.entity.InspectionForm;
+import com.insuretech.survey.entity.UserSurveyorBasicDetails;
 import com.insuretech.survey.live.LiveKitProperties;
 import com.insuretech.survey.live.LiveKitService;
 import com.insuretech.survey.model.CattleLiveCreateSessionRequest;
@@ -42,6 +44,8 @@ import com.insuretech.survey.repo.CattleIntimationDetailsRepo;
 import com.insuretech.survey.repo.CattleLiveMediaRepo;
 import com.insuretech.survey.repo.CattleLiveSessionEventRepo;
 import com.insuretech.survey.repo.CattleLiveSessionRepo;
+import com.insuretech.survey.repo.InspectionFormRepo;
+import com.insuretech.survey.repo.UserSurveyorBasicDetailsRepo;
 import com.insuretech.survey.service.CattleLiveVerificationService;
 
 import jakarta.transaction.Transactional;
@@ -57,18 +61,23 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 	private final CattleLiveSessionEventRepo eventRepo;
 	private final CattleLiveMediaRepo mediaRepo;
 	private final CattleIntimationDetailsRepo cattleIntimationDetailsRepo;
+	private final InspectionFormRepo inspectionFormRepo;
+	private final UserSurveyorBasicDetailsRepo userSurveyorBasicDetailsRepo;
 	private final LiveKitService liveKitService;
 	private final LiveKitProperties liveKitProperties;
 	private final ObjectMapper objectMapper;
 
 	public CattleLiveVerificationServiceImpl(CattleLiveSessionRepo sessionRepo,
 			CattleLiveSessionEventRepo eventRepo, CattleLiveMediaRepo mediaRepo,
-			CattleIntimationDetailsRepo cattleIntimationDetailsRepo, LiveKitService liveKitService,
+			CattleIntimationDetailsRepo cattleIntimationDetailsRepo, InspectionFormRepo inspectionFormRepo,
+			UserSurveyorBasicDetailsRepo userSurveyorBasicDetailsRepo, LiveKitService liveKitService,
 			LiveKitProperties liveKitProperties, ObjectMapper objectMapper) {
 		this.sessionRepo = sessionRepo;
 		this.eventRepo = eventRepo;
 		this.mediaRepo = mediaRepo;
 		this.cattleIntimationDetailsRepo = cattleIntimationDetailsRepo;
+		this.inspectionFormRepo = inspectionFormRepo;
+		this.userSurveyorBasicDetailsRepo = userSurveyorBasicDetailsRepo;
 		this.liveKitService = liveKitService;
 		this.liveKitProperties = liveKitProperties;
 		this.objectMapper = objectMapper;
@@ -88,27 +97,26 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 			return fail(HttpStatus.SERVICE_UNAVAILABLE, "LiveKit is not configured");
 		}
 
-		CattleIntimationDetails claim = cattleIntimationDetailsRepo
-				.findById(request.getCattleIntimationGenId()).orElse(null);
+		ResolvedClaim claim = resolveClaim(request.getClaimType(), request.getCattleIntimationGenId(), null);
 		if (claim == null) {
-			return fail(HttpStatus.NOT_FOUND, "Cattle claim not found");
+			return fail(HttpStatus.NOT_FOUND, "Claim not found");
 		}
-		if (!sameCompany(claim.getCompanyGenId(), request.getCompanyGenId())) {
+		if (!sameCompany(claim.companyGenId, request.getCompanyGenId())) {
 			return fail(HttpStatus.BAD_REQUEST, "Claim does not belong to this company");
 		}
-		String effectiveCompanyGenId = claim.getCompanyGenId();
-		if (request.getSurveyorRegId() != null && claim.getSurveyorRegId() != null
-				&& !request.getSurveyorRegId().equals(claim.getSurveyorRegId())) {
+		String effectiveCompanyGenId = claim.companyGenId;
+		if (request.getSurveyorRegId() != null && claim.surveyorRegId != null
+				&& !request.getSurveyorRegId().equals(claim.surveyorRegId)) {
 			return fail(HttpStatus.BAD_REQUEST, "Surveyor is not assigned to this claim");
 		}
-		if (isBlank(claim.getReferenceNo()) || claim.getReferenceNo().split("/").length < 3) {
+		if (isBlank(claim.referenceNo) || claim.referenceNo.split("/").length < 3) {
 			return fail(HttpStatus.BAD_REQUEST,
 					"Claim reference number is not compatible with file storage");
 		}
 
 		// One open link per claim at a time: retire every older open session first.
 		List<CattleLiveSession> openSessions = sessionRepo
-				.findByCattleIntimationGenIdAndCompanyGenIdAndStatusIn(claim.getCattleIntimationGenId(),
+				.findByCattleIntimationGenIdAndCompanyGenIdAndStatusIn(claim.id,
 						effectiveCompanyGenId, CattleLiveConstants.OPEN_SESSION_STATUSES);
 		for (CattleLiveSession open : openSessions) {
 			Timestamp end = now();
@@ -132,16 +140,15 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 
 		CattleLiveSession session = new CattleLiveSession();
 		session.setSessionUuid(UUID.randomUUID());
-		session.setCattleIntimationGenId(claim.getCattleIntimationGenId());
-		session.setReferenceNo(claim.getReferenceNo());
+		session.setCattleIntimationGenId(claim.id);
+		session.setReferenceNo(claim.referenceNo);
 		session.setCompanyGenId(effectiveCompanyGenId);
-		session.setSurveyorRegId(claim.getSurveyorRegId() != null ? claim.getSurveyorRegId()
-				: request.getSurveyorRegId());
+		session.setSurveyorRegId(claim.surveyorRegId != null ? claim.surveyorRegId : request.getSurveyorRegId());
 		session.setSurveyorLoginId(
 				!isBlank(request.getUserSurveyorLoginId()) ? request.getUserSurveyorLoginId()
-						: claim.getCreatedBy());
-		session.setSurveyorName(claim.getSurveyor());
-		session.setSurveyorMobile(claim.getSurveyorMobile());
+						: claim.createdBy);
+		session.setSurveyorName(claim.surveyorName);
+		session.setSurveyorMobile(claim.surveyorMobile);
 		session.setInviteTokenHash(tokenHash);
 		session.setInviteToken(token);
 		session.setInviteTokenHint(token.substring(0, Math.min(8, token.length())));
@@ -149,7 +156,7 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 		session.setExpiryHours(expiryHours);
 		session.setExpiresAt(new Timestamp(System.currentTimeMillis() + (expiryHours * 60L * 60L * 1000L)));
 		session.setCreatedBy(!isBlank(request.getUserSurveyorLoginId()) ? request.getUserSurveyorLoginId()
-				: claim.getCreatedBy());
+				: claim.createdBy);
 		session.setCreatedDtm(now());
 		session.setConnectionStatus(CattleLiveConstants.CONNECTION_OFFLINE);
 		session.setLastEventDtm(now());
@@ -170,24 +177,24 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 	}
 
 	@Override
-	public ResponseModel listSessions(Long cattleIntimationGenId, String companyGenId) {
+	public ResponseModel listSessions(Long cattleIntimationGenId, String companyGenId, String claimType) {
 		if (!liveKitProperties.isEnabled()) {
 			return fail(HttpStatus.SERVICE_UNAVAILABLE, "Live verification is disabled");
 		}
 		if (cattleIntimationGenId == null || isBlank(companyGenId)) {
-			return fail(HttpStatus.BAD_REQUEST, "Invalid parameter : cattleIntimationGenId/companyGenId");
+			return fail(HttpStatus.BAD_REQUEST, "Invalid parameter : claimId/companyGenId");
 		}
-		CattleIntimationDetails claim = cattleIntimationDetailsRepo.findById(cattleIntimationGenId).orElse(null);
+		ResolvedClaim claim = resolveClaim(claimType, cattleIntimationGenId, null);
 		if (claim == null) {
-			return fail(HttpStatus.NOT_FOUND, "Cattle claim not found");
+			return fail(HttpStatus.NOT_FOUND, "Claim not found");
 		}
-		if (!sameCompany(claim.getCompanyGenId(), companyGenId)) {
+		if (!sameCompany(claim.companyGenId, companyGenId)) {
 			return fail(HttpStatus.BAD_REQUEST, "Claim does not belong to this company");
 		}
 
 		List<CattleLiveSession> sessions = sessionRepo
 				.findByCattleIntimationGenIdAndCompanyGenIdOrderByLiveSessionIdDesc(cattleIntimationGenId,
-						claim.getCompanyGenId());
+						claim.companyGenId);
 		if (sessions.isEmpty()) {
 			return fail(HttpStatus.NO_CONTENT, "No live verification sessions found");
 		}
@@ -200,8 +207,37 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 		Map<String, Object> data = new LinkedHashMap<>();
 		data.put("sessions", sessionList);
 		data.put("livekitUrl", liveKitProperties.getLivekitUrl());
-		data.put("referenceNo", claim.getReferenceNo());
+		data.put("referenceNo", claim.referenceNo);
 		return ok("Live verification sessions fetched", data);
+	}
+
+	@Override
+	public ResponseModel claimInfo(String claimType, Long claimId, String companyGenId, String referenceNo) {
+		if (claimId == null && isBlank(referenceNo)) {
+			return fail(HttpStatus.BAD_REQUEST, "Invalid parameter : claimId/referenceNo");
+		}
+		ResolvedClaim claim = resolveClaim(claimType, claimId, referenceNo);
+		if (claim == null) {
+			return fail(HttpStatus.NOT_FOUND, "Claim not found");
+		}
+		if (!isBlank(companyGenId) && !sameCompany(claim.companyGenId, companyGenId)) {
+			return fail(HttpStatus.BAD_REQUEST, "Claim does not belong to this company");
+		}
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("claimType", claim.claimType);
+		data.put("claimId", claim.id);
+		data.put("companyGenId", claim.companyGenId);
+		data.put("referenceNo", claim.referenceNo);
+		data.put("claimNo", claim.claimNo);
+		data.put("policyNo", claim.policyNo);
+		data.put("assetDetail", claim.assetDetail);
+		data.put("insurerName", claim.insurerName);
+		data.put("insuredName", claim.insuredName);
+		data.put("insuredMobile", claim.insuredMobile);
+		data.put("placeLoss", claim.placeLoss);
+		data.put("dateLoss", claim.dateLoss);
+		data.put("lossTime", claim.lossTime);
+		return ok("Claim info fetched", data);
 	}
 
 	@Override
@@ -494,28 +530,28 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 			return ok("This invite link is no longer active", data);
 		}
 
-		CattleIntimationDetails claim = cattleIntimationDetailsRepo
-				.findById(session.getCattleIntimationGenId()).orElse(null);
+		ResolvedClaim claim = resolveClaimForSession(session);
 		if (claim == null) {
 			return fail(HttpStatus.NOT_FOUND, "Claim not found");
 		}
 
 		Map<String, Object> claimSummary = new LinkedHashMap<>();
-		claimSummary.put("claimNo", claim.getClaimNo());
-		claimSummary.put("policyNo", claim.getPolicyNo());
-		claimSummary.put("assetDetail", claim.getAssetDetail());
-		claimSummary.put("insurerName", claim.getInsurerName());
-		claimSummary.put("insuredName", maskName(claim.getInsuredName()));
-		claimSummary.put("insuredMobile", maskMobile(claim.getInsuredMobile()));
-		claimSummary.put("placeLoss", claim.getPlaceLoss());
-		claimSummary.put("dateLoss", claim.getDateLoss());
-		claimSummary.put("lossTime", claim.getLossTime());
+		claimSummary.put("claimNo", claim.claimNo != null ? claim.claimNo : claim.referenceNo);
+		claimSummary.put("policyNo", claim.policyNo);
+		claimSummary.put("assetDetail", claim.assetDetail);
+		claimSummary.put("insurerName", claim.insurerName);
+		claimSummary.put("insuredName", maskName(claim.insuredName));
+		claimSummary.put("insuredMobile", maskMobile(claim.insuredMobile));
+		claimSummary.put("placeLoss", claim.placeLoss);
+		claimSummary.put("dateLoss", claim.dateLoss);
+		claimSummary.put("lossTime", claim.lossTime);
+		claimSummary.put("claimType", claim.claimType);
 
 		data.put("claimSummary", claimSummary);
 		data.put("recordingEnabled", true);
-		data.put("instructions", List.of("Keep the animal in a well-lit area",
-				"Show the animal's face and identification tag", "Walk the animal slowly so both sides are visible",
-				"Sprinkle water gently if the animal is restless",
+		data.put("instructions", List.of("Keep the subject in a well-lit area",
+				"Show the subject clearly from all sides", "Move slowly so every side is visible",
+				"Keep your phone steady and stay connected to the internet",
 				"Do not cover the camera or leave the frame"));
 		data.put("surveyorName", session.getSurveyorName());
 
@@ -1074,6 +1110,180 @@ public class CattleLiveVerificationServiceImpl implements CattleLiveVerification
 			return "******" + digits;
 		}
 		return "******" + digits.substring(digits.length() - 4);
+	}
+
+	private String normalizeClaimType(String claimType) {
+		if (isBlank(claimType)) {
+			return "CATTLE";
+		}
+		String normalized = claimType.trim().toUpperCase(Locale.ROOT);
+		if ("PI".equals(normalized) || "VALUATION".equals(normalized) || "PRE-INSPECTION".equals(normalized)
+				|| "PRE_INSPECTION".equals(normalized)) {
+			return "INSPECTION";
+		}
+		if ("MISC".equals(normalized)) {
+			return "CATTLE";
+		}
+		return normalized;
+	}
+
+	private ResolvedClaim resolveClaim(String claimType, Long claimId, String referenceNo) {
+		String type = normalizeClaimType(claimType);
+		if ("INSPECTION".equals(type)) {
+			InspectionForm form = claimId != null ? inspectionFormRepo.findById(claimId).orElse(null) : null;
+			if (form == null && !isBlank(referenceNo)) {
+				form = inspectionFormRepo.findByReferenceNo(referenceNo);
+			}
+			return form != null ? fromInspection(form) : null;
+		}
+		if ("MOTOR".equals(type)) {
+			UserSurveyorBasicDetails motor = claimId != null
+					? userSurveyorBasicDetailsRepo.findById(claimId).orElse(null)
+					: null;
+			if (motor == null && !isBlank(referenceNo)) {
+				motor = userSurveyorBasicDetailsRepo.findByReferenceNo(referenceNo);
+			}
+			return motor != null ? fromMotor(motor) : null;
+		}
+		CattleIntimationDetails cattle = claimId != null
+				? cattleIntimationDetailsRepo.findById(claimId).orElse(null)
+				: null;
+		if (cattle == null && !isBlank(referenceNo)) {
+			cattle = cattleIntimationDetailsRepo.findByReferenceNo(referenceNo);
+		}
+		if (cattle == null) {
+			return null;
+		}
+		ResolvedClaim resolved = fromCattle(cattle);
+		resolved.claimType = type;
+		return resolved;
+	}
+
+	private ResolvedClaim resolveClaimForSession(CattleLiveSession session) {
+		String referenceNo = session.getReferenceNo();
+		if (!isBlank(referenceNo)) {
+			CattleIntimationDetails cattle = cattleIntimationDetailsRepo.findByReferenceNo(referenceNo);
+			if (cattle != null) {
+				return fromCattle(cattle);
+			}
+			InspectionForm inspection = inspectionFormRepo.findByReferenceNo(referenceNo);
+			if (inspection != null) {
+				return fromInspection(inspection);
+			}
+			UserSurveyorBasicDetails motor = userSurveyorBasicDetailsRepo
+					.findByReferenceNoAndCompanyGenId(referenceNo, session.getCompanyGenId());
+			if (motor == null) {
+				motor = userSurveyorBasicDetailsRepo.findByReferenceNo(referenceNo);
+			}
+			if (motor != null) {
+				return fromMotor(motor);
+			}
+		}
+		Long id = session.getCattleIntimationGenId();
+		if (id != null) {
+			CattleIntimationDetails cattle = cattleIntimationDetailsRepo.findById(id).orElse(null);
+			if (cattle != null) {
+				return fromCattle(cattle);
+			}
+			InspectionForm inspection = inspectionFormRepo.findById(id).orElse(null);
+			if (inspection != null) {
+				return fromInspection(inspection);
+			}
+			UserSurveyorBasicDetails motor = userSurveyorBasicDetailsRepo.findById(id).orElse(null);
+			if (motor != null) {
+				return fromMotor(motor);
+			}
+		}
+		return null;
+	}
+
+	private ResolvedClaim fromCattle(CattleIntimationDetails claim) {
+		ResolvedClaim resolved = new ResolvedClaim();
+		resolved.claimType = "CATTLE";
+		resolved.id = claim.getCattleIntimationGenId();
+		resolved.companyGenId = claim.getCompanyGenId();
+		resolved.referenceNo = claim.getReferenceNo();
+		resolved.surveyorRegId = claim.getSurveyorRegId();
+		resolved.surveyorLoginId = claim.getCreatedBy();
+		resolved.surveyorName = claim.getSurveyor();
+		resolved.surveyorMobile = claim.getSurveyorMobile();
+		resolved.claimNo = claim.getClaimNo();
+		resolved.policyNo = claim.getPolicyNo();
+		resolved.assetDetail = claim.getAssetDetail();
+		resolved.insurerName = claim.getInsurerName();
+		resolved.insuredName = claim.getInsuredName();
+		resolved.insuredMobile = claim.getInsuredMobile();
+		resolved.placeLoss = claim.getPlaceLoss();
+		resolved.dateLoss = claim.getDateLoss() != null ? claim.getDateLoss().toString() : null;
+		resolved.lossTime = claim.getLossTime();
+		resolved.createdBy = claim.getCreatedBy();
+		return resolved;
+	}
+
+	private ResolvedClaim fromInspection(InspectionForm form) {
+		ResolvedClaim resolved = new ResolvedClaim();
+		resolved.claimType = "INSPECTION";
+		resolved.id = form.getInspectionGenId();
+		resolved.companyGenId = form.getCompanyGenId();
+		resolved.referenceNo = form.getReferenceNo();
+		resolved.surveyorRegId = form.getSurveyorRegId();
+		resolved.surveyorLoginId = form.getCreatedBy();
+		resolved.surveyorName = form.getSurveyor();
+		resolved.surveyorMobile = form.getSurveyorMobile();
+		resolved.claimNo = form.getReferenceNo();
+		resolved.assetDetail = !isBlank(form.getRegistrationNumber()) ? form.getRegistrationNumber()
+				: (!isBlank(form.getMake()) ? form.getMake() + (isBlank(form.getModel()) ? "" : " " + form.getModel())
+						: null);
+		resolved.insurerName = form.getInsurerName();
+		resolved.insuredName = form.getOwnerName();
+		resolved.insuredMobile = form.getOwnerPhone();
+		resolved.placeLoss = form.getOwnerAddress();
+		resolved.dateLoss = form.getAssignmentDate() != null ? form.getAssignmentDate().toString() : null;
+		resolved.createdBy = form.getCreatedBy();
+		return resolved;
+	}
+
+	private ResolvedClaim fromMotor(UserSurveyorBasicDetails motor) {
+		ResolvedClaim resolved = new ResolvedClaim();
+		resolved.claimType = "MOTOR";
+		resolved.id = motor.getInsuranceClaimId();
+		resolved.companyGenId = motor.getCompanyGenId();
+		resolved.referenceNo = motor.getReferenceNo();
+		resolved.surveyorRegId = motor.getSurveyorRegId();
+		resolved.surveyorName = motor.getSurveyor();
+		resolved.claimNo = motor.getClaimNo();
+		resolved.policyNo = motor.getPolicyNo();
+		resolved.assetDetail = motor.getAsset();
+		resolved.insurerName = motor.getInsurerName();
+		resolved.insuredName = motor.getInsuredName();
+		resolved.insuredMobile = motor.getInsuredMobile() != null ? String.valueOf(motor.getInsuredMobile()) : null;
+		resolved.placeLoss = motor.getAddress();
+		resolved.dateLoss = motor.getDateOfloss() != null ? motor.getDateOfloss().toString() : null;
+		resolved.lossTime = motor.getTimeOfloss();
+		resolved.createdBy = motor.getCreatedBy();
+		resolved.surveyorLoginId = motor.getCreatedBy();
+		return resolved;
+	}
+
+	private static class ResolvedClaim {
+		Long id;
+		String claimType;
+		String companyGenId;
+		String referenceNo;
+		Long surveyorRegId;
+		String surveyorLoginId;
+		String surveyorName;
+		String surveyorMobile;
+		String claimNo;
+		String policyNo;
+		String assetDetail;
+		String insurerName;
+		String insuredName;
+		String insuredMobile;
+		String placeLoss;
+		String dateLoss;
+		String lossTime;
+		String createdBy;
 	}
 
 	private boolean isTerminal(String status) {

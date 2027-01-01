@@ -11,7 +11,7 @@ export default function PerilSelectionSection() {
   const state = useSurveyState();
   const { dispatch } = useSurveyDispatch();
   const { toast } = useToast();
-  const { ps01, ps02, ps09, answers, claim, submitted } = state;
+  const { ps01, ps02, ps09, answers, claim, readOnly } = state;
 
   const confirmed = !!ps01;
   const tiles = getAvailablePerilTiles(ps09);
@@ -54,7 +54,7 @@ export default function PerilSelectionSection() {
       psGate
       defaultOpen
       forceOpen
-      locked={submitted}
+      locked={readOnly}
     >
       <div className="fields-grid">
         <div className="policy-form-note full-width" style={{ gridColumn: '1/-1' }}>
@@ -119,3 +119,4 @@ export default function PerilSelectionSection() {
     </AccordionItem>
   );
 }
+

@@ -6,6 +6,8 @@ import lombok.Data;
 public class CattleLiveCreateSessionRequest {
 
 	private Long cattleIntimationGenId;
+	/** Optional claim module: CATTLE/FIRE/ENGINEERING/MARINE, INSPECTION (PI/Valuation) or MOTOR. */
+	private String claimType;
 	private String companyGenId;
 	private String userSurveyorLoginId;
 	private Long surveyorRegId;

@@ -13,6 +13,7 @@ import { useSelector } from 'react-redux';
 import FileMerge from '../ReportGeneration/FileMerge';
 import FileMergeMarine from '../ReportGeneration/FileMergeMarine';
 import FileMergeEngineering from '../ReportGeneration/FileMergeEngineering';
+import FileMergeFire from '../ReportGeneration/FileMergeFire';
 
 // Tab configuration
 interface TabConfig {
@@ -33,6 +34,7 @@ export default function ReportGeneration() {
   const nonMotorType = useSelector((state: any) => state.miscIntimation.nonMotorType);
   const isMarine = nonMotorType?.toLowerCase() === 'marine';
   const isEngineering = nonMotorType?.toLowerCase() === 'liability' || nonMotorType?.toLowerCase() === 'engineering';
+  const isFire = nonMotorType?.toLowerCase() === 'fire';
 
   console.log('[ReportGeneration] Active tab:', activeTab);
 
@@ -96,7 +98,7 @@ export default function ReportGeneration() {
 
           {/* Tab Content */}
           {activeTab === 'file-merge' && (
-            isMarine ? <FileMergeMarine /> : isEngineering ? <FileMergeEngineering /> : <FileMerge />
+            isMarine ? <FileMergeMarine /> : isEngineering ? <FileMergeEngineering /> : isFire ? <FileMergeFire /> : <FileMerge />
           )}
         </div>
       </div>

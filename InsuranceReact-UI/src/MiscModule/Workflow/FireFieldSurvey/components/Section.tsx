@@ -15,7 +15,7 @@ interface SectionProps {
 }
 
 export default function Section({ domId, idxLabel, title, fields, badge, defaultOpen }: SectionProps) {
-  const { answers, submitted } = useSurveyState();
+  const { answers, readOnly } = useSurveyState();
   const c = sectionCompletion(fields, answers);
   const ringState: RingInfo['state'] = c.total > 0 && c.filled === c.total ? 'done' : (c.filled > 0 ? 'partial' : 'empty');
   const ringText = ringState === 'done' ? '✓' : String(c.filled);
@@ -30,7 +30,7 @@ export default function Section({ domId, idxLabel, title, fields, badge, default
       fraction={`${c.filled}/${c.total}`}
       complete={ringState === 'done'}
       defaultOpen={defaultOpen}
-      locked={submitted}
+      locked={readOnly}
     >
       <div className="fields-grid">
         {fields.map(f => <Field key={f.id} field={f} />)}
@@ -38,3 +38,4 @@ export default function Section({ domId, idxLabel, title, fields, badge, default
     </AccordionItem>
   );
 }
+

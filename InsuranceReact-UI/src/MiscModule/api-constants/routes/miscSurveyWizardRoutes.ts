@@ -176,7 +176,7 @@ export const miscSurveyWizardRoutes = {
 
   Replicate_Marine_Request: "/marine/replicateRequest",
   Replicate_Engineering_Request: "/engineering/replicateEngineeringRequest",
-   Replicate_Fire_Request: "/fire/replicateFireRequest",
+   Replicate_Fire_Request: "/fire/replica/replicateFireRequest",
 
   // Create Temporary Reference
   Create_Temp_Marine_Replica: "/marine/createTempReplica",

@@ -5,7 +5,7 @@ import { computeBasicProgress, computeAdvancedTrigger } from '../utils/logic';
 export function ProgressBar() {
   const state = useSurveyState();
   const { dispatch } = useSurveyDispatch();
-  const { submitted } = state;
+  const { readOnly } = state;
   const prog = computeBasicProgress(state);
 
   return (
@@ -18,7 +18,7 @@ export function ProgressBar() {
       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-muted)', cursor: 'pointer', marginLeft: 'auto' }}>
         <input
           type="checkbox" style={{ width: 'auto', accentColor: 'var(--maroon)' }}
-          checked={state.manualOverride} disabled={submitted}
+          checked={state.manualOverride} disabled={readOnly}
           onChange={e => dispatch({ type: 'SET_MANUAL_OVERRIDE', checked: e.target.checked })}
         />
         Escalate to Advanced manually
@@ -40,12 +40,7 @@ export function MilestoneBanner() {
 }
 
 export function LockedBanner() {
-  const { submitted } = useSurveyState();
-  return (
-    <div className={`locked-banner${submitted ? ' show' : ''}`}>
-      🔒 <strong>This survey is submitted and locked.</strong> All fields, the peril selection, and checklists are read-only. Tap <strong>Edit</strong> in the footer to reopen it — sections can still be expanded to review while locked.
-    </div>
-  );
+  return null;
 }
 
 export function AdvancedTriggerBanner() {
@@ -75,3 +70,4 @@ export function AdvancedTriggerBanner() {
     </div>
   );
 }
+

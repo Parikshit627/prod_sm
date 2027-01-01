@@ -1357,7 +1357,12 @@ class MiscSurveyWizardService {
   return response.data;
 }
 
- async replicateFireRequest(request: ReplicateMarineRequest): Promise<ReplicateMarineResponse> {
+  async replicateFireRequest(request: {
+    intimationGenId: number;
+    tempRefGenId: number;
+    createdBy: string;
+    intimation?: any;
+  }): Promise<ReplicateMarineResponse> {
   console.log("[MiscSurveyWizardService] Replicating Fire Request", request);
   const route = miscSurveyWizardRoutes.Replicate_Fire_Request;
   const url = buildMainApiUrl(route);

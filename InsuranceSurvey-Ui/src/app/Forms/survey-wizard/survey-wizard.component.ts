@@ -34,6 +34,7 @@ import { TransportVerificationDialogComponent } from 'src/app/Pages/transport-ve
 import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 import { ExtractedField } from '../../service/document-ai.service';
 import { PhotoViewerComponent } from '../../Pages/photo-viewer/photo-viewer.component';
+import { buildReactAuthQuery } from '../../utils/react-auth.util';
 //import { TransportVerificationDialogComponent } from '../pages/transport-verification-dialog/transport-verification-dialog.component';
 // Note: Verify the file path and Class Name match your project
 import { EmailExtractorService } from 'src/app/service/email-extractor/email-extractor.service';
@@ -86,6 +87,7 @@ ilaApproval: any;
   metalCalculation!: FormGroup;
   // spot:boolean =true;
   apiConstant = API_PATH;
+  liveVerificationUrl: SafeResourceUrl | null = null;
   appConstant = APP_CONSTANTS;
   services: string[] = [];
   intimationDetails: any;
@@ -2827,7 +2829,9 @@ onVehicleAutoSet(fields: ExtractedField[]): void {
     'registrationdate',
     'dor',
     'dateofreg',
-    'dateofregistration'
+    'dateofregn',
+    'dateofregistration',
+    'regndate'
   ]);
 
   const dor = normalizeDate(dorValue);
@@ -4214,11 +4218,47 @@ getPolicyFile(): File | null {
   viewImages: boolean = false;
   viewDoc: boolean = false;
   private inputSubject = new Subject<Event>();
+private buildLiveVerificationUrl(): void {
+  try {
+    const reactBase =
+      this.apiConstant.reactApplicationLink ||
+      `${window.location.protocol}//${window.location.hostname}:3000`;
+
+    const url = new URL('/misc/live-verify', reactBase);
+
+    url.searchParams.set('cattleIntimationGenId', String(this.insurenceGenId));
+    url.searchParams.set('companyGenId', String(this.companyGenId));
+    url.searchParams.set('claimType', 'MOTOR');
+
+    if (this.referenceNo) {
+      url.searchParams.set('referenceNo', String(this.referenceNo));
+    }
+
+    const authQuery = buildReactAuthQuery();
+
+    if (authQuery) {
+      new URLSearchParams(authQuery).forEach((value, key) => {
+        url.searchParams.set(key, value);
+      });
+    }
+
+    this.liveVerificationUrl =
+      this.sanitizer.bypassSecurityTrustResourceUrl(url.toString());
+
+    console.log('Live Verification URL:', url.toString());
+
+  } catch (error) {
+    console.error('Unable to build Live Verification URL', error);
+    this.liveVerificationUrl = null;
+  }
+}
+
   ngOnInit(): void {
     // Initialize local storage values
     this.companyGenId = localStorage.getItem('companyGenId');
     this.insurenceGenId = localStorage.getItem('insurenceGenId');
     this.referenceNo = localStorage.getItem('referenceNo');
+    this.buildLiveVerificationUrl();
     this.userName = localStorage.getItem('userName');
     this.fullName = localStorage.getItem('fullName');
     this.surveyType = localStorage.getItem('surveyType');

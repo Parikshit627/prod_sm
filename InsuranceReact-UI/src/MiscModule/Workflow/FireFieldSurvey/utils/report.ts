@@ -187,3 +187,4 @@ export function buildTimelineSVG(evts: TimelineEvent[]): string | null {
   LL.forEach(([col, lbl]) => { s += `<circle cx="${lx2 + 5}" cy="${legY}" r="4" fill="${col}"/><text x="${lx2 + 13}" y="${legY + 3.5}" font-family="Inter,system-ui,sans-serif" font-size="6" fill="#6b7280">${lbl}</text>`; lx2 += step; });
   return s + '\n</svg>';
 }
+

@@ -17,10 +17,14 @@ import InspectionForm from "../MiscModule/Pages/InspectionForm";
 import InspectionView from "../MiscModule/Pages/InspectionView";
 
 import { EngineeringIntimation } from "../MiscModule/Workflow/EngineeringIntimation";
+import { FireIntimation } from "../MiscModule/Workflow/FireIntimation";
 import PiDashboard from "../components/dashboards/PiDashboard";
 
 const OwnerLivePage = React.lazy(
   () => import("../MiscModule/LiveVerification/OwnerLivePage"),
+);
+const LiveVerificationStandalone = React.lazy(
+  () => import("../MiscModule/LiveVerification/LiveVerificationStandalone"),
 );
 console.log("[MiscRouter] Component imports loaded");
 
@@ -93,6 +97,15 @@ if (
   queryParams.set("photoUploadBypassed", "true");
 }
 
+// Marine and Engineering photo upload bypass only
+if (
+  caseData.photoUploadBypassed === true &&
+  (caseData.dashboardType === "marine" ||
+    caseData.dashboardType === "engineering")
+) {
+  queryParams.set("photoUploadBypassed", "true");
+}
+
 navigate(`/misc/${encodedRefNo}?${queryParams.toString()}`);
   };
 
@@ -153,6 +166,22 @@ navigate(`/misc/${encodedRefNo}?${queryParams.toString()}`);
         }
       />
 
+      {/* Standalone Live Verification (embedded by Angular survey flows e.g. Motor) */}
+      <Route
+        path="/live-verify"
+        element={
+          <React.Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-600">
+                Loading live verification...
+              </div>
+            }
+          >
+            <LiveVerificationStandalone />
+          </React.Suspense>
+        }
+      />
+
       {/* Photo Wizard - Dynamic route with refNo parameter */}
       <Route path="/photo-wizard/:refNo" element={<DynamicPhotoWizard />} />
 
@@ -193,6 +222,10 @@ navigate(`/misc/${encodedRefNo}?${queryParams.toString()}`);
       <Route
         path="/create-new-engineering-case"
         element={<EngineeringIntimation useEmptyForm={true} />}
+      />
+      <Route
+        path="/create-new-fire-case"
+        element={<FireIntimation useEmptyForm={true} />}
       />
 
       <Route path="/inspection-form" element={<InspectionForm />} />

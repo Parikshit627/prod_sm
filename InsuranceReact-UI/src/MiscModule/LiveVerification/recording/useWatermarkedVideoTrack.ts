@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { drawEvidenceOverlay, type OwnerLocation } from './evidenceOverlay';
 
+/** Recorded Live Verification video is always horizontal 16:9 landscape. */
+export const LIVE_RECORDING_WIDTH = 1280;
+export const LIVE_RECORDING_HEIGHT = 720;
+
 /**
  * Produces a live canvas-captured video track that has the owner's GPS
- * location and the current date/time drawn onto every frame. Recording this
- * track (instead of the raw LiveKit track) embeds the watermark into the final
- * WebM/MP4 file; photo capture uses the same overlay helper directly.
+ * location and the current date/time drawn onto every frame. The output canvas
+ * is fixed to landscape (1280x720); portrait source frames are center-cropped
+ * so the final recording is always horizontal, never vertical.
+ * Recording this track (instead of the raw LiveKit track) embeds the watermark
+ * into the final WebM/MP4 file; photo capture uses the same overlay helper.
  */
 export function useWatermarkedVideoTrack(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -52,15 +58,46 @@ export function useWatermarkedVideoTrack(
       }
 
       const drawFrame = () => {
-        const width = video.videoWidth;
-        const height = video.videoHeight;
-        if (!width || !height || video.readyState < 2) return;
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
+        const sourceWidth = video.videoWidth;
+        const sourceHeight = video.videoHeight;
+        if (!sourceWidth || !sourceHeight || video.readyState < 2) return;
+        if (
+          canvas.width !== LIVE_RECORDING_WIDTH ||
+          canvas.height !== LIVE_RECORDING_HEIGHT
+        ) {
+          canvas.width = LIVE_RECORDING_WIDTH;
+          canvas.height = LIVE_RECORDING_HEIGHT;
         }
-        context.drawImage(video, 0, 0, width, height);
-        drawEvidenceOverlay(context, width, height, {
+
+        // Center-crop the source frame to the fixed landscape 16:9 canvas so
+        // recorded video is always horizontal (portrait phone streams are not
+        // saved as vertical videos).
+        const targetAspect = LIVE_RECORDING_WIDTH / LIVE_RECORDING_HEIGHT;
+        const sourceAspect = sourceWidth / sourceHeight;
+        let cropX = 0;
+        let cropY = 0;
+        let cropWidth = sourceWidth;
+        let cropHeight = sourceHeight;
+        if (sourceAspect > targetAspect) {
+          cropWidth = sourceHeight * targetAspect;
+          cropX = (sourceWidth - cropWidth) / 2;
+        } else if (sourceAspect < targetAspect) {
+          cropHeight = sourceWidth / targetAspect;
+          cropY = (sourceHeight - cropHeight) / 2;
+        }
+
+        context.drawImage(
+          video,
+          cropX,
+          cropY,
+          cropWidth,
+          cropHeight,
+          0,
+          0,
+          LIVE_RECORDING_WIDTH,
+          LIVE_RECORDING_HEIGHT,
+        );
+        drawEvidenceOverlay(context, LIVE_RECORDING_WIDTH, LIVE_RECORDING_HEIGHT, {
           timestamp: new Date(),
           location: locationRef.current,
         });

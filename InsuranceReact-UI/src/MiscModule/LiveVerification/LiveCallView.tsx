@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   PhoneOff,
+  Smartphone,
   Video,
   Wifi,
 } from 'lucide-react';
@@ -78,6 +79,7 @@ export default function LiveCallView({
   const [photoCount, setPhotoCount] = useState(session.photoCount || 0);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
   const [ownerLocation, setOwnerLocation] = useState<OwnerLocation | null>(() =>
     normalizeOwnerLocation({
       latitude: session.ownerLatitude ?? undefined,
@@ -96,6 +98,19 @@ export default function LiveCallView({
   useEffect(() => {
     ownerLocationRef.current = ownerLocation;
   }, [ownerLocation]);
+
+  useEffect(() => {
+    const updateOrientation = () => {
+      setIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    updateOrientation();
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
+    };
+  }, []);
 
   const userSurveyorLoginId = localStorage.getItem('userName') || '';
   const referenceNo = session.referenceNo || '';
@@ -556,6 +571,32 @@ export default function LiveCallView({
       className="fixed inset-0 z-[10000] flex flex-col overflow-hidden text-white"
       style={{ backgroundColor: '#020617' }}
     >
+      {isPortrait && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 300,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#ffffff',
+            color: '#0f172a',
+            padding: '0 24px',
+            textAlign: 'center',
+          }}
+        >
+          <Smartphone style={{ color: '#2563eb', width: 64, height: 64, marginBottom: 16, transform: 'rotate(90deg)' }} />
+          <h2 style={{ color: '#0f172a', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+            Rotate your device to landscape
+          </h2>
+          <p style={{ color: '#1d4ed8', fontSize: 14, maxWidth: 360, lineHeight: 1.5 }}>
+            Live Verification video is viewable and recordable only in landscape (horizontal) view.
+            Turn your device sideways to continue the call.
+          </p>
+        </div>
+      )}
       <div
         className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2 sm:gap-3 sm:px-4 sm:py-3"
         style={{ backgroundColor: '#0f172a' }}

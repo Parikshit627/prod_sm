@@ -3,7 +3,7 @@ import { useSurveyState, useSurveyDispatch, getAvailablePerilTiles } from '../co
 import { computeBasicProgress, computeAdvancedProgress } from '../utils/logic';
 import { useToast } from '../context/ToastContext';
 
-export default function Navbar({ onOpenReport, onOpenShare }: { onOpenReport: () => void; onOpenShare: () => void }) {
+export default function Navbar({ onOpenReport }: { onOpenReport?: () => void }) {
   const state = useSurveyState();
   const { dispatch } = useSurveyDispatch();
   const { toast } = useToast();
@@ -25,15 +25,9 @@ export default function Navbar({ onOpenReport, onOpenShare }: { onOpenReport: ()
         </div>
       </div>
       <div className="nav-actions" style={{ display: 'flex', alignItems: 'center' }}>
-        <button
-          id="interviewHelperBtn"
-          className={`nav-icon-btn${interviewMode ? ' active' : ''}`}
-          title="Interview Helper — filter to on-site questions, in call order"
-          style={{ fontSize: 15, width: 'auto', borderRadius: 20, padding: '0 14px', gap: 6, display: 'flex' }}
-          onClick={() => { dispatch({ type: 'TOGGLE_INTERVIEW' }); toast(!interviewMode ? 'Interview Helper on — call-order view' : 'Interview Helper off — full form', ''); }}
-        >📞 <span className="label-text" style={{ fontSize: 12, fontWeight: 700 }}>Interview</span></button>
-        <button className="nav-icon-btn" title="Report preview" style={{ marginLeft: 6, display: 'flex' }} onClick={onOpenReport}>📄</button>
-        <button className="nav-icon-btn" title="Share / hand off claim" style={{ marginLeft: 6, display: 'flex' }} onClick={onOpenShare}>🔗</button>
+        {onOpenReport && (
+          <button className="nav-icon-btn" title="Report preview" style={{ marginLeft: 6, display: 'flex' }} onClick={onOpenReport}>📄</button>
+        )}
         <div className="nav-right" style={{ display: 'flex' }}>
           <button className={`stage-btn${stage === 'basic' ? ' active' : ''}`} onClick={() => dispatch({ type: 'SET_STAGE', stage: 'basic' })}>
             <span className="icon">📋</span><span className="label-text">Basic</span>
@@ -48,3 +42,5 @@ export default function Navbar({ onOpenReport, onOpenShare }: { onOpenReport: ()
     </nav>
   );
 }
+
+

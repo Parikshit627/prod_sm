@@ -1,4 +1,4 @@
-/**
+﻿/**
  * HTML Downloader Utility
  * 
  * Extracts HTML content, converts Tailwind classes to inline styles,
@@ -117,13 +117,13 @@ export async function downloadHtmlWithInlineStyles(
     }
     
     /* Print Styles */
-    @media print {
-      html, body {
-        width: 210mm;
-        height: 297mm;
-        margin: 0;
-        padding: 0;
-      }
+    html, body {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
       
       @page {
         size: A4;
@@ -203,6 +203,53 @@ function buildFastReportHtml(target: HTMLElement, pageTitle: string): string {
 }
 
 
+async function compressReportImages(root: HTMLElement): Promise<void> {
+  const images = Array.from(root.querySelectorAll("img"));
+
+  await Promise.all(
+    images.map(async (img) => {
+      const src = img.currentSrc || img.src || img.getAttribute("src");
+
+      if (!src || src.startsWith("blob:")) return;
+
+      try {
+        const compressedSrc = await new Promise<string>((resolve, reject) => {
+          const image = new Image();
+
+          image.onload = () => {
+            const maxWidth = 1200;
+            const scale = Math.min(1, maxWidth / image.naturalWidth);
+
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(image.naturalWidth * scale);
+            canvas.height = Math.round(image.naturalHeight * scale);
+
+            const ctx = canvas.getContext("2d");
+
+            if (!ctx) {
+              reject(new Error("Canvas unavailable"));
+              return;
+            }
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            resolve(canvas.toDataURL("image/jpeg", 0.65));
+          };
+
+          image.onerror = () => reject(new Error("Image load failed"));
+          image.src = src;
+        });
+
+        img.setAttribute("src", compressedSrc);
+      } catch (error) {
+        console.warn("[HTML Generator] Compression skipped:", error);
+      }
+    })
+  );
+}
+
 export async function generateHtmlWithInlineStyles(
   element: HTMLElement | string,
   pageTitle: string = 'Document'
@@ -241,7 +288,17 @@ export async function generateHtmlWithInlineStyles(
   console.log('[HTML Generator] Step 2.5: Removing hidden elements...');
   removeHiddenElements(clonedElement);
   console.log('[HTML Generator] ✓ Hidden elements removed');
+// Step 3.6: Compress all report images
+console.log("[HTML Generator] Compressing report images...");
 
+await compressReportImages(clonedElement);
+
+console.log("[HTML Generator] ✓ Images compressed");
+
+console.log(
+  "[HTML Generator] Final HTML image count:",
+  clonedElement.querySelectorAll("img").length
+); 
   // Step 4: Extract all used fonts from the page
   console.log('[HTML Generator] Step 3: Extracting fonts...');
   const fontFaces = extractFontFaces();

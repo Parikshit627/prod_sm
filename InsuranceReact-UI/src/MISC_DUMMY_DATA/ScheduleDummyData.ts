@@ -48,6 +48,31 @@ export const initialSurveyData: SurveyFieldData = {
 <p>Notwithstanding the absence of a conventional monetary "deductible," the policy operates with effective limits and reductions — inter alia sub‑limits for PTD, salvage/value‑of‑remains deductions, age/condition based reductions where stipulated, and rateable adjustments for multiple insurance. The contract is subject to conditions precedent (ear‑tag/identification, animals being sound and disease‑free at inception, observance of waiting periods for disease, prompt veterinary treatment and production of post‑mortem/veterinary certificates); failure to comply with these conditions may result in partial or total repudiation of indemnity.</p>`
 };
 
+//kishore start 18-12-2026
+export const fireScheduleContent = `<p>With reference to the instructions received dated <strong>INSTRUCTIONS_DATE</strong> from the respected office of <strong>OFFICE_NAME</strong>, ENTER_OFFICE_ADDRESS, we contacted the claimant/insured, <strong>M/s INSURED_NAME</strong>, on the same day by phone/mail to ascertain the nature of the loss and material facts, and conducted a visit to carry out the survey of the reported loss to the insured property/contents caused by a fire / allied peril incident, which, as per the claim form and statements, occurred on <strong>LOSS_DATE</strong> at <strong>LOSS_TIME onwards</strong>.</p>
+<p>The inspection was carried out at the insured premises: <strong>INSURED_LOCATION</strong>.</p>
+<p>During our site visit on <strong>VISIT_DATE</strong>, we met the claimant's representative <strong>REPRESENTATIVE_NAME (REPRESENTATIVE_NUMBER)</strong> and collected various details pertaining to the reported loss. Relevant discussions were held, and the incident was verified with available evidence, witness statements, and site photographs/videos taken during the inspection.</p>
+<p>Upon physical inspection of the captioned location, the affected property/contents were observed carefully to assess the nature and extent of damage caused by the reported incident. Subsequent to the visit, telephonic and email communications were maintained with the claimant/representative to examine, verify, and quantify the extent of loss.</p>
+<p>During the inspection, we requested the claimant to furnish the necessary documents and relevant details (LOR – List of Requirements) to proceed further with the assessment of the claim. Upon receipt, the submitted documents and information were thoroughly checked, verified, and scrutinized.</p>
+<p>Now that the claimant has provided the requisite information and supporting documents, and based on our physical verification of the site and circumstances of the loss, we have prepared the Survey and Loss Assessment Report, which is submitted herewith for your kind perusal and further necessary action.</p>
+<p>It is clearly stated that the undersigned has not committed to the admissibility of the claim or any liability. The final decision shall remain subject to a comprehensive scrutiny of all related documents, claimant's statements, manner and proximate cause of loss, and coverage of the peril under the policy terms and conditions.</p>
+<p class="final-line">Our report and necessary action recommendation are as under.</p>`;
+
+export const fireParametersContent = `<p><strong>Fire &amp; Allied Perils Policy — Scope of Indemnity:</strong></p>
+<p><strong>Standard Fire &amp; Special Perils / Laghu Udyam Suraksha / Shopkeepers Policy</strong> indemnifies the Insured for physical loss or damage to the insured property/contents caused by covered perils such as <em>fire, lightning, explosion/implosion, riot/strike/malicious damage, storm, tempest, flood, inundation (STFI), and allied perils</em> occurring during the policy period, subject to payment up to the <strong>Sum Insured</strong> or the actual reinstatement/indemnity value at the time of loss (whichever is less). Raised claim quotes and claim bills are scrutinized and compared with physical inspection findings and supporting records before final assessment.</p>
+<p><strong>Material Conditions &amp; Policy Compliance:</strong> All policy terms, conditions, warranties, and clauses are checked and verified. <em>Excluded perils</em> generally include willful act or gross negligence of the insured, war and nuclear risks, wear and tear, electrical breakdown to the machine itself (unless fire ensues), and consequential loss unless specifically endorsed. Immediate written intimation to the insurer, preservation of salvage/damaged property, and submission of LOR documents (invoices, stock records, Fixed Asset Register, claim form, estimates) are mandatory; non-disclosure or breach of conditions may affect claim admissibility.</p>`;
+
+export const firePreValuationContent = `<p><strong>Valuation, Underinsurance, Salvage &amp; Excess:</strong></p>
+<p>The <strong>Sum Insured</strong> is verified against the policy schedule, Fixed Asset Register (FAR), purchase invoices, stock statements, and accounting records as applicable. Loss assessment is carried out on <em>Indemnity or Reinstatement Value basis</em> as stipulated in the policy, restricted to the actual substantiated value of the affected property/contents at the time of loss.</p>
+<p><strong>Key Assessment Deductions:</strong></p>
+<ul>
+  <li><strong>Salvage:</strong> Deducted based on insured declaration, physical condition, or best realizable market value.</li>
+  <li><strong>Underinsurance (Pro-Rata Average Clause):</strong> Applied where the Sum Insured is less than the actual value at risk at the time of loss (subject to policy-specific waiver limits, e.g., Laghu Udyam Suraksha guidelines).</li>
+  <li><strong>Policy Excess (Deductible):</strong> Compulsory excess is deducted as specified in the policy schedule (e.g., 5% of claim amount subject to policy minimum).</li>
+  <li><strong>GST:</strong> Where the insured can avail Input Tax Credit (ITC), assessment is calculated excluding GST.</li>
+</ul>`;
+
+//kishore ennd 18-12-2026
 /**
  * Tab configuration for navigation
  */

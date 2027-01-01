@@ -30,3 +30,4 @@ declare global {
     webkitSpeechRecognition?: { new (): SpeechRecognitionLike };
   }
 }
+

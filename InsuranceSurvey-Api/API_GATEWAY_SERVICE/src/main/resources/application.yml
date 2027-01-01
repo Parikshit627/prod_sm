@@ -12,7 +12,8 @@ eureka:
 #         defaultZone: http://localhost:8761/eureka
       #       defaultZone: http://10.131.0.5:8761/eureka
 #     defaultZone: http://157.20.215.186:8761/eureka
-      defaultZone: http://45.195.159.227:8761/eureka
+#      defaultZone: http://45.195.159.228:8761/eureka
+      defaultZone: http://45.195.159.230:8761/eureka
 
 spring:
   application:

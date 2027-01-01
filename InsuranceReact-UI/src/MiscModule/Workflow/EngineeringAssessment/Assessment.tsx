@@ -20,6 +20,8 @@ import {
 import { importExcel, exportExcel } from "./lib/excelIO";
 import { parseExcelHtml, parseTsv } from "./lib/pasteParser";
 import { miscEngineeringService } from "../../services/misc-engineering-service";
+import { fireAssessmentService } from "../../services/fire-assessment-service";
+import { fireSurveyService } from "../../services/fire-survey-service";
 import { useDispatch as useReduxDispatch } from "react-redux"; //abhi
 import { incrementStatusRefreshTrigger } from "../../../store/slices/miscIntimationSlice"; //abhi
 
@@ -819,6 +821,7 @@ function InternalAssessmentPanel({
   dataIsReal,
   readOnly,
   printMode = false,
+  moduleLabel = "Engineering Insurance Loss Assessment",
 }: {
   open: boolean;
   vals: EngineeringAssessmentValues;
@@ -826,6 +829,7 @@ function InternalAssessmentPanel({
   dataIsReal: boolean;
   readOnly?: boolean;
   printMode?: boolean;
+  moduleLabel?: string;
 }) {
   const [confirmedFields, setConfirmedFields] = useState<
     Record<string, boolean>
@@ -1042,7 +1046,7 @@ function InternalAssessmentPanel({
 
       <div
         id={printMode ? undefined : "sm-assess-panel"}
-        aria-label="Engineering Insurance Loss Assessment Worksheet"
+        aria-label={`${moduleLabel} Worksheet`}
         role={printMode ? undefined : "dialog"}
         aria-hidden={printMode ? undefined : !open}
         style={{
@@ -1117,7 +1121,7 @@ function InternalAssessmentPanel({
               textTransform: "uppercase",
             }}
           >
-            Engineering Insurance Loss Assessment
+            {moduleLabel}
           </span>
           <div style={{ flex: 1, height: 1, background: "#dde2e6" }} />
           {!dataIsReal ? (
@@ -1665,6 +1669,37 @@ interface AssessmentProps {
   referenceNo?: string;
   readOnly?: boolean;
   printMode?: boolean;
+  module?: "engineering" | "fire";
+}
+
+function fireAssessmentToPanel(apiData: any): any {
+  if (!apiData) return {};
+  const additions =
+    Number(apiData.professionalFees || 0) +
+    Number(apiData.debrisRemoval || 0) +
+    Number(apiData.temporaryRepairs || 0) +
+    Number(apiData.otherAdditions || 0);
+  return {
+    cost: Number(apiData.sumInsured ?? 0),
+    insurance: Number(apiData.assessedValue ?? 0),
+    freight: 0,
+    freightOthers: 0,
+    excessPercent: 0,
+    minimumExcess: Number(apiData.policyExcess ?? 0),
+    grossLoss: Number(apiData.totalGrossLoss ?? 0),
+    valuationLossInput: Number(apiData.totalDepreciation ?? 0),
+    salvage: Number(apiData.totalSalvage ?? 0),
+    charges: additions,
+    otherDeductible: Number(apiData.otherDeductions ?? 0),
+    lossTypeSelect: apiData.basisOfAssessment || "Reinstatement",
+    excessBaseSelect: "claim",
+    depMethod: "Age Wise",
+    salvageMethod: "By Quotation",
+    lossMinMethod: "Loss Minimisation",
+    averageClauseSelect: "Applicable",
+    otherDeductionType: "Substandard",
+    assessmentNotes: apiData.assessmentNotes || "",
+  };
 }
 
 // ─── Main Assessment Component ──────────────────────────────────────────────
@@ -1673,7 +1708,15 @@ export default function Assessment({
   referenceNo,
   readOnly = false,
   printMode = false,
+  module = "engineering",
 }: AssessmentProps) {
+  const isFire = module === "fire";
+  const moduleTitle = isFire
+    ? "Fire Insurance Assessment"
+    : "Engineering Insurance Assessment";
+  const modulePanelTitle = isFire
+    ? "Fire Insurance Loss Assessment"
+    : "Engineering Insurance Loss Assessment";
   const [st, baseDispatch] = useReducer(reducer, initial);
   const [assessVals, setAssessVals] = useState<EngineeringAssessmentValues>(
     defaultAssessmentValues,
@@ -1762,15 +1805,36 @@ export default function Assessment({
       console.log("GET Assessment Request Payload:", getPayload);
 
       try {
-        const response =
-          await miscEngineeringService.getEngineeringAssessmentSheet(
-            cattleIntimationGenId,
-          );
+        const response = isFire
+          ? await fireAssessmentService.getAssessmentSheet(
+              Number(cattleIntimationGenId),
+            )
+          : await miscEngineeringService.getEngineeringAssessmentSheet(
+              cattleIntimationGenId,
+            );
 
         if (!isMounted) return;
 
         if (response) {
-           const apiData = response.data ?? response;
+          const fireData = isFire ? response.data : null;
+          const apiData: any = isFire
+            ? (() => {
+                const fireSheet = (fireData?.sheets || []).find(
+                  (s: any) =>
+                    String(s?.tabName || "").toLowerCase() === "assessment",
+                );
+                const td = fireSheet?.tabData || {};
+                return {
+                  companyGenId:
+                    fireData?.companyGenId ||
+                    localStorage.getItem("companyGenId") ||
+                    "",
+                  tabData: td,
+                  assessmentPanel:
+                    td.assessmentPanel || fireAssessmentToPanel(fireData),
+                };
+              })()
+            : response.data ?? response;
             console.log("FINAL apiData used by Assessment:", apiData);
           if (apiData.companyGenId) {
             setCompanyGenId(apiData.companyGenId);
@@ -1839,17 +1903,31 @@ if (
               setDataIsReal(true);} else {
                 console.log("No saved Assessment found. Loading initial values from Field Survey...");
                 try {
-                  const fieldSurveyResponse =await miscEngineeringService.getEngineeringFieldSurveyDetails(cattleIntimationGenId);
-                  if (!isMounted) return;
-                  const fieldSurveyData = fieldSurveyResponse?.data;
-                  console.log("Field Survey data used for initial Assessment:",fieldSurveyData);
-                  setAssessVals({
-                     ...defaultAssessmentValues,
-                      // Field Survey -> Assessment
-                       cost: Number(String(fieldSurveyData?.sumInsuredPolicy ?? "0").replace(/[₹,\s]/g, "")),
-                       insurance: Number(String(fieldSurveyData?.currentValueItem ?? "0")  .replace(/[₹,\s]/g, "") ),});
-                       // These are valid initial values
-                   setDataIsReal(true);
+                  if (isFire) {
+                    const fireCaseResponse = await fireSurveyService.getCaseByIntimation(
+                      Number(cattleIntimationGenId),
+                    );
+                    if (!isMounted) return;
+                    const fireCase = fireCaseResponse?.data;
+                    const fireCost = Number(fireCase?.sumInsured || 0);
+                    setAssessVals({
+                      ...defaultAssessmentValues,
+                      cost: Number.isFinite(fireCost) ? fireCost : 0,
+                    });
+                    setDataIsReal(!!fireCost);
+                  } else {
+                    const fieldSurveyResponse =await miscEngineeringService.getEngineeringFieldSurveyDetails(cattleIntimationGenId);
+                    if (!isMounted) return;
+                    const fieldSurveyData = fieldSurveyResponse?.data;
+                    console.log("Field Survey data used for initial Assessment:",fieldSurveyData);
+                    setAssessVals({
+                       ...defaultAssessmentValues,
+                        // Field Survey -> Assessment
+                         cost: Number(String(fieldSurveyData?.sumInsuredPolicy ?? "0").replace(/[â‚¹,\s]/g, "")),
+                         insurance: Number(String(fieldSurveyData?.currentValueItem ?? "0")  .replace(/[â‚¹,\s]/g, "") ),});
+                         // These are valid initial values
+                     setDataIsReal(true);
+                  }
                 } catch (fieldSurveyError) {
                     console.warn("Could not load Field Survey for initial Assessment values:",
                     fieldSurveyError);
@@ -1874,7 +1952,7 @@ if (
     return () => {
       isMounted = false;
     };
-  }, [cattleIntimationGenId]);
+  }, [cattleIntimationGenId, isFire]);
 
   useEffect(() => {
     if (fxActive) return;
@@ -2123,58 +2201,94 @@ if (toolMode === "syncfusion") {
     sheets: st.sheets,
   };
 }
-    const savePayload = {
-      cattleIntimationGenId: cattleIntimationGenId ?? "",
-      referenceNo: claimNo || referenceNo || "",
-      companyGenId: companyGenId || "",
-      tabName: "Assessment",
-      tabData: tabData,
-      
-      assessmentPanel: {
-        cost,
-        insurance,
-        freight,
-        freightOthers,
-        cif, // 👈 was 'riv'
-        averagePercent,
-        lossTypeSelect: assessVals.lossType,
-        excessBaseSelect: assessVals.excessBase,
-        excessPercent,
-        excessAmount, // 👈 was 'excessCalcAmount'
-        minimumExcess,
-        assessmentNotes: assessVals.notes,
-        grossLoss,
-        depMethod: assessVals.depMethod,
-        valuationLossInput,
-        salvageMethod: assessVals.salvageMethod,
-        salvage,
-        lossMinMethod: assessVals.lossMinMethod,
-        charges,
-        subtotal,
-        averageClauseSelect: assessVals.averageClauseMode,
-        averageClauseDeduction,
-        excessDeduction, // 👈 was 'applicableExcess'
-        otherDeductionType: assessVals.otherDeductionType,
-        otherDeductible,
-        netAssessment, // 👈 was 'netAdjustedLoss'
-        amountInWords, // 👈 was 'netLossInWords'
-
-        metaData: {
-          cattleIntimationGenId: Number(cattleIntimationGenId),
-          referenceNo: claimNo || referenceNo || "",
-          companyGenId: String(companyGenId || ""),
-          formVersion: "1.0",
-        },
+    const assessmentPanel = {
+      cost,
+      insurance,
+      freight,
+      freightOthers,
+      cif, // ðŸ‘ˆ was 'riv'
+      averagePercent,
+      lossTypeSelect: assessVals.lossType,
+      excessBaseSelect: assessVals.excessBase,
+      excessPercent,
+      excessAmount, // ðŸ‘ˆ was 'excessCalcAmount'
+      minimumExcess,
+      assessmentNotes: assessVals.notes,
+      grossLoss,
+      depMethod: assessVals.depMethod,
+      valuationLossInput,
+      salvageMethod: assessVals.salvageMethod,
+      salvage,
+      lossMinMethod: assessVals.lossMinMethod,
+      charges,
+      subtotal,
+      averageClauseSelect: assessVals.averageClauseMode,
+      averageClauseDeduction,
+      excessDeduction, // ðŸ‘ˆ was 'applicableExcess'
+      otherDeductionType: assessVals.otherDeductionType,
+      otherDeductible,
+      netAssessment, // ðŸ‘ˆ was 'netAdjustedLoss'
+      amountInWords, // ðŸ‘ˆ was 'netLossInWords'
+      metaData: {
+        cattleIntimationGenId: Number(cattleIntimationGenId),
+        referenceNo: claimNo || referenceNo || "",
+        companyGenId: String(companyGenId || ""),
+        formVersion: isFire ? "fire-1.0" : "1.0",
       },
     };
+
+    if (isFire) {
+      tabData = { ...tabData, assessmentPanel };
+    }
+
+    const savePayload: any = isFire
+      ? {
+          intimationGenId: Number(cattleIntimationGenId),
+          referenceNo: claimNo || referenceNo || "",
+          companyGenId:
+            companyGenId || localStorage.getItem("companyGenId") || "",
+          formVersion: "fire-1.0",
+          sumInsured: cost,
+          assessedValue: insurance,
+          claimedAmount: grossLoss,
+          totalGrossLoss: grossLoss,
+          totalDepreciation: valuationLossInput,
+          totalSalvage: salvage,
+          netLossBeforeDeductions: subtotal - charges,
+          professionalFees: charges,
+          debrisRemoval: 0,
+          temporaryRepairs: 0,
+          otherAdditions: 0,
+          policyExcess: excessDeduction,
+          averageClauseDeduction,
+          averageClauseOverride: assessVals.averageClauseMode !== "Applicable",
+          overrideReason: "",
+          otherDeductions: otherDeductible,
+          netAssessment,
+          amountInWords,
+          assessmentNotes: assessVals.notes,
+          basisOfAssessment: assessVals.lossType,
+          createdBy: localStorage.getItem("userName") || "system",
+          updatedBy: localStorage.getItem("userName") || "system",
+          sheets: [{ tabName: "Assessment", tabData }],
+        }
+      : {
+          cattleIntimationGenId: cattleIntimationGenId ?? "",
+          referenceNo: claimNo || referenceNo || "",
+          companyGenId: companyGenId || "",
+          tabName: "Assessment",
+          tabData: tabData,
+          assessmentPanel,
+        };
 
     console.log("SAVE Assessment Request Payload:", savePayload);
 
     try {
-      const response =
-        await miscEngineeringService.saveEngineeringAssessmentSheet(
-          savePayload,
-        );
+      const response = isFire
+        ? await fireAssessmentService.saveAssessmentSheet(savePayload)
+        : await miscEngineeringService.saveEngineeringAssessmentSheet(
+            savePayload,
+          );
       console.log("SAVE Assessment Response:", response);
       toast.success("Assessment saved successfully!");
 
@@ -2506,7 +2620,7 @@ if (toolMode === "syncfusion") {
             textTransform: "uppercase",
           }}
         >
-          Engineering Insurance Assessment
+          {moduleTitle}
         </div>
         <div
           style={{
@@ -2616,7 +2730,7 @@ if (toolMode === "syncfusion") {
                     display: "block",
                   }}
                 >
-                  Engineering Insurance Assessment
+                  {moduleTitle}
                 </span>
               )}
             </div>
@@ -3861,6 +3975,7 @@ if (toolMode === "syncfusion") {
         onUpdate={updateAssessVals}
         dataIsReal={dataIsReal}
         readOnly={readOnly}
+        moduleLabel={modulePanelTitle}
       />
 
       {/* PDF ONLY: SECOND PAGE */}
@@ -3884,6 +3999,7 @@ if (toolMode === "syncfusion") {
             dataIsReal={dataIsReal}
             readOnly={true}
             printMode={true}
+            moduleLabel={modulePanelTitle}
           />
         </div>
       )}

@@ -130,3 +130,4 @@ export interface TimelineEvent {
 }
 
 export type ToastType = 'success' | 'error' | '';
+

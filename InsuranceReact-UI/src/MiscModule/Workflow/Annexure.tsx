@@ -47,6 +47,7 @@ import { generateHtmlWithInlineStyles } from "../helperFunction/htmlDownloader";
 // Services
 import { miscReportService } from "../services/misc-report-service";
 import { miscAnnexureService } from "../services/misc-annexure-service";
+import { fireSurveyService } from "../services/fire-survey-service";
 import type { SaveCattleReportRequest } from "../services/misc-report-service";
 
 // Data
@@ -92,6 +93,11 @@ export default function Annexure() {
   const [printFriendlyMode, setPrintFriendlyMode] = useState(false);
   const [selectedPattern, setSelectedPattern] = useState("checker");
   const [editMode, setEditMode] = useState(false);
+
+// Cover Page photo - maintained only in React state.
+// Actual image is fetched from DMS by CoverPage component.
+const [coverPagePhotoOverride, setCoverPagePhotoOverride] =
+  useState<string | null>(null);
 
   // Loading states for API operations
   const [isLoadingCheckList, setIsLoadingCheckList] = useState(false); // For CheckList GET API
@@ -192,6 +198,7 @@ export default function Annexure() {
    * 4. Downloads PDF to user's device
    * 5. Updates Redux state with PDF base64
    */
+  
   const printDocument = useCallback(async () => {
     console.log("[Annexure] Print button clicked");
     console.log("[Annexure] Active tab:", activeTab);
@@ -216,6 +223,14 @@ export default function Annexure() {
         "[Annexure] Setting isPrinting to true - showing loading overlay",
       );
       setIsPrinting(true);
+      // Wait for DMS cover image before generating report
+if (activeTab === "cover-page") {
+  console.log("[Annexure] Waiting for DMS cover image...");
+
+  await coverPageRef.current?.waitForCoverImage();
+
+  console.log("[Annexure] Cover image loading completed");
+}
 
       // ========== STEP 1: DOWNLOAD HTML LOCALLY WITH INLINE STYLES ==========
       console.log(
@@ -501,6 +516,7 @@ export default function Annexure() {
   const nonMotorType = useSelector(
     (state: any) => state.miscIntimation.nonMotorType,
   );
+  const isFire = nonMotorType?.toLowerCase() === "fire";
 
   /**
    * Generate and download PDF (bypassing HTML upload, direct PDF generation)
@@ -585,13 +601,30 @@ export default function Annexure() {
       });
 
       // Create API-friendly payload matching the required format
-      const apiPayload = {
+      // Create API-friendly payload matching the required format
+      const apiPayload: any = {
         insuredName: checkListData.insuredName,
         address: checkListData.address,
         contactNo: checkListData.contactNo,
         dateTimeOfLoss: checkListData.dateTimeOfLoss,
         investigator: checkListData.investigator,
         officeContent: checkListData.officeUse, // HTML string format
+        ...(isFire
+          ? {
+              module: "fire",
+              schemaVersion: 2,
+              rows: checkListData.rows,
+              fields: {
+                ...checklistFields,
+                ...Object.fromEntries(
+                  checkListData.rows.map((row: any) => [
+                    row.english,
+                    row.state === 1,
+                  ]),
+                ),
+              },
+            }
+          : {}),
         ...checklistFields, // Spread all boolean checklist fields
         metaData: {
           cattleIntimationGenId: cattleIntimationGenId || 0,
@@ -612,9 +645,15 @@ export default function Annexure() {
 
       // Call the API to save the checklist
       console.log("[Annexure] === CALLING SAVE ANNEXURE CHECKLIST API ===");
-      const response = await miscAnnexureService.saveCattleAnnexureChecklist(
-        apiPayload as any,
-      );
+      const response = isFire
+        ? await fireSurveyService.saveAnnexure(
+            parseInt(cattleIntimationGenId, 10),
+            apiPayload,
+            localStorage.getItem("userName") || undefined,
+          )
+        : await miscAnnexureService.saveCattleAnnexureChecklist(
+            apiPayload as any,
+          );
 
       console.log("[Annexure] === API RESPONSE ===");
       console.log("[Annexure] Response:", response);
@@ -624,12 +663,14 @@ export default function Annexure() {
       if (response.httpStatus === "OK") {
         console.log("[Annexure] ✅ Checklist saved successfully!");
         console.log(
-          "[Annexure] Generated Checklist ID:",
-          response.data.cattleAnnexureChecklistGenId,
+          "[Annexure] Checklist data saved:",
+          isFire ? "Fire checklist" : response.data?.cattleAnnexureChecklistGenId,
         );
 
         toast.success("Checklist saved successfully!", {
-          description: `Checklist ID: ${response.data.cattleAnnexureChecklistGenId}`,
+          description: isFire
+            ? "Fire claim checklist saved"
+            : `Checklist ID: ${response.data.cattleAnnexureChecklistGenId}`,
           duration: 5000,
         });
 
@@ -667,7 +708,7 @@ export default function Annexure() {
         toast.error("Failed to save checklist");
       }
     }
-  }, [activeTab, cattleIntimationGenId, companyGenId, dispatch]);
+  }, [activeTab, cattleIntimationGenId, companyGenId, dispatch, isFire, nonMotorType]);
 
   // ===== LOAD CHECKLIST DATA FROM API WHEN TAB IS ACTIVE =====
   useEffect(() => {
@@ -717,11 +758,11 @@ export default function Annexure() {
             cattleIntimationGenId: parsedId,
           });
 
-          const response = await miscAnnexureService.getCattleAnnexureChecklist(
-            {
-              cattleIntimationGenId: parsedId,
-            },
-          );
+          const response = isFire
+            ? await fireSurveyService.getAnnexure(parsedId)
+            : await miscAnnexureService.getCattleAnnexureChecklist({
+                cattleIntimationGenId: parsedId,
+              });
 
           console.log("[Annexure] === API RESPONSE RECEIVED ===");
           console.log("[Annexure] HTTP Status:", response.httpStatus);
@@ -729,10 +770,6 @@ export default function Annexure() {
 
           if (response.httpStatus === "OK" && response.data) {
             console.log("[Annexure] ✅ Checklist data found!");
-            console.log(
-              "[Annexure] Checklist ID:",
-              response.data.cattleAnnexureChecklistGenId,
-            );
             console.log("[Annexure] Insured Name:", response.data.insuredName);
 
             // Load the data into CheckListPage component via ref
@@ -746,7 +783,7 @@ export default function Annexure() {
               );
 
               toast.success("Checklist data loaded!", {
-                description: `Found saved checklist for ${response.data.insuredName}`,
+                description: `Found saved checklist for ${response.data.insuredName || ""}`,
                 duration: 3000,
               });
             } else {
@@ -776,7 +813,7 @@ export default function Annexure() {
       // Small delay to ensure checkListPageRef is mounted
       setTimeout(fetchChecklistData, 100);
     }
-  }, [activeTab, cattleIntimationGenId]);
+  }, [activeTab, cattleIntimationGenId, isFire, nonMotorType]);
 
   // ===== KEYBOARD SHORTCUTS =====
   useEffect(() => {
@@ -793,7 +830,7 @@ export default function Annexure() {
   }, [printDocument]);
 
   const filteredTabs = annexureTabsConfig.filter((tab) => {
-    return tab.id !== "check-list" || nonMotorType === "cattle";
+    return tab.id !== "check-list" || nonMotorType === "cattle" || isFire;
   });
 
   // ===== RENDER =====
@@ -997,6 +1034,8 @@ export default function Annexure() {
                     editMode={editMode}
                     readOnly={readOnly}
                     onDataReady={() => setCoverDataLoaded(true)}
+                    manualPhotoOverride={coverPagePhotoOverride}
+                    onManualPhotoChange={setCoverPagePhotoOverride}
                   />
                 </div>
               )}
@@ -1012,6 +1051,7 @@ export default function Annexure() {
                     onFieldChange={handleFieldChange}
                     onFormatUpdate={updateFormatStates}
                     readOnly={readOnly}
+                    moduleType={isFire ? "fire" : "cattle"}
                   />
                 </div>
               )}

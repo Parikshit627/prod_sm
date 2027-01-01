@@ -537,7 +537,9 @@ export function MiscDashboard({
           ? "MARINE"
           : type === "engineering"
             ? "ENGINEERING"
-            : "CATTLE";
+            : type === "fire"
+              ? "FIRE"
+              : "CATTLE";
 
       setShareWizardCase({
         ...props.data,
@@ -1336,30 +1338,26 @@ export function MiscDashboard({
 
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>
-
             <AlertDialogAction
-              className="!inline-flex !bg-slate-600 !text-white hover:!bg-slate-700 !opacity-100 !visible"
-              style={{
-                opacity: 1,
-                visibility: "visible",
-                display: "inline-flex",
-              }}
+              className="open-case-anyway-btn"
               onClick={() => {
                 const caseData = photoGuideCase;
                 setShowPhotoGuide(false);
+               if (caseData) {
+    const updatedCase = {
+      ...caseData,
+      dashboardType: type,
+      ...(type === "marine" || type === "engineering" || type === "misc" ||type === "cattle"
+        ? { photoUploadBypassed: true }
+        : {}),
+    };
 
-                if (!caseData) return;
-
-                onRefNoClick?.({
-                  ...caseData,
-                  dashboardType: type,
-                  ...(isCattleDashboard ? { photoUploadBypassed: true } : {}),
-                });
-              }}
+    onRefNoClick?.(updatedCase);
+  }
+}}
             >
               Open Case Anyway
             </AlertDialogAction>
-
             <AlertDialogAction
               className="bg-orange-600 hover:bg-orange-700"
               onClick={() => {
@@ -1373,6 +1371,22 @@ export function MiscDashboard({
             >
               Open Photo Upload
             </AlertDialogAction>
+        <style>
+  {`
+    .open-case-anyway-btn,
+    .open-case-anyway-btn:hover,
+    .open-case-anyway-btn:focus,
+    .open-case-anyway-btn:active {
+      background: #000000 !important;
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      border: 1px solid #000000 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      box-shadow: none !important;
+    }
+  `}
+</style>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -9,6 +9,7 @@ import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
 import { ConfirmDialogComponent } from 'src/app/Pages/confirm-dialog/confirm-dialog.component';
 import { CommonService } from 'src/app/service/common.service';
 import { API_PATH } from 'src/environment/api-constant';
+import { appendReactSessionParams } from 'src/app/service/react-session';
 import * as XLSX from 'xlsx';
 
 @Component({
@@ -850,25 +851,29 @@ getFilterDisplay(value: string): string {
     localStorage.setItem('asset', row.asset);
     localStorage.setItem('surveyor', row.surveyor);
 
-    if (row.department === 'CATTLE') {
+    const type = String(row.type || '').toLowerCase();
+    const department = String(row.department || '').toUpperCase();
+    const isMiscModule =
+      ['cattle', 'fire', 'liability', 'marine', 'engineering'].some((value) => type.includes(value)) ||
+      ['CATTLE', 'FIRE', 'ENGINEERING', 'LIABILITY', 'MARINE'].includes(department);
 
-      const encodedRef = encodeURIComponent(row.referenceNo);
-      const cattleId = row.insuranceClaimId;
-
-
-      const fullUrl = `${this.apiConstant.linkUrl}/misc/${encodedRef}?cattleIntimationGenId=${cattleId}`;
-
-      console.log("Navigating to Cattle Module:", fullUrl);
-
-
-      window.open(fullUrl, "_blank", "noopener,noreferrer");
-
-    } else {
-      if (row?.insuranceClaimId !== undefined && row?.insuranceClaimId !== null) {
-        this.router.navigate(['/Basic_view', row.insuranceClaimId]);
-      } else {
-        console.error('Invalid insuranceClaimId for Motor:', row.insuranceClaimId);
+    if (isMiscModule) {
+      if (row?.insuranceClaimId === undefined || row?.insuranceClaimId === null) {
+        console.error('Invalid insuranceClaimId for miscellaneous claim:', row);
+        return;
       }
+      const encodedRef = encodeURIComponent(row.referenceNo);
+      const baseUrl = (this.apiConstant as any).miscUrl || this.apiConstant.linkUrl;
+      const fullUrl = appendReactSessionParams(`${baseUrl}/misc/${encodedRef}?cattleIntimationGenId=${row.insuranceClaimId}`);
+      console.log("Navigating to Miscellaneous Module:", fullUrl);
+      window.open(fullUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    if (row?.insuranceClaimId !== undefined && row?.insuranceClaimId !== null) {
+      this.router.navigate(['/Basic_view', row.insuranceClaimId]);
+    } else {
+      console.error('Invalid insuranceClaimId for Motor:', row.insuranceClaimId);
     }
   }
   //kishore end
@@ -1550,6 +1555,7 @@ todayCase(): void {
 }
 
 }
+
 
 
 

@@ -28,6 +28,7 @@ import { generatePdfFromElement } from "../helperFunction/pdfGenerator";
 import { shortcutSwapper } from "../helperFunction/shortcutSwapper";
 import axios from "axios";
 import { API_BASE_URL } from "../../api-constants/baseUrls";
+import { firePreliminaryService } from "../services/fire-preliminary-service";
 import { useSelector } from "react-redux";
 import { RootState } from "../../store/store";
 
@@ -39,7 +40,7 @@ interface FireAboutLossPageProps {
   onFormatUpdate: () => void;
   referenceNo: string;
 
-  cattleintimationgenid: number;
+  intimationGenId: number;
   tagNo: string;
   readOnly?: boolean;
 }
@@ -72,7 +73,7 @@ const FireAboutLossPage = forwardRef<
       onFieldChange,
       onFormatUpdate,
       referenceNo,
-      cattleintimationgenid,
+      intimationGenId,
       tagNo,
     },
     ref,
@@ -277,16 +278,20 @@ const FireAboutLossPage = forwardRef<
         setFormData: (data: AboutLossFormData) => {
           console.log("[AboutLossPageNew] setFormData() called with:", data);
           const initialInfoDiv = initialInfoRef.current;
-          if (initialInfoDiv) {
+          if (initialInfoDiv && data.initialInformation?.trim()) {
             initialInfoDiv.innerHTML = data.initialInformation;
+            setInitialInfo(data.initialInformation);
             onFieldChange("initial-info", data.initialInformation);
           }
           const assetDescriptionDiv = assetDescriptionRef.current;
-          if (assetDescriptionDiv) {
+          if (assetDescriptionDiv && data.assetDescription?.trim()) {
             assetDescriptionDiv.innerHTML = data.assetDescription;
+            setAssetDescription(data.assetDescription);
             onFieldChange("asset-description", data.assetDescription);
           }
-          setLorRequirements(data.lorRequirements);
+          if (data.lorRequirements?.length) {
+            setLorRequirements(data.lorRequirements);
+          }
         },
         clearFormData: () => {
           const templateInitialInfo = initialSurveyData["initial-info"];
@@ -352,8 +357,33 @@ const FireAboutLossPage = forwardRef<
       };
     };
 
+    const policyNo = useSelector(
+      (state: RootState) => state.miscIntimation.cattleIntimationDetails?.policyNo,
+    );
+    const placeOfLoss = useSelector(
+      (state: RootState) => state.miscIntimation.cattleIntimationDetails?.placeOfLoss,
+    );
+    const dateLoss = useSelector(
+      (state: RootState) => state.miscIntimation.cattleIntimationDetails?.dateLoss,
+    );
+    const dateIntimation = useSelector(
+      (state: RootState) => state.miscIntimation.cattleIntimationDetails?.dateIntimation,
+    );
+    const dateSurvey = useSelector(
+      (state: RootState) => state.miscIntimation.cattleIntimationDetails?.dateSurvey,
+    );
+
     const replacePlaceholders = (html: string) => {
       return html
+        .replace(/\{\{insuredName\}\}/g, insuredName || "________")
+        .replace(/\{\{policyNo\}\}/g, policyNo || "________")
+        .replace(/\{\{placeOfLoss\}\}/g, placeOfLoss || "________")
+        .replace(/\{\{sumInsured\}\}/g, estimatedAmount?.toString() || "________")
+        .replace(/\{\{peril\}\}/g, "Fire")
+        .replace(/\{\{policyForm\}\}/g, "Fire Policy")
+        .replace(/\{\{dateOfLoss\}\}/g, dateLoss || "________")
+        .replace(/\{\{dateOfIntimation\}\}/g, dateIntimation || "________")
+        .replace(/\{\{surveyDate\}\}/g, dateSurvey || "________")
         .replace(/OWNER_NAME/g, insuredName || "________")
         .replace(/SURVEYOR_NUMBER/g, surveyorMobile || "________")
         .replace(/ENTER_AMOUNT/g, estimatedAmount?.toString() || "________");
@@ -361,25 +391,32 @@ const FireAboutLossPage = forwardRef<
 
     const fetchAboutLossByType = async () => {
       try {
-        const response = await axios.get(
-          `${API_BASE_URL}/cattle/getAboutLossByType`,
-          {
-            params: { nonMotorType },
-          },
-        );
-        const data = response.data?.data;
-        if (data?.htmlBody) {
-          const processedHtml = replacePlaceholders(data.htmlBody);
-          const { initialInfo, assetDescription } =
-            splitHtmlContent(processedHtml);
-          setInitialInfo(initialInfo);
-          setAssetDescription(assetDescription);
-
-          onFieldChange("initial-info", initialInfo);
-          onFieldChange("asset-description", assetDescription);
+        const response = await firePreliminaryService.getAboutLossTemplate();
+        const data = (response as any)?.data?.data || response?.data;
+        if (data?.initialInformationHTML) {
+          const initialHtml = replacePlaceholders(data.initialInformationHTML);
+          const assetHtml = replacePlaceholders(data.assetDescriptionHTML || "");
+          setInitialInfo(initialHtml);
+          setAssetDescription(assetHtml);
+          if (initialInfoRef.current) {
+            initialInfoRef.current.innerHTML = initialHtml;
+          }
+          if (assetDescriptionRef.current) {
+            assetDescriptionRef.current.innerHTML = assetHtml;
+          }
+          onFieldChange("initial-info", initialHtml);
+          onFieldChange("asset-description", assetHtml);
+        }
+        if (Array.isArray(data?.lorRequirements) && data.lorRequirements.length > 0) {
+          setLorRequirements(
+            data.lorRequirements.map((item: any) => ({
+              left: item.requirementLeftHTML || "",
+              right: item.requirementRightHTML || "",
+            })),
+          );
         }
       } catch (error) {
-        console.error("Failed to fetch About Loss data:", error);
+        console.error("Failed to fetch Fire About Loss template:", error);
       }
     };
 
@@ -393,19 +430,7 @@ const FireAboutLossPage = forwardRef<
       fetchAboutLossByType();
     }, [nonMotorType]);
     const addLorRow = () => {
-      if (!isContentWithinPage()) {
-        return;
-      }
-
-      const nextRows = [...lorRequirements, { left: "", right: "" }];
-
-      setLorRequirements(nextRows);
-
-      requestAnimationFrame(() => {
-        if (!isContentWithinPage()) {
-          setLorRequirements(lorRequirements);
-        }
-      });
+      setLorRequirements([...lorRequirements, { left: "", right: "" }]);
     };
     const removeLorRow = () => {
       if (lorRequirements.length > 1) {
@@ -474,7 +499,7 @@ const FireAboutLossPage = forwardRef<
           {
             params: {
               companyGenId: companyGenId,
-              insurenceGenId: cattleintimationgenid,
+              insurenceGenId: intimationGenId,
               vehicleNumber: assetDetail,
               requestFor: "images",
             },
@@ -549,10 +574,10 @@ const FireAboutLossPage = forwardRef<
         const ext = uuid.substring(uuid.lastIndexOf("."));
         const payload = {
           vehicleNumber: assetDetail,
-          insurenceGenId: Number(cattleintimationgenid),
+          insurenceGenId: Number(intimationGenId),
           referenceNo: referenceNo,
           companyGenId: companyGenId,
-          applicationType: "cattle",
+          applicationType: "fire",
           images: [
             {
               imgUuid: uuid,
@@ -601,10 +626,10 @@ const FireAboutLossPage = forwardRef<
     };
 
     useEffect(() => {
-      if (!assetDetail || !cattleintimationgenid || !referenceNo) return;
+      if (!assetDetail || !intimationGenId || !referenceNo) return;
 
       fetchLossImageFromFinalDocument();
-    }, [assetDetail, cattleintimationgenid, referenceNo]);
+    }, [assetDetail, intimationGenId, referenceNo]);
     const handleDrop = async (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
@@ -627,7 +652,6 @@ const FireAboutLossPage = forwardRef<
       const elements = [
         initialInfoRef.current,
         assetDescriptionRef.current,
-        lorSectionRef.current,
       ].filter(Boolean) as HTMLElement[];
 
       return elements.every((element) => {
@@ -915,3 +939,4 @@ const FireAboutLossPage = forwardRef<
 );
 FireAboutLossPage.displayName = "FireAboutLossPage";
 export default FireAboutLossPage;
+

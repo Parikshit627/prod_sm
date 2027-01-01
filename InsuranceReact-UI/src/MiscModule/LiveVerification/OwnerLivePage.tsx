@@ -9,6 +9,7 @@ import {
   PhoneOff,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   SwitchCamera,
   Video,
 } from 'lucide-react';
@@ -239,6 +240,7 @@ export default function OwnerLivePage() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [permissionStatus, setPermissionStatus] = useState<string | null>(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
   const [callSeconds, setCallSeconds] = useState(0);
   const [micEnabled, setMicEnabled] = useState(true);
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
@@ -323,6 +325,19 @@ export default function OwnerLivePage() {
   useEffect(() => {
     loadInvite();
   }, [loadInvite]);
+
+  useEffect(() => {
+    const updateOrientation = () => {
+      setIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    updateOrientation();
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
+    };
+  }, []);
 
   // Poll the invite so the owner sees when the surveyor ends or revokes it.
   useEffect(() => {
@@ -488,6 +503,7 @@ export default function OwnerLivePage() {
       try {
         await room.localParticipant.setCameraEnabled(true, {
           facingMode: 'environment',
+          resolution: { width: 1280, height: 720, frameRate: 24 },
         } as any);
       } catch (cameraError) {
         try {
@@ -527,6 +543,18 @@ export default function OwnerLivePage() {
       }
 
       publishOwnerLocation(ownerLocationRef.current || acquiredLocation);
+
+      // Prefer landscape presentation on mobile; browsers that require
+      // fullscreen for orientation lock reject silently here.
+      try {
+        const orientation: any = (window.screen as any)?.orientation;
+        if (orientation?.lock) {
+          await orientation.lock('landscape');
+        }
+      } catch {
+        // Orientation lock not available; the recording canvas still forces
+        // horizontal 16:9 output and the owner sees a rotate hint in portrait.
+      }
 
       setStage('live');
       setCallSeconds(0);
@@ -990,13 +1018,39 @@ export default function OwnerLivePage() {
 
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6">
+      {isPortrait && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 20000,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#ffffff',
+            color: '#0f172a',
+            padding: '0 24px',
+            textAlign: 'center',
+          }}
+        >
+          <Smartphone style={{ color: '#2563eb', width: 64, height: 64, marginBottom: 16, transform: 'rotate(90deg)' }} />
+          <h2 style={{ color: '#0f172a', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+            Rotate your device to landscape
+          </h2>
+          <p style={{ color: '#1d4ed8', fontSize: 14, maxWidth: 320, lineHeight: 1.5 }}>
+            Live Verification works only in landscape (horizontal) view. Turn your phone sideways
+            to continue the session.
+          </p>
+        </div>
+      )}
       <div className="mx-auto max-w-md">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               SurveyMaster
             </p>
-            <h1 className="text-xl font-bold text-slate-900">Live cattle verification</h1>
+            <h1 className="text-xl font-bold text-slate-900">Live verification</h1>
           </div>
           <div className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow">
             {statusLabel(invite?.status)}

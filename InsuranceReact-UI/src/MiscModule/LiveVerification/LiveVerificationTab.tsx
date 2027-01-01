@@ -135,6 +135,10 @@ export function LiveVerificationTab({
 
   const companyGenId = localStorage.getItem('companyGenId') || '';
   const userSurveyorLoginId = localStorage.getItem('userName') || '';
+  const claimType =
+  new URLSearchParams(window.location.search)
+    .get('claimType')?.toUpperCase() || 'CATTLE';
+
   const reduxClaim = useAppSelector(
     (state: RootState) => state.miscIntimation.cattleIntimationDetails,
   );
@@ -187,6 +191,7 @@ export function LiveVerificationTab({
       const response = await miscLiveVerificationService.listSessions({
         cattleIntimationGenId,
         companyGenId,
+  claimType,
       });
       if (response.httpStatus === 'OK' && response.data?.sessions) {
         setSessions(response.data.sessions);
@@ -203,7 +208,7 @@ export function LiveVerificationTab({
     } finally {
       setLoading(false);
     }
-  }, [cattleIntimationGenId, companyGenId]);
+  }, [cattleIntimationGenId, companyGenId, claimType]);
 
   useEffect(() => {
     if (LIVE_VERIFICATION_ENABLED) {
@@ -496,6 +501,7 @@ export function LiveVerificationTab({
       {!readOnly && canCreate && (
         <LiveSessionLauncher
           cattleIntimationGenId={cattleIntimationGenId}
+          claimType={claimType}
           companyGenId={companyGenId}
           referenceNo={referenceNo}
           insuredMobile={effectiveClaimMeta.insuredMobile}

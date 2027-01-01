@@ -169,16 +169,41 @@ const MarineCommunication = forwardRef<MarineCommunicationPageRef, MarineCommuni
             segregationSteps: segregationStepsRef.current?.innerHTML || '',
             proximateCause: proximateCauseRef.current?.innerHTML || '',
         }),
+        //kishore start 17-12-2026\
         setFormData: (data: MarineCommunicationFormData) => {
-            setLorRequirements(data.lorRequirements);
-            if (lorRemarkRef.current) { lorRemarkRef.current.innerHTML = data.lorRemark; onFieldChange('lor-remark', data.lorRemark); }
-            if (circumstancesRef.current) { circumstancesRef.current.innerHTML = data.communicationInsurer; onFieldChange('communication-insurer', data.communicationInsurer); }
-            if (preservationContentRef.current) { preservationContentRef.current.innerHTML = data.preservationContent; onFieldChange('preservation-content', data.preservationContent); }
-            if (preservationRemarkRef.current) { preservationRemarkRef.current.innerHTML = data.preservationRemark; onFieldChange('preservation-remark', data.preservationRemark); }
-            if (segregationContentRef.current) { segregationContentRef.current.innerHTML = data.segregationContent; onFieldChange('segregation-content', data.segregationContent); }
-            if (segregationStepsRef.current) { segregationStepsRef.current.innerHTML = data.segregationSteps; onFieldChange('segregation-steps', data.segregationSteps); }
-            if (proximateCauseRef.current) { proximateCauseRef.current.innerHTML = data.proximateCause; onFieldChange('proximate-cause', data.proximateCause); }
+            if (data.lorRequirements?.length) {
+                setLorRequirements(data.lorRequirements);
+            }
+            if (lorRemarkRef.current && data.lorRemark?.trim()) {
+                lorRemarkRef.current.innerHTML = data.lorRemark;
+                onFieldChange('lor-remark', data.lorRemark);
+            }
+            if (circumstancesRef.current && data.communicationInsurer?.trim()) {
+                circumstancesRef.current.innerHTML = data.communicationInsurer;
+                onFieldChange('communication-insurer', data.communicationInsurer);
+            }
+            if (preservationContentRef.current && data.preservationContent?.trim()) {
+                preservationContentRef.current.innerHTML = data.preservationContent;
+                onFieldChange('preservation-content', data.preservationContent);
+            }
+            if (preservationRemarkRef.current && data.preservationRemark?.trim()) {
+                preservationRemarkRef.current.innerHTML = data.preservationRemark;
+                onFieldChange('preservation-remark', data.preservationRemark);
+            }
+            if (segregationContentRef.current && data.segregationContent?.trim()) {
+                segregationContentRef.current.innerHTML = data.segregationContent;
+                onFieldChange('segregation-content', data.segregationContent);
+            }
+            if (segregationStepsRef.current && data.segregationSteps?.trim()) {
+                segregationStepsRef.current.innerHTML = data.segregationSteps;
+                onFieldChange('segregation-steps', data.segregationSteps);
+            }
+            if (proximateCauseRef.current && data.proximateCause?.trim()) {
+                proximateCauseRef.current.innerHTML = data.proximateCause;
+                onFieldChange('proximate-cause', data.proximateCause);
+            }
         },
+        //kishore end 17-12-2026
         clearFormData: () => {
             setLorRequirements(defaultLorRequirements);
             if (lorRemarkRef.current) { lorRemarkRef.current.innerHTML = defaultLorRemark; onFieldChange('lor-remark', defaultLorRemark); }

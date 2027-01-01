@@ -127,8 +127,25 @@ export interface LiveResponse<T = any> {
   name?: string | null;
 }
 
+export interface LiveClaimInfo {
+  claimType?: string;
+  claimId?: number;
+  companyGenId?: string;
+  referenceNo?: string;
+  claimNo?: string;
+  policyNo?: string;
+  assetDetail?: string;
+  insurerName?: string;
+  insuredName?: string;
+  insuredMobile?: string;
+  placeLoss?: string;
+  dateLoss?: string;
+  lossTime?: string;
+}
+
 export interface CreateLiveSessionRequest {
   cattleIntimationGenId: number;
+  claimType?: string;
   companyGenId: string;
   userSurveyorLoginId?: string;
   surveyorRegId?: number | null;
@@ -190,13 +207,33 @@ class MiscLiveVerificationService {
     return response.data;
   }
 
-  async listSessions(params: { cattleIntimationGenId: number; companyGenId: string }): Promise<LiveResponse<{ sessions: LiveSessionSummary[]; livekitUrl?: string; referenceNo?: string }>> {
+  async listSessions(params: { cattleIntimationGenId: number; companyGenId: string; claimType?: string }): Promise<LiveResponse<{ sessions: LiveSessionSummary[]; livekitUrl?: string; referenceNo?: string }>> {
     const query = new URLSearchParams();
     query.append('cattleIntimationGenId', String(params.cattleIntimationGenId));
     query.append('companyGenId', params.companyGenId);
+    if (params.claimType) {
+      query.append('claimType', params.claimType);
+    }
 
     const response: AxiosResponse = await this.api.get(
       `${buildMainApiUrl(miscLiveVerificationRoutes.List_Sessions)}?${query.toString()}`,
+    );
+    return response.data;
+  }
+
+  async getClaimInfo(params: {
+    claimType?: string;
+    claimId?: number;
+    companyGenId?: string;
+    referenceNo?: string;
+  }): Promise<LiveResponse<LiveClaimInfo>> {
+    const query = new URLSearchParams();
+    if (params.claimType) query.append('claimType', params.claimType);
+    if (params.claimId) query.append('claimId', String(params.claimId));
+    if (params.companyGenId) query.append('companyGenId', params.companyGenId);
+    if (params.referenceNo) query.append('referenceNo', params.referenceNo);
+    const response: AxiosResponse = await this.api.get(
+      `${buildMainApiUrl(miscLiveVerificationRoutes.Claim_Info)}?${query.toString()}`,
     );
     return response.data;
   }

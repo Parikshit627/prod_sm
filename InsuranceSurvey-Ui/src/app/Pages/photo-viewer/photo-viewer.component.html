@@ -91,7 +91,15 @@
     <div class="viewer-stage" (click)="openLightbox()">
       <!-- Image Display -->
       <div class="image-wrapper" *ngIf="galleryImages.length > 0">
-        <ng-container *ngIf="galleryImages[currentIndex].isImage || (!galleryImages[currentIndex].isPdf && !galleryImages[currentIndex].isOtherDoc)">
+        <video
+  *ngIf="galleryImages[currentIndex].isVideo"
+  [src]="galleryImages[currentIndex].url"
+  controls
+  playsinline
+  class="main-image"
+  (click)="$event.stopPropagation()">
+</video>
+        <ng-container *ngIf="!galleryImages[currentIndex].isVideo && (galleryImages[currentIndex].isImage || (!galleryImages[currentIndex].isPdf && !galleryImages[currentIndex].isOtherDoc))">
           <img 
             [src]="galleryImages[currentIndex].url" 
             [alt]="galleryImages[currentIndex].title || 'Inspection Photo'"
@@ -237,7 +245,14 @@
         [class.active]="i === currentIndex"
         (click)="selectPhoto(i)"
       >
-        <ng-container *ngIf="photo.isImage || (!photo.isPdf && !photo.isOtherDoc)">
+      <video
+  *ngIf="photo.isVideo"
+  [src]="photo.url"
+  class="thumbnail-img"
+  muted
+  preload="metadata">
+</video>
+        <ng-container *ngIf="!photo.isVideo && (photo.isImage || (!photo.isPdf && !photo.isOtherDoc))">
           <img [src]="photo.url" [alt]="photo.title || 'Thumbnail'" class="thumbnail-img" />
         </ng-container>
         <ng-container *ngIf="photo.isPdf">
@@ -310,7 +325,14 @@
             
             <!-- Content: Image or PDF -->
             <div class="grid-item-content">
-              <ng-container *ngIf="item.photo.isImage || (!item.photo.isPdf && !item.photo.isOtherDoc)">
+              <video
+  *ngIf="item.photo.isVideo"
+  [src]="item.photo.url"
+  controls
+  playsinline
+  class="grid-image">
+</video>
+              <ng-container *ngIf="!item.photo.isVideo && (item.photo.isImage || (!item.photo.isPdf && !item.photo.isOtherDoc))">
                 <img [src]="item.photo.url" [alt]="item.photo.title" class="grid-image" (click)="openLightboxAt(item.index)" />
               </ng-container>
               <ng-container *ngIf="item.photo.isPdf">
@@ -646,6 +668,15 @@
 
     <!-- Large Image container -->
     <div class="lightbox-stage">
+      <video
+  *ngIf="galleryImages[currentIndex].isVideo"
+  [src]="galleryImages[currentIndex].url"
+  controls
+  autoplay
+  playsinline
+  class="lightbox-image"
+  (click)="$event.stopPropagation()">
+</video>
       <ng-container *ngIf="galleryImages[currentIndex].isImage || (!galleryImages[currentIndex].isPdf && !galleryImages[currentIndex].isOtherDoc)">
         <img [src]="galleryImages[currentIndex].url" [alt]="galleryImages[currentIndex].title" class="lightbox-image" />
       </ng-container>

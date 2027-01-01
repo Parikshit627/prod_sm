@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Camera, Info } from "lucide-react";
 import { IntimationMisc } from "./IntimationMisc";
@@ -38,7 +38,22 @@ import { EngineeringIntimation } from "./EngineeringIntimation";
 import EngineeringEsr from "./EngineeringEsr/EngineeringEsr";
 import EngineeringConclusion from "./Engineeringconclusion/EngineeringConclusion";
 import EngineeringFieldSurvey from "./EngineeringFieldSurvey/EngineeringFieldSurvey";
-import  FireFieldSurvey  from "./FireFieldSurvey/FireFieldSurvey";
+import FireFieldSurvey from "./FireFieldSurvey/FireFieldSurvey";
+//import { FireFieldSurveyPage } from "./FireFieldSurvey/FireFieldSurveyPage";
+// import FireFsr from "./FireFsr/FireFsr";
+// import FireAssessment from "./FireAssessment/FireAssessment";
+// import FireConclusion from "./FireConclusion/FireConclusion";
+// import FireAnnexure from "./FireAnnexure/FireAnnexure";
+// import FireReportGeneration from "./ReportGeneration/FireReportGeneration";
+// import FileMergeFire from "../ReportGeneration/FileMergeFire";
+import FireFieldSurvey from "./FireFieldSurvey/FireFieldSurvey";
+import { FireFieldSurveyPage } from "./FireFieldSurvey/FireFieldSurveyPage";
+import FireFsr from "./FireFsr/FireFsr";
+import FireAssessment from "./FireAssessment/FireAssessment";
+import FireConclusion from "./FireConclusion/FireConclusion";
+import FireAnnexure from "./FireAnnexure/FireAnnexure";
+import FireReportGeneration from "./ReportGeneration/FireReportGeneration";
+import FileMergeFire from "../ReportGeneration/FileMergeFire";
 
 import { FireIntimation } from "./FireIntimation";
 import { MiscTabBar } from "./MiscTabBar";
@@ -68,6 +83,18 @@ export function MiscSurveyWizard() {
   const sharedNonMotorType =
     searchParams.get("nonMotorType") || searchParams.get("type");
   useEffect(() => {
+    if (sharedNonMotorType) {
+      dispatch(setNonMotorType(sharedNonMotorType.toLowerCase()));
+    }
+  }, [sharedNonMotorType, dispatch]);
+
+  useEffect(() => {
+    if (sharedNonMotorType) {
+      dispatch(setNonMotorType(sharedNonMotorType.toLowerCase()));
+    }
+  }, [sharedNonMotorType, dispatch]);
+
+  useEffect(() => {
     if (sharedTab !== "field-survey" && sharedTab !== "esr") {
       return;
     }
@@ -82,11 +109,13 @@ export function MiscSurveyWizard() {
 
     if (sharedTab === "field-survey") {
       console.log(
-        "[MiscSurveyWizard] Shared link → opening Engineering Field Survey",
+        "[MiscSurveyWizard] Shared link ? opening Engineering Field Survey",
+        "[MiscSurveyWizard] Shared link ? opening Engineering Field Survey",
       );
       setActiveTab("Field Survey");
     } else if (sharedTab === "esr") {
-      console.log("[MiscSurveyWizard] Shared link → opening Engineering ESR");
+      console.log("[MiscSurveyWizard] Shared link ? opening Engineering ESR");
+      console.log("[MiscSurveyWizard] Shared link ? opening Engineering ESR");
       setActiveTab("ESR");
     }
   }, [sharedTab, dispatch]);
@@ -135,13 +164,13 @@ export function MiscSurveyWizard() {
 
     if (sharedTab === "field-survey") {
       console.log(
-        "[MiscSurveyWizard] Shared link → opening Engineering Field Survey",
+        "[MiscSurveyWizard] Shared link ? opening Engineering Field Survey",
       );
       setActiveTab("Field Survey");
     }
 
     if (sharedTab === "esr") {
-      console.log("[MiscSurveyWizard] Shared link → opening Engineering ESR");
+      console.log("[MiscSurveyWizard] Shared link ? opening Engineering ESR");
       setActiveTab("ESR");
     }
   }, [sharedTab, inspectionGenId]);
@@ -207,7 +236,7 @@ export function MiscSurveyWizard() {
 
       if (!cattleIntimationGenId) {
         console.log(
-          "[MiscSurveyWizard] ⚠️ No cattleIntimationGenId provided - skipping API call",
+          "[MiscSurveyWizard] ?? No cattleIntimationGenId provided - skipping API call",
         );
         console.log(
           "[MiscSurveyWizard] Incident details will not be loaded into Redux",
@@ -240,7 +269,7 @@ export function MiscSurveyWizard() {
 
         if (response.httpStatus === "OK" && response.data) {
           console.log(
-            "[MiscSurveyWizard] ✅ Incident details fetched successfully",
+            "[MiscSurveyWizard] ? Incident details fetched successfully",
           );
           console.log("[MiscSurveyWizard] Data received:", response.data);
 
@@ -384,13 +413,13 @@ export function MiscSurveyWizard() {
               });
             }
 
-            // ✅ UPDATE REDUX STATE WITH FETCHED DATA
+            // ? UPDATE REDUX STATE WITH FETCHED DATA
             console.log(
               "[MiscSurveyWizard] Dispatching fetched data to Redux store",
             );
             dispatch(updateReduxFormData(populatedFormData));
             console.log(
-              "[MiscSurveyWizard] ✅ Redux state updated with GET API data",
+              "[MiscSurveyWizard] ? Redux state updated with GET API data",
             );
             console.log(
               "[MiscSurveyWizard] Incident details are now available for all pages",
@@ -414,12 +443,12 @@ export function MiscSurveyWizard() {
           }
         } else {
           console.log(
-            "[MiscSurveyWizard] ⚠️ API returned non-OK status or no data",
+            "[MiscSurveyWizard] ?? API returned non-OK status or no data",
           );
         }
       } catch (error) {
         console.error(
-          "[MiscSurveyWizard] ❌ Error fetching incident details:",
+          "[MiscSurveyWizard] ? Error fetching incident details:",
           error,
         );
         toast.error("Error loading incident details", { duration: 3000 });
@@ -447,7 +476,7 @@ export function MiscSurveyWizard() {
 
       if (!cattleIntimationGenId) {
         console.log(
-          "[MiscSurveyWizard] ⚠️ No cattleIntimationGenId provided - skipping cattle coordinates API call",
+          "[MiscSurveyWizard] ?? No cattleIntimationGenId provided - skipping cattle coordinates API call",
         );
         return;
       }
@@ -477,7 +506,7 @@ export function MiscSurveyWizard() {
           response.data.coordinates
         ) {
           console.log(
-            "[MiscSurveyWizard] ✅ Cattle coordinates fetched successfully",
+            "[MiscSurveyWizard] ? Cattle coordinates fetched successfully",
           );
           console.log(
             "[MiscSurveyWizard] Coordinates data:",
@@ -505,12 +534,12 @@ export function MiscSurveyWizard() {
               // Save to Redux state
               dispatch(setSurveyDatePhotoTaken(firstCoordinate.createdDtm));
               console.log(
-                "[MiscSurveyWizard] ✅ Survey date photo taken saved to Redux:",
+                "[MiscSurveyWizard] ? Survey date photo taken saved to Redux:",
                 firstCoordinate.createdDtm,
               );
             } else {
               console.log(
-                "[MiscSurveyWizard] ⚠️ No createdDtm found in first coordinate",
+                "[MiscSurveyWizard] ?? No createdDtm found in first coordinate",
               );
             }
 
@@ -524,27 +553,27 @@ export function MiscSurveyWizard() {
               // Save to Redux state
               dispatch(setPhotoTakenSurveyAddress(firstCoordinate.address));
               console.log(
-                "[MiscSurveyWizard] ✅ Survey address saved to Redux:",
+                "[MiscSurveyWizard] ? Survey address saved to Redux:",
                 firstCoordinate.address,
               );
             } else {
               console.log(
-                "[MiscSurveyWizard] ⚠️ No address found in first coordinate",
+                "[MiscSurveyWizard] ?? No address found in first coordinate",
               );
             }
           } else {
             console.log(
-              "[MiscSurveyWizard] ⚠️ No coordinates found in response",
+              "[MiscSurveyWizard] ?? No coordinates found in response",
             );
           }
         } else {
           console.log(
-            "[MiscSurveyWizard] ⚠️ API returned non-OK status or no coordinates data",
+            "[MiscSurveyWizard] ?? API returned non-OK status or no coordinates data",
           );
         }
       } catch (error) {
         console.error(
-          "[MiscSurveyWizard] ❌ Error fetching cattle coordinates:",
+          "[MiscSurveyWizard] ? Error fetching cattle coordinates:",
           error,
         );
         // Don't show error toast as coordinates might not exist for all cases
@@ -569,7 +598,7 @@ export function MiscSurveyWizard() {
     (state: any) => state.miscIntimation.nonMotorType,
   );
 
-  const nonMotorType = sharedNonMotorType?.toLowerCase() || reduxNonMotorType;
+  const nonMotorType = sharedNonMotorType?.toLowerCase() || reduxNonMotorType?.toLowerCase();
   const companyRegistration = useSelector(
     (state: any) => state.companyRegistration,
   );
@@ -581,9 +610,23 @@ export function MiscSurveyWizard() {
   const photoUploadBypassed =
   searchParams.get("photoUploadBypassed") === "true";
 
+const dashboardType = String(
+  selectedCase?.dashboardType || ""
+).toLowerCase();
+
 const showPhotoPendingGuide =
-  isFormInitiatedStatus(selectedCaseStatus) &&
+ 
+    nonMotorType !== "fire" && isFormInitiatedStatus(selectedCaseStatus) &&
   !(nonMotorType?.toLowerCase() === "cattle" && photoUploadBypassed);
+  nonMotorType !== "fire" &&
+  isFormInitiatedStatus(selectedCaseStatus) &&
+  !(
+    (nonMotorType?.toLowerCase() === "cattle" &&
+      photoUploadBypassed) ||
+    ((dashboardType === "marine" ||
+      dashboardType === "engineering") &&
+      photoUploadBypassed)
+  );
 
   const tabs = inspectionGenId
     ? [
@@ -593,6 +636,16 @@ const showPhotoPendingGuide =
           active: activeTab === "Assessment Details",
           completed: false,
         },
+        ...(LIVE_VERIFICATION_ENABLED
+          ? [
+              {
+                name: "Live Verification",
+                visited: true,
+                active: activeTab === "Live Verification",
+                completed: false,
+              },
+            ]
+          : []),
         {
           name: "Analysis & Inspection",
           visited: true,
@@ -613,7 +666,7 @@ const showPhotoPendingGuide =
           active: activeTab === "Intimation",
           completed: false,
         },
-        ...(LIVE_VERIFICATION_ENABLED && nonMotorType === "cattle"
+        ...(LIVE_VERIFICATION_ENABLED
           ? [
               {
                 name: "Live Verification",
@@ -624,7 +677,8 @@ const showPhotoPendingGuide =
             ]
           : []),
         ...(nonMotorType?.toLowerCase() !== "liability" &&
-        nonMotorType?.toLowerCase() !== "engineering"
+        nonMotorType?.toLowerCase() !== "engineering" &&
+        nonMotorType?.toLowerCase() !== "fire"
           ? [
               {
                 name: "Incident detail",
@@ -657,6 +711,12 @@ const showPhotoPendingGuide =
                 active: activeTab === "Field Survey",
                 completed: true,
               },
+              {
+                name: "FSR",
+                visited: true,
+                active: activeTab === "FSR",
+                completed: false,
+              },
             ]
           : []),
         ...(nonMotorType?.toLowerCase() === "liability" ||
@@ -687,12 +747,25 @@ const showPhotoPendingGuide =
           active: activeTab === "Preliminary Stage",
           completed: false,
         },
+        //kishore change start 17-12-2026
+        ...(nonMotorType?.toLowerCase() === "fire"
+          ? [
+              {
+                name: "Schedule",
+                visited: true,
+                active: activeTab === "Schedule",
+                completed: false,
+              },
+            ]
+          : []),
+          //kishore change end 17-12-2026
         // { name: 'General Details', visited: true, active: activeTab === 'General Details', completed: false },
         // { name: 'Procedure', visited: true, active: activeTab === 'Procedure', completed: true }, // Example: completed
         // { name: 'Assessment', visited: true, active: activeTab === 'Assessment', completed: false },
         ...(nonMotorType === "cattle" ||
         nonMotorType === "marine" ||
-        nonMotorType === "liability"
+        nonMotorType === "liability" ||
+        nonMotorType === "fire"
           ? [
               {
                 name: "Assessment",
@@ -705,7 +778,8 @@ const showPhotoPendingGuide =
         // { name: 'Conclusion', visited: true, active: activeTab === 'Conclusion', completed: false },
         ...(nonMotorType === "cattle" ||
         nonMotorType === "marine" ||
-        nonMotorType === "liability"
+        nonMotorType === "liability" ||
+        nonMotorType === "fire"
           ? [
               {
                 name: "Conclusion",
@@ -805,7 +879,7 @@ const showPhotoPendingGuide =
             </div>
             <button
               type="button"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-orange-600 px-3 py-2 font-semibold text-white hover:bg-orange-700"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-orange-600 px-3 py-2 font-semibold text-black hover:bg-orange-700"
               onClick={() => {
                 const refNo = selectedCase?.referenceNo || surveyId;
                 const photoUrl = `/misc/photo-wizard/${encodeURIComponent(refNo)}?cattleIntimationGenId=${cattleIntimationGenId ?? ""}&assetDetail=${encodeURIComponent(selectedCase?.assetDetail || "")}`;
@@ -871,19 +945,61 @@ const showPhotoPendingGuide =
               />
             )
           ) : activeTab === "Field Survey" ? (
-            <div className="w-full flex-1 bg-slate-100 overflow-y-auto min-h-0 relative">
-              <div className="w-full max-w-[1600px] mx-auto px-4 py-4">
-                <EngineeringFieldSurvey
-                  cattleIntimationGenId={
+            nonMotorType?.toLowerCase() === "fire" ? (
+              <div className="w-full flex-1 overflow-y-auto min-h-0 relative">
+                <FireFieldSurveyPage
+                  intimationGenId={
                     cattleIntimationGenId
                       ? parseInt(cattleIntimationGenId, 10)
-                      : 0
+                      : undefined
                   }
                   referenceNo={surveyId}
                   readOnly={readOnly}
                 />
               </div>
-            </div>
+            ) : (
+              <div className="w-full flex-1 bg-slate-100 overflow-y-auto min-h-0 relative">
+                <div className="w-full max-w-[1600px] mx-auto px-4 py-4">
+                  <EngineeringFieldSurvey
+                    cattleIntimationGenId={
+                      cattleIntimationGenId
+                        ? parseInt(cattleIntimationGenId, 10)
+                        : 0
+                    }
+                    referenceNo={surveyId}
+                    readOnly={readOnly}
+                  />
+                </div>
+              </div>
+            )
+          ) : activeTab === "FSR" ? (
+            nonMotorType?.toLowerCase() === "fire" ? (
+              <div className="w-full h-full bg-slate-200 overflow-auto">
+                <FireFsr
+                  intimationGenId={
+                    cattleIntimationGenId
+                      ? parseInt(cattleIntimationGenId, 10)
+                      : undefined
+                  }
+                  referenceNo={surveyId}
+                  readOnly={readOnly}
+                />
+              </div>
+            ) : (
+              <div className="w-full h-full bg-slate-200 flex justify-center overflow-auto">
+                <div className="py-5" style={{ width: "1100px" }}>
+                  <FireFsr
+                    intimationGenId={
+                      cattleIntimationGenId
+                        ? parseInt(cattleIntimationGenId, 10)
+                        : undefined
+                    }
+                    referenceNo={surveyId}
+                    readOnly={readOnly}
+                  />
+                </div>
+              </div>
+            )
           ) : activeTab === "JIR" ? (
             <div className="w-full h-full bg-slate-200 flex justify-center overflow-auto">
               <div
@@ -904,7 +1020,7 @@ const showPhotoPendingGuide =
               </div>
             </div>
           ) : activeTab === "ESR" ? (
-            /* 🎯 Render EngineeringEsr in full-width landscape container */
+            /* ?? Render EngineeringEsr in full-width landscape container */
             <div className="w-full h-full bg-slate-200 flex justify-center overflow-auto">
               <div
                 className="py-5"
@@ -925,15 +1041,24 @@ const showPhotoPendingGuide =
             </div>
           ) : activeTab === "Preliminary Stage" ? (
             <PreliminaryStage surveyId={surveyId} readOnly={readOnly} />
-          ) : activeTab === "Live Verification" && nonMotorType === "cattle" ? (
+          ) : activeTab === "Live Verification" ? (
             <LiveVerificationTab
               cattleIntimationGenId={
-                cattleIntimationGenId
-                  ? parseInt(cattleIntimationGenId, 10)
-                  : undefined
+                inspectionGenId
+                  ? parseInt(inspectionGenId, 10)
+                  : cattleIntimationGenId
+                    ? parseInt(cattleIntimationGenId, 10)
+                    : undefined
               }
               referenceNo={surveyId}
               readOnly={readOnly}
+              claimType={
+                inspectionGenId
+                  ? "INSPECTION"
+                  : nonMotorType
+                    ? nonMotorType.toUpperCase()
+                    : "CATTLE"
+              }
             />
           ) : activeTab === "Assessment" ? (
             nonMotorType?.toLowerCase() === "marine" ? (
@@ -946,8 +1071,9 @@ const showPhotoPendingGuide =
                 readOnly={readOnly}
               />
             ) : nonMotorType?.toLowerCase() === "engineering" ||
-              nonMotorType?.toLowerCase() === "liability" ? (
-              /* 🎯 Engineering / Liability Assessment Canvas */
+              nonMotorType?.toLowerCase() === "liability" ||
+              nonMotorType?.toLowerCase() === "fire" ? (
+              /* ?? Engineering / Liability / Fire Assessment Canvas */
               <div className="w-full h-full bg-slate-200 flex flex-col items-center overflow-auto">
                 <div
                   className="py-5 mx-auto flex justify-center"
@@ -964,6 +1090,11 @@ const showPhotoPendingGuide =
                     }
                     referenceNo={surveyId}
                     readOnly={readOnly}
+                    module={
+                      nonMotorType?.toLowerCase() === "fire"
+                        ? "fire"
+                        : "engineering"
+                    }
                   />
                 </div>
               </div>
@@ -979,7 +1110,8 @@ const showPhotoPendingGuide =
           activeTab === "Conclusion" ? (
             nonMotorType === "marine" ? (
               <MarineConclusion readOnly={readOnly} />
-            ) : nonMotorType === "liability" ? (
+            ) : nonMotorType?.toLowerCase() === "liability" ||
+              nonMotorType?.toLowerCase() === "fire" ? (
               <EngineeringConclusion
                 referenceNo={surveyId}
                 cattleIntimationGenId={
@@ -990,12 +1122,17 @@ const showPhotoPendingGuide =
                 readOnly={readOnly}
                 companyName={companyRegistration?.fullName || ""}
                 signatureSla={companyRegistration?.licenseNumber || ""}
+                module={
+                  nonMotorType?.toLowerCase() === "fire"
+                    ? "fire"
+                    : "engineering"
+                }
               />
             ) : (
               <Conclusion />
             )
          ) : activeTab === "Schedule" ? (
-  nonMotorType === "cattle" ? (
+  nonMotorType === "cattle" || nonMotorType?.toLowerCase() === "fire" ? (
     <ScheduleNew readOnly={readOnly} />
   ) : null
 ) : // : activeTab === 'Annexure' ? (
@@ -1024,3 +1161,4 @@ const showPhotoPendingGuide =
     </div>
   );
 }
+

@@ -169,121 +169,244 @@ const cattlePhotoUploadBypassed =
 
   const FINAL_TABS_OVERRIDE = ["Annexure", "Report Generation"];
 
-  const isTabDisabled = (tabName: string, currentStatus: number): boolean => {
-    const type = nonMotorType?.toLowerCase();
-    const sharedEngineering =
-      (sharedTab === "field-survey" || sharedTab === "esr") &&
-      (sharedNonMotorType?.toLowerCase() === "engineering" ||
-        sharedNonMotorType?.toLowerCase() === "liability");
+//   const isTabDisabled = (tabName: string, currentStatus: number): boolean => {
+//     const type = nonMotorType?.toLowerCase();
+//     const sharedEngineering =
+//       (sharedTab === "field-survey" || sharedTab === "esr") &&
+//       (sharedNonMotorType?.toLowerCase() === "engineering" ||
+//         sharedNonMotorType?.toLowerCase() === "liability");
 
-    console.log(
-      "[MiscTabBar] Checking tab:",
-      tabName,
-      currentStatus,
-      type,
-      "sharedEngineering:",
-      isSharedEngineeringLink,
-    );
+//     console.log(
+//       "[MiscTabBar] Checking tab:",
+//       tabName,
+//       currentStatus,
+//       type,
+//       "sharedEngineering:",
+//       isSharedEngineeringLink,
+//     );
 
-    // ============================================================
-    // SHARED ENGINEERING LINK
-    // ============================================================
-    // A Field Survey / ESR shared link already identifies the
-    // Engineering workflow and should not be blocked by the
-    // normal currentStatus progression.
-    if (isSharedEngineeringLink) {
-      return false;
-    }
+//     // Live Verification is available across all claim modules/tabs
+//     // (Cattle, Fire, Engineering, Marine, PI/Valuation, Motor).
+//     if (tabName === "Live Verification") {
+//       return false;
+//     }
 
-    if (tabName === "Valuation") {
-      return caseType !== "Valuation";
-    }
+//     // ============================================================
+//     // SHARED ENGINEERING LINK
+//     // ============================================================
+//     // A Field Survey / ESR shared link already identifies the
+//     // Engineering workflow and should not be blocked by the
+//     // normal currentStatus progression.
+//     if (isSharedEngineeringLink) {
+//       return false;
+//     }
+
+//     if (tabName === "Valuation") {
+//       return caseType !== "Valuation";
+//     }
 
 
-// Only unlock Cattle workflow when user selects Open Case Anyway
-// Open only Incident Detail for Cattle when photo upload is bypassed
-if (
-  isCattleCase &&
-  cattlePhotoUploadBypassed &&
-  tabName === "Incident detail"
-) {
+// // Only unlock Cattle workflow when user selects Open Case Anyway
+// // Open only Incident Detail for Cattle when photo upload is bypassed
+// if (
+//   isCattleCase &&
+//   cattlePhotoUploadBypassed &&
+//   tabName === "Incident detail"
+// ) {
+//   return false;
+// }
+
+
+//     if (
+//       tabName === "Assessment Details" ||
+//       tabName === "Analysis & Inspection"
+//     ) {
+//       return false;
+//     }
+
+//     // ─────────────────────────────────────────────
+//     // 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "marine") {
+//       if (tabName === "JIR") {
+//         return currentStatus < 12;
+//       }
+
+//       if (tabName === "Preliminary Stage") {
+//         return currentStatus < 15;
+//       }
+//     }
+
+//     // ─────────────────────────────────────────────
+//     // 2. FIRE WORKFLOW RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "fire") {
+//       // Fire sections are available immediately after intimation creation;
+//       // photo/document upload is optional and report readiness enforces content.
+//       return false;
+//     }
+
+//     // ─────────────────────────────────────────────
+//     // 3. GLOBAL UNLOCKS
+//     // ─────────────────────────────────────────────
+//     if (currentStatus === 26 || currentStatus === 34) {
+//       return false;
+//     }
+
+//     // ─────────────────────────────────────────────
+//     // 3. ENGINEERING / LIABILITY RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "engineering" || type === "liability") {
+//       const engineeringAccessMap: Record<string, number> = {
+//         Intimation: 1,
+//         "Field Survey": 12,
+//         ESR: 35,
+//         "Preliminary Stage": 36,
+//         Assessment: 36,
+//         "Live Verification": 1,
+//         Conclusion: 39,
+//         Annexure: 39,
+//         "Report Generation": 39,
+//       };
+
+//       const reqStatus = engineeringAccessMap[tabName];
+
+//       if (reqStatus === undefined) return false;
+
+//       return currentStatus < reqStatus;
+//     }
+
+//     // ─────────────────────────────────────────────
+//     // 4. DEFAULT WORKFLOW FALLBACK MAP
+//     // ─────────────────────────────────────────────
+//     const tabAccessMap: Record<string, number> = {
+//       Intimation: 1,
+//       "Incident detail": 12,
+//       "Preliminary Stage": 34,
+//       Assessment: 36,
+//       Conclusion: 39,
+//       Procedure: 39,
+//       Schedule: 39,
+//       "General Details": 39,
+//       "Live Verification": 1,
+//       Annexure: 39,
+//       "Report Generation": 39,
+//     };
+
+//     const requiredStatus = tabAccessMap[tabName];
+
+//     if (!requiredStatus) return true;
+
+//     return currentStatus < requiredStatus;
+//   };
+  
+// All visible tabs are always accessible.
+const isTabDisabled = (
+  _tabName: string,
+  _currentStatus: number
+): boolean => {
   return false;
-}
+};
+// // Marine: Open only Field Survey (UI tab is Incident detail)
+// if (
+//   cattlePhotoUploadBypassed &&
+//   selectedCase?.dashboardType === "marine" &&
+//   _tabName === "Incident detail"
+// ) {
+//   return false;
+// }
 
+// // Engineering: Open only Field Survey
+// if (
+//   cattlePhotoUploadBypassed &&
+//   selectedCase?.dashboardType === "engineering" &&
+//   _tabName === "Field Survey"
+// ) {
+//   return false;
+// }
 
-    if (
-      tabName === "Assessment Details" ||
-      tabName === "Analysis & Inspection"
-    ) {
-      return false;
-    }
+//     if (
+//       _tabName === "Assessment Details" ||
+//       tabName === "Analysis & Inspection"
+//     ) {
+//       return false;
+//     }
 
-    // ─────────────────────────────────────────────
-    // 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES
-    // ─────────────────────────────────────────────
-    if (type === "marine") {
-      if (tabName === "JIR") {
-        return currentStatus < 12;
-      }
+//     // ─────────────────────────────────────────────
+//     // 1. MARINE JIR SPECIFIC LOCKING ENGINE RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "marine") {
+//       if (tabName === "JIR") {
+//         return currentStatus < 12;
+//       }
 
-      if (tabName === "Preliminary Stage") {
-        return currentStatus < 15;
-      }
-    }
+//       if (tabName === "Preliminary Stage") {
+//         return currentStatus < 15;
+//       }
+//     }
 
-    // ─────────────────────────────────────────────
-    // 2. GLOBAL UNLOCKS
-    // ─────────────────────────────────────────────
-    if (currentStatus === 26 || currentStatus === 34) {
-      return false;
-    }
+//     // ─────────────────────────────────────────────
+//     // 2. FIRE WORKFLOW RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "fire") {
+//       // Fire sections are available immediately after intimation creation;
+//       // photo/document upload is optional and report readiness enforces content.
+//       return false;
+//     }
 
-    // ─────────────────────────────────────────────
-    // 3. ENGINEERING / LIABILITY RULES
-    // ─────────────────────────────────────────────
-    if (type === "engineering" || type === "liability") {
-      const engineeringAccessMap: Record<string, number> = {
-        Intimation: 1,
-        "Field Survey": 12,
-        ESR: 35,
-        "Preliminary Stage": 36,
-        Assessment: 36,
-        "Live Verification": 1,
-        Conclusion: 39,
-        Annexure: 39,
-        "Report Generation": 39,
-      };
+//     // ─────────────────────────────────────────────
+//     // 3. GLOBAL UNLOCKS
+//     // ─────────────────────────────────────────────
+//     if (currentStatus === 26 || currentStatus === 34) {
+//       return false;
+//     }
 
-      const reqStatus = engineeringAccessMap[tabName];
+//     // ─────────────────────────────────────────────
+//     // 3. ENGINEERING / LIABILITY RULES
+//     // ─────────────────────────────────────────────
+//     if (type === "engineering" || type === "liability") {
+//       const engineeringAccessMap: Record<string, number> = {
+//         Intimation: 1,
+//         "Field Survey": 12,
+//         ESR: 35,
+//         "Preliminary Stage": 36,
+//         Assessment: 36,
+//         "Live Verification": 1,
+//         Conclusion: 39,
+//         Annexure: 39,
+//         "Report Generation": 39,
+//       };
 
-      if (reqStatus === undefined) return false;
+//       const reqStatus = engineeringAccessMap[tabName];
 
-      return currentStatus < reqStatus;
-    }
+//       if (reqStatus === undefined) return false;
 
-    // ─────────────────────────────────────────────
-    // 4. DEFAULT WORKFLOW FALLBACK MAP
-    // ─────────────────────────────────────────────
-    const tabAccessMap: Record<string, number> = {
-      Intimation: 1,
-      "Incident detail": 12,
-      "Preliminary Stage": 34,
-      Assessment: 36,
-      Conclusion: 39,
-      Procedure: 39,
-      Schedule: 39,
-      "General Details": 39,
-      "Live Verification": 1,
-      Annexure: 39,
-      "Report Generation": 39,
-    };
+//       return currentStatus < reqStatus;
+//     }
 
-    const requiredStatus = tabAccessMap[tabName];
+//     // ─────────────────────────────────────────────
+//     // 4. DEFAULT WORKFLOW FALLBACK MAP
+//     // ─────────────────────────────────────────────
+//     const tabAccessMap: Record<string, number> = {
+//       Intimation: 1,
+//       "Incident detail": 12,
+//       "Preliminary Stage": 34,
+//       Assessment: 36,
+//       Conclusion: 39,
+//       Procedure: 39,
+//       Schedule: 39,
+//       "General Details": 39,
+//       "Live Verification": 1,
+//       Annexure: 39,
+//       "Report Generation": 39,
+//     };
 
-    if (!requiredStatus) return true;
+//     const requiredStatus = tabAccessMap[tabName];
 
-    return currentStatus < requiredStatus;
-  };
+//     if (!requiredStatus) return true;
+
+//     return currentStatus < requiredStatus;
+//   };
   const getTabIcon = (tabName: string) => {
     const iconMap: Record<string, any> = {
       Intimation: FileText,
@@ -291,12 +414,14 @@ if (
       "Field Survey": AlertCircle,
       JIR: ClipboardCheck,
       ESR: FileText,
+      FSR: FileText,
       "Preliminary Stage": ClipboardCheck,
       Procedure: FileCheck,
       "General Details": Info,
       Assessment: Calculator,
       "Live Verification": Video,
       Conclusion: FileSpreadsheet,
+      Schedule: FileSpreadsheet,
       Annexure: Paperclip,
       "Report Generation": FilePlus2,
     };

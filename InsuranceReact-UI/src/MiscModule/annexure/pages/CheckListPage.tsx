@@ -39,6 +39,7 @@ interface CheckListPageProps {
   onFieldChange: (fieldId: string, value: string) => void;
   onFormatUpdate: () => void;
   readOnly?: boolean; // ADD THIS
+  moduleType?: "cattle" | "fire";
 }
 
 export interface CheckListPageRef {
@@ -52,32 +53,7 @@ export interface CheckListPageRef {
     officeUse: string;
     rows: ChecklistRow[];
   };
-  loadCheckListData: (data: {
-    insuredName: string;
-    address: string;
-    contactNo: string;
-    dateTimeOfLoss: string;
-    investigator: string;
-    officeContent: string;
-    claimIntimation: boolean;
-    policy: boolean;
-    healthCertificate: boolean;
-    insuredStatement: boolean;
-    kyc: boolean;
-    neft: boolean;
-    bankLetter: boolean;
-    claimForm: boolean;
-    treatmentHistory: boolean;
-    postMortemReport: boolean;
-    valuationReport: boolean;
-    panchnama: boolean;
-    fir: boolean;
-    dischargeVoucher: boolean;
-    scCertificate: boolean;
-    tagNo: boolean;
-    photoVideoCarcass: boolean;
-    relevantEvidenceDocuments: boolean;
-  }) => void;
+  loadCheckListData: (data: any) => void;
 }
 
 // Default checklist items
@@ -102,6 +78,27 @@ const defaultRows = [
   ["Relevant Evidence / Documents", "संबंधित प्रमाण / दस्तावेज़"]
 ];
 
+const fireDefaultRows = [
+  ["Claim Intimation", "दावा सूचना"],
+  ["Policy Copy", "पॉलिसी प्रति", "(Complete)", "(पूर्ण)"],
+  ["Claim Form", "दावा फॉर्म"],
+  ["FIR / Fire Brigade Report", "एफआईआर / फायर ब्रिगेड रिपोर्ट", "(if any)", "(यदि कोई हो)"],
+  ["Panchnama / Loss Assessment", "पंचनामा / हानि मूल्यांकन"],
+  ["Survey Report / FSR", "सर्वे रिपोर्ट / एफएसआर"],
+  ["Stock Register / Books of Accounts", "स्टॉक रजिस्टर / लेखा पुस्तकें"],
+  ["Purchase Invoices / Bills", "खरीद चालान / बिल"],
+  ["Balance Sheet / Profit & Loss", "बैलेंस शीट / लाभ-हानि खाता"],
+  ["Property / Asset Valuation Report", "संपत्ति / परिसंपत्ति मूल्यांकन रिपोर्ट"],
+  ["Photographs / Video of Loss", "हानि के फोटो / वीडियो"],
+  ["Salvage Statement", "साल्वेज विवरण"],
+  ["Repair / Reinstatement Estimate", "मरम्मत / पुनर्स्थापन अनुमान"],
+  ["KYC", "KYC", "(PAN / AADHAAR)", "(PAN / आधार)"],
+  ["NEFT", "NEFT", "(Bank A/c No. & IFSC)", "(बैंक खाता संख्या एवं IFSC)"],
+  ["Discharge Voucher", "डिस्चार्ज वाउचर"],
+  ["Subrogation / Recovery Documents", "सबरोगेशन / रिकवरी दस्तावेज", "(if any)", "(यदि कोई हो)"],
+  ["Relevant Evidence / Documents", "संबंधित प्रमाण / दस्तावेज़"],
+];
+
 interface ChecklistRow {
   index: number;
   english: string;
@@ -112,9 +109,10 @@ interface ChecklistRow {
 }
 
 const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<CheckListPageRef, CheckListPageProps>((
-  { onFieldChange, onFocus, currentFocusedElement, readOnly = false },
+  { onFieldChange, onFocus, currentFocusedElement, readOnly = false, moduleType = "cattle" },
   ref
 ) => {
+  const isFire = moduleType === "fire";
   // ===== GET URL PARAMS =====
   const { refNo } = useParams<{ refNo: string }>();
   const decodedRefNo = refNo ? decodeURIComponent(refNo) : '';
@@ -155,14 +153,16 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
   });
 
   const [investigator, setInvestigator] = useState('');
-  const [officeUse, setOfficeUse] = useState('1. Claim verified by: John Smith');
+  const [officeUse, setOfficeUse] = useState(
+    isFire ? '' : '1. Claim verified by: John Smith',
+  );
 
   // Letterhead HTML state
   const [letterheadHtml, setLetterheadHtml] = useState('');
 
   // Checklist rows state
   const [rows, setRows] = useState<ChecklistRow[]>(() => {
-    return defaultRows.map((row, index) => ({
+    return (isFire ? fireDefaultRows : defaultRows).map((row, index) => ({
       index: index + 1,
       english: row[0],
       hindi: row[1],
@@ -250,12 +250,40 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
       console.log('[CheckListPage] loadCheckListData() called');
       console.log('[CheckListPage] Data to load:', data);
 
-      setInsuredName(data.insuredName);
-      setAddress(data.address);
-      setContactNo(data.contactNo);
-      setDateTimeOfLoss(data.dateTimeOfLoss);
-      setInvestigator(data.investigator);
-      setOfficeUse(data.officeContent);
+      setInsuredName(data.insuredName ?? '');
+      setAddress(data.address ?? '');
+      setContactNo(data.contactNo ?? '');
+      setDateTimeOfLoss(data.dateTimeOfLoss ?? '');
+      setInvestigator(data.investigator ?? '');
+      setOfficeUse(data.officeUse ?? data.officeContent ?? '');
+
+      if (Array.isArray(data.rows)) {
+        setRows((prevRows) => {
+          if (prevRows.length === data.rows.length) {
+            return prevRows.map((row, i) => ({
+              ...row,
+              english: data.rows[i]?.english ?? row.english,
+              hindi: data.rows[i]?.hindi ?? row.hindi,
+              englishNote: data.rows[i]?.englishNote ?? row.englishNote,
+              hindiNote: data.rows[i]?.hindiNote ?? row.hindiNote,
+              state: ([0, 1, 2].includes(Number(data.rows[i]?.state))
+                ? Number(data.rows[i].state)
+                : 0) as 0 | 1 | 2,
+            }));
+          }
+          return data.rows.map((row: any, i: number) => ({
+            index: i + 1,
+            english: row.english || '',
+            hindi: row.hindi || '',
+            englishNote: row.englishNote,
+            hindiNote: row.hindiNote,
+            state: ([0, 1, 2].includes(Number(row.state))
+              ? Number(row.state)
+              : 0) as 0 | 1 | 2,
+          }));
+        });
+        return;
+      }
 
       // Map checklist row names to API field names (camelCase format)
       const fieldNameMap: Record<string, keyof typeof data> = {
@@ -494,11 +522,15 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
         console.log('[CheckListPage] Logo base64 available:', !!logoBase64);
         console.log('[CheckListPage] Logo base64 length:', logoBase64 ? logoBase64.length : 0);
 
+        //kishore start 21-12-2026
         if (logoBase64) {
-          const logoPlaceholderRegex = /<span[^>]*>Company Logo<br \/>\(130x130px\)<\/span>/i;
+          const logoSrc = logoBase64.startsWith('data:')
+            ? logoBase64
+            : `data:image/png;base64,${logoBase64}`;
+          const logoPlaceholderRegex = /<span[^>]*>Company Logo<br\s*\/?>\(130x130px\)<\/span>/i;
           const logoImageTag = `
     <img
-      src="data:image/png;base64,${logoBase64}"
+      src="${logoSrc}"
       alt="Company Logo"
       style="
         width: 130px;
@@ -854,6 +886,81 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
           background: rgba(59, 130, 246, 0.02);
         }
 
+        /* Fire-only compact sizing (Cattle stays 100% original) */
+        .fire-compact .checklist-content {
+          padding-top: 1mm;
+        }
+
+        .fire-compact .info-table {
+          margin-bottom: 1.5mm;
+          font-size: 8.5pt;
+        }
+
+        .fire-compact .info-table td {
+          padding: 1.5px 5px;
+          height: 18px;
+        }
+
+        .fire-compact .info-label {
+          font-size: 9pt;
+        }
+
+        .fire-compact .info-field input {
+          font-size: 9.5pt;
+          padding: 0 3px;
+        }
+
+        .fire-compact .checklist-title {
+          font-size: 12.5pt;
+          margin: 1.5mm 0;
+        }
+
+        .fire-compact .checklist-table th,
+        .fire-compact .checklist-table td {
+          height: 19px;
+        }
+
+        .fire-compact .english-col,
+        .fire-compact .hindi-col {
+          padding: 1px 5px !important;
+        }
+
+        .fire-compact .row-content {
+          line-height: 1.1;
+          font-size: 8.2pt;
+        }
+
+        .fire-compact .tri-checkbox {
+          width: 17px;
+          height: 17px;
+          font-size: 10px;
+        }
+
+        .fire-compact .office-use {
+          min-height: 44px;
+          margin-top: 1.5mm;
+          padding: 4px 6px;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .fire-compact .office-label {
+          position: static;
+          white-space: nowrap;
+          font-size: 9pt;
+          line-height: 1.2;
+          padding: 0;
+          margin: 0;
+        }
+
+        .fire-compact .office-content {
+          min-height: 24px;
+          font-size: 9pt;
+          line-height: 1.25;
+          padding: 0;
+        }
+
         .info-table tr:hover .info-field {
           background: #fffbf0;
         }
@@ -878,7 +985,7 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
         </div>
 
         {/* Checklist Content */}
-        <div className="checklist-page-wrapper">
+        <div className={`checklist-page-wrapper ${isFire ? 'fire-compact' : ''}`}>
           <div className="checklist-content" ref={checklistContentRef}>
             {/* Information Table */}
             <table className="info-table">
@@ -942,7 +1049,9 @@ const CheckListPage: React.FC<CheckListPageProps> = React.memo(React.forwardRef<
             </table>
 
             {/* Title - No Border Below */}
-            <div className="checklist-title">CATTLE-CLAIM CHECKLIST</div>
+            <div className="checklist-title">
+              {isFire ? 'FIRE-CLAIM CHECKLIST' : 'CATTLE-CLAIM CHECKLIST'}
+            </div>
 
             {/* Checklist Table */}
             <table className="checklist-table">

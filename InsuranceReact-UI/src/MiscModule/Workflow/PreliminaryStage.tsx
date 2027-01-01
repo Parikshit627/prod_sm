@@ -106,8 +106,27 @@ import FireAboutPolicyPage, {
 import FireAboutLossPage, {
   FireAboutLossPageRef,
 } from "../PreliminaryStageTabs/FireAboutLossPage"; //abhi
-
+import { firePreliminaryService } from "../services/fire-preliminary-service";
+import {
+  loadFireFieldSurveyPrefill,
+  overlayNonEmpty,
+} from "../helperFunction/fireFieldSurveyPrefill";
 const CURRENT_REPORT_ID = "preliminary-stage-001";
+
+const FIRE_LOSS_DEFAULTS = {
+  initialInformation:
+    "<p>The insured holds the captioned Fire policy covering the subject matter at the reported place of loss. The policy was in force on the date of loss. The operative peril and coverage are recorded in the Policy Verification section.</p><p>On the reported date of loss, a fire incident occurred at the insured premises. The insured intimated the loss and the undersigned surveyed the premises, verified the damaged property and reviewed the available records.</p>",
+  assetDescription:
+    "<p>The affected property comprises building, plant &amp; machinery, stock and contents as per the policy schedule. Damage was verified against purchase invoices, fixed asset register, stock statements and site photographs.</p>",
+  lorRequirements: [
+    { left: "Policy copy with schedule and endorsements", right: "Claim form" },
+    { left: "FIR / police complaint (if applicable)", right: "Fire brigade report / attendance certificate" },
+    { left: "Panchnama / spot survey report", right: "Photographs and video evidence" },
+    { left: "Purchase invoices / fixed asset register", right: "Stock statements / stock register / GST returns" },
+    { left: "Repair estimates / OEM report", right: "Salvage segregation statement" },
+    { left: "Previous loss history", right: "Any other relevant document" },
+  ],
+};
 
 type PrelimRequiredField = { key: string; label: string };
 
@@ -193,7 +212,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   );
   const type = nonMotorType?.toLowerCase();
 
-  const showCommunication = type === "marine" || type === "liability";
+  const showCommunication = type === "marine" || type === "liability" || type === "fire" ;
   const [surveyorName, setSurveyorName] = useState("");
 
   const computedTabs = useMemo(() => {
@@ -343,6 +362,10 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           break;
         default:
       }
+      if (activeTab === "about-loss" && aboutLossPageRef.current) {
+  await aboutLossPageRef.current.waitForImageReady();
+}
+
       let completeHtml = await generateHtmlWithInlineStyles(
         printContentRef.current,
         pageTitle,
@@ -512,9 +535,10 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
   }, [activeTab, cattleIntimationGenId]);
 
   useAutoGenerateReport(
-    printDocument,
-    activeTab,
-    setActiveTab,
+  printDocument,
+  activeTab,
+  setActiveTab,
+  nonMotorType !== "fire" &&
     !(
       activeTab === "about-claim"
         ? !aboutClaimDataLoaded
@@ -524,7 +548,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
             ? !aboutLossDataLoaded
             : false
     ),
-  );
+);
 
   const handleSave = useCallback(() => {
     if (isCattlePrelim) {
@@ -616,9 +640,23 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
         },
       };
       toast.info("Saving about claim data...", { duration: 2000 });
-      miscSurveyWizardService
-        .saveAboutClaim(apiPayload)
+      const aboutClaimSave =
+        nonMotorType === "fire"
+          ? firePreliminaryService.saveAboutClaim({
+              ...apiPayload,
+              metaData: {
+                formVersion: "fire-v1",
+                companyGenId,
+                intimationGenId: parseInt(cattleIntimationGenId, 10),
+              },
+            })
+          : miscSurveyWizardService.saveAboutClaim(apiPayload);
+      aboutClaimSave
         .then((response) => {
+          if (response?.httpStatus && response.httpStatus !== "OK") {
+            toast.error(response.message || "Failed to save about claim data.");
+            return;
+          }
           const lossDataPayload: {
             actualTimeOfLoss?: string;
             lossRevealedDate?: string;
@@ -763,6 +801,34 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
             setIsSaving(false);
           });
       }
+
+      else if (nonMotorType === "fire" && aboutPolicyPageRef.current) {
+  const firePolicyApiPayload = aboutPolicyPageRef.current.getFormData();
+  setIsSaving(true);
+  toast.info("Saving Fire policy details...", { duration: 2000 });
+  firePreliminaryService
+    .saveAboutPolicy({
+      data: firePolicyApiPayload.data,
+      metadata: {
+        formVersion: "fire-v1",
+        companyGenId,
+        intimationGenId: parseInt(cattleIntimationGenId, 10),
+      },
+    })
+    .then((response) => {
+      if (response?.httpStatus === "OK") {
+        toast.success("Fire policy details saved successfully!");
+        dispatch(incrementStatusRefreshTrigger());
+      } else {
+        toast.error(response?.message || "Failed to save Fire policy details");
+      }
+    })
+    .catch((error) => {
+      console.error("[PreliminaryStage] Fire policy save error:", error);
+      toast.error("Failed to save Fire policy details. Please try again.");
+    })
+    .finally(() => setIsSaving(false));
+}
       // ====================================================================
       // BRANCH B: CATTLE POLICY PERSISTENCE (Pristine Fallback)
       // ====================================================================
@@ -951,9 +1017,23 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           },
         };
         toast.info("Saving about loss data...", { duration: 2000 });
-        miscSurveyWizardService
-          .saveAboutLoss(saveAboutLossPayload)
+        const aboutLossSave =
+          nonMotorType === "fire"
+            ? firePreliminaryService.saveAboutLoss({
+                ...saveAboutLossPayload,
+                metaData: {
+                  formVersion: "fire-v1",
+                  companyGenId,
+                  intimationGenId: parseInt(cattleIntimationGenId, 10),
+                },
+              })
+            : miscSurveyWizardService.saveAboutLoss(saveAboutLossPayload);
+        aboutLossSave
           .then((response) => {
+            if (response?.httpStatus && response.httpStatus !== "OK") {
+              toast.error(response.message || "Failed to save about loss data.");
+              return;
+            }
             toast.success("About loss data saved successfully to backend!", {
               duration: 3000,
             });
@@ -977,7 +1057,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
       (communicationPageRef.current || engineeringCommunicationPageRef.current)
     ) {
       const communicationData =
-        nonMotorType === "liability"
+        type === "liability" || type === "fire"
           ? engineeringCommunicationPageRef.current?.getFormData()
           : communicationPageRef.current?.getFormData();
 
@@ -1185,9 +1265,13 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           : { cattleIntimationGenId: parseInt(cattleIntimationGenId, 10) };
       console.log("nonMotorType =", nonMotorType);
       const apiCall =
-        nonMotorType === "marine" || nonMotorType === "liability"
-          ? miscPreliminaryService.getMarineAboutPolicy(request)
-          : miscPreliminaryService.getCattleAboutPolicy(request);
+  nonMotorType === "marine" || nonMotorType === "liability"
+    ? miscPreliminaryService.getMarineAboutPolicy(request)
+    : nonMotorType === "fire"
+      ? firePreliminaryService.getAboutPolicy(
+          parseInt(cattleIntimationGenId, 10),
+        )
+      : miscPreliminaryService.getCattleAboutPolicy(request);
       apiCall
         .then(async (response) => {
           let cattleCoordinatesData = null;
@@ -1251,6 +1335,16 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   cattleCoordinatesData.address;
               }
             }
+            
+            if (nonMotorType?.toLowerCase() === "fire") {
+  const prefill = await loadFireFieldSurveyPrefill(
+    parseInt(cattleIntimationGenId, 10),
+  );
+  Object.assign(
+    transformedData,
+    overlayNonEmpty(transformedData, prefill.policy),
+  );
+}
             setAboutPolicyData(transformedData);
             setFieldData((prev) => ({
               ...prev,
@@ -1546,7 +1640,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
           };
 
           setTimeout(() => {
-            if (type === "liability") {
+            if (type === "liability" || type === "fire") {
               engineeringCommunicationPageRef.current?.setFormData(
                 transformedData as EngineeringCommunicationFormData,
               );
@@ -1846,17 +1940,6 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   ref={aboutClaimPageRef}
                   readOnly={readOnly}
                 />
-              ) : nonMotorType?.toLowerCase() === "fire" ? ( //abhi
-                <FireAboutClaimPage
-                  fieldData={fieldData}
-                  currentFocusedElement={currentFocusedElement}
-                  onFocus={setCurrentFocusedElement}
-                  onFieldChange={handleFieldChange}
-                  onFormatUpdate={updateFormatStates}
-                  surveyId={surveyId}
-                  ref={aboutClaimPageRef}
-                  readOnly={readOnly}
-                />
               ) : (
                 <AboutClaimPage
                   fieldData={fieldData}
@@ -1896,21 +1979,6 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   ref={aboutPolicyEngineeringPageRef}
                   readOnly={readOnly}
                 />
-              ) : nonMotorType?.toLowerCase() === "fire" ? ( //abhi
-                <FireAboutPolicyPage
-                  uuid={surveyId}
-                  fieldData={fieldData as any}
-                  currentFocusedElement={currentFocusedElement}
-                  onFocus={setCurrentFocusedElement}
-                  onFieldChange={handleFieldChange}
-                  onFormatUpdate={updateFormatStates}
-                  referenceNo={surveyId}
-                  refreshTrigger={refreshAboutPolicy}
-                  cattleintimationgenid={Number(cattleIntimationGenId)}
-                  tagNo={fieldData["asset-in-proposal"] || ""}
-                  ref={fireAboutPolicyPageRef}
-                  readOnly={readOnly}
-                />
               ) : (
                 <AboutPolicyPageNew
                   cattleintimationgenid={cattleIntimationGenId}
@@ -1940,20 +2008,7 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
               />
             )} */}
             {activeTab === "about-loss" &&
-              (nonMotorType?.toLowerCase() === "fire" ? (
-                <FireAboutLossPage
-                  fieldData={fieldData}
-                  currentFocusedElement={currentFocusedElement}
-                  onFocus={setCurrentFocusedElement}
-                  onFieldChange={handleFieldChange}
-                  onFormatUpdate={updateFormatStates}
-                  referenceNo={surveyId}
-                  cattleintimationgenid={Number(cattleIntimationGenId)}
-                  tagNo={fieldData["asset-in-proposal"] || ""}
-                  ref={fireAboutLossPageRef}
-                  readOnly={readOnly}
-                />
-              ) : nonMotorType?.toLowerCase() === "marine" ||
+              (nonMotorType?.toLowerCase() === "marine" ||
                 nonMotorType?.toLowerCase() === "liability" ? (
                 <MarineAboutLoss
                   fieldData={fieldData}
@@ -1977,10 +2032,16 @@ export function PreliminaryStage({ surveyId }: { surveyId: string }) {
                   cattleintimationgenid={cattleIntimationGenId}
                   ref={aboutLossPageRef}
                   readOnly={readOnly}
+                  disableTemplateFetch={
+                    nonMotorType?.toLowerCase() === "fire" ||
+                    new URLSearchParams(window.location.search)
+                      .get("nonMotorType")
+                      ?.toLowerCase() === "fire"
+                  }
                 />
               ))}
             {activeTab === "communication" &&
-              (type === "liability" ? (
+              (type === "liability" || type === "fire" ? (
                 <EngineeringCommunication
                   fieldData={fieldData}
                   currentFocusedElement={currentFocusedElement}

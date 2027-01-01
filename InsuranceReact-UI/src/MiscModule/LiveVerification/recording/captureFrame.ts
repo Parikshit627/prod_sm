@@ -1,12 +1,12 @@
 import { drawEvidenceOverlay, type EvidenceOverlayOptions } from './evidenceOverlay';
 
 /**
- * Fixed portrait photo size for the photo sheet: height 4 : width 3.
- * 1200 x 1600 px keeps the same 3:4 ratio for every capture regardless of the
- * owner camera's native orientation/resolution.
+ * Fixed landscape photo size: width 4 : height 3.
+ * 1600 x 1200 px keeps the same 4:3 landscape ratio for every capture
+ * regardless of the owner camera's native orientation/resolution.
  */
-export const PHOTO_CAPTURE_WIDTH = 1200;
-export const PHOTO_CAPTURE_HEIGHT = 1600;
+export const PHOTO_CAPTURE_WIDTH = 1600;
+export const PHOTO_CAPTURE_HEIGHT = 1200;
 
 export interface CapturedFrame {
   blob: Blob;
@@ -33,7 +33,7 @@ export async function captureVideoFrame(
     throw new Error('Remote video is not ready yet');
   }
 
-  // Center-crop the live frame to the fixed 3:4 (width:height) portrait ratio.
+  // Center-crop the live frame to the fixed 4:3 (width:height) landscape ratio.
   const targetAspect = PHOTO_CAPTURE_WIDTH / PHOTO_CAPTURE_HEIGHT;
   const sourceAspect = sourceWidth / sourceHeight;
   let cropWidth = sourceWidth;

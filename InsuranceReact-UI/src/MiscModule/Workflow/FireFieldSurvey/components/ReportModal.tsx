@@ -30,16 +30,66 @@ function ReportTable({ rows }: { rows: ReportRow[] }) {
   );
 }
 
-export default function ReportModal({ onClose }: { onClose: () => void }) {
+export function ReportPaper({
+  showTimeline = true,
+  inkMode = false,
+}: {
+  showTimeline?: boolean;
+  inkMode?: boolean;
+}) {
   const state = useSurveyState();
-  const [showTimeline, setShowTimeline] = useState(false);
-  const [inkMode, setInkMode] = useState(false);
-
   const basicRows = useMemo(() => buildBasicReportRows(state), [state]);
   const advResult = useMemo(() => buildAdvancedReportRows(state), [state]);
   const advTriggered = useMemo(() => computeAdvancedTrigger(state), [state]);
   const timelineEvents = useMemo(() => buildTimelineEvents(state), [state]);
   const timelineSVG = useMemo(() => buildTimelineSVG(timelineEvents), [timelineEvents]);
+
+  return (
+    <div className={`report-paper${showTimeline ? '' : ' no-timeline'}${inkMode ? ' ink-mode' : ''}`}>
+      <div className="gi-lh">
+        <div className="gi-lh-name">SurveyMaster</div>
+        <div className="gi-lh-subrow">
+          <span className="gi-lh-sub">Fire Ins. Claim</span>
+          <div className="gi-lh-ref-blk"><span className="gi-lh-ref-prefix">Claim Ref</span><span className="gi-lh-ref-num">{state.claim.claimRefNo || '—'}</span></div>
+        </div>
+      </div>
+      <div className="gi-sec-head"><h1>General Information</h1></div>
+
+      <div className="leg-bar basic">
+        <span className="leg-bar-title">📋&ensp;Basic Survey</span>
+        <span className="leg-bar-detail">{state.claim.insuredName || ''}{state.claim.insuredName ? ' · ' : ''}{state.ps01 || 'Peril not set'}</span>
+      </div>
+      <ReportTable rows={basicRows} />
+
+      <div className="leg-bar adv">
+        <span className="leg-bar-title">🛡️&ensp;Advanced Survey</span>
+        <span className="leg-bar-detail">{advTriggered.length ? advTriggered.length + ' trigger reason(s)' : 'Not auto-triggered'}</span>
+      </div>
+      {advResult.emptyNote
+        ? <p style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 2px' }}>{advResult.emptyNote}</p>
+        : <ReportTable rows={advResult.rows} />}
+
+      <div className="tl-section">
+        <div className="tl-head"><h3>Claim Timeline</h3></div>
+        {timelineSVG
+          ? <div dangerouslySetInnerHTML={{ __html: timelineSVG }} />
+          : <p style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', padding: '14px 0' }}>Complete date fields in the survey (Date of Loss, FIR, Brigade times, Estimated Restart, etc.) to generate this timeline.</p>}
+        <div className="tl-legend">
+          <div className="tl-li"><div className="tl-dot" style={{ background: '#0b7285' }}></div>Pre-Loss Context</div>
+          <div className="tl-li"><div className="tl-dot" style={{ background: '#b91c1c' }}></div>Loss Event</div>
+          <div className="tl-li"><div className="tl-dot" style={{ background: '#5b21b6' }}></div>Immediate Response</div>
+          <div className="tl-li"><div className="tl-dot" style={{ background: '#1a6b3a' }}></div>Post-Event / Recovery</div>
+        </div>
+      </div>
+
+      <div className="gi-foot"><span>SURVEYMASTER</span><span className="gi-foot-ref">{state.claim.claimRefNo || '—'}</span><span>Field Survey · General Information</span></div>
+    </div>
+  );
+}
+
+export default function ReportModal({ onClose }: { onClose: () => void }) {
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [inkMode, setInkMode] = useState(false);
 
   const [printHintShown, setPrintHintShown] = useState(false);
   const printReport = () => {
@@ -73,46 +123,9 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
             <button className="report-close-btn" onClick={onClose}>✕</button>
           </div>
         </div>
-        <div className={`report-paper${showTimeline ? '' : ' no-timeline'}${inkMode ? ' ink-mode' : ''}`}>
-          <div className="gi-lh">
-            <div className="gi-lh-name">SurveyMaster</div>
-            <div className="gi-lh-subrow">
-              <span className="gi-lh-sub">Fire Ins. Claim</span>
-              <div className="gi-lh-ref-blk"><span className="gi-lh-ref-prefix">Claim Ref</span><span className="gi-lh-ref-num">{state.claim.claimRefNo || '—'}</span></div>
-            </div>
-          </div>
-          <div className="gi-sec-head"><h1>General Information</h1></div>
-
-          <div className="leg-bar basic">
-            <span className="leg-bar-title">📋&ensp;Basic Survey</span>
-            <span className="leg-bar-detail">{state.claim.insuredName || ''}{state.claim.insuredName ? ' · ' : ''}{state.ps01 || 'Peril not set'}</span>
-          </div>
-          <ReportTable rows={basicRows} />
-
-          <div className="leg-bar adv">
-            <span className="leg-bar-title">🛡️&ensp;Advanced Survey</span>
-            <span className="leg-bar-detail">{advTriggered.length ? advTriggered.length + ' trigger reason(s)' : 'Not auto-triggered'}</span>
-          </div>
-          {advResult.emptyNote
-            ? <p style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 2px' }}>{advResult.emptyNote}</p>
-            : <ReportTable rows={advResult.rows} />}
-
-          <div className="tl-section">
-            <div className="tl-head"><h3>Claim Timeline</h3></div>
-            {timelineSVG
-              ? <div dangerouslySetInnerHTML={{ __html: timelineSVG }} />
-              : <p style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', padding: '14px 0' }}>Complete date fields in the survey (Date of Loss, FIR, Brigade times, Estimated Restart, etc.) to generate this timeline.</p>}
-            <div className="tl-legend">
-              <div className="tl-li"><div className="tl-dot" style={{ background: '#0b7285' }}></div>Pre-Loss Context</div>
-              <div className="tl-li"><div className="tl-dot" style={{ background: '#b91c1c' }}></div>Loss Event</div>
-              <div className="tl-li"><div className="tl-dot" style={{ background: '#5b21b6' }}></div>Immediate Response</div>
-              <div className="tl-li"><div className="tl-dot" style={{ background: '#1a6b3a' }}></div>Post-Event / Recovery</div>
-            </div>
-          </div>
-
-          <div className="gi-foot"><span>SURVEYMASTER</span><span className="gi-foot-ref">{state.claim.claimRefNo || '—'}</span><span>Field Survey · General Information</span></div>
-        </div>
+        <ReportPaper showTimeline={showTimeline} inkMode={inkMode} />
       </div>
     </div>
   );
 }
+

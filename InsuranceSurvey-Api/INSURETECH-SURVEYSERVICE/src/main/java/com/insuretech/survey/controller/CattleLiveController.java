@@ -57,13 +57,27 @@ public class CattleLiveController {
 
 	@GetMapping("/sessions")
 	public ResponseModel listSessions(@RequestParam Long cattleIntimationGenId,
-			@RequestParam String companyGenId) {
+			@RequestParam String companyGenId,
+			@RequestParam(required = false) String claimType) {
 		try {
-			log.info("Request : Listing cattle live verification sessions for cattleIntimationGenId : {}",
-					cattleIntimationGenId);
-			return cattleLiveVerificationService.listSessions(cattleIntimationGenId, companyGenId);
+			log.info("Request : Listing live verification sessions for claimId : {}, claimType : {}",
+					cattleIntimationGenId, claimType);
+			return cattleLiveVerificationService.listSessions(cattleIntimationGenId, companyGenId, claimType);
 		} catch (Exception e) {
-			log.error("Error while listing cattle live verification sessions : {}", e.getMessage());
+			log.error("Error while listing live verification sessions : {}", e.getMessage());
+			return error(e);
+		}
+	}
+
+	@GetMapping("/claim-info")
+	public ResponseModel claimInfo(@RequestParam(required = false) Long claimId,
+			@RequestParam(required = false) String claimType,
+			@RequestParam(required = false) String companyGenId,
+			@RequestParam(required = false) String referenceNo) {
+		try {
+			return cattleLiveVerificationService.claimInfo(claimType, claimId, companyGenId, referenceNo);
+		} catch (Exception e) {
+			log.error("Error while fetching live verification claim info : {}", e.getMessage());
 			return error(e);
 		}
 	}

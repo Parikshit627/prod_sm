@@ -43,3 +43,4 @@ export default function ShareModal({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
+

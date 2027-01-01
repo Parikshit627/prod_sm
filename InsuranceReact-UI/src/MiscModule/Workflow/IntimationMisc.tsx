@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import {
   useLocation,
   useParams,
@@ -22,6 +22,7 @@ import {
   ChevronUp,
   AlertTriangle,
   Clock,
+  CalendarDays,
   Download,
   Save,
   Edit,
@@ -93,7 +94,98 @@ const toCattleDate = (value?: string): string => {
 
   return "";
 };
+// DD/MM/YYYY -> YYYY-MM-DD (native date picker)
+const toDatePickerValue = (value?: string): string => {
+  if (!value) return "";
 
+  const parts = value.split("/");
+  if (parts.length === 3) {
+    const [day, month, year] = parts;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+
+  // Already in YYYY-MM-DD format
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  return "";
+};
+
+// YYYY-MM-DD -> DD/MM/YYYY (existing form/API format)
+const fromDatePickerValue = (value: string): string => {
+  if (!value) return "";
+
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
+};
+interface DateInputProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  hasError?: boolean;
+}
+
+const DateInput = ({
+  id,
+  value,
+  onChange,
+  onBlur,
+  hasError,
+}: DateInputProps) => {
+  const pickerRef = useRef<HTMLInputElement>(null);
+
+  const openCalendar = () => {
+    const picker = pickerRef.current;
+    if (!picker) return;
+
+    if (picker.showPicker) {
+      picker.showPicker();
+    } else {
+      picker.click();
+    }
+  };
+
+  return (
+    <div className="relative w-full">
+      <Input
+        id={id}
+        type="text"
+        placeholder="DD/MM/YYYY"
+        inputMode="numeric"
+        maxLength={10}
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        className={`border-2 bg-white dark:bg-slate-900 pr-11 text-center ${
+          hasError
+            ? "border-red-500 bg-red-50 dark:bg-red-950/20"
+            : "border-slate-300 dark:border-slate-600 hover:border-slate-400"
+        } text-gray-900 dark:text-slate-100`}
+      />
+
+      <input
+        ref={pickerRef}
+        type="date"
+        value={toDatePickerValue(value)}
+        onChange={(e) =>
+          onChange(fromDatePickerValue(e.target.value))
+        }
+        className="absolute right-0 top-0 w-10 h-full opacity-0 cursor-pointer"
+        tabIndex={-1}
+      />
+
+      <button
+        type="button"
+        onClick={openCalendar}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-300"
+      >
+        <CalendarDays size={19} />
+      </button>
+    </div>
+  );
+};
 const datesFromPeriod = (value?: string): string[] => {
   const matches =
     (value || "").match(
@@ -276,58 +368,65 @@ export function IntimationMisc({
     if (!data.policyEnd) fail("policyEnd", "Policy End is required");
     if (!data.policyTime) fail("policyTime", "Policy Time is required");
 
-   // Insured Mobile - Required
-if (!data.insuredMobile?.trim()) {
-  fail("insuredMobile", "Mobile No. is required");
-} else if (!/^[6-9]\d{9}$/.test(data.insuredMobile.trim())) {
-  fail("insuredMobile", "Enter valid 10-digit Indian mobile number");
-}
+//    // Insured Mobile - Required
+// if (!data.insuredMobile?.trim()) {
+//   fail("insuredMobile", "Mobile No. is required");
+// } else if (!/^[6-9]\d{9}$/.test(data.insuredMobile.trim())) {
+//   fail("insuredMobile", "Enter valid 10-digit Indian mobile number");
+// }
 
-// Workshop Mobile - Optional
-if (
-  data.workshopMobile?.trim() &&
-  !/^[6-9]\d{9}$/.test(data.workshopMobile.trim())
-) {
-  fail("workshopMobile", "Enter valid 10-digit mobile number");
-}
+// // Workshop Mobile - Optional
+// if (
+//   data.workshopMobile?.trim() &&
+//   !/^[6-9]\d{9}$/.test(data.workshopMobile.trim())
+// ) {
+//   fail("workshopMobile", "Enter valid 10-digit mobile number");
+// }
 
-// PAN - Optional
-if (
-  data.insuredPAN?.trim() &&
-  !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(data.insuredPAN.trim())
-) {
-  fail("insuredPAN", "Enter valid PAN (ABCDE1234F)");
-}
+// // PAN - Optional
+// if (
+//   data.insuredPAN?.trim() &&
+//   !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(data.insuredPAN.trim())
+// ) {
+//   fail("insuredPAN", "Enter valid PAN (ABCDE1234F)");
+// }
 
-// Aadhaar - Optional
-const aadhaar = (data.insuredAadhaar || "").replace(/[\s-]/g, "");
+// // Aadhaar - Optional
+// const aadhaar = (data.insuredAadhaar || "").replace(/[\s-]/g, "");
 
-if (aadhaar && !/^\d{12}$/.test(aadhaar)) {
-  fail("insuredAadhaar", "Aadhaar must contain 12 digits");
-}
+// if (aadhaar && !/^\d{12}$/.test(aadhaar)) {
+//   fail("insuredAadhaar", "Aadhaar must contain 12 digits");
+// }
 
-// Insured Account Number - Optional
-if (
-  data.insuredAccountNo?.trim() &&
-  !/^\d{9,18}$/.test(data.insuredAccountNo.trim())
-) {
-  fail("insuredAccountNo", "Account number must contain 9-18 digits");
-}
+// // Insured Account Number - Optional
+// if (
+//   data.insuredAccountNo?.trim() &&
+//   !/^[A-Za-z0-9]{9,18}$/.test(data.insuredAccountNo.trim())
+// ) {
+//   fail(
+//     "insuredAccountNo",
+//     "Account number must contain 9-18 letters or digits"
+//   );
+// }
 
-// Workshop Account Number - Optional
-if (
-  data.workshopAccountNo?.trim() &&
-  !/^\d{9,18}$/.test(data.workshopAccountNo.trim())
-) {
-  fail("workshopAccountNo", "Account number must contain 9-18 digits");
-}
+// // Workshop Account Number - Optional
+// // Workshop Account Number - Optional
+// if (
+//   data.workshopAccountNo?.trim() &&
+//   !/^[A-Za-z0-9]{9,18}$/.test(data.workshopAccountNo.trim())
+// ) {
+//   fail(
+//     "workshopAccountNo",
+//     "Account number must contain 9-18 letters or digits"
+//   );
+// }
 
-    if (
-      data.insuredEmail?.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.insuredEmail.trim())
-    ) {
-      fail("insuredEmail", "Enter a valid e-mail address");
-    }
+    // if (
+    //   data.insuredEmail?.trim() &&
+    //   !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.insuredEmail.trim())
+    // ) {
+    //   fail("insuredEmail", "Enter a valid e-mail address");
+    // }
 
     if (!data.branch || data.branch === "select") {
       fail("branch", "Branch selection is required");
@@ -2105,18 +2204,23 @@ if (
                 >
                   Date of Intimation <span className="text-red-600">*</span>
                 </Label>
-                <Input
-                  id="dateIntimation"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  {...register("dateIntimation", {
-                    required: "Date of Intimation is required",
-                    validate: validateDateString,
-                    // onChange: handleDateMask
-                  })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateIntimation ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
-                />
+             <Controller
+  name="dateIntimation"
+  control={control}
+  rules={{
+    required: "Date of Intimation is required",
+    validate: validateDateString,
+  }}
+  render={({ field }) => (
+    <DateInput
+      id="dateIntimation"
+      value={field.value}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      hasError={!!errors.dateIntimation}
+    />
+  )}
+/>
                 {errors.dateIntimation && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.dateIntimation.message}
@@ -2130,18 +2234,23 @@ if (
                 >
                   Date of Loss <span className="text-red-600">*</span>
                 </Label>
-                <Input
-                  id="dateLoss"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  {...register("dateLoss", {
-                    required: "Date of Loss is required",
-                    validate: validateDateString,
-                    // onChange: handleDateMask
-                  })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateLoss ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
-                />
+   <Controller
+  name="dateLoss"
+  control={control}
+  rules={{
+    required: "Date of Loss is required",
+    validate: validateDateString,
+  }}
+  render={({ field }) => (
+    <DateInput
+      id="dateLoss"
+      value={field.value}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      hasError={!!errors.dateLoss}
+    />
+  )}
+/>
                 {errors.dateLoss && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.dateLoss.message}
@@ -2198,22 +2307,23 @@ if (
                 >
                   Policy Start
                 </Label>
-                <Input
-                  id="policyStart"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  {...register("policyStart", {
-                    required: "Policy Start is required",
-                    validate: validateDateString,
-                    // onChange: handleDateMask
-                  })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${
-                    errors.policyStart
-                      ? "border-red-500 bg-red-50 dark:bg-red-950/20"
-                      : "border-slate-300 dark:border-slate-600 hover:border-slate-400"
-                  } text-gray-900 dark:text-slate-100`}
-                />
+              <Controller
+  name="policyStart"
+  control={control}
+  rules={{
+    required: "Policy Start is required",
+    validate: validateDateString,
+  }}
+  render={({ field }) => (
+    <DateInput
+      id="policyStart"
+      value={field.value}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      hasError={!!errors.policyStart}
+    />
+  )}
+/>
                 {errors.policyStart && (
                   <p className="text-red-500 text-xs font-medium mt-1">
                     {errors.policyStart.message}
@@ -2248,22 +2358,23 @@ if (
                 >
                   Policy End
                 </Label>
-                <Input
-                  id="policyEnd"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  {...register("policyEnd", {
-                    required: "Policy End is required",
-                    validate: validateDateString,
-                    // onChange: handleDateMask
-                  })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${
-                    errors.policyEnd
-                      ? "border-red-500 bg-red-50 dark:bg-red-950/20"
-                      : "border-slate-300 dark:border-slate-600 hover:border-slate-400"
-                  } text-gray-900 dark:text-slate-100`}
-                />
+               <Controller
+  name="policyEnd"
+  control={control}
+  rules={{
+    required: "Policy End is required",
+    validate: validateDateString,
+  }}
+  render={({ field }) => (
+    <DateInput
+      id="policyEnd"
+      value={field.value}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      hasError={!!errors.policyEnd}
+    />
+  )}
+/>
                 {errors.policyEnd && (
                   <p className="text-red-500 text-xs font-medium mt-1">
                     {errors.policyEnd.message}
@@ -2927,26 +3038,13 @@ if (
                   >
                     Mobile No.
                   </Label>
-                  <Input
+              <Input
   id="insuredMobile"
-  type="tel"
-  maxLength={10}
-  inputMode="numeric"
-  {...register("insuredMobile", {
-    required: "Mobile No. is required",
-    pattern: {
-      value: /^[6-9]\d{9}$/,
-      message: "Enter valid 10-digit mobile number",
-    },
-  })}
-  placeholder="e.g., 9876543210"
-  className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.insuredMobile ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
+  type="text"
+  {...register("insuredMobile")}
+  placeholder="Enter mobile or Not Provided"
+  className="border-2 border-slate-300 bg-white text-gray-900"
 />
-{errors.insuredMobile && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.insuredMobile.message}
-  </p>
-)}
                   
                 </div>
                 <div className="lg:col-span-5 space-y-2">
@@ -2956,23 +3054,13 @@ if (
                   >
                     E-mail
                   </Label>
-                  <Input
-                    id="insuredEmail"
-                    type="email"
-                    {...register("insuredEmail", {
-                      pattern: {
-                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                        message: "Enter a valid e-mail address",
-                      },
-                    })}
-                    placeholder="e.g., rajesh@example.com"
-                    className={`border-2 transition-colors placeholder:text-gray-400 dark:placeholder:text-slate-500 ${errors.insuredEmail ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
-                  />
-                  {errors.insuredEmail && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.insuredEmail.message}
-                    </p>
-                  )}
+                 <Input
+  id="insuredEmail"
+  type="text"
+  {...register("insuredEmail")}
+  placeholder="Enter email or Not Provided"
+  className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
+/>
                 </div>
                 <div className="lg:col-span-1">
                   <Button
@@ -3019,21 +3107,10 @@ if (
                       </Label>
                       <Input
   id="insuredPAN"
-  maxLength={10}
-  {...register("insuredPAN", {
-    validate: (value) =>
-      !value?.trim() ||
-      /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(value.trim()) ||
-      "Enter valid PAN (ABCDE1234F)",
-  })}
+  {...register("insuredPAN")}
   placeholder="e.g., ABCDE1234F"
   className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
 />
-{errors.insuredPAN && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.insuredPAN.message}
-  </p>
-)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -3044,22 +3121,10 @@ if (
                       </Label>
                       <Input
   id="insuredAadhaar"
-  maxLength={14}
-  {...register("insuredAadhaar", {
-    validate: (value) => {
-      const digits = (value || "").replace(/[\s-]/g, "");
-      return !digits || /^\d{12}$/.test(digits) ||
-        "Aadhaar must contain 12 digits";
-    },
-  })}
-  placeholder="e.g., 1234 5678 9012"
+  {...register("insuredAadhaar")}
+  placeholder="Enter Aadhaar or Not Provided"
   className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
 />
-{errors.insuredAadhaar && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.insuredAadhaar.message}
-  </p>
-)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -3085,24 +3150,12 @@ if (
                       >
                         Account No
                       </Label>
-                     <Input
+                    <Input
   id="insuredAccountNo"
-  maxLength={18}
-  inputMode="numeric"
-  {...register("insuredAccountNo", {
-    validate: (value) =>
-      !value?.trim() ||
-      /^\d{9,18}$/.test(value.trim()) ||
-      "Account number must contain 9-18 digits",
-  })}
-  placeholder="e.g., 1234567890123456"
+  {...register("insuredAccountNo")}
+  placeholder="Enter account number or Not Provided"
   className="border-2 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
 />
-{errors.insuredAccountNo && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.insuredAccountNo.message}
-  </p>
-)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -3163,25 +3216,13 @@ if (
                   >
                     Mobile No.
                   </Label>
-                  <Input
+                 <Input
   id="workshopMobile"
-  type="tel"
-  maxLength={10}
-  inputMode="numeric"
-  {...register("workshopMobile", {
-    validate: (value) =>
-      !value?.trim() ||
-      /^[6-9]\d{9}$/.test(value.trim()) ||
-      "Enter valid 10-digit mobile number",
-  })}
-  placeholder="e.g., 9876543210"
+  type="text"
+  {...register("workshopMobile")}
+  placeholder="Enter mobile or Not Provided"
   className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 text-gray-900 dark:text-slate-100"
 />
-{errors.workshopMobile && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.workshopMobile.message}
-  </p>
-)}
                 </div>
                 <div className="lg:col-span-4 space-y-2">
                   <Label
@@ -3302,24 +3343,12 @@ if (
                       >
                         Account No
                       </Label>
-                      <Input
+     <Input
   id="workshopAccountNo"
-  maxLength={18}
-  inputMode="numeric"
-  {...register("workshopAccountNo", {
-    validate: (value) =>
-      !value?.trim() ||
-      /^\d{9,18}$/.test(value.trim()) ||
-      "Account number must contain 9-18 digits",
-  })}
-  placeholder="e.g., 1234567890123456"
+  {...register("workshopAccountNo")}
+  placeholder="Enter account number or Not Provided"
   className="border-2 border-gray-400 dark:border-slate-600 bg-cyan-100 dark:bg-cyan-950/30 text-gray-900 dark:text-slate-100"
 />
-{errors.workshopAccountNo && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.workshopAccountNo.message}
-  </p>
-)}
                     </div>
                     <div className="space-y-2">
                       <Label
@@ -3366,17 +3395,23 @@ if (
                   >
                     Expected Date
                   </Label>
-                  <Input
-                    id="estimateDate"
-                    type="text"
-                    placeholder="DD/MM/YYYY"
-                    maxLength={10}
-                    {...register("estimateDate", {
-                      validate: validateDateString,
-                      // onChange: handleDateMask
-                    })}
-                    className={`border-2 text-center transition-colors ${errors.estimateDate ? "border-red-500 bg-red-50 dark:bg-red-950/20" : "border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-600 hover:border-slate-400"} text-gray-900 dark:text-slate-100`}
-                  />
+                <Controller
+  name="estimateDate"
+  control={control}
+  rules={{
+    required: "Date of Intimation is required",
+    validate: validateDateString,
+  }}
+  render={({ field }) => (
+    <DateInput
+      id="estimateDate"
+      value={field.value}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      hasError={!!errors.estimateDate}
+    />
+  )}
+/>
                   {errors.estimateDate && (
                     <p className="text-red-500 text-xs text-center font-medium mt-1">
                       {errors.estimateDate.message}

@@ -32,6 +32,7 @@ import { API_BASE_URL } from '../../../api-constants/baseUrls';
 import {
   miscSurveyWizardService
 } from '../../services/misc-survey-wizard-service';
+import { fireSurveyService } from '../../services/fire-survey-service';
 
 import type {
   SaveConclusionRequest
@@ -228,6 +229,21 @@ button { font-family: inherit; cursor: pointer; }
 .btn-g:hover { background:rgba(0,0,0,.04); color:var(--navy); border-color:transparent; }
 .btn-pr { background:var(--brass); border-color:var(--brass); color:#241a08; }
 .btn-pr:hover { background:#9e7028; border-color:#9e7028; color:#fff; }
+.btn-pr.save-cta {
+  background: linear-gradient(135deg, #1fa855 0%, #137a3b 100%) !important;
+  border: 2px solid #b9f3ce !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 12.5px !important;
+  padding: 8px 20px !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: 0 0 0 2px rgba(31,168,85,.28), 0 4px 14px rgba(0,0,0,.32) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25);
+}
+.btn-pr.save-cta:hover { background: linear-gradient(135deg, #24bd60 0%, #168f45 100%) !important; border-color: #d8ffe6 !important; color:#fff !important; }
+.btn-pr.save-cta:disabled { opacity: .85 !important; filter: none !important; cursor: wait; }
+.btn-pr.save-cta svg { width: 15px !important; height: 15px !important; }
 .btn-dk { background:var(--navy); border-color:var(--navy); color:#fff; }
 .btn-dk:hover { background:var(--navy-mid); }
 .btn-sm { padding:5px 10px; font-size:11px; }
@@ -394,7 +410,7 @@ table.ao-sheet {
 .ao-notes-box {
   width:100%; min-height:13mm; border:1px solid var(--border-s); border-radius:3px; background:#fff;
   font-family:'Arial Narrow',Arial,sans-serif; font-weight:700; font-size:10.5px; color:var(--navy-mid);
-  line-height:1.4; text-align:center; padding:6px 8px; display:flex; align-items:center; justify-content:center;
+  line-height:1.4; text-align:center; padding:8px 8px; display:block;
   white-space:normal; word-break:break-word; overflow:visible; outline:none;
 }
 .ao-notes-box:focus { border-color:var(--brass); background:#fdf7e8; }
@@ -597,6 +613,12 @@ const ENG_NORMAL_OBS = `<p><strong>1. Coverage of Loss:</strong></p><p><strong>A
 const ENG_NORMAL_CAUSE = `<p>Based on the <em><strong>physical inspection</strong></em> conducted on <em><strong>{{SurveyDate}}</strong></em>, examination of the damaged <em><strong>{{MachineName}}</strong></em>, and the documents and information made available, the <em><strong>proximate cause of loss</strong></em> has been identified. The loss resulted from a <em><strong>sudden, unforeseen and accidental event</strong></em>, causing <em><strong>physical loss or damage</strong></em> to the insured machinery during the currency of <em><strong>Policy No. {{PolicyNo}}</strong></em>. Subject to the <em><strong>terms, conditions, warranties, exclusions, and limitations</strong></em> of the policy, the said event is considered the <em><strong>proximate cause</strong></em> of the reported loss.</p><p><strong>Remark</strong>: During the survey, no evidence was observed to indicate that the loss was solely due to normal wear and tear, gradual deterioration, poor maintenance, or any other excluded cause, unless specifically mentioned elsewhere in this report.</p>`;
 
 const ENG_NORMAL_REMARKS = `<ol><li>Based on the <em><strong>physical inspection</strong></em>, documents produced, technical evaluation, and the facts observed during the survey, the reported damage to the <em><strong>{{MachineName}}</strong></em> is attributable to <em><strong>the cause of loss</strong></em> also considered the <em><strong>proximate cause of loss</strong></em>.</li><li>The assessment has been carried out strictly in accordance with the <em><strong>terms, conditions, warranties, exclusions, and limitations</strong></em> of <em><strong>Policy No. {{PolicyNo}}</strong></em>.</li><li>During the course of survey <em><strong>Warranty Status</strong></em> with respect to the applicable policy conditions was observed. After LOR, insured cooperation and furnished the records and documents required for assessment.</li><li>The <em><strong>cause of loss</strong></em>, <em><strong>extent of damage</strong></em>, <em><strong>repair/replacement cost</strong></em>, and other relevant factors have been carefully examined to arrive at the <em><strong>net assessed loss of â‚¹{{NetLoss}}</strong></em>, subject to the applicable policy provisions.</li><li>In our considered opinion, the assessment has been made <em><strong>fairly, impartially, and independently</strong></em> based on the survey findings and the documents made available. The final liability of the insurer, however, shall remain <em><strong>subject to the terms, conditions, warranties, exclusions, excess, and limitations</strong></em> of the policy.</li></ol>`;
+
+const FIRE_NORMAL_OBS = `<p><strong>1. Coverage of Loss:</strong></p><p>As reported by the insured, the fire incident occurred on <em>{{DateOfLoss}}</em> at <em>{{Location}}</em>, resulting in damage to <em>{{MachineName}}</em>. The loss was intimated on <em>{{IntimationDate}}</em> and surveyed on <em>{{SurveyDate}}</em>. Based on the physical inspection, available documents and records, the damage appears to have resulted from a sudden, unforeseen and accidental fire during the currency of <em>Policy No. {{PolicyNo}}</em>, subject to the terms, conditions, warranties, exclusions and limitations of the policy.</p><p><strong>2. Fire &amp; Damage Observations:</strong></p><p>The insured property at <em>{{Location}}</em> was inspected in the presence of the insured/representative. The nature and extent of fire, smoke and water damage to <em>{{MachineName}}</em>, the cause of fire, occupancy, protection measures and salvage position were examined with reference to the physical condition of the property and the records made available. Item-wise findings are dealt with in the Assessment section of this report.</p><p><strong>3. Basis of Assessment:</strong></p><p>The loss has been assessed in accordance with the basis of indemnity under <em>Policy No. {{PolicyNo}}</em>. The reasonable cost of reinstatement/repair of the damaged property, depreciation/betterment, salvage and other admissible deductions have been considered as per the policy terms.</p><p><strong>4. Assessment &amp; Indemnification:</strong></p><p>The assessment has been prepared after examining the loss estimate of <em>â‚¹{{RepairEstimate}}</em>, supporting documents and survey findings. The gross assessed loss works out to <em>â‚¹{{GrossLoss}}</em>, from which applicable deductions towards policy excess, salvage, depreciation, underinsurance and other non-admissible items have been considered, resulting in a net assessed loss of <em>â‚¹{{NetLoss}}</em>.</p><p><strong>5. Policy Compliance:</strong></p><p>The damaged property was located at the insured premises as declared under the policy. During the course of survey, <em>{{WarrantyStatus}}</em> with respect to the policy conditions and warranties was observed. The insured extended cooperation and produced the relevant records and documents required for assessment.</p><p><strong>6. Specific Observations:</strong></p><p>Any property-specific observations, fire safety deficiencies, housekeeping issues, electrical/utility faults or other findings observed during the survey have been separately dealt with under the respective assessment heads.</p><p><strong>7. GST Implication:</strong></p><p>The assessment has been prepared <em>{{Assessment}}</em>. The admissibility of GST shall be governed by the insured's eligibility to avail Input Tax Credit (ITC) and the applicable policy provisions.</p><p><strong>8. Technical Opinion:</strong></p><p>The assessment also considers the observations and recommendations of the <em>{{EngineerName}}</em>/<em>{{RepairAgency}}</em>, wherever available, as corroborative evidence while arriving at the final assessment.</p><p><strong>9. Basis of Assessment:</strong></p><p>This assessment is based on the physical inspection conducted on <em>{{SurveyDate}}</em>, policy documents, loss estimates, photographs and other relevant documents produced during the course of the survey. The recommendations contained herein are subject to the terms, conditions, warranties, exclusions, excess and limitations of <em>Policy No. {{PolicyNo}}</em>.</p>`;
+
+const FIRE_NORMAL_CAUSE = `<p>Based on the physical inspection conducted on <em>{{SurveyDate}}</em>, examination of the affected property at <em>{{Location}}</em>, and the documents and information made available, the proximate cause of loss has been identified. The loss resulted from a sudden, unforeseen and accidental fire event causing physical loss or damage to <em>{{MachineName}}</em> during the currency of <em>Policy No. {{PolicyNo}}</em>. Subject to the terms, conditions, warranties, exclusions and limitations of the policy, the said event is considered the proximate cause of the reported loss.</p><p><strong>Remark:</strong> During the survey, no evidence was observed to indicate that the loss was solely due to normal wear and tear, gradual deterioration, poor maintenance, or any other excluded cause, unless specifically mentioned elsewhere in this report.</p>`;
+
+const FIRE_NORMAL_REMARKS = `<ol><li>Based on the physical inspection, documents produced, technical evaluation and the facts observed during the survey, the reported fire damage to <em>{{MachineName}}</em> is attributable to the cause of loss also considered the proximate cause of loss.</li><li>The assessment has been carried out strictly in accordance with the terms, conditions, warranties, exclusions and limitations of <em>Policy No. {{PolicyNo}}</em>.</li><li>During the course of survey <em>Warranty Status</em> with respect to the applicable policy conditions was observed. After LOR, the insured cooperated and furnished the records and documents required for assessment.</li><li>The cause of loss, extent of damage, reinstatement/repair cost and other relevant factors have been carefully examined to arrive at the net assessed loss of <em>â‚¹{{NetLoss}}</em>, subject to the applicable policy provisions.</li><li>In our considered opinion, the assessment has been made fairly, impartially and independently based on the survey findings and the documents made available. The final liability of the insurer, however, shall remain subject to the terms, conditions, warranties, exclusions, excess and limitations of the policy.</li></ol>`;
 
 const MARINE_OBS =
   "<p>During the course of survey, the subject consignment was examined at the port/warehouse premises in the presence of the consignee's representative. The packing, marking and general condition of the cargo were noted and photographed prior to any handling or segregation.</p>" +
@@ -1004,7 +1026,7 @@ function mmToPx(mm: number): number {
   return px;
 }
 
-const PAGE_SAFETY_PX = 56;
+const PAGE_SAFETY_PX = 70;
 let AVAIL_PX: number | null = null;
 function getAvail(): number {
   if (AVAIL_PX == null) AVAIL_PX = mmToPx(297) - PAGE_SAFETY_PX;
@@ -1154,6 +1176,7 @@ interface EngineeringConclusionProps {
   readOnly?: boolean;
   companyName?: string;
   signatureSla?: string;
+  module?: "engineering" | "fire";
 }
 
 export default function EngineeringConclusion({
@@ -1162,7 +1185,9 @@ export default function EngineeringConclusion({
   readOnly,
   companyName,
   signatureSla,
+  module = "engineering",
 }: EngineeringConclusionProps) {
+  const isFire = module === "fire";
   const pagesRef = useRef<HTMLDivElement | null>(null);
   const importFileRef = useRef<HTMLInputElement | null>(null);
   const sigFileRef = useRef<HTMLInputElement | null>(null);
@@ -2315,13 +2340,34 @@ S.current.assessment.amountInWords =
       },
     };
 
+    const nowDate = new Date();
+    const uiPayload: any = {
+      ...apiPayload.data,
+      assessment: S.current.assessment,
+      metaData: apiPayload.metaData,
+      place:
+        fields["place"] ||
+        fields["sig-place"] ||
+        localStorage.getItem("place") ||
+        "",
+      reportDate: nowDate.toLocaleDateString("en-GB"),
+      netAssessment: Number(S.current.assessment.netAssessment || 0),
+      amountInWords: S.current.assessment.amountInWords || "",
+      signatureImage: S.current.sigImg || null,
+    };
+
     console.log(
       "[EngineeringConclusion] Save payload:",
-      apiPayload
+      isFire ? uiPayload : apiPayload
     );
 
-    const response =
-      await miscSurveyWizardService.saveConclusion(apiPayload);
+    const response = isFire
+      ? await fireSurveyService.saveConclusionUi(
+          Number(cattleIntimationGenId),
+          uiPayload,
+          localStorage.getItem("userName") || "",
+        )
+      : await miscSurveyWizardService.saveConclusion(apiPayload);
 
     console.log(
       "[EngineeringConclusion] Save response:",
@@ -2346,7 +2392,9 @@ S.current.assessment.amountInWords =
     );
 
     toast(
-      "Engineering Conclusion saved successfully",
+      isFire
+        ? "Fire Conclusion saved successfully"
+        : "Engineering Conclusion saved successfully",
       "ok"
     );
 
@@ -2361,7 +2409,9 @@ S.current.assessment.amountInWords =
     toast(
       error instanceof Error
         ? error.message
-        : "Failed to save Engineering Conclusion",
+        : isFire
+          ? "Failed to save Fire Conclusion"
+          : "Failed to save Engineering Conclusion",
       "err"
     );
   } finally {
@@ -2685,10 +2735,12 @@ const triggerPrint = (): void => {
     // CALL BOTH APIs
     // ============================================================
 
-   const [assessmentResponse, intimationResponse, conclusionResponse,templateResponse,fieldSurveyResponse
+   const [assessmentResponse, intimationResponse, conclusionResponse,templateResponse,fieldSurveyResponse,fireConclusionUi
 ] = await Promise.all([
         fetch(
-          `${API_BASE_URL}/engineering/getEngineeringAssessmentSheet?cattleIntimationGenId=${encodeURIComponent(
+          isFire
+            ? `${API_BASE_URL}/fire/assessment-sheet/${encodeURIComponent(cattleIntimationGenId)}`
+            : `${API_BASE_URL}/engineering/getEngineeringAssessmentSheet?cattleIntimationGenId=${encodeURIComponent(
             cattleIntimationGenId
           )}`,
           {
@@ -2711,31 +2763,40 @@ const triggerPrint = (): void => {
             },
           }
         ),
-        miscSurveyWizardService.getConclusion({
-    cattleIntimationGenId: Number(cattleIntimationGenId)
-  }),
+        isFire
+          ? Promise.resolve(null)
+          : miscSurveyWizardService.getConclusion({
+              cattleIntimationGenId: Number(cattleIntimationGenId),
+            }),
 
-// Engineering conclusion template
-fetch(
-  `${API_BASE_URL}/cattle/getConclusionByType?nonMotorType=engineering`,
-  {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-  }
-),
-fetch(
-  `${API_BASE_URL}/engineering/getFieldSurveyDetails?cattleIntimationGenId=${encodeURIComponent(
-    cattleIntimationGenId
-  )}`,
-  {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-  }
-),
+        // Engineering / Fire conclusion template
+        fetch(
+          `${API_BASE_URL}/cattle/getConclusionByType?nonMotorType=${isFire ? "fire" : "engineering"}`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+          }
+        ).catch(() => null),
+        isFire
+          ? Promise.resolve(null)
+          : fetch(
+              `${API_BASE_URL}/engineering/getFieldSurveyDetails?cattleIntimationGenId=${encodeURIComponent(
+                cattleIntimationGenId
+              )}`,
+              {
+                method: "GET",
+                headers: {
+                  Accept: "application/json",
+                },
+              }
+            ),
+        isFire
+          ? fireSurveyService
+              .getConclusionUi(Number(cattleIntimationGenId))
+              .catch(() => null)
+          : Promise.resolve(null),
       ]);
 
     if (!assessmentResponse.ok) {
@@ -2752,8 +2813,14 @@ fetch(
 
     const assessmentResult = await assessmentResponse.json();
     const intimationResult = await intimationResponse.json();
-const savedConclusion = conclusionResponse?.data?.data;
-const fieldSurveyResult = await fieldSurveyResponse.json();
+const savedConclusion = isFire
+  ? fireConclusionUi?.httpStatus === "OK"
+    ? fireConclusionUi.data
+    : null
+  : conclusionResponse?.data?.data;
+const fieldSurveyResult = fieldSurveyResponse
+  ? await fieldSurveyResponse.json()
+  : { data: {} };
 
 console.log(
   "[EngineeringConclusion] Field Survey Details:",
@@ -2765,19 +2832,26 @@ const fieldSurveyData = fieldSurveyResult?.data || {};
 // LOAD ENGINEERING CONCLUSION TEMPLATE FROM DB
 // ============================================================
 
-const templateResult = await templateResponse.json();
-
-console.log(
-  "[EngineeringConclusion] Engineering Template API:",
-  templateResult
-);
-
-const htmlBody = templateResult?.data?.htmlBody;
-
-const engineeringTemplate =
-  typeof htmlBody === "string"
-    ? JSON.parse(htmlBody)
-    : htmlBody;
+let engineeringTemplate: any = null;
+if (templateResponse?.ok) {
+  try {
+    const templateResult = await templateResponse.json();
+    console.log(
+      "[EngineeringConclusion] Engineering Template API:",
+      templateResult
+    );
+    const htmlBody = templateResult?.data?.htmlBody;
+    engineeringTemplate =
+      typeof htmlBody === "string"
+        ? JSON.parse(htmlBody)
+        : htmlBody;
+  } catch (templateError) {
+    console.warn(
+      "[EngineeringConclusion] Template unavailable, using defaults:",
+      templateError
+    );
+  }
+}
 
 console.log(
   "[EngineeringConclusion] Parsed Engineering Template:",
@@ -2796,16 +2870,24 @@ console.log(
 // ============================================================
 // LOAD ENGINEERING TEMPLATE DATA
 // ============================================================
+if (isFire) {
+  S.current.fields["obs-html"] = FIRE_NORMAL_OBS;
+  S.current.fields["cause-html"] = FIRE_NORMAL_CAUSE;
+  S.current.fields["remarks-html"] = FIRE_NORMAL_REMARKS;
+}
 
 if (engineeringTemplate) {
   S.current.fields["obs-html"] =
-    engineeringTemplate["observations-content"] || ENG_NORMAL_OBS;
+    engineeringTemplate["observations-content"] ||
+    (isFire ? FIRE_NORMAL_OBS : ENG_NORMAL_OBS);
 
   S.current.fields["cause-html"] =
-    engineeringTemplate["proximate-cause-content"] || ENG_NORMAL_CAUSE;
+    engineeringTemplate["proximate-cause-content"] ||
+    (isFire ? FIRE_NORMAL_CAUSE : ENG_NORMAL_CAUSE);
 
   S.current.fields["remarks-html"] =
-    engineeringTemplate["concluding-remarks-content"] || ENG_NORMAL_REMARKS;
+    engineeringTemplate["concluding-remarks-content"] ||
+    (isFire ? FIRE_NORMAL_REMARKS : ENG_NORMAL_REMARKS);
 
   S.current.fields["disc-html"] =
     engineeringTemplate["disclosure-text"] || DISC_HTML;
@@ -2832,6 +2914,15 @@ if (engineeringTemplate) {
 // ============================================================
 
 if (savedConclusion) {
+  if (savedConclusion.assessment && typeof savedConclusion.assessment === "object") {
+    S.current.assessment = {
+      ...S.current.assessment,
+      ...savedConclusion.assessment,
+    };
+  }
+  if (savedConclusion.signatureImage) {
+    S.current.sigImg = savedConclusion.signatureImage;
+  }
   // Observations
   if (savedConclusion.observationsAndNotes) {
     S.current.fields["obs-html"] =
@@ -2909,8 +3000,51 @@ if (savedConclusion) {
     // DATA FROM APIs
     // ============================================================
 
-    const assessmentPanel =
-      assessmentResult?.data?.assessmentPanel || {};
+    let assessmentPanel: any = assessmentResult?.data?.assessmentPanel || {};
+    if (isFire) {
+      const fireModel = assessmentResult?.data || {};
+      const fireSheet = (fireModel.sheets || []).find(
+        (s: any) =>
+          String(s?.tabName || "").toLowerCase() === "assessment"
+      );
+      const savedPanel = fireSheet?.tabData?.assessmentPanel;
+      if (savedPanel && Object.keys(savedPanel).length) {
+        assessmentPanel = savedPanel;
+      } else if (fireModel && Object.keys(fireModel).length) {
+        const additions =
+          Number(fireModel.professionalFees || 0) +
+          Number(fireModel.debrisRemoval || 0) +
+          Number(fireModel.temporaryRepairs || 0) +
+          Number(fireModel.otherAdditions || 0);
+        assessmentPanel = {
+          cost: Number(fireModel.sumInsured ?? 0),
+          insurance: Number(fireModel.assessedValue ?? 0),
+          freight: 0,
+          freightOthers: 0,
+          excessPercent: 0,
+          minimumExcess: Number(fireModel.policyExcess ?? 0),
+          grossLoss: Number(fireModel.totalGrossLoss ?? 0),
+          valuationLossInput: Number(fireModel.totalDepreciation ?? 0),
+          salvage: Number(fireModel.totalSalvage ?? 0),
+          charges: additions,
+          otherDeductible: Number(fireModel.otherDeductions ?? 0),
+          lossTypeSelect: fireModel.basisOfAssessment || "Reinstatement",
+          excessBaseSelect: "claim",
+          depMethod: "Age Wise",
+          salvageMethod: "By Quotation",
+          lossMinMethod: "Loss Minimisation",
+          averageClauseSelect: "Applicable",
+          otherDeductionType: "Substandard",
+          assessmentNotes: fireModel.assessmentNotes || "",
+          netAssessment: Number(fireModel.netAssessment ?? 0),
+          averageClauseDeduction: Number(
+            fireModel.averageClauseDeduction ?? 0
+          ),
+          excessDeduction: Number(fireModel.policyExcess ?? 0),
+          amountInWords: fireModel.amountInWords || "",
+        };
+      }
+    }
 
     const intimationData =
       intimationResult?.data || {};
@@ -3313,13 +3447,13 @@ fieldsMap.NetLoss =
     // ============================================================
 
    const templateObs =
-  S.current.fields["obs-html"] || ENG_NORMAL_OBS;
+  S.current.fields["obs-html"] || (isFire ? FIRE_NORMAL_OBS : ENG_NORMAL_OBS);
 
 const templateCause =
-  S.current.fields["cause-html"] || ENG_NORMAL_CAUSE;
+  S.current.fields["cause-html"] || (isFire ? FIRE_NORMAL_CAUSE : ENG_NORMAL_CAUSE);
 
 const templateRemarks =
-  S.current.fields["remarks-html"] || ENG_NORMAL_REMARKS;
+  S.current.fields["remarks-html"] || (isFire ? FIRE_NORMAL_REMARKS : ENG_NORMAL_REMARKS);
 
 S.current.fields["obs-html"] =
   replacePlaceholders(templateObs);
@@ -3410,7 +3544,9 @@ if (!S.current.fields["ins-ifsc"]) {
     );
 
     toast(
-      "Unable to load Engineering / Intimation data",
+      isFire
+        ? "Unable to load Fire / Intimation data"
+        : "Unable to load Engineering / Intimation data",
       "err"
     );
   }
@@ -3736,7 +3872,7 @@ if (initialRef) {
           </svg>
           Print / PDF
         </button>
-        <button ref={saveBtnRef} className="btn btn-pr" disabled={saving} onClick={doSave}>
+        <button ref={saveBtnRef} className="btn btn-pr save-cta" disabled={saving} onClick={doSave}>
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M5 5a2 2 0 012-2h9l3 3v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M8 3v5h6V3M8 21v-6h8v6" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

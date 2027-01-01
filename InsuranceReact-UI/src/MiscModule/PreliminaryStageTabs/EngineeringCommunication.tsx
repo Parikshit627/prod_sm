@@ -85,6 +85,7 @@ const EngineeringCommunication = forwardRef<EngineeringCommunicationPageRef, Eng
     const nonMotorType = useSelector(
         (state: any) => state.miscIntimation.nonMotorType
     );
+    const isFire = nonMotorType?.toLowerCase() === 'fire';
     const fullName = localStorage.getItem('fullName') || '';
     const getSection = (
         html: string,
@@ -108,16 +109,31 @@ const EngineeringCommunication = forwardRef<EngineeringCommunicationPageRef, Eng
         generatePdfBase64: async () => {
             console.log('[Engineering Communication] === PDF GENERATION START (Safe Clone) ===');
 
-            const container = document.querySelector('[data-tab="engineering-communication"]');
+            // kishore change start 21-12-2026
+            const container = document.querySelector(
+                isFire
+                    ? '[data-tab="marine-communication"]'
+                    : '[data-tab="engineering-communication"]'
+            );
             if (!container) {
                 throw new Error("Engineering Communication container not found");
             }
+            // kishore change end 21-12-2026
+
+            // Off-screen holder keeps the A4 wrapper itself in normal flow so
+            // HTML -> PDF renders it on-page rather than blank.
+            const holder = document.createElement("div");
+            holder.style.position = "fixed";
+            holder.style.top = "-10000px";
+            holder.style.left = "-10000px";
+            holder.style.width = "210mm";
+            holder.style.height = "297mm";
+            holder.style.overflow = "hidden";
+            holder.style.pointerEvents = "none";
 
             // Create A4 wrapper with 17mm margins for the content
             const wrapper = document.createElement("div");
-            wrapper.style.position = "fixed";
-            wrapper.style.top = "-10000px";
-            wrapper.style.left = "-10000px";
+            wrapper.style.position = "static";
             wrapper.style.width = "210mm";
             wrapper.style.height = "297mm";
             wrapper.style.backgroundColor = "#ffffff";
@@ -135,7 +151,8 @@ const EngineeringCommunication = forwardRef<EngineeringCommunicationPageRef, Eng
             clone.style.backgroundColor = "transparent";
 
             wrapper.appendChild(clone);
-            document.body.appendChild(wrapper);
+            holder.appendChild(wrapper);
+            document.body.appendChild(holder);
 
             try {
                 const result = await generatePdfFromElement({
@@ -158,7 +175,7 @@ const EngineeringCommunication = forwardRef<EngineeringCommunicationPageRef, Eng
 
                 return result.base64;
             } finally {
-                document.body.removeChild(wrapper);
+                if (holder.parentNode) holder.parentNode.removeChild(holder);
             }
         },
         getFormData: () => ({
@@ -324,7 +341,32 @@ const EngineeringCommunication = forwardRef<EngineeringCommunicationPageRef, Eng
 
     }, [nonMotorType]);
     return (
-        <div className="w-full h-full" data-tab="engineering-communication">
+        <div
+            className={`w-full h-full ${isFire ? 'fire-communication' : ''}`}
+            data-tab="marine-communication"
+        >
+            {isFire && (
+                <style dangerouslySetInnerHTML={{
+                    __html: `
+                    .fire-communication,
+                    .fire-communication * {
+                        font-size: 12pt !important;
+                        line-height: 1.4 !important;
+                    }
+                    /* Widen LOR number cells so 10., 11., 12. stay inside the box */
+                    .fire-communication table[data-pdf-lor="true"] td:nth-child(1),
+                    .fire-communication table[data-pdf-lor="true"] td:nth-child(3) {
+                        width: 34px !important;
+                        padding: 2px 6px !important;
+                    }
+                    /* Give section 9 body left/right/top/bottom padding */
+                    .fire-communication .fire-comm-body {
+                        padding: 6px 10px !important;
+                        text-align: justify;
+                    }
+                    `
+                }} />
+            )}
             <div className="w-full h-full flex flex-col bg-white relative overflow-hidden" style={{ ...baseFont, paddingTop: '20px' }}>
 
                 {/* ── PRESERVATION OF RIGHT OF RECOVERY ── */}
@@ -608,7 +650,8 @@ style={{ borderColor: "#ddd" }}>
                         onFocus={(e) => onFocus(e.target as HTMLElement)}
                         onBlur={(e) => onFieldChange('circumstances-of-loss', e.currentTarget.innerHTML || '')}
                         onInput={onFormatUpdate}
-                        className={editableClass}
+                        className={`${editableClass} fire-comm-body`}
+                        //className={editableClass}
                         ref={circumstancesRef}
                         dangerouslySetInnerHTML={{
                             __html: fieldData['circumstances-of-loss'] || ''

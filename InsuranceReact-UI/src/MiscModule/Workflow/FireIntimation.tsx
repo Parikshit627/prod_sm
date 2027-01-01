@@ -68,6 +68,7 @@ import {
   convertDateToISO,
   convertISOToDateString,
 } from "../helperFunction/intimationHelper";
+import IntelligentCopy from "../components/IntelligentCopy/IntelligentCopy";
 
 interface IntimationMiscProps {
   /** Initial form data - defaults to sample cattle data if not provided */
@@ -75,6 +76,64 @@ interface IntimationMiscProps {
   /** Whether to use empty form (for new cases) - defaults to false */
   useEmptyForm?: boolean;
 }
+
+const cleanFireText = (value?: string): string =>
+  (value || "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.;:/-]+|[\s,.;:/-]+$/g, "")
+    .trim();
+
+const toFireDate = (value?: string): string => {
+  const text = cleanFireText(value);
+  if (!text) return "";
+  let match = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (match) {
+    return `${match[1].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[3]}`;
+  }
+  match = text.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+  if (match) {
+    return `${match[3].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[1]}`;
+  }
+  const parsed = new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    return `${String(parsed.getDate()).padStart(2, "0")}/${String(
+      parsed.getMonth() + 1,
+    ).padStart(2, "0")}/${parsed.getFullYear()}`;
+  }
+  return "";
+};
+
+const toDateInputValue = (value?: string): string => {
+  const text = cleanFireText(value);
+  if (!text) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+  let match = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (match) {
+    return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+  }
+  const parsed = new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(
+      2,
+      "0",
+    )}-${String(parsed.getDate()).padStart(2, "0")}`;
+  }
+  return "";
+};
+
+const datesFromFirePeriod = (value?: string): string[] => {
+  const matches =
+    (value || "").match(
+      /\b(?:\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b/g,
+    ) || [];
+  return matches.map(toFireDate).filter(Boolean);
+};
+
+const amountFromFireText = (value?: string): number => {
+  const numeric = String(value || "").replace(/[^\d.]/g, "");
+  const parsed = Number(numeric);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
 
 export function FireIntimation({
   initialData,
@@ -147,14 +206,29 @@ export function FireIntimation({
 
   // Helper to validate logical date (e.g., prevents 31/02/2023)
   const validateDateString = (value: string | undefined) => {
-    if (!value) return true; // Change to "return 'Required'" if mandatory
+    if (!value) return true;
+
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoMatch) {
+      const year = parseInt(isoMatch[1], 10);
+      const month = parseInt(isoMatch[2], 10);
+      const day = parseInt(isoMatch[3], 10);
+      const date = new Date(year, month - 1, day);
+      const isValid =
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day;
+      if (!isValid) return "This is not a valid date on the calendar";
+      if (year < 1900 || year > 2100) return "Year must be between 1900 and 2100";
+      return true;
+    }
 
     // 1. Check Format: Exactly DD/MM/YYYY
     const regex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
     const match = value.match(regex);
 
     if (!match) {
-      return "Please use the format DD/MM/YYYY (e.g., 25/12/2023)";
+      return "Please select a valid date (YYYY-MM-DD)";
     }
 
     // 2. Extract parts
@@ -238,6 +312,9 @@ export function FireIntimation({
   const [insurerData, setInsurerData] = useState<InsurerDetails[]>([]);
   const [isInsurerLoading, setIsInsurerLoading] = useState(false);
   const [insurerError, setInsurerError] = useState<string | null>(null);
+  const [insurerSearch, setInsurerSearch] = useState("");
+  const [underwritingSearch, setUnderwritingSearch] = useState("");
+  const [deputingSearch, setDeputingSearch] = useState("");
 
   // Underwriting office data state
   const [underwritingOfficeData, setUnderwritingOfficeData] = useState<
@@ -299,15 +376,21 @@ export function FireIntimation({
       return;
     }
 
-    // Parse DD/MM/YYYY
-    const regex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
-    const match = policyStartValue.match(regex);
-
-    if (!match) return;
-
-    const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10);
-    const year = parseInt(match[3], 10);
+    // Parse YYYY-MM-DD (date input) or DD/MM/YYYY
+    let day: number, month: number, year: number;
+    const isoMatch = policyStartValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoMatch) {
+      year = parseInt(isoMatch[1], 10);
+      month = parseInt(isoMatch[2], 10);
+      day = parseInt(isoMatch[3], 10);
+    } else {
+      const regex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+      const match = policyStartValue.match(regex);
+      if (!match) return;
+      day = parseInt(match[1], 10);
+      month = parseInt(match[2], 10);
+      year = parseInt(match[3], 10);
+    }
 
     const startDate = new Date(year, month - 1, day);
 
@@ -316,10 +399,9 @@ export function FireIntimation({
     endDate.setFullYear(endDate.getFullYear() + 1);
     endDate.setDate(endDate.getDate() - 1);
 
-    const formattedEndDate =
-      `${String(endDate.getDate()).padStart(2, "0")}/` +
-      `${String(endDate.getMonth() + 1).padStart(2, "0")}/` +
-      `${endDate.getFullYear()}`;
+    const formattedEndDate = `${endDate.getFullYear()}-${String(
+      endDate.getMonth() + 1,
+    ).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
 
     console.log("[IntimationMisc] Auto Policy End:", formattedEndDate);
 
@@ -624,18 +706,18 @@ export function FireIntimation({
           // Basic Claim Information
           nonMotorType: data.nonMotorType || "",
           surveyType: data.surveyType || "",
-          dateIntimation: convertISOToDateString(data.dateIntimation) || "",
-          dateLoss: isTempReference ? "" : convertISOToDateString(data.dateLoss) || "",
+          dateIntimation: toDateInputValue(data.dateIntimation),
+          dateLoss: isTempReference ? "" : toDateInputValue(data.dateLoss),
           placeLoss: data.placeLoss || "",
           lossTime: data.lossTime || "",
           lossDuration: data.lossDuration || "",
-          dateSurvey: convertISOToDateString(data.dateSurvey) || "", // ← ADD
+          dateSurvey: toDateInputValue(data.dateSurvey) || "",
 
           // Asset & Policy Details
           assetDetail: data.assetDetail || "",
-          policyStart: convertISOToDateString(data.policyStart) || "",
+          policyStart: toDateInputValue(data.policyStart),
           policyTime: data.policyTime || "",
-          policyEnd: convertISOToDateString(data.policyEnd) || "",
+          policyEnd: toDateInputValue(data.policyEnd),
           policyNo: data.policyNo || "",
           claimNo: isTempReference? "": data.claimNo || "",
           tempRefNo: data.tempRefNo || "",
@@ -675,7 +757,7 @@ export function FireIntimation({
           workshopIFSC: data.workshopIFSC || "",
 
           // Estimate Details
-          estimateDate: convertISOToDateString(data.estimateDate) || "",
+          estimateDate: toDateInputValue(data.estimateDate),
           estimatedAmount: data.estimatedAmount?.toString() || "",
           provisionalAmount: data.provisionalAmount?.toString() || "",
 
@@ -756,7 +838,7 @@ export function FireIntimation({
 
     const response =
       await miscSurveyWizardService.replicateFireRequest({
-        cattleIntimationGenId: cattleIntimationGenId!,
+        intimationGenId: cattleIntimationGenId!,
         tempRefGenId: Number(tempRefGenId),
         createdBy: storedUserName,
         intimation,
@@ -1175,6 +1257,83 @@ export function FireIntimation({
   };
 
   // Form submission handler
+  const handleFireIntelligentCopyApply = (data: Record<string, string>) => {
+    let applied = 0;
+    const assign = (field: keyof IntimationFormData, value: any) => {
+      if (value === undefined || value === null || value === "") return;
+      setValue(field as any, value, { shouldDirty: true, shouldValidate: true });
+      applied++;
+    };
+    const pick = (...keys: string[]): string => {
+      for (const key of keys) {
+        const value = data[key];
+        if (value !== undefined && value !== null && String(value).trim() !== "") {
+          return cleanFireText(String(value));
+        }
+      }
+      return "";
+    };
+
+    const insuredName = pick("insuredName", "nameOfInsured", "policyHolder", "policyholderName");
+    if (insuredName && /^[a-z]/.test(insuredName)) {
+      assign("insuredName", insuredName.replace(/\b\w/g, (c) => c.toUpperCase()));
+    } else {
+      assign("insuredName", insuredName);
+    }
+    assign("insuredMobile", pick("mobileNumber", "insuredMobile", "contactNumber", "mobile").replace(/[^\d+]/g, ""));
+    assign("insuredEmail", pick("emailId", "insuredEmail", "email").toLowerCase());
+    assign("insuredAddress", pick("insuredAddress", "address", "riskAddress"));
+    assign("insuredPAN", pick("insuredPAN", "panNumber", "pan").toUpperCase());
+    assign("insuredGSTN", pick("insuredGSTN", "gstNumber", "gstin").toUpperCase());
+    assign("policyNo", pick("policyNumber", "policyNo", "policyNo.").toUpperCase().replace(/\s+/g, ""));
+    assign("claimNo", pick("claimNumber", "claimNo", "claimNo.").toUpperCase().replace(/\s+/g, ""));
+    assign("placeLoss", pick("placeOfLoss", "placeLoss", "lossLocation", "locationOfLoss"));
+    assign("assetDetail", pick("subjectMatter", "assetDetail", "assetDescription", "propertyDescription", "animalTagNumber", "vehicleNumber"));
+    assign("surveyor", pick("surveyorName", "surveyor"));
+    assign("surveyorMobile", pick("surveyorMobile", "surveyorContact").replace(/[^\d+]/g, ""));
+    assign("surveyorEmail", pick("surveyorEmail").toLowerCase());
+    assign("branch", pick("branch", "branchName"));
+    assign("backOfficer", pick("backOfficer", "backOffice"));
+
+    const periodDates = datesFromFirePeriod(pick("policyPeriod", "period", "policyPeriodFromTo"));
+    const policyStartRaw = pick("policyStartDate", "policyStart") || periodDates[0] || "";
+    const policyEndRaw = pick("policyEndDate", "policyEnd") || periodDates[1] || "";
+    assign("policyStart", toDateInputValue(policyStartRaw));
+    assign("policyEnd", toDateInputValue(policyEndRaw));
+
+    assign("dateIntimation", toDateInputValue(pick("dateOfIntimation", "intimationDate", "dateIntimation")));
+    assign("dateLoss", toDateInputValue(pick("dateOfLoss", "lossDate", "dateOfDeath", "accidentDate")));
+    assign("dateSurvey", toDateInputValue(pick("dateOfSurvey", "surveyDate", "surveyDateOfLoss")));
+
+    const estimatedRaw = pick("estimatedLoss", "estimatedAmount", "sumInsured", "claimAmount", "lossAmount");
+    const estimated = amountFromFireText(estimatedRaw);
+    if (estimated > 0) assign("estimatedAmount", estimated);
+    const provisional = amountFromFireText(pick("provisionalAmount", "expectedProvisionalAmount"));
+    if (provisional > 0) assign("provisionalAmount", provisional);
+
+    const rawInsurer = pick("insurerName", "insurer", "insuranceCompany");
+    if (rawInsurer) {
+      const normalized = rawInsurer.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const matched = insurerData.find((item) => {
+        const abbr = (item.abbreviation || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const name = (item.insurer || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        return normalized && (name.includes(normalized) || normalized.includes(name) || abbr === normalized);
+      });
+      if (matched) {
+        assign("insurer", matched.abbreviation);
+        assign("insurerName", matched.insurer);
+      } else {
+        assign("insurerName", rawInsurer);
+      }
+    }
+
+    toast.success(
+      applied > 0
+        ? `Intelligent Copy applied ${applied} field(s). Please verify before saving.`
+        : "No matching intimation fields were found in the pasted text.",
+    );
+  };
+
   const onSubmit = async (data: IntimationFormData) => {
     console.log("[IntimationMisc] === FORM SUBMISSION START ===");
     console.log("[IntimationMisc] Step 1: Form Data Received:", data);
@@ -1712,7 +1871,45 @@ export function FireIntimation({
                   </span>
                 </div>
               </div>
-              <div className="w-full sm:flex-1"></div>
+              <div className="w-full sm:flex-1 flex items-start justify-end">
+                <IntelligentCopy
+                  onApply={handleFireIntelligentCopyApply}
+                  disabled={isSubmitting}
+                  allowedFieldKeys={[
+                    "insuredName",
+                    "mobileNumber",
+                    "emailId",
+                    "insuredAddress",
+                    "insuredPAN",
+                    "insuredGSTN",
+                    "policyNumber",
+                    "claimNumber",
+                    "sumInsured",
+                    "estimatedLoss",
+                    "lossAmount",
+                    "claimAmount",
+                    "dateOfLoss",
+                    "accidentDate",
+                    "lossDate",
+                    "lossRevealedDate",
+                    "dateOfIntimation",
+                    "policyStartDate",
+                    "policyEndDate",
+                    "policyPeriod",
+                    "placeOfLoss",
+                    "subjectMatter",
+                    "assetDetail",
+                    "insurerName",
+                    "surveyorName",
+                    "surveyorMobile",
+                    "surveyorEmail",
+                    "branch",
+                    "backOfficer",
+                    "dateOfSurvey",
+                    "surveyDate",
+                  ]}
+                />
+              </div>
             </div>
 
             {/* First Row - 4 Columns */}
@@ -1759,9 +1956,7 @@ export function FireIntimation({
                 </Label>
                 <Input
                   id="dateIntimation"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
+                  type="date"
                   {...register("dateIntimation", {
                     required: "Date of Intimation is required",
                     validate: validateDateString,
@@ -1784,9 +1979,7 @@ export function FireIntimation({
                 </Label>
                 <Input
                   id="dateLoss"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
+                  type="date"
                   {...register("dateLoss", {
                     required: "Date of Loss is required",
                     validate: validateDateString,
@@ -1861,9 +2054,7 @@ export function FireIntimation({
                 </Label>
                 <Input
                   id="policyStart"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
+                  type="date"
                   {...register("policyStart", {
                     validate: validateDateString,
                     // onChange: handleDateMask
@@ -1910,9 +2101,7 @@ export function FireIntimation({
                 </Label>
                 <Input
                   id="policyEnd"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
+                  type="date"
                   {...register("policyEnd", {
                     validate: validateDateString,
                     // onChange: handleDateMask
@@ -1938,15 +2127,12 @@ export function FireIntimation({
                 </Label>
                 <Input
                   id="dateSurvey"
-                  type="text"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
+                  type="date"
                   {...register("dateSurvey", {
                     required: "Date of Survey is required",
                     validate: validateDateString,
-                    // onChange: handleDateMask
                   })}
-                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateSurvey ? "border-red-500" : "border-orange-600 dark:border-orange-500"} text-gray-900 dark:text-slate-100`}
+                  className={`border-2 bg-white dark:bg-slate-900 transition-colors ${errors.dateSurvey ? "border-red-500 bg-red-50" : "border-orange-600 dark:border-orange-500"} hover:border-orange-700 dark:hover:border-orange-400 text-gray-900 dark:text-slate-100`}
                 />
                 {errors.dateSurvey && (
                   <p className="text-red-500 text-xs mt-1">
@@ -2042,6 +2228,9 @@ export function FireIntimation({
                       <Select
                         value={field.value}
                         onValueChange={async (value) => {
+                          setInsurerSearch("");
+                          setUnderwritingSearch("");
+                          setDeputingSearch("");
                           console.log(
                             "[IntimationMisc] Insurer abbreviation selected:",
                             value,
@@ -2097,20 +2286,38 @@ export function FireIntimation({
                           />
                         </SelectTrigger>
                         <SelectContent>
+                          <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-2 border-b" onPointerDown={(e) => e.stopPropagation()}>
+                            <Input
+                              value={insurerSearch}
+                              onChange={(e) => setInsurerSearch(e.target.value)}
+                              placeholder="Search insurer..."
+                              className="h-9"
+                              autoFocus
+                            />
+                          </div>
                           <SelectItem value="select">Select Insurer</SelectItem>
                           {insurerError ? (
                             <SelectItem value="error" disabled>
                               {insurerError}
                             </SelectItem>
                           ) : (
-                            insurerData.map((insurer) => (
-                              <SelectItem
-                                key={insurer.abbreviation}
-                                value={insurer.abbreviation}
-                              >
-                                {insurer.abbreviation}
-                              </SelectItem>
-                            ))
+                            insurerData
+                              .filter((insurer) => {
+                                const search = insurerSearch.toLowerCase().trim();
+                                if (!search) return true;
+                                return (
+                                  insurer.abbreviation?.toLowerCase().includes(search) ||
+                                  insurer.insurer?.toLowerCase().includes(search)
+                                );
+                              })
+                              .map((insurer) => (
+                                <SelectItem
+                                  key={insurer.abbreviation}
+                                  value={insurer.abbreviation}
+                                >
+                                  {insurer.abbreviation} - {insurer.insurer}
+                                </SelectItem>
+                              ))
                           )}
                         </SelectContent>
                       </Select>
@@ -2183,6 +2390,7 @@ export function FireIntimation({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setDeputingSearch("");
                               console.log(
                                 "[IntimationMisc] Deputing office code selected:",
                                 value,
@@ -2287,9 +2495,26 @@ export function FireIntimation({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={deputingSearch}
+                                  onChange={(e) =>
+                                    setDeputingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
@@ -2298,14 +2523,30 @@ export function FireIntimation({
                                   {deputingError}
                                 </SelectItem>
                               ) : (
-                                deputingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`deputing-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                deputingOfficeData
+                                  .filter((office) => {
+                                    const search = deputingSearch
+                                      .toLowerCase()
+                                      .trim();
+                                    if (!search) return true;
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`deputing-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>
@@ -2364,6 +2605,7 @@ export function FireIntimation({
                           <Select
                             value={field.value}
                             onValueChange={(value) => {
+                              setUnderwritingSearch("");
                               console.log(
                                 "[IntimationMisc] Underwriting office code selected:",
                                 value,
@@ -2408,9 +2650,26 @@ export function FireIntimation({
                                       ? "Select insurer first"
                                       : "( By default )"
                                 }
-                              />
+                              >
+                                {field.value || ""}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <div
+                                className="p-2"
+                                onKeyDown={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                              >
+                                <Input
+                                  value={underwritingSearch}
+                                  onChange={(e) =>
+                                    setUnderwritingSearch(e.target.value)
+                                  }
+                                  placeholder="Search offices..."
+                                  className="h-9"
+                                  autoFocus
+                                />
+                              </div>
                               <SelectItem value="select">
                                 Select Office
                               </SelectItem>
@@ -2419,14 +2678,30 @@ export function FireIntimation({
                                   {underwritingError}
                                 </SelectItem>
                               ) : (
-                                underwritingOfficeData.map((office) => (
-                                  <SelectItem
-                                    key={`underwriting-${office.office_code}`}
-                                    value={office.office_code}
-                                  >
-                                    {office.office_code}
-                                  </SelectItem>
-                                ))
+                                underwritingOfficeData
+                                  .filter((office) => {
+                                    const search = underwritingSearch
+                                      .toLowerCase()
+                                      .trim();
+                                    if (!search) return true;
+                                    return (
+                                      office.office_code
+                                        ?.toLowerCase()
+                                        .includes(search) ||
+                                      office.office_name
+                                        ?.toLowerCase()
+                                        .includes(search)
+                                    );
+                                  })
+                                  .map((office) => (
+                                    <SelectItem
+                                      key={`underwriting-${office.office_code}`}
+                                      value={office.office_code}
+                                    >
+                                      {office.office_code} -{" "}
+                                      {office.office_name}
+                                    </SelectItem>
+                                  ))
                               )}
                             </SelectContent>
                           </Select>
@@ -2665,9 +2940,7 @@ export function FireIntimation({
                   <Label htmlFor="estimateDate" className="block text-center text-gray-900 dark:text-slate-200">Expected Date</Label>
                   <Input
                     id="estimateDate"
-                    type="text"
-                    placeholder="DD/MM/YYYY"
-                    maxLength={10}
+                    type="date"
                     {...register('estimateDate', {
                       validate: validateDateString,
                       // onChange: handleDateMask
@@ -2748,9 +3021,7 @@ export function FireIntimation({
                   </Label>
                   <Input
                     id="estimateDate"
-                    type="text"
-                    placeholder="DD/MM/YYYY"
-                    maxLength={10}
+                    type="date"
                     {...register("estimateDate", {
                       validate: validateDateString,
                     })}
@@ -3668,3 +3939,6 @@ export function FireIntimation({
     </div>
   );
 }
+
+
+

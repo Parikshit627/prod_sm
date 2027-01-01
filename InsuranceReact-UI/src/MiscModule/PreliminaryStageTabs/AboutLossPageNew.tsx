@@ -42,6 +42,7 @@ interface AboutLossPageProps {
   cattleintimationgenid: number;
   tagNo: string;
   readOnly?: boolean;
+  disableTemplateFetch?: boolean;
 }
 interface LorRequirement {
   left: string;
@@ -59,6 +60,7 @@ export interface AboutLossPageRef {
   setFormData: (data: AboutLossFormData) => void;
   clearFormData: () => void;
   getUploadedImage: () => string | null;
+  waitForImageReady: () => Promise<void>;
 }
 
 const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
@@ -72,6 +74,7 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       cattleintimationgenid,
       tagNo,
       readOnly = false,
+      disableTemplateFetch = false,
     },
     ref,
   ) => {
@@ -84,27 +87,63 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       initialInfo: "",
       assetDescription: "",
     });
+    const isFireLossPage =
+      disableTemplateFetch ||
+      new URLSearchParams(window.location.search)
+        .get("nonMotorType")
+        ?.toLowerCase() === "fire";
 
-    const [lorRequirements, setLorRequirements] = useState<LorRequirement[]>([
-      {
-        left: "Policy with the list of the Insured Items.",
-        right: "Health-Certificate at policy commencement.",
-      },
-      {
-        left: "Pre-Inspection if any?",
-        right: "Claim-form mentioning brief details of loss.",
-      },
-      {
-        left: "Post Mortem Report by the qualified doctor.",
-        right: "Valuation Report by the qualified doctor.",
-      },
-      {
-        left: "Witness (5) for Panchama",
-        right: "Any other documents relevant",
-      },
-    ]);
+    const [lorRequirements, setLorRequirements] = useState<LorRequirement[]>(
+      () =>
+        isFireLossPage
+          ? [
+              {
+                left: "Policy copy with schedule and endorsements",
+                right: "Claim form",
+              },
+              {
+                left: "FIR / police complaint (if applicable)",
+                right: "Fire brigade report / attendance certificate",
+              },
+              {
+                left: "Panchnama / spot survey report",
+                right: "Photographs and video evidence",
+              },
+              {
+                left: "Purchase invoices / fixed asset register",
+                right: "Stock statements / stock register / GST returns",
+              },
+              {
+                left: "Repair estimates / OEM report",
+                right: "Salvage segregation statement",
+              },
+              {
+                left: "Previous loss history",
+                right: "Any other relevant document",
+              },
+            ]
+          : [
+              {
+                left: "Policy with the list of the Insured Items.",
+                right: "Health-Certificate at policy commencement.",
+              },
+              {
+                left: "Pre-Inspection if any?",
+                right: "Claim-form mentioning brief details of loss.",
+              },
+              {
+                left: "Post Mortem Report by the qualified doctor.",
+                right: "Valuation Report by the qualified doctor.",
+              },
+              {
+                left: "Witness (5) for Panchama",
+                right: "Any other documents relevant",
+              },
+            ],
+    );
 
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+    const imageFetchPromiseRef = useRef<Promise<void>>(Promise.resolve());
     const [imageUuid, setImageUuid] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
@@ -187,23 +226,73 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       ref,
       () => ({
         generatePdfBase64: async () => {
-          const result = await generatePdfFromElement({
-            element: '[data-tab="about-loss"]',
-            scale: 2,
-            quality: 0.95,
-            margins: { top: 8, right: 8, bottom: 8, left: 8 },
-            orientation: "p",
-            format: "a4",
-            enableLogging: true,
-            logPrefix: "[AboutLossPageNew]",
-          });
-          console.log("[AboutLossPageNew] Result:", {
-            fileSizeKB: result.fileSizeKB,
-            fileSizeMB: result.fileSizeMB,
-            pageCount: result.pageCount,
-          });
+          const root = document.querySelector<HTMLElement>('[data-tab="about-loss"]');
+          const pageEl = pageRef.current;
+          const prevRootStyle = root?.getAttribute("style") || "";
+          const prevPageStyle = pageEl?.getAttribute("style") || "";
 
-          return result.base64;
+          if (isFireLossPage && root && pageEl) {
+            root.style.height = "auto";
+            root.style.overflow = "visible";
+            pageEl.style.height = "auto";
+            pageEl.style.overflow = "visible";
+            pageEl.style.padding = "4mm 10mm 6mm 10mm";
+            pageEl.style.boxSizing = "border-box";
+
+            // Temporarily tighten vertical heights so all 12 LOR rows + Remark fit on 1 A4 page
+            if (initialInfoRef.current) {
+              initialInfoRef.current.style.minHeight = "0px";
+              initialInfoRef.current.style.padding = "4px 6px";
+              initialInfoRef.current.style.fontSize = "11.5pt";
+              initialInfoRef.current.style.lineHeight = "1.2";
+            }
+            if (assetDescriptionRef.current) {
+              assetDescriptionRef.current.style.minHeight = "0px";
+              assetDescriptionRef.current.style.maxHeight = "none";
+              assetDescriptionRef.current.style.padding = "4px 6px";
+              assetDescriptionRef.current.style.fontSize = "11.5pt";
+              assetDescriptionRef.current.style.lineHeight = "1.22";
+            }
+          }
+
+          try {
+            const result = await generatePdfFromElement({
+              element: '[data-tab="about-loss"]',
+              scale: 2,
+              quality: 0.95,
+              margins: isFireLossPage
+                ? { top: 10, right: 12, bottom: 12, left: 12 }
+                : { top: 8, right: 8, bottom: 8, left: 8 },
+              orientation: "p",
+              format: "a4",
+              enableLogging: true,
+              logPrefix: "[AboutLossPageNew]",
+            });
+            console.log("[AboutLossPageNew] Result:", {
+              fileSizeKB: result.fileSizeKB,
+              fileSizeMB: result.fileSizeMB,
+              pageCount: result.pageCount,
+            });
+            return result.base64;
+          } finally {
+            if (isFireLossPage && root && pageEl) {
+              root.setAttribute("style", prevRootStyle);
+              pageEl.setAttribute("style", prevPageStyle);
+              if (initialInfoRef.current) {
+                initialInfoRef.current.style.minHeight = "";
+                initialInfoRef.current.style.padding = "";
+                initialInfoRef.current.style.fontSize = "12pt";
+                initialInfoRef.current.style.lineHeight = "1.3";
+              }
+              if (assetDescriptionRef.current) {
+                assetDescriptionRef.current.style.minHeight = "";
+                assetDescriptionRef.current.style.maxHeight = "";
+                assetDescriptionRef.current.style.padding = "";
+                assetDescriptionRef.current.style.fontSize = "13pt";
+                assetDescriptionRef.current.style.lineHeight = "1.3";
+              }
+            }
+          }
         },
         getFormData: () => {
           const initialInformationHTML =
@@ -272,16 +361,20 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
         setFormData: (data: AboutLossFormData) => {
           console.log("[AboutLossPageNew] setFormData() called with:", data);
           const initialInfoDiv = initialInfoRef.current;
-          if (initialInfoDiv) {
+          if (initialInfoDiv && data.initialInformation?.trim()) {
             initialInfoDiv.innerHTML = data.initialInformation;
+            setInitialInfo(data.initialInformation);
             onFieldChange("initial-info", data.initialInformation);
           }
           const assetDescriptionDiv = assetDescriptionRef.current;
-          if (assetDescriptionDiv) {
+          if (assetDescriptionDiv && data.assetDescription?.trim()) {
             assetDescriptionDiv.innerHTML = data.assetDescription;
+            setAssetDescription(data.assetDescription);
             onFieldChange("asset-description", data.assetDescription);
           }
-          setLorRequirements(data.lorRequirements);
+          if (data.lorRequirements?.length) {
+            setLorRequirements(data.lorRequirements);
+          }
         },
         clearFormData: () => {
           const templateInitialInfo = initialSurveyData["initial-info"];
@@ -329,6 +422,37 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
           setLorRequirements(defaultLorTemplate);
         },
         getUploadedImage: () => uploadedImage,
+        waitForImageReady: async () => {
+  // Wait until API image fetch completes
+  await imageFetchPromiseRef.current;
+
+  // Wait for React to update the DOM
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+
+  const img = pageRef.current?.querySelector(
+    'img[alt="Uploaded"]'
+  ) as HTMLImageElement | null;
+
+  if (!img) {
+    console.warn("About Loss image element not found");
+    return;
+  }
+
+  if (!img.complete) {
+    await new Promise<void>((resolve) => {
+      img.onload = () => resolve();
+      img.onerror = () => resolve();
+    });
+  }
+
+  console.log("About Loss image ready:", {
+    complete: img.complete,
+    naturalWidth: img.naturalWidth,
+    srcAvailable: !!img.src,
+  });
+},
       }),
       [lorRequirements, replaceShortcutsInHTML, onFieldChange, uploadedImage],
     );
@@ -347,11 +471,57 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       };
     };
 
+    const dateLoss = useSelector(
+      (state: RootState) =>
+        state.miscIntimation.cattleIntimationDetails?.dateLoss,
+    );
+    const lossTime = useSelector(
+      (state: RootState) =>
+        state.miscIntimation.cattleIntimationDetails?.lossTime,
+    );
+    const dateSurvey = useSelector(
+      (state: RootState) =>
+        state.miscIntimation.cattleIntimationDetails?.dateSurvey,
+    );
+    const placeOfLoss = useSelector(
+      (state: RootState) =>
+        state.miscIntimation.cattleIntimationDetails?.placeLoss,
+    );
+
+    const formatDate = (date: string | null | undefined) => {
+      if (!date) return "________";
+      const d = new Date(date);
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const year = String(d.getFullYear()).slice(-2);
+      return `${day}/${month}/${year}`;
+    };
+
+    const formatTime = (time: string | null | undefined) => {
+      if (!time) return "________";
+      const [hour, minute] = time.split(":");
+      const date = new Date();
+      date.setHours(Number(hour), Number(minute));
+      return date.toLocaleTimeString("en-IN", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    };
+
     const replacePlaceholders = (html: string) => {
       return html
         .replace(/OWNER_NAME/g, insuredName || "________")
         .replace(/SURVEYOR_NUMBER/g, surveyorMobile || "________")
-        .replace(/ENTER_AMOUNT/g, estimatedAmount?.toString() || "________");
+        .replace(/ENTER_AMOUNT/g, estimatedAmount?.toString() || "________")
+        .replace(/LOSS_DATE/g, formatDate(dateLoss))
+        .replace(/SURVEY_DATE/g, formatDate(dateSurvey))
+        .replace(/LOSS_TIME/g, formatTime(lossTime))
+        .replace(/PLACE_OF_LOSS/g, placeOfLoss || "________")
+        .replace(
+          /FIR_DETAILS/g,
+          "FIR was not lodged by the claimant regarding the said incident.",
+        );
     };
 
     const fetchAboutLossByType = async () => {
@@ -369,6 +539,18 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
             splitHtmlContent(processedHtml);
           setInitialInfo(initialInfo);
           setAssetDescription(assetDescription);
+          if (
+            initialInfoRef.current &&
+            !initialInfoRef.current.innerHTML.trim()
+          ) {
+            initialInfoRef.current.innerHTML = initialInfo;
+          }
+          if (
+            assetDescriptionRef.current &&
+            !assetDescriptionRef.current.innerHTML.trim()
+          ) {
+            assetDescriptionRef.current.innerHTML = assetDescription;
+          }
 
           onFieldChange("initial-info", initialInfo);
           onFieldChange("asset-description", assetDescription);
@@ -384,9 +566,17 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
 
     useEffect(() => {
       if (!nonMotorType) return;
-
       fetchAboutLossByType();
-    }, [nonMotorType]);
+    }, [
+      nonMotorType,
+      insuredName,
+      surveyorMobile,
+      estimatedAmount,
+      dateLoss,
+      lossTime,
+      dateSurvey,
+      placeOfLoss,
+    ]);
     const addLorRow = () => {
       if (readOnly) return;
       if (!isContentWithinPage()) {
@@ -609,11 +799,11 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       }
     };
 
-    useEffect(() => {
-      if (!assetDetail || !cattleintimationgenid || !referenceNo) return;
+   useEffect(() => {
+  if (!assetDetail || !cattleintimationgenid || !referenceNo) return;
 
-      fetchLossImageFromFinalDocument();
-    }, [assetDetail, cattleintimationgenid, referenceNo]);
+  imageFetchPromiseRef.current = fetchLossImageFromFinalDocument();
+}, [assetDetail, cattleintimationgenid, referenceNo]);
     const handleDrop = async (e: React.DragEvent) => {
       if (readOnly) return;
       e.preventDefault();
@@ -673,10 +863,15 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
       onFormatUpdate();
     };
     return (
-      <div className="w-full h-full" data-tab="about-loss">
+      <div
+        className={`w-full ${isFireLossPage ? "h-auto" : "h-full"}`}
+        data-tab="about-loss"
+      >
         <div
           ref={pageRef}
-          className="w-full h-full flex flex-col bg-white relative overflow-hidden"
+          className={`w-full flex flex-col bg-white relative ${
+            isFireLossPage ? "h-auto overflow-visible" : "h-full overflow-hidden"
+          }`}
         >
           <h2
             className="text-[13pt] mt-2 mb-1"
@@ -686,7 +881,9 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
               lineHeight: "1.2",
             }}
           >
-            4. INITIAL INFORMATION OF LOSS OCCURANCE:
+            {isFireLossPage
+              ? "4. INITIAL INFORMATION OF LOSS OCCURRENCE:"
+              : "4. INITIAL INFORMATION OF LOSS OCCURANCE:"}
           </h2>
           <div
             contentEditable={!readOnly}
@@ -798,7 +995,10 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
                     >
                       {isUploading ? "Uploading..." : "PHOTO NOT AVAILABLE"}
                     </div>
-                    <div style={{ color: "#0066cc", fontWeight: "bold" }}>
+                    <div
+                      className={isFireLossPage ? "fire-hide-in-pdf" : ""}
+                      style={{ color: "#0066cc", fontWeight: "bold" }}
+                    >
                       [Drag and drop image here]
                     </div>
                   </>
@@ -818,7 +1018,9 @@ const AboutLossPageNew = forwardRef<AboutLossPageRef, AboutLossPageProps>(
               >
                 5. LOR (List of Requirements) RAISED: [E-mail of LOR Attached]
               </h2>
-              <div className="flex gap-1">
+              <div
+                className={`flex gap-1 ${isFireLossPage ? "fire-hide-in-pdf" : ""}`}
+              >
                 <button
                   onClick={addLorRow}
                   disabled={readOnly}

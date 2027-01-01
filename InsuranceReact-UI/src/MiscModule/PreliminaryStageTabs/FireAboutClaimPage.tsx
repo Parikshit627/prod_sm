@@ -22,6 +22,11 @@ import {
   miscEngineeringService,
   EngineeringFieldSurveyData,
 } from "../services/misc-engineering-service"; //Abhi
+import { fireSurveyService } from "../services/fire-survey-service";
+import {
+  mapFireAnswersToPrefill,
+  overlayNonEmpty,
+} from "../helperFunction/fireFieldSurveyPrefill";
 /**
  * Interface for letterhead dynamic data
  * This data will be used to replace placeholders in the letterhead HTML
@@ -72,6 +77,9 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
       //Abhi
       const [engineeringFieldSurveyData, setEngineeringFieldSurveyData] =
         React.useState<EngineeringFieldSurveyData | null>(null);
+      const [fireSurveyPrefill, setFireSurveyPrefill] = React.useState<
+        Record<string, string>
+      >({});
 
       // Get Redux state data
       const cattleIntimationDetails = useSelector(
@@ -138,11 +146,20 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
             throw new Error("About Claim container not found");
           }
 
+          // Off-screen holder keeps the captured A4 wrapper itself in normal flow
+          // so HTML -> PDF (Playwright) renders it on the page instead of blank.
+          const holder = document.createElement("div");
+          holder.style.position = "fixed";
+          holder.style.top = "-10000px";
+          holder.style.left = "-10000px";
+          holder.style.width = "210mm";
+          holder.style.height = "297mm";
+          holder.style.overflow = "hidden";
+          holder.style.pointerEvents = "none";
+
           // Create A4 wrapper with 17mm margins for the content
           const wrapper = document.createElement("div");
-          wrapper.style.position = "fixed";
-          wrapper.style.top = "-10000px";
-          wrapper.style.left = "-10000px";
+          wrapper.style.position = "static";
           wrapper.style.width = "210mm";
           wrapper.style.height = "297mm";
           wrapper.style.backgroundColor = "#ffffff";
@@ -151,16 +168,45 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
           wrapper.style.alignItems = "flex-start";
           wrapper.style.boxSizing = "border-box";
           wrapper.style.overflow = "hidden";
-
+          
           // Clone container off-screen
           const clone = container.cloneNode(true) as HTMLElement;
           clone.style.position = "static";
           clone.style.width = "176mm";
-          clone.style.height = "100%";
+          clone.style.height = "auto";
           clone.style.backgroundColor = "transparent";
 
+          // Fix disclaimer wrapping in PDF (same as Engineering)
+          const disclaimer = clone.querySelector<HTMLElement>(
+            '[data-pdf-disclaimer="true"]',
+          );
+          if (disclaimer) {
+            disclaimer.style.fontSize = "9pt";
+            disclaimer.style.lineHeight = "1.15";
+            disclaimer.style.whiteSpace = "nowrap";
+            disclaimer.style.overflow = "visible";
+            disclaimer.style.width = "100%";
+            disclaimer.style.boxSizing = "border-box";
+          }
+
+          // Prevent inner overflow clipping and tighten table cell height for 1-page A4 fit
+          const innerDiv = clone.querySelector<HTMLElement>("fieldset > div");
+          if (innerDiv) {
+            innerDiv.style.height = "auto";
+            innerDiv.style.overflow = "visible";
+          }
+          clone.querySelectorAll<HTMLElement>("table").forEach((tbl) => {
+            tbl.style.marginBottom = "4px";
+          });
+          clone.querySelectorAll<HTMLElement>("td").forEach((td) => {
+            td.style.paddingTop = "1px";
+            td.style.paddingBottom = "1px";
+            td.style.lineHeight = "1.15";
+          });
+
           wrapper.appendChild(clone);
-          document.body.appendChild(wrapper);
+          holder.appendChild(wrapper);
+          document.body.appendChild(holder);
 
           try {
             const result = await generatePdfFromElement({
@@ -187,7 +233,7 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
 
             return result.base64;
           } finally {
-            document.body.removeChild(wrapper);
+            if (holder.parentNode) holder.parentNode.removeChild(holder);
           }
         },
       }));
@@ -220,6 +266,9 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
         );
 
         const merged = { ...aboutClaimFieldData }; // Start with default data
+      if (!merged["report-title"] || /cattle/i.test(String(merged["report-title"]))) {
+        merged["report-title"] = "FIRE LOSS SURVEY REPORT";
+      }
 
         // First, apply Redux data if available (lower priority - fallback)
         if (cattleIntimationDetails) {
@@ -509,6 +558,8 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
           );
         }
 
+        Object.assign(merged, overlayNonEmpty(merged, fireSurveyPrefill));
+
         console.log("[FireAboutClaimPage] Final merged field data:", merged);
         return merged;
       }, [
@@ -519,6 +570,7 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
         policyPeriod,
         formattedDateOfIntimation,
         engineeringFieldSurveyData, //abhi
+        fireSurveyPrefill,
       ]);
       React.useEffect(() => {
         Object.entries(mergedFieldData).forEach(([key, value]) => {
@@ -532,32 +584,31 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
       React.useEffect(() => {
         const fetchEngineeringFieldSurvey = async () => {
           try {
-            const cattleIntimationGenId =
+            const intimationGenId =
               cattleIntimationDetails?.metaData?.cattleIntimationGenId;
 
-            if (!cattleIntimationGenId) {
+            if (!intimationGenId) {
               console.log(
-                "[FireAboutClaimPage] cattleIntimationGenId not available yet",
+                "[FireAboutClaimPage] intimationGenId not available yet",
               );
               return;
             }
 
             console.log(
               "[FireAboutClaimPage] Fetching Engineering Field Survey:",
-              cattleIntimationGenId,
+              intimationGenId,
             );
 
-            const response =
-              await miscEngineeringService.getEngineeringFieldSurveyDetails(
-                Number(cattleIntimationGenId),
-              );
+            const response = await fireSurveyService.getFieldSurvey(
+              Number(intimationGenId),
+            );
 
             console.log(
-              "[FireAboutClaimPage] Engineering Field Survey response:",
+              "[FireAboutClaimPage] Fire field survey supplement response:",
               response,
             );
 
-            const fieldSurveyData = response?.data;
+            const fieldSurveyData = (response as any)?.data?.payload;
 
             if (fieldSurveyData) {
               setEngineeringFieldSurveyData(fieldSurveyData);
@@ -576,6 +627,35 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
         };
 
         fetchEngineeringFieldSurvey();
+      }, [cattleIntimationDetails]);
+
+      React.useEffect(() => {
+        const intimationGenId =
+          cattleIntimationDetails?.metaData?.cattleIntimationGenId;
+        if (!intimationGenId) return;
+        let cancelled = false;
+        fireSurveyService
+          .getCaseByIntimation(Number(intimationGenId))
+          .then((response) => {
+            if (
+              !cancelled &&
+              response?.httpStatus === "OK" &&
+              response.data?.answers
+            ) {
+              setFireSurveyPrefill(
+                mapFireAnswersToPrefill(response.data.answers).claim,
+              );
+            }
+          })
+          .catch((error) => {
+            console.warn(
+              "[FireAboutClaimPage] Unable to load Fire survey prefill:",
+              error,
+            );
+          });
+        return () => {
+          cancelled = true;
+        };
       }, [cattleIntimationDetails]);
 
       // Generate QR code and inject into letterhead HTML
@@ -994,6 +1074,7 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
 
       console.log("Selected Type:", nonMotorType);
       const titleMap: Record<string, string> = {
+        fire: "FIRE LOSS SURVEY REPORT",
         cattle: "Misc.(Cattle) SURVEY REPORT",
         shopkeeper: "Misc.(ShopKeeper) SURVEY REPORT",
         burglary: "Misc.(Burglary) SURVEY REPORT",
@@ -1132,7 +1213,7 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
               </div>
 
               {/* Confidential Box */}
-              <div className="border border-gray-400 py-1 px-2 text-[10pt] mb-2 text-right leading-tight font-roboto-condensed">
+              <div  data-pdf-disclaimer="true"  className="border border-gray-400 py-1 px-2 text-[10pt] mb-1 text-right leading-tight font-roboto-condensed">
                 <span className="font-semibold">
                   [Strictly Confidential & privileged for the use of concerned
                   insurer & their legal advisors only]
@@ -1934,3 +2015,5 @@ const FireAboutClaimPage: React.FC<FireAboutClaimPageProps> = React.memo(
 FireAboutClaimPage.displayName = "FireAboutClaimPage";
 
 export default FireAboutClaimPage;
+
+

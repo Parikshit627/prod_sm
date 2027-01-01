@@ -6,6 +6,7 @@ import { API_PATH } from 'src/environment/api-constant';
 import { appendReactAuth } from '../../utils/react-auth.util';
 import { interval, Subscription } from 'rxjs';
 import { APP_CONSTANTS } from 'src/app/Constants/app-constant';
+import { appendReactSessionParams } from 'src/app/service/react-session';
 
 @Component({
   selector: 'app-header-bar',

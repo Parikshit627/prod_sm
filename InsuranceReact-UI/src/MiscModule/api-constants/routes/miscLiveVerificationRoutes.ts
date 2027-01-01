@@ -6,6 +6,8 @@
 export const miscLiveVerificationRoutes = {
   Create_Session: 'cattle/live/sessions',
   List_Sessions: 'cattle/live/sessions',
+    Claim_Info: 'cattle/live/claim-info',
+
   Surveyor_Token: (liveSessionId: number) =>
     `cattle/live/sessions/${liveSessionId}/surveyor-token`,
   Revoke_Session: (liveSessionId: number) =>

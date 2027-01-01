@@ -14,6 +14,7 @@ import { normalizeMobileForWhatsApp } from './config';
 
 interface LiveSessionLauncherProps {
   cattleIntimationGenId: number;
+  claimType?: string;
   companyGenId: string;
   referenceNo: string;
   insuredMobile?: string | null;
@@ -37,6 +38,7 @@ const EXPIRY_OPTIONS = [
 
 export function LiveSessionLauncher({
   cattleIntimationGenId,
+  claimType,
   companyGenId,
   referenceNo,
   insuredMobile,
@@ -56,7 +58,7 @@ export function LiveSessionLauncher({
   const shareMessage = useMemo(() => {
     if (!created) return '';
     return (
-      `Namaste, please join the live cattle verification for claim ${claimNo || referenceNo} ` +
+      `Namaste, please join the live verification for claim ${claimNo || referenceNo} ` +
       `using this secure link: ${created.inviteUrl}. Keep your camera and microphone on during the call.`
     );
   }, [claimNo, created, referenceNo]);
@@ -87,6 +89,7 @@ export function LiveSessionLauncher({
     try {
       const response = await miscLiveVerificationService.createSession({
         cattleIntimationGenId,
+        claimType: (claimType || 'CATTLE').toUpperCase(),
         companyGenId,
         userSurveyorLoginId,
         expiryHours,

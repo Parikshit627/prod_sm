@@ -6,10 +6,10 @@ import { allVisibleFieldsForStage, findSectionForField } from '../utils/logic';
 
 export default function FooterBar() {
   const state = useSurveyState();
-  const { dispatch, saveNow, clearDraft } = useSurveyDispatch();
+  const { clearDraft, submitSurvey } = useSurveyDispatch();
   const { toast } = useToast();
   const { expandAll, jumpToField } = useSectionRegistry();
-  const { submitted, saveStatus } = state;
+  const { submitted, saveStatus, readOnly } = state;
 
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -40,17 +40,18 @@ export default function FooterBar() {
   };
 
   const handleSubmit = () => {
-    if (!submitted) {
-      if (!window.confirm('Submit this survey?\n\nIt will be locked from further edits — sections can still be opened to review, but fields, the peril selection, and checklists become read-only until you tap Edit.')) return;
-      dispatch({ type: 'SET_SUBMITTED', value: true });
-      saveNow();
-      toast('Survey submitted and locked. Tap Edit to make further changes.', 'success');
-    } else {
-      if (!window.confirm('Reopen this survey for editing?\n\nIt goes back to an editable draft until you submit again.')) return;
-      dispatch({ type: 'SET_SUBMITTED', value: false });
-      saveNow();
-      toast('Survey reopened for editing.', '');
+    if (readOnly) {
+      toast('This Fire survey is read-only.', 'error');
+      return;
     }
+    if (!window.confirm(submitted ? 'Save the latest changes to this survey?' : 'Submit this survey?')) return;
+    submitSurvey().then((ok) => {
+      if (ok && !submitted) {
+        toast('Survey submitted successfully. You can continue editing anytime.', 'success');
+      } else if (ok) {
+        toast('Survey updated successfully.', 'success');
+      }
+    });
   };
 
   return (
@@ -70,17 +71,18 @@ export default function FooterBar() {
         <button className="ctrl-btn" onClick={() => setExpanded(expandAll())}>
           {expanded ? '⤡ Collapse all' : '⤢ Expand all'}
         </button>
-        <button className="ctrl-btn danger" title="Discard the saved draft for this claim and start over" style={{ opacity: 0.75 }} disabled={submitted} onClick={handleClearDraft}>
+        <button className="ctrl-btn danger" title="Discard the saved draft for this claim and start over" style={{ opacity: 0.75 }} disabled={readOnly} onClick={handleClearDraft}>
           🗑️ Clear draft
         </button>
       </div>
       <div className="footer-right">
         <span className="save-badge"><span className="dot"></span><span>{saveStatus}</span></span>
         <span className="sync-badge">● Synced</span>
-        <button className={`btn-primary ${submitted ? 'btn-edit' : 'btn-submit'}`} onClick={handleSubmit}>
-          {submitted ? '✎ Edit' : '✓ Submit'}
+        <button className="btn-primary btn-submit" onClick={handleSubmit} disabled={readOnly}>
+          {submitted ? 'Update Survey' : 'Submit'}
         </button>
       </div>
     </div>
   );
 }
+

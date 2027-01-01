@@ -58,3 +58,4 @@ export function useSectionRegistry(): SectionRegistryValue {
   if (!ctx) throw new Error('useSectionRegistry must be used within SectionRegistryProvider');
   return ctx;
 }
+

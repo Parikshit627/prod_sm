@@ -62,3 +62,4 @@ export default function AccordionItem({ domId, idxLabel, title, badge, ring, fra
     </div>
   );
 }
+

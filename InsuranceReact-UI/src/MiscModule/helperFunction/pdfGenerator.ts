@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';
+import { generateHtmlWithInlineStyles } from './htmlDownloader';
 
 /**
  * Options for PDF generation
@@ -74,8 +75,8 @@ export async function generatePdfFromElement(
 
   const {
     element: elementOption,
-    scale = 2,
-    quality = 0.95,
+    scale: requestedScale = 2,
+    quality: requestedQuality = 0.95,
     margins = { top: 8, right: 8, bottom: 8, left: 8 },
     orientation = 'p',
     format = 'a4',
@@ -84,6 +85,12 @@ export async function generatePdfFromElement(
     fitToWidth = false,
     pageBreakSelector
   } = options;
+
+  const fastMode =
+    typeof window !== 'undefined' &&
+    Boolean((window as any).__SM_REPORT_FAST_MODE__);
+  const scale = fastMode ? Math.min(requestedScale, 0.88) : requestedScale;
+  const quality = fastMode ? Math.min(requestedQuality, 0.76) : requestedQuality;
 
   const log = (...args: any[]) => {
     if (enableLogging) {
@@ -121,6 +128,32 @@ export async function generatePdfFromElement(
     scrollHeight: element.scrollHeight
   });
 
+  // HTML-only collection mode: serialize the exact tab DOM with inline styles
+  // so all tabs can be converted to PDF in one fast server-side Chromium batch.
+  const htmlOnlyMode =
+    typeof window !== 'undefined' &&
+    Boolean((window as any).__SM_REPORT_HTML_ONLY_MODE__);
+  if (htmlOnlyMode) {
+    const landscape = orientation === 'l';
+    const html = await generateHtmlWithInlineStyles(
+      element,
+      logPrefix || 'Survey Report',
+      {
+        pageWidth: landscape ? '297mm' : '210mm',
+        pageHeight: landscape ? '210mm' : '297mm',
+        landscape,
+        overflow: 'hidden',
+      },
+    );
+    return {
+      base64: `__SM_HTML__${html}`,
+      fileSizeBytes: html.length,
+      fileSizeKB: `${(html.length / 1024).toFixed(2)} KB`,
+      fileSizeMB: `${(html.length / 1024 / 1024).toFixed(2)} MB`,
+      pageCount: 1,
+    };
+  }
+
   // Page-by-page rendering if pageBreakSelector is specified
   const childElements = pageBreakSelector
     ? (Array.from(element.querySelectorAll(pageBreakSelector)) as HTMLElement[])
@@ -154,6 +187,7 @@ export async function generatePdfFromElement(
         allowTaint: true,
         backgroundColor: '#ffffff',
         logging: false,
+        imageTimeout: fastMode ? 800 : 15000,
         width: child.offsetWidth,
         height: child.offsetHeight,
         onclone: (clonedDoc) => {
@@ -225,13 +259,14 @@ export async function generatePdfFromElement(
     logging: false
   });
 
-  const canvas = await html2canvas(element, {
-    scale,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    onclone: (clonedDoc) => {
+    const canvas = await html2canvas(element, {
+      scale,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      imageTimeout: fastMode ? 800 : 15000,
+      onclone: (clonedDoc) => {
       const elementsToHide = clonedDoc.querySelectorAll('.print\\:hidden, .no-print');
       elementsToHide.forEach((el: any) => {
         el.style.setProperty('display', 'none', 'important');

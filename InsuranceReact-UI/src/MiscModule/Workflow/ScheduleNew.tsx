@@ -3,7 +3,7 @@ import { Save, Printer } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { toast } from "sonner@2.0.3";
 import { useSearchParams } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useAutoGenerateReport } from "../helperFunction/useAutoGenerateReport";
 import { updateFileBase64 } from "../../store/slices/fileInfoSlice";
 import {
@@ -46,7 +46,10 @@ import type { SaveCattleReportRequest } from "../services/misc-report-service";
 // Data
 import {
   initialSurveyData,
+  fireScheduleContent,
   tabsConfig,
+  firePreValuationContent,
+  fireParametersContent,
 } from "../../MISC_DUMMY_DATA/ScheduleDummyData";
 import { SurveyFieldData } from "../../MISC_DUMMY_DATA/ScheduleDummyData";
 
@@ -64,6 +67,22 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
   const companyGenId = localStorage.getItem("companyGenId");
   // const [searchParams] = useSearchParams();
   // const readOnly = searchParams.get('readOnly') === 'true';
+  //kishore start 18-12-2026
+  const nonMotorType = useSelector(
+    (state: any) => state.miscIntimation.nonMotorType,
+  );
+  const isFire = nonMotorType?.toLowerCase() === "fire";
+  const defaultScheduleContent = isFire
+    ? fireScheduleContent
+    : initialSurveyData["schedule-content"];
+  const defaultParametersContent = isFire
+    ? fireParametersContent
+    : initialSurveyData["parameters-content"];
+  const defaultPreValuationContent = isFire
+    ? firePreValuationContent
+    : initialSurveyData["pre-valuation-content"];
+  
+  // kishore end 18-12-2026
 
   console.log(
     "[ScheduleNew] cattleIntimationGenId from URL:",
@@ -116,129 +135,75 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
   useEffect(() => {
     console.log("[ScheduleNew] === TAB CHANGED - activeTab:", activeTab, "===");
 
-    // Only proceed if we're on the parameters tab
     if (activeTab !== "parameters") {
-      console.log("[ScheduleNew] Not on parameters tab - skipping API call");
       return;
     }
 
-    // Only load data once
     if (parametersDataLoaded) {
-      console.log(
-        "[ScheduleNew] Parameters data already loaded - skipping API call",
-      );
       return;
     }
 
-    // Check if we have cattleIntimationGenId
     if (!cattleIntimationGenId) {
-      console.log(
-        "[ScheduleNew] No cattleIntimationGenId found in URL - using default template",
-      );
-      console.log(
-        "[ScheduleNew] Default template will be used from initialSurveyData",
-      );
-      setParametersDataLoaded(true); // Mark as loaded to prevent future calls
+      setFieldData((prev) => ({
+        ...prev,
+        "parameters-content": defaultParametersContent,
+        "pre-valuation-content": defaultPreValuationContent,
+      }));
+      setParametersDataLoaded(true);
       return;
     }
 
-    console.log("[ScheduleNew] === LOADING PARAMETERS DATA FROM API ===");
-    console.log("[ScheduleNew] cattleIntimationGenId:", cattleIntimationGenId);
-    console.log("[ScheduleNew] Calling getCattleParameters API...");
-
-    // Set loading state
     setIsLoadingParameters(true);
 
-    // Call the getCattleParameters API
     miscSurveyWizardService
       .getCattleParameters({
         cattleIntimationGenId: parseInt(cattleIntimationGenId, 10),
       })
       .then((response) => {
-        console.log(
-          "[ScheduleNew] ✓ Get Cattle Parameters - Success Response:",
-          response,
-        );
-        console.log("[ScheduleNew] - HTTP Status:", response.httpStatus);
-        console.log("[ScheduleNew] - Message:", response.message);
-        console.log(
-          "[ScheduleNew] - Parameters Content Length:",
-          response.data.data.parametersContent?.length || 0,
-        );
-        console.log(
-          "[ScheduleNew] - Pre-Valuation Content Length:",
-          response.data.data.preValuationContent?.length || 0,
-        );
-
-        // Check if data exists
         if (
           response.data.data.parametersContent ||
           response.data.data.preValuationContent
         ) {
-          console.log(
-            "[ScheduleNew] ✓ GET API returned data - populating form",
-          );
-
-          // Update fieldData with the loaded data
           setFieldData((prev) => ({
             ...prev,
             "parameters-content":
-              response.data.data.parametersContent ||
-              prev["parameters-content"],
+              response.data.data.parametersContent || defaultParametersContent,
             "pre-valuation-content":
-              response.data.data.preValuationContent ||
-              prev["pre-valuation-content"],
+              response.data.data.preValuationContent || defaultPreValuationContent,
             "initial-info":
               response.data.data.parametersContent || prev["initial-info"],
             "asset-description":
-              response.data.data.preValuationContent ||
-              prev["asset-description"],
+              response.data.data.preValuationContent || prev["asset-description"],
           }));
-
-          console.log("[ScheduleNew] ✓ Field data updated with API response");
         } else {
-          console.log(
-            "[ScheduleNew] ⚠️ GET API returned empty data - using default template",
-          );
-          console.log(
-            "[ScheduleNew] Default template will remain from initialSurveyData",
-          );
+          setFieldData((prev) => ({
+            ...prev,
+            "parameters-content": defaultParametersContent,
+            "pre-valuation-content": defaultPreValuationContent,
+          }));
         }
 
-        console.log(
-          "[ScheduleNew] =================================================",
-        );
-
-        // Set flag to indicate parameters data has been loaded
         setParametersDataLoaded(true);
       })
       .catch((error) => {
         console.error("[ScheduleNew] ✗ Get Cattle Parameters - Error:", error);
-
-        if (error instanceof Error) {
-          console.error("[ScheduleNew] Error message:", error.message);
-          console.error("[ScheduleNew] Error stack:", error.stack);
-        }
-
-        // On error, fallback to default template
-        console.log(
-          "[ScheduleNew] ⚠️ API call failed - falling back to default template",
-        );
-        console.log(
-          "[ScheduleNew] Default template will remain from initialSurveyData",
-        );
-        console.log(
-          "[ScheduleNew] =================================================",
-        );
-
-        // Set flag to prevent retry on subsequent tab switches
+        setFieldData((prev) => ({
+          ...prev,
+          "parameters-content": defaultParametersContent,
+          "pre-valuation-content": defaultPreValuationContent,
+        }));
         setParametersDataLoaded(true);
       })
       .finally(() => {
-        // Reset loading state
         setIsLoadingParameters(false);
       });
-  }, [activeTab, cattleIntimationGenId, parametersDataLoaded]);
+  }, [
+    activeTab,
+    cattleIntimationGenId,
+    parametersDataLoaded,
+    defaultParametersContent,
+    defaultPreValuationContent,
+  ]);
 
   // ===== LOAD DATA FROM API WHEN SCHEDULE TAB IS ACTIVATED =====
   /**
@@ -272,7 +237,7 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
       const templateCompanyName = initialSurveyData["schedule-company-name"];
       const templateCompanyAddress =
         initialSurveyData["schedule-company-address"];
-      const templateContent = initialSurveyData["schedule-content"];
+      const templateContent = defaultScheduleContent;
 
       console.log("[ScheduleNew] Original templates (before swap):");
       console.log("[ScheduleNew] - Company Name:", templateCompanyName);
@@ -387,7 +352,7 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
             initialSurveyData["schedule-company-name"];
           const templateCompanyAddress =
             initialSurveyData["schedule-company-address"];
-          const templateContent = initialSurveyData["schedule-content"];
+          const templateContent = defaultScheduleContent;
 
           console.log("[ScheduleNew] Original templates (before swap):");
           console.log("[ScheduleNew] - Company Name:", templateCompanyName);
@@ -458,7 +423,7 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
         const templateCompanyName = initialSurveyData["schedule-company-name"];
         const templateCompanyAddress =
           initialSurveyData["schedule-company-address"];
-        const templateContent = initialSurveyData["schedule-content"];
+        const templateContent = defaultScheduleContent;
 
         console.log("[ScheduleNew] Original templates (before swap):");
         console.log("[ScheduleNew] - Company Name:", templateCompanyName);
@@ -509,7 +474,7 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
         // Reset loading state
         setIsLoadingSchedule(false);
       });
-  }, [activeTab, cattleIntimationGenId, scheduleDataLoaded]);
+  }, [activeTab, cattleIntimationGenId, scheduleDataLoaded, defaultScheduleContent]);
 
   // ===== EVENT HANDLERS =====
   /**
@@ -1384,7 +1349,9 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
           {/* Content Container - 176mm wide, centered with 17mm margins - THIS IS WHAT GETS PRINTED */}
           <div
             ref={printContentRef}
-            className="absolute top-[4mm] left-[17mm] w-[176mm] h-[289mm] overflow-auto"
+            className={`absolute top-[4mm] left-[17mm] w-[176mm] h-[289mm] overflow-auto ${
+              isFire && activeTab === "schedule" ? "fire-schedule" : ""
+            }`}
           >
             {/* Schedule Page (Page 1) */}
             {activeTab === "schedule" && (
@@ -1527,6 +1494,14 @@ export function ScheduleNew({ readOnly = false }: ScheduleNewProps) {
         
         [data-tab="parameters"] strong {
           font-weight: 700;
+        }
+        
+        /* Fire-only larger font size for Schedule tab */
+        .fire-schedule [data-tab="schedule"] table td,
+        .fire-schedule [data-tab="schedule"] > div > div,
+        .fire-schedule [data-tab="schedule"] p {
+          font-size: 13pt !important;
+          line-height: 1.5 !important;
         }
         
         [data-tab="parameters"] em {

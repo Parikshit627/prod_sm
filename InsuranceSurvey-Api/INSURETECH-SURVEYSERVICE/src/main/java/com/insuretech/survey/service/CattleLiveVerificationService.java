@@ -12,7 +12,9 @@ public interface CattleLiveVerificationService {
 
 	ResponseModel createSession(CattleLiveCreateSessionRequest request);
 
-	ResponseModel listSessions(Long cattleIntimationGenId, String companyGenId);
+	ResponseModel listSessions(Long cattleIntimationGenId, String companyGenId, String claimType);
+
+	ResponseModel claimInfo(String claimType, Long claimId, String companyGenId, String referenceNo);
 
 	ResponseModel surveyorToken(Long liveSessionId, CattleLiveSessionActionRequest request);
 

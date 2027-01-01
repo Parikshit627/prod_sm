@@ -30,6 +30,9 @@ import axios from "axios";
 import { API_BASE_URL } from "../../api-constants";
 import { useSelector } from "react-redux";
 import { X } from "lucide-react";
+import {
+  miscLiveVerificationService,
+} from "../services/misc-live-verification-service";
 
 // Re-export types for external use
 export type {
@@ -113,6 +116,8 @@ export function DynamicPhotoWizard() {
   const [apiPhotos, setApiPhotos] = useState<GalleryItem[]>([]);
   const [apiDocuments, setApiDocuments] = useState<GalleryItem[]>([]);
   const [isGalleryLoading, setIsGalleryLoading] = useState(true);
+  const [liveVerificationItems, setLiveVerificationItems] =
+  useState<GalleryItem[]>([]);
 
   const GALLERY_PAGE_SIZE = 300;
 
@@ -128,14 +133,17 @@ export function DynamicPhotoWizard() {
 
   // Merge static, dynamic and API items for current tab
   const currentItems =
-    activeTab === "photos"
-      ? [...apiPhotos, ...dynamicPhotoItems]
-      : [...apiDocuments, ...dynamicDocumentItems];
+  activeTab === "photos"
+    ? [...apiPhotos, ...dynamicPhotoItems, ...liveVerificationItems]
+    : [...apiDocuments, ...dynamicDocumentItems];
 
-  // Combined gallery items for all tabs (for ReelViewer)
-  const allPhotoItems = [...apiPhotos, ...dynamicPhotoItems];
-  const allDocumentItems = [...apiDocuments, ...dynamicDocumentItems];
+const allPhotoItems = [
+  ...apiPhotos,
+  ...dynamicPhotoItems,
+  ...liveVerificationItems,
+];
 
+const allDocumentItems = [...apiDocuments, ...dynamicDocumentItems];
   // Sheet state - Each sheet has unique ID, starts with default sheet
   const [sheets, setSheets] = useState<number[]>([1]);
   const [sheetLayouts, setSheetLayouts] = useState<{
@@ -505,6 +513,123 @@ export function DynamicPhotoWizard() {
     fetchGalleryItems();
   }, [refNo]);
 
+  // Fetch Live Verification photos and recordings
+useEffect(() => {
+  const fetchLiveVerificationMedia = async () => {
+    try {
+      const claimId = Number(
+        cattleIntimationGenId || cattleIntimation
+      );
+
+      const companyId =
+        companyGenIdParam ||
+        companyGenId ||
+        localStorage.getItem("companyGenId");
+
+      if (!claimId || !companyId) {
+        console.log("Live Verification: Missing claimId/companyId");
+        setLiveVerificationItems([]);
+        return;
+      }
+
+      console.log("Fetching Live Verification media:", {
+        claimId,
+        companyId,
+      });
+
+      const response =
+        await miscLiveVerificationService.listSessions({
+          cattleIntimationGenId: claimId,
+          companyGenId: companyId,
+        });
+
+      if (
+        response.httpStatus !== "OK" ||
+        !response.data?.sessions
+      ) {
+        setLiveVerificationItems([]);
+        return;
+      }
+
+      const mediaPromises = response.data.sessions.flatMap(
+        (session) =>
+          (session.media || []).map(async (media) => {
+            try {
+              const isPhoto = media.mediaType === "PHOTO";
+
+              const referenceNo =
+                media.referenceNo ||
+                session.referenceNo ||
+                refNo;
+
+              if (!media.fileUuid || !referenceNo) {
+                return null;
+              }
+
+              const fileUrl =
+                await miscLiveVerificationService.getFileAsDataUrl(
+                  media.fileUuid,
+                  referenceNo,
+                  isPhoto ? "images" : "video"
+                );
+
+              if (!fileUrl) return null;
+
+              const item: GalleryItem = {
+                id: `live-${media.mediaId || media.fileUuid}`,
+                name: (
+                  media.originalName ||
+                  (isPhoto ? "Live Verification Photo" : "Live Verification Recording")
+                ).replace(/\.[^/.]+$/, ""),
+                type: isPhoto ? "photo" : "video",
+                imageUrl: isPhoto ? fileUrl : undefined,
+                videoUrl: isPhoto ? undefined : fileUrl,
+                category: "initial",
+                source: "api",
+                uuid: media.fileUuid,
+              };
+
+              return item;
+            } catch (error) {
+              console.error(
+                "Live Verification media fetch failed:",
+                media.fileUuid,
+                error
+              );
+              return null;
+            }
+          })
+      );
+
+      const fetchedMedia = await Promise.all(mediaPromises);
+
+      const validMedia = fetchedMedia.filter(
+        (item): item is GalleryItem => item !== null
+      );
+
+      setLiveVerificationItems(validMedia);
+
+      console.log(
+        "Live Verification media loaded:",
+        validMedia.length
+      );
+    } catch (error) {
+      console.error(
+        "Error fetching Live Verification media:",
+        error
+      );
+      setLiveVerificationItems([]);
+    }
+  };
+
+  fetchLiveVerificationMedia();
+}, [
+  cattleIntimationGenId,
+  cattleIntimation,
+  companyGenIdParam,
+  companyGenId,
+  refNo,
+]);
   const fetchGalleryPage = async (
     tab: "photos" | "documents",
     page: number,
@@ -1046,6 +1171,9 @@ export function DynamicPhotoWizard() {
       prev.filter((item) => item.id !== deleteItemId),
     );
 
+    setLiveVerificationItems((prev) =>
+  prev.filter((item) => item.id !== deleteItemId),
+);
     setDynamicDocumentItems((prev) =>
       prev.filter((item) => item.id !== deleteItemId),
     );
@@ -2079,6 +2207,17 @@ export function DynamicPhotoWizard() {
   // Save & Proceed
   const handleSaveAndProceed = () => {
     toast.success("All changes have already been saved!");
+    const targetReference = refNo || referenceNumber;
+    if (
+      nonMotorType?.toLowerCase() === "fire" &&
+      targetReference &&
+      cattleIntimationGenId
+    ) {
+      navigate(
+        `/misc/${encodeURIComponent(targetReference)}?cattleIntimationGenId=${cattleIntimationGenId}`,
+      );
+      return;
+    }
     navigate(-1);
   };
 
@@ -2373,7 +2512,7 @@ export function DynamicPhotoWizard() {
 
               <button
                 onClick={confirmDeleteItem}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white"
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-black"
               >
                 Delete
               </button>
@@ -2407,7 +2546,7 @@ export function DynamicPhotoWizard() {
                     onClick={() =>
                       setZoomLevel((prev) => Math.min(prev + 0.2, 5))
                     }
-                    className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+                    className="bg-black/70 hover:bg-black text-black w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
                   >
                     +
                   </button>
@@ -2416,7 +2555,7 @@ export function DynamicPhotoWizard() {
                     onClick={() =>
                       setZoomLevel((prev) => Math.max(prev - 0.2, 0.5))
                     }
-                    className="bg-black/70 hover:bg-black text-white w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
+                    className="bg-black/70 hover:bg-black text-black w-12 h-12 rounded-xl text-3xl flex items-center justify-center"
                   >
                     −
                   </button>
@@ -2426,7 +2565,7 @@ export function DynamicPhotoWizard() {
                       href={previewSrc}
                       target="_blank"
                       rel="noreferrer"
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 h-12 rounded-xl text-sm font-semibold flex items-center justify-center"
+                      className="bg-blue-600 hover:bg-blue-700 text-black px-4 h-12 rounded-xl text-sm font-semibold flex items-center justify-center"
                     >
                       Open in new tab
                     </a>
@@ -2435,7 +2574,7 @@ export function DynamicPhotoWizard() {
 
                 <button
                   onClick={() => setPreviewItem(null)}
-                  className="absolute -top-16 right-0 bg-red-600 hover:bg-red-700 text-white w-14 h-14 flex items-center justify-center rounded-xl shadow-2xl transition-all z-[10000]"
+                  className="absolute -top-16 right-0 bg-red-600 hover:bg-red-700 text-black w-14 h-14 flex items-center justify-center rounded-xl shadow-2xl transition-all z-[10000]"
                 >
                   <X className="w-8 h-8" />
                 </button>
@@ -2469,3 +2608,4 @@ export function DynamicPhotoWizard() {
     </div>
   );
 }
+

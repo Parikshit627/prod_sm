@@ -19,6 +19,7 @@ interface GalleryPhoto {
   description?: string;
   isPdf?: boolean;
   isImage?: boolean;
+  isVideo?: boolean;
   isOtherDoc?: boolean;
   extension?: string;
   mimeType?: string;
@@ -40,8 +41,9 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
     } else if (typeof value[0] === 'string') {
       this.galleryImages = (value as string[]).map((url, index) => {
         const isPdf = url.toLowerCase().includes('.pdf') || url.startsWith('data:application/pdf');
-        const isImage = url.startsWith('data:image/') || (!isPdf && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(url));
-        const isOtherDoc = !isPdf && !isImage;
+const isVideo = url.startsWith('data:video/') || /\.(mp4|webm|mov|m4v)$/i.test(url);
+const isImage = !isVideo && (url.startsWith('data:image/') || (!isPdf && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(url)));
+const isOtherDoc = !isPdf && !isImage && !isVideo;
         return {
           url,
           safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
@@ -49,6 +51,7 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
           description: 'Captured during insurance survey',
           isPdf,
           isImage,
+          isVideo,
           isOtherDoc,
           uploadType: isPdf ? 'document' : 'photo'
         };
@@ -56,12 +59,14 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
     } else {
       this.galleryImages = (value as GalleryPhoto[]).map(photo => {
         const isPdf = photo.isPdf || photo.url.toLowerCase().includes('.pdf') || photo.url.startsWith('data:application/pdf');
-        const isImage = photo.isImage || photo.url.startsWith('data:image/') || (!isPdf && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(photo.url));
-        const isOtherDoc = !isPdf && !isImage;
+const isVideo = photo.isVideo || photo.url.startsWith('data:video/') || /\.(mp4|webm|mov|m4v)$/i.test(photo.url);
+const isImage = !isVideo && (photo.isImage || photo.url.startsWith('data:image/') || (!isPdf && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(photo.url)));
+const isOtherDoc = !isPdf && !isImage && !isVideo;
         return {
           ...photo,
           isPdf,
           isImage,
+          isVideo,
           isOtherDoc,
           safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(photo.url) : photo.safeUrl,
           uploadType: photo.uploadType || (isPdf ? 'document' : 'photo')
@@ -407,24 +412,160 @@ export class PhotoViewerComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     }
   }
+ngOnInit(): void {
+  this.companyGenId = localStorage.getItem('companyGenId');
+  this.insurenceGenId = localStorage.getItem('insurenceGenId');
+  this.vechileNo = localStorage.getItem('asset');
+  this.referenceNo = localStorage.getItem('referenceNo');
 
-  ngOnInit(): void {
-    this.companyGenId = localStorage.getItem('companyGenId');
-    this.insurenceGenId = localStorage.getItem('insurenceGenId');
-    this.vechileNo = localStorage.getItem('asset');
-    this.referenceNo = localStorage.getItem('referenceNo');
+  console.log('MEDIA CENTER IDs:', {
+    companyGenId: this.companyGenId,
+    insurenceGenId: this.insurenceGenId,
+    vechileNo: this.vechileNo,
+    referenceNo: this.referenceNo
+  });
 
-    if (this.galleryImages.length === 0) {
-      if (this.vechileNo && this.insurenceGenId && this.companyGenId) {
-        this.fetchMediaFiles();
-      } else {
-        this.galleryImages = this.getDefaultPhotos();
-      }
-    }
-    if (this.autoPlay) {
-      this.startAutoplay();
+  if (this.galleryImages.length === 0) {
+    if (this.vechileNo && this.insurenceGenId && this.companyGenId) {
+      this.fetchMediaFiles();
+    } else {
+      this.galleryImages = this.getDefaultPhotos();
     }
   }
+
+  // ALWAYS call Live Verification API
+  this.fetchLiveVerificationMedia();
+
+  if (this.autoPlay) {
+    this.startAutoplay();
+  }
+}
+
+
+async fetchLiveVerificationMedia(): Promise<void> {
+  try {
+    // Current company and claim details
+    const companyGenId = this.companyGenId;
+    const cattleIntimationGenId = this.insurenceGenId;
+    if (!companyGenId || !cattleIntimationGenId) {
+      console.warn('Live Verification IDs missing', {
+        companyGenId,
+        cattleIntimationGenId
+      });
+      return;
+    }
+
+    // API 1: Dynamic sessions API
+    const sessionsResponse: any = await lastValueFrom(
+      this.http.get(this.apiConstant.Live_Verification_Sessions, {
+        params: new HttpParams()
+          .set('cattleIntimationGenId', cattleIntimationGenId)
+          .set('companyGenId', companyGenId)
+           .set('claimType', 'MOTOR'),
+        headers: new HttpHeaders().set('X-Skip-Loader', 'true')
+      })
+    );
+
+    const sessions = sessionsResponse?.data?.sessions || [];
+
+    const mediaList = sessions.flatMap((session: any) =>
+      (session.media || []).map((media: any) => ({
+        ...media,
+        referenceNo: media.referenceNo || session.referenceNo
+      }))
+    );
+const uploadedMedia = mediaList;
+
+    // API 2: Dynamic file API
+    const results = await Promise.all(
+      uploadedMedia.map(async (media: any) => {
+        try {
+          const response: any = await lastValueFrom(
+            this.http.get(
+              this.apiConstant.getFileByReferenceNoAndUid,
+              {
+                params: new HttpParams()
+                  .set('uuid', media.fileUuid)
+                  .set('referenceNo', media.referenceNo)
+                  .set('uploadType', media.uploadType),
+                headers: new HttpHeaders().set(
+                  'X-Skip-Loader',
+                  'true'
+                )
+              }
+            )
+          );
+
+          const fileData = response?.data;
+          let base64 = fileData?.base64Data;
+
+          if (!base64) return null;
+
+          const extension = String(
+            fileData?.docType || media.extension || ''
+          ).replace('.', '').toLowerCase();
+
+          const isVideo = media.mediaType === 'RECORDING';
+
+          const mimeType = isVideo
+            ? (extension === 'mp4' ? 'video/mp4' : 'video/webm')
+            : getMimeType(extension || 'jpg');
+
+          const dataUrl = base64.startsWith('data:')
+            ? base64
+            : `data:${mimeType};base64,${base64.replace(/\s/g, '')}`;
+
+          return {
+            url: dataUrl,
+            title: media.originalName || media.fileUuid,
+            description: isVideo
+              ? 'Live Verification Recording'
+              : 'Live Verification Photo',
+            isImage: !isVideo,
+            isVideo,
+            isPdf: false,
+            isOtherDoc: false,
+            extension,
+            mimeType,
+            uploadType: isVideo ? 'video' : 'photo',
+            originalDoc: {
+              ...media,
+              fileUuid: media.fileUuid,
+              isLiveVerification: true
+            }
+          } as GalleryPhoto;
+
+        } catch (error) {
+          console.error('Live media file error:', media.fileUuid, error);
+          return null;
+        }
+      })
+    );
+
+    const validMedia = results.filter(
+      (item): item is GalleryPhoto => item !== null
+    );
+
+    // Avoid duplicate media
+    const existingUuids = new Set(
+      this.galleryImages.map(
+        item => item.originalDoc?.fileUuid || item.originalDoc?.docUuid
+      ).filter(Boolean)
+    );
+
+    const newMedia = validMedia.filter(
+      item => !existingUuids.has(item.originalDoc?.fileUuid)
+    );
+
+    this.galleryImages = [...this.galleryImages, ...newMedia];
+    this.cdr.detectChanges();
+
+    console.log('Live Verification media loaded:', newMedia.length);
+
+  } catch (error) {
+    console.error('Live Verification sessions API error:', error);
+  }
+}
 
   ngOnDestroy(): void {
     this.stopAutoplay();

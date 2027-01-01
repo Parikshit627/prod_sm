@@ -20,6 +20,8 @@ import axios from "axios";
 import { buildOfficeAddress } from "../../helperFunction/companyHelpers";
 import { API_BASE_URL } from "../../../api-constants/baseUrls";
 import { miscSurveyWizardService } from "../../services/misc-survey-wizard-service";
+import { fireSurveyService } from "../../services/fire-survey-service";
+import { accountService } from "../../../services/account-service";
 
 interface CoverPageProps {
   fieldData: AnnexureFieldData;
@@ -33,10 +35,13 @@ interface CoverPageProps {
   editMode?: boolean;
   readOnly?: boolean;
   onDataReady?: () => void;
+  manualPhotoOverride?: string | null;
+onManualPhotoChange?: (photo: string | null) => void;
 }
 
 export interface CoverPageRef {
   generatePdfBase64: () => Promise<string>;
+  waitForCoverImage: () => Promise<void>;
 }
 
 const getCurrentFinancialYear = (date = new Date()) => {
@@ -106,6 +111,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         editMode: propEditMode = false,
     readOnly = false,
     onDataReady,
+     manualPhotoOverride,
+  onManualPhotoChange,
   },
   ref,
 ) => {
@@ -126,10 +133,14 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
       const [brokerName, setBrokerName] = useState("");
 
-      const [isUploading, setIsUploading] = useState(false);
-      const [previousUuid, setPreviousUuid] = useState<string | null>(null);
-      const [imageUuid, setImageUuid] = useState<string | null>(null);
-      const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+      // const [isUploading, setIsUploading] = useState(false);
+      // const [previousUuid, setPreviousUuid] = useState<string | null>(null);
+      // const [imageUuid, setImageUuid] = useState<string | null>(null);
+      // const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+      // const [isUploading, setIsUploading] = useState(false);
+      // const [previousUuid, setPreviousUuid] = useState<string | null>(null);
+      // const [imageUuid, setImageUuid] = useState<string | null>(null);
+      // const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
       // IMPORTANT: fix referenceNo
       const referenceNo = decodedRefNo;
@@ -137,6 +148,9 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       // Redux - Get cattle intimation details
       const cattleIntimationDetails = useSelector(
         (state: RootState) => state.miscIntimation.cattleIntimationDetails,
+      );
+      const coverNonMotorType = useSelector(
+        (state: any) => state.miscIntimation.nonMotorType,
       );
 
       // Redux - Get formatted policy period
@@ -152,6 +166,11 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
       // Redux - Get selected deputing office
       const selectedDeputingOffice = useSelector(selectSelectedDeputingOffice);
+
+      const fireInsurerName = useSelector(
+  (state: RootState) =>
+state.miscIntimation.cattleIntimationDetails?.insurerName,
+);
 
       // Redux - Get map snapshot from store
       const mapSnapshotData = useSelector((state: RootState) => {
@@ -295,20 +314,10 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
 
       // Helper function to build insurance company name from deputing office
       const buildInsuranceCompanyName = () => {
-        console.log(
-          "[CoverPage] Building insurance company name from deputing office",
-        );
-        if (selectedDeputingOffice?.insurer_name) {
-          console.log(
-            "[CoverPage] Insurance company name from deputing office:",
-            selectedDeputingOffice.insurer_name,
-          );
-          return selectedDeputingOffice.insurer_name;
-        }
-        console.log(
-          "[CoverPage] No insurance company name in deputing office, using fallback",
-        );
-        return "THE NEW INDIA ASSURANCE CO. LTD.";
+        if (coverNonMotorType?.toLowerCase() === "fire") {
+         return fireInsurerName || selectedDeputingOffice?.insurer_name || "";
+       }
+      return selectedDeputingOffice?.insurer_name || "THE NEW INDIA ASSURANCE CO. LTD.";
       };
 
       const cattleIntimationGenId = useSelector(
@@ -408,7 +417,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         bankName: cattleIntimationDetails?.insuredBankName || "",
         accountNumber: cattleIntimationDetails?.insuredAccountNo || "",
         ifsc: cattleIntimationDetails?.insuredIFSC || "",
-        reportTitle: "MISCELLANEOUS (CATTLE) SURVEY REPORT",
+        reportTitle:coverNonMotorType?.toLowerCase() === "fire"? "MISCELLANEOUS (FIRE) SURVEY REPORT": "MISCELLANEOUS (CATTLE) SURVEY REPORT",
         reportYear: getCurrentFinancialYear(),
         taskCompanyName: companyRegistration.fullName || "",
         taskCompanyTitle: "",
@@ -437,8 +446,60 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
           });
           return result.base64;
         },
+   
+        //KISHORE CHANGE 24-12-2026
+        waitForCoverImage: async () => {
+  // 1. Wait for any in-flight DMS fetch to finish
+  await coverImageFetchRef.current;
+
+  // 2. Give React up to 3 seconds to mount the <img alt="Survey"> with a non-empty src
+  const maxWaitMs = 3000;
+  const start = Date.now();
+  let img: HTMLImageElement | null = null;
+
+  while (Date.now() - start < maxWaitMs) {
+    img = document.querySelector<HTMLImageElement>(
+      ".cover-page-container img[alt='Survey']"
+    );
+    if (img && img.getAttribute("src")) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+
+  // 3. Wait until the browser finishes loading & decoding the base64 image
+  if (img) {
+    if (!img.complete) {
+      await new Promise<void>((resolve) => {
+        img!.onload = () => resolve();
+        img!.onerror = () => resolve();
+      });
+    }
+    if (typeof img.decode === "function") {
+      try {
+        await img.decode();
+      } catch {
+        // Ignore decode errors so PDF generation still proceeds
+      }
+    }
+  }
+
+  console.log("[CoverPage] DMS cover image ready:", {
+    found: Boolean(img),
+    complete: img?.complete,
+    naturalWidth: img?.naturalWidth,
+  });
+},
+        //KISHORE END 24-12-2026
+
       }));
       const [surveyPhoto, setSurveyPhoto] = useState<string | null>(null);
+     
+  useState<string | null>(null);
+      const [fetchedCompanyLogo, setFetchedCompanyLogo] = useState<string | null>(null);
+      const coverImageFetchRef = useRef<Promise<void>>(Promise.resolve());
+      const [isUploading, setIsUploading] = useState(false);
+
+const [previousCoverUuid, setPreviousCoverUuid] =
+  useState<string | null>(null);
       const [insuranceLogo, setInsuranceLogo] = useState<string | null>(null);
       const [identicalLogo, setIdenticalLogo] = useState<string | null>(null);
       const [taskLogo, setTaskLogo] = useState<string | null>(null);
@@ -453,58 +514,108 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       const taskLogoInputRef = useRef<HTMLInputElement>(null);
       const qrInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!effectiveCattleIntimationGenId) return;
-    let cancelled = false;
-
-    miscSurveyWizardService
-      .getConclusion({ cattleIntimationGenId: effectiveCattleIntimationGenId })
-      .then((response: any) => {
-        if (cancelled) return;
-        const account = response?.data?.data?.accountDetails;
-        if (!account) return;
-
-        setApiPayload((prev) => ({
-          ...prev,
-          insuredName: prev.insuredName || account.legalName || "",
-          legalName: account.legalName || prev.legalName,
-          aadhar: account.aadhaar || prev.aadhar,
-          pan: account.pan || prev.pan,
-          bankName: account.bankName || prev.bankName,
-          accountNumber: account.accountNumber || prev.accountNumber,
-          ifsc: account.ifsc || prev.ifsc,
-        }));
-      })
-      .catch((error: any) => {
-        console.log(
-          "[CoverPage] Unable to load Conclusion account details:",
-          error?.message || error,
+      useEffect(() => {
+  if (companyRegistration.logoBase64) return;
+  const logoUUID = companyRegistration.logoUUID;
+  const regAbbreviation = companyRegistration.regAbbreviation;
+  if (!logoUUID || !regAbbreviation) return;
+  let cancelled = false;
+  const uuid = logoUUID.endsWith(".png") ? logoUUID : `${logoUUID}.png`;
+  accountService
+    .getCompanyLogo({ uuid, regAbbreviation, uploadType: "logo" })
+    .then((logoResponse) => {
+      if (cancelled) return;
+      if (logoResponse?.httpStatus === "OK" && logoResponse.base64Data) {
+        const base64 = logoResponse.base64Data;
+        setFetchedCompanyLogo(
+          base64.startsWith("data:image")
+            ? base64
+            : `data:image/png;base64,${base64}`,
         );
-      })
-      .finally(() => {
-        if (!cancelled) onDataReady?.();
-      });
+      }
+    })
+    .catch(() => {});
+  return () => {
+    cancelled = true;
+  };
+}, [
+  companyRegistration.logoBase64,
+  companyRegistration.logoUUID,
+  companyRegistration.regAbbreviation,
+]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [effectiveCattleIntimationGenId]);
+  useEffect(() => {
+  if (!effectiveCattleIntimationGenId) return;
+  let cancelled = false;
 
+  const loadConclusionAccount = async () => {
+    if (coverNonMotorType?.toLowerCase() === "fire") {
+      const response = await fireSurveyService.getConclusionUi(
+        Number(effectiveCattleIntimationGenId),
+      );
+      return { data: { data: response?.httpStatus === "OK" ? response.data : null } };
+    }
+    return miscSurveyWizardService.getConclusion({
+      cattleIntimationGenId: effectiveCattleIntimationGenId,
+    });
+  };
+
+  loadConclusionAccount()
+    .then((response: any) => {
+      if (cancelled) return;
+      const account = response?.data?.data?.accountDetails;
+      if (!account) return;
+
+      setApiPayload((prev) => ({
+        ...prev,
+        insuredName: prev.insuredName || account.legalName || "",
+        legalName: account.legalName || prev.legalName,
+        aadhar: account.aadhaar || prev.aadhar,
+        pan: account.pan || prev.pan,
+        bankName: account.bankName || prev.bankName,
+        accountNumber: account.accountNumber || prev.accountNumber,
+        ifsc: account.ifsc || prev.ifsc,
+      }));
+    })
+    .catch((error: any) => {
+      console.log(
+        "[CoverPage] Unable to load Conclusion account details:",
+        error?.message || error,
+      );
+    })
+    .finally(() => {
+      if (!cancelled) onDataReady?.();
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [effectiveCattleIntimationGenId, coverNonMotorType]);
+  useEffect(() => {
+  setApiPayload((prev) => ({
+    ...prev,
+    taskCompanyName: companyRegistration.fullName || "",
+    taskIRDALicense: buildIRDALicense() || "",
+    taskOfficeAddress:
+      buildOfficeAddress(companyRegistration, "[CoverPage]") || "",
+    taskContactNumbers: buildContactNumbers() || "",
+  }));
+}, [companyRegistration]);
   useEffect(() => {
     const theme = themes[currentTheme];
     const newQr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${apiPayload.qrData}&format=png&margin=0&color=${theme.qrColor}&bgcolor=ffffff`;
         setQrCode(newQr);
       }, [currentTheme, apiPayload.qrData]);
 
-      useEffect(() => {
-        const newInsuranceCompanyName = buildInsuranceCompanyName();
-        const newInsuranceCompanyAddress = buildInsuranceCompanyAddress();
-        setApiPayload((prev) => ({
-          ...prev,
-          insuranceCompanyName: newInsuranceCompanyName,
-          insuranceCompanyAddress: newInsuranceCompanyAddress,
-        }));
-      }, [selectedDeputingOffice]);
+    useEffect(() => {
+  const newInsuranceCompanyName = buildInsuranceCompanyName();
+  const newInsuranceCompanyAddress = buildInsuranceCompanyAddress();
+  setApiPayload((prev) => ({
+    ...prev,
+    insuranceCompanyName: newInsuranceCompanyName,
+    insuranceCompanyAddress: newInsuranceCompanyAddress,
+  }));
+}, [selectedDeputingOffice, fireInsurerName, coverNonMotorType]);
 
       useEffect(() => {
         console.log("[CoverPage] Checking for map snapshot in Redux...");
@@ -524,6 +635,36 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         }
       }, [mapSnapshotData?.snapshot, effectiveCattleIntimationGenId]);
 
+    useEffect(() => {
+  if (
+    referenceNo &&
+    effectiveCompanyGenId &&
+    effectiveCattleIntimationGenId &&
+    effectiveAssetDetail
+  ) {
+    coverImageFetchRef.current = fetchCoverImage();
+  }
+}, [
+  referenceNo,
+  effectiveCompanyGenId,
+  effectiveCattleIntimationGenId,
+  effectiveAssetDetail,
+]);
+    useEffect(() => {
+  if (
+    referenceNo &&
+    effectiveCompanyGenId &&
+    effectiveCattleIntimationGenId &&
+    effectiveAssetDetail
+  ) {
+    coverImageFetchRef.current = fetchCoverImage();
+  }
+}, [
+  referenceNo,
+  effectiveCompanyGenId,
+  effectiveCattleIntimationGenId,
+  effectiveAssetDetail,
+]);
       useEffect(() => {
         const generateQRCode = async () => {
           try {
@@ -559,245 +700,720 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         generateQRCode();
       }, [cattleIntimationDetails]);
 
-      const handleImageUploadFlow = async (file: File) => {
-        try {
-          setIsUploading(true);
+      // const handleImageUploadFlow = async (file: File) => {
+      //   try {
+      //     setIsUploading(true);
+      // const handleImageUploadFlow = async (file: File) => {
+      //   try {
+      //     setIsUploading(true);
 
-          // STEP 1: Upload new image
-          const formData = new FormData();
-          formData.append("file", file);
-          formData.append("referenceNo", referenceNo);
-          formData.append("uploadType", "images");
+      //     // STEP 1: Upload new image
+      //     const formData = new FormData();
+      //     formData.append("file", file);
+      //     formData.append("referenceNo", referenceNo);
+      //     formData.append("uploadType", "images");
+      //     // STEP 1: Upload new image
+      //     const formData = new FormData();
+      //     formData.append("file", file);
+      //     formData.append("referenceNo", referenceNo);
+      //     formData.append("uploadType", "images");
 
-          const uploadRes = await axios.post(
-            `${API_BASE_URL}/restore/uploadFile`,
-            formData,
-          );
+      //     const uploadRes = await axios.post(
+      //       `${API_BASE_URL}/restore/uploadFile`,
+      //       formData,
+      //     );
+      //     const uploadRes = await axios.post(
+      //       `${API_BASE_URL}/restore/uploadFile`,
+      //       formData,
+      //     );
 
-          const uuid = uploadRes.data?.uuid;
-          if (!uuid) throw new Error("Upload failed");
+      //     const uuid = uploadRes.data?.uuid;
+      //     if (!uuid) throw new Error("Upload failed");
 
-          const fileType = file.type.split("/")[1];
+      //     const fileType = file.type.split("/")[1];
+      //     const fileType = file.type.split("/")[1];
 
-          // STEP 2: Delete old image if exists (REPLACE CASE)
-          if (previousUuid) {
-            await deletePreviousImage(previousUuid);
-          }
+      //     // STEP 2: Delete old image if exists (REPLACE CASE)
+      //     if (previousUuid) {
+      //       await deletePreviousImage(previousUuid);
+      //     }
+      //     // STEP 2: Delete old image if exists (REPLACE CASE)
+      //     if (previousUuid) {
+      //       await deletePreviousImage(previousUuid);
+      //     }
 
-          // STEP 3: Submit document
-          await submitFinalDocument(uuid, fileType);
+      //     // STEP 3: Submit document
+      //     await submitFinalDocument(uuid, fileType);
+      //     // STEP 3: Submit document
+      //     await submitFinalDocument(uuid, fileType);
 
-          // STEP 4: Give backend a moment to persist the image
-          await new Promise((resolve) => setTimeout(resolve, 1000));
+      //     // STEP 4: Give backend a moment to persist the image
+      //     await new Promise((resolve) => setTimeout(resolve, 1000));
+      //     // STEP 4: Give backend a moment to persist the image
+      //     await new Promise((resolve) => setTimeout(resolve, 1000));
 
-          // STEP 5: Fetch latest image
-          await fetchLatestImage();
-        } catch (err) {
-          console.error("Upload flow failed:", err);
-        } finally {
-          setIsUploading(false);
-        }
-      };
-      const handleImageChange = async (
-        e: React.ChangeEvent<HTMLInputElement>,
-      ) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+      //     // STEP 5: Fetch latest image
+      //     await fetchLatestImage();
+      //   } catch (err) {
+      //     console.error("Upload flow failed:", err);
+      //   } finally {
+      //     setIsUploading(false);
+      //   }
+      // };
+      // const handleImageChange = async (
+      //   e: React.ChangeEvent<HTMLInputElement>,
+      // ) => {
+      //   const file = e.target.files?.[0];
+      //   if (!file) return;
 
-        await handleImageUploadFlow(file);
-      };
-      //const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
-      const FINAL_DOCUMENT_COMPANY_ID = effectiveCompanyGenId;
-      const submitFinalDocument = async (uuid: string, fileType: string) => {
-        try {
-          const urlParams = new URLSearchParams(window.location.search);
+      //   await handleImageUploadFlow(file);
+      // };
+      // //const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
+      // const FINAL_DOCUMENT_COMPANY_ID = effectiveCompanyGenId;
+      // const submitFinalDocument = async (uuid: string, fileType: string) => {
+      //   try {
+      //     const urlParams = new URLSearchParams(window.location.search);
 
-          const insuranceGenId =
-            urlParams.get("cattleIntimationGenId") ||
-            urlParams.get("insuranceGenId") ||
-            cattleIntimationDetails?.insuranceGenId ||
-            cattleIntimationDetails?.cattleIntimationGenId ||
-            null;
+      //     const insuranceGenId =
+      //       urlParams.get("cattleIntimationGenId") ||
+      //       urlParams.get("insuranceGenId") ||
+      //       cattleIntimationDetails?.insuranceGenId ||
+      //       cattleIntimationDetails?.cattleIntimationGenId ||
+      //       null;
 
-          if (!insuranceGenId) {
-            console.error("❌ insuranceGenId NOT FOUND ANYWHERE", {
-              fromRedux: cattleIntimationDetails,
-              fromURL: window.location.search,
-            });
-            return;
-          }
+      //     if (!insuranceGenId) {
+      //       console.error("❌ insuranceGenId NOT FOUND ANYWHERE", {
+      //         fromRedux: cattleIntimationDetails,
+      //         fromURL: window.location.search,
+      //       });
+      //       return;
+      //     }
 
-          const payload = {
-            vehicleNumber: effectiveAssetDetail,
-            insurenceGenId: Number(insuranceGenId),
+      //     const payload = {
+      //       vehicleNumber: effectiveAssetDetail,
+      //       insurenceGenId: Number(insuranceGenId),
+      //       referenceNo,
+      //       companyGenId: FINAL_DOCUMENT_COMPANY_ID,
+      //       applicationType: nonMotorType || "cattle",
+      //       images: [
+      //         {
+      //           imgUuid: uuid,
+      //           imgName: `${uuid.split(".")[0]}_cover.${fileType}`,
+      //           imgType: fileType,
+      //           imgUploadTime: new Date().toISOString(),
+      //           imgTime: new Date().toISOString(),
+      //         },
+      //       ],
+      //       video: [],
+      //       documents: [],
+      //       action: "submit",
+      //     };
+
+      //     console.log("🔥 FINAL SUBMIT WILL RUN NOW:", payload);
+
+      //     await axios.post(
+      //       `${API_BASE_URL}/surveyWizad/finalDocumentSubmission`,
+      //       payload,
+      //     );
+
+      //     console.log("✅ FINAL SUBMIT SUCCESS");
+      //   } catch (error) {
+      //     console.error("❌ Final submission failed:", error);
+      //   }
+      // };
+      // const deletePreviousImage = async (uuid: string) => {
+      //   try {
+      //     await axios.post(
+      //       `${API_BASE_URL}/restore/deleteFileByReferenceNoAndUid`,
+      //       null,
+      //       {
+      //         params: {
+      //           uuid,
+      //           referenceNo,
+      //           uploadType: "images",
+      //         },
+      //       },
+      //     );
+      //   } catch (error) {
+      //     console.error("Delete failed:", error);
+      //   }
+      // };
+      // const fetchLatestImage = async () => {
+      //   try {
+      //     console.log("🚀 Fetching latest Cover Page image...");
+
+      //     const response = await axios.get(
+      //       `${API_BASE_URL}/surveyWizad/finalDocumentView`,
+      //       {
+      //         params: {
+      //           companyGenId: FINAL_DOCUMENT_COMPANY_ID,
+      //           insurenceGenId: effectiveCattleIntimationGenId,
+      //           vehicleNumber: effectiveAssetDetail,
+      //           requestFor: "images",
+      //         },
+      //       },
+      //     );
+
+      //     console.log("🔥 FINAL DOCUMENT VIEW STATUS:", response.status);
+      //     console.log("🔥 FINAL DOCUMENT VIEW FULL RESPONSE:", response.data);
+      //     console.log("🔥 FINAL DOCUMENT VIEW PARAMS:", {
+      //       companyGenId,
+      //       cattleIntimationGenId,
+      //       assetDetail,
+      //       referenceNo,
+      //     });
+
+      //     const images =
+      //       response.data?.data?.images || response.data?.data || [];
+
+      //     console.log("📦 FINAL DOCUMENT VIEW IMAGES:", images);
+
+      //     console.log("📦 Images found:", images);
+
+      //     if (!Array.isArray(images) || images.length === 0) {
+      //       console.log("⚠️ No images found");
+      //       return;
+      //     }
+
+      //     // Prefer the dedicated cover image, then non-map images, then any image
+      //     const coverImage = images.find((img: any) =>
+      //       String(img.docName || "").toLowerCase().includes("_cover"),
+      //     );
+      //     const nonMapImages = images.filter(
+      //       (img: any) =>
+      //         !String(img.docName || "").toLowerCase().includes("_map"),
+      //     );
+      //     const latestImage =
+      //       coverImage ||
+      //       [...nonMapImages].sort(
+      //         (a: any, b: any) =>
+      //           new Date(b.docUploadTime).getTime() -
+      //           new Date(a.docUploadTime).getTime(),
+      //       )[0] ||
+      //       [...images].sort(
+      //         (a: any, b: any) =>
+      //           new Date(b.docUploadTime).getTime() -
+      //           new Date(a.docUploadTime).getTime(),
+      //       )[0];
+
+      //     console.log("🖼️ Latest image:", latestImage);
+
+      //     // IMPORTANT: finalDocumentView only returns metadata.
+      //     // We need to fetch the actual file using docUuid.
+      //     const uuid = latestImage.docUuid;
+
+      //     if (!uuid) {
+      //       console.error("❌ No docUuid found");
+      //       return;
+      //     }
+
+      //     console.log("🔑 Fetching file using UUID:", uuid);
+
+      //     const fileResponse = await axios.get(
+      //       `${API_BASE_URL}/restore/getFileByReferenceNoAndUid`,
+      //       {
+      //         params: {
+      //           uuid: uuid,
+      //           referenceNo: referenceNo,
+      //           uploadType: "images",
+      //         },
+      //       },
+      //     );
+
+      //     console.log("📥 File response:", fileResponse.data);
+
+      //     const base64Data = fileResponse.data?.data?.base64Data;
+
+      //     if (!base64Data) {
+      //       console.error("❌ No base64Data returned for image");
+      //       return;
+      //     }
+
+      //     const fileType = latestImage.docType || "jpeg";
+
+      //     const imageUrl = `data:image/${fileType};base64,${base64Data}`;
+
+      //     console.log("✅ Cover Page image loaded:", imageUrl.substring(0, 80));
+
+      //     setSurveyPhoto(imageUrl);
+      //     setImageUuid(uuid);
+      //     setPreviousUuid(uuid);
+      //   } catch (error: any) {
+      //     console.error(
+      //       "❌ Error in fetchLatestImage:",
+      //       error?.response?.data || error,
+      //     );
+      //   }
+      // };
+      // useEffect(() => {
+      //   if (
+      //     referenceNo &&
+      //     effectiveCompanyGenId &&
+      //     effectiveCattleIntimationGenId &&
+      //     effectiveAssetDetail
+      //   ) {
+      //     fetchLatestImage();
+      //   }
+      // }, [
+      //   referenceNo,
+      //   effectiveCompanyGenId,
+      //   effectiveCattleIntimationGenId,
+      //   effectiveAssetDetail,
+      // ]);
+
+    
+// const fetchCoverImage = async () => {
+//   try {
+//     const response = await axios.get(
+//       `${API_BASE_URL}/surveyWizad/finalDocumentView`,
+//       {
+//         params: {
+//           companyGenId: effectiveCompanyGenId,
+//           insurenceGenId: effectiveCattleIntimationGenId,
+//           vehicleNumber: effectiveAssetDetail,
+//           requestFor: "images",
+//         },
+//       }
+//     );
+
+//     const images =
+//       response.data?.data?.images ||
+//       response.data?.data ||
+//       [];
+
+//     const coverImages = images.filter((img: any) =>
+//       String(img.docName || img.imgName || "")
+//         .toLowerCase()
+//         .includes("_cover")
+//     );
+
+//     if (!coverImages.length) {
+//       setPreviousCoverUuid(null);
+//       onManualPhotoChange?.(null);
+//       return;
+//     }
+
+//     const latestImage = [...coverImages].sort(
+//       (a: any, b: any) =>
+//         new Date(b.docUploadTime).getTime() -
+//         new Date(a.docUploadTime).getTime()
+//     )[0];
+
+//     const uuid = latestImage.docUuid || latestImage.imgUuid;
+//     if (!uuid) return;
+
+//     const fileResponse = await axios.get(
+//       `${API_BASE_URL}/restore/getFileByReferenceNoAndUid`,
+//       {
+//         params: {
+//           uuid,
+//           referenceNo,
+//           uploadType: "images",
+//         },
+//       }
+//     );
+
+//     const base64 = fileResponse.data?.data?.base64Data;
+//     if (!base64) return;
+
+//     const type = (latestImage.docType || latestImage.imgType || "jpeg")
+//       .toLowerCase();
+
+//     onManualPhotoChange?.(
+//       `data:image/${type === "jpg" ? "jpeg" : type};base64,${base64}`
+//     );
+
+//     setPreviousCoverUuid(uuid);
+
+//   } catch (error) {
+//     console.error("Cover image fetch error:", error);
+//   }
+// };
+
+
+// const handleImageChange = async (
+//   e: React.ChangeEvent<HTMLInputElement>
+// ) => {
+//   const file = e.target.files?.[0];
+//   if (!file) return;
+      //     // STEP 5: Fetch latest image
+      //     await fetchLatestImage();
+      //   } catch (err) {
+      //     console.error("Upload flow failed:", err);
+      //   } finally {
+      //     setIsUploading(false);
+      //   }
+      // };
+      // const handleImageChange = async (
+      //   e: React.ChangeEvent<HTMLInputElement>,
+      // ) => {
+      //   const file = e.target.files?.[0];
+      //   if (!file) return;
+
+      //   await handleImageUploadFlow(file);
+      // };
+      // //const FINAL_DOCUMENT_COMPANY_ID = "admin@allied.co.in";
+      // const FINAL_DOCUMENT_COMPANY_ID = effectiveCompanyGenId;
+      // const submitFinalDocument = async (uuid: string, fileType: string) => {
+      //   try {
+      //     const urlParams = new URLSearchParams(window.location.search);
+
+      //     const insuranceGenId =
+      //       urlParams.get("cattleIntimationGenId") ||
+      //       urlParams.get("insuranceGenId") ||
+      //       cattleIntimationDetails?.insuranceGenId ||
+      //       cattleIntimationDetails?.cattleIntimationGenId ||
+      //       null;
+
+      //     if (!insuranceGenId) {
+      //       console.error("❌ insuranceGenId NOT FOUND ANYWHERE", {
+      //         fromRedux: cattleIntimationDetails,
+      //         fromURL: window.location.search,
+      //       });
+      //       return;
+      //     }
+
+      //     const payload = {
+      //       vehicleNumber: effectiveAssetDetail,
+      //       insurenceGenId: Number(insuranceGenId),
+      //       referenceNo,
+      //       companyGenId: FINAL_DOCUMENT_COMPANY_ID,
+      //       applicationType: nonMotorType || "cattle",
+      //       images: [
+      //         {
+      //           imgUuid: uuid,
+      //           imgName: `${uuid.split(".")[0]}_cover.${fileType}`,
+      //           imgType: fileType,
+      //           imgUploadTime: new Date().toISOString(),
+      //           imgTime: new Date().toISOString(),
+      //         },
+      //       ],
+      //       video: [],
+      //       documents: [],
+      //       action: "submit",
+      //     };
+
+      //     console.log("🔥 FINAL SUBMIT WILL RUN NOW:", payload);
+
+      //     await axios.post(
+      //       `${API_BASE_URL}/surveyWizad/finalDocumentSubmission`,
+      //       payload,
+      //     );
+
+      //     console.log("✅ FINAL SUBMIT SUCCESS");
+      //   } catch (error) {
+      //     console.error("❌ Final submission failed:", error);
+      //   }
+      // };
+      // const deletePreviousImage = async (uuid: string) => {
+      //   try {
+      //     await axios.post(
+      //       `${API_BASE_URL}/restore/deleteFileByReferenceNoAndUid`,
+      //       null,
+      //       {
+      //         params: {
+      //           uuid,
+      //           referenceNo,
+      //           uploadType: "images",
+      //         },
+      //       },
+      //     );
+      //   } catch (error) {
+      //     console.error("Delete failed:", error);
+      //   }
+      // };
+      // const fetchLatestImage = async () => {
+      //   try {
+      //     console.log("🚀 Fetching latest Cover Page image...");
+
+      //     const response = await axios.get(
+      //       `${API_BASE_URL}/surveyWizad/finalDocumentView`,
+      //       {
+      //         params: {
+      //           companyGenId: FINAL_DOCUMENT_COMPANY_ID,
+      //           insurenceGenId: effectiveCattleIntimationGenId,
+      //           vehicleNumber: effectiveAssetDetail,
+      //           requestFor: "images",
+      //         },
+      //       },
+      //     );
+
+      //     console.log("🔥 FINAL DOCUMENT VIEW STATUS:", response.status);
+      //     console.log("🔥 FINAL DOCUMENT VIEW FULL RESPONSE:", response.data);
+      //     console.log("🔥 FINAL DOCUMENT VIEW PARAMS:", {
+      //       companyGenId,
+      //       cattleIntimationGenId,
+      //       assetDetail,
+      //       referenceNo,
+      //     });
+
+      //     const images =
+      //       response.data?.data?.images || response.data?.data || [];
+
+      //     console.log("📦 FINAL DOCUMENT VIEW IMAGES:", images);
+
+      //     console.log("📦 Images found:", images);
+
+      //     if (!Array.isArray(images) || images.length === 0) {
+      //       console.log("⚠️ No images found");
+      //       return;
+      //     }
+
+      //     // Prefer the dedicated cover image, then non-map images, then any image
+      //     const coverImage = images.find((img: any) =>
+      //       String(img.docName || "").toLowerCase().includes("_cover"),
+      //     );
+      //     const nonMapImages = images.filter(
+      //       (img: any) =>
+      //         !String(img.docName || "").toLowerCase().includes("_map"),
+      //     );
+      //     const latestImage =
+      //       coverImage ||
+      //       [...nonMapImages].sort(
+      //         (a: any, b: any) =>
+      //           new Date(b.docUploadTime).getTime() -
+      //           new Date(a.docUploadTime).getTime(),
+      //       )[0] ||
+      //       [...images].sort(
+      //         (a: any, b: any) =>
+      //           new Date(b.docUploadTime).getTime() -
+      //           new Date(a.docUploadTime).getTime(),
+      //       )[0];
+
+      //     console.log("🖼️ Latest image:", latestImage);
+
+      //     // IMPORTANT: finalDocumentView only returns metadata.
+      //     // We need to fetch the actual file using docUuid.
+      //     const uuid = latestImage.docUuid;
+
+      //     if (!uuid) {
+      //       console.error("❌ No docUuid found");
+      //       return;
+      //     }
+
+      //     console.log("🔑 Fetching file using UUID:", uuid);
+
+      //     const fileResponse = await axios.get(
+      //       `${API_BASE_URL}/restore/getFileByReferenceNoAndUid`,
+      //       {
+      //         params: {
+      //           uuid: uuid,
+      //           referenceNo: referenceNo,
+      //           uploadType: "images",
+      //         },
+      //       },
+      //     );
+
+      //     console.log("📥 File response:", fileResponse.data);
+
+      //     const base64Data = fileResponse.data?.data?.base64Data;
+
+      //     if (!base64Data) {
+      //       console.error("❌ No base64Data returned for image");
+      //       return;
+      //     }
+
+      //     const fileType = latestImage.docType || "jpeg";
+
+      //     const imageUrl = `data:image/${fileType};base64,${base64Data}`;
+
+      //     console.log("✅ Cover Page image loaded:", imageUrl.substring(0, 80));
+
+      //     setSurveyPhoto(imageUrl);
+      //     setImageUuid(uuid);
+      //     setPreviousUuid(uuid);
+      //   } catch (error: any) {
+      //     console.error(
+      //       "❌ Error in fetchLatestImage:",
+      //       error?.response?.data || error,
+      //     );
+      //   }
+      // };
+      // useEffect(() => {
+      //   if (
+      //     referenceNo &&
+      //     effectiveCompanyGenId &&
+      //     effectiveCattleIntimationGenId &&
+      //     effectiveAssetDetail
+      //   ) {
+      //     fetchLatestImage();
+      //   }
+      // }, [
+      //   referenceNo,
+      //   effectiveCompanyGenId,
+      //   effectiveCattleIntimationGenId,
+      //   effectiveAssetDetail,
+      // ]);
+
+    
+const fetchCoverImage = async () => {
+  try {
+    const response = await axios.get(
+      `${API_BASE_URL}/surveyWizad/finalDocumentView`,
+      {
+        params: {
+          companyGenId: effectiveCompanyGenId,
+          insurenceGenId: effectiveCattleIntimationGenId,
+          vehicleNumber: effectiveAssetDetail,
+          requestFor: "images",
+        },
+      }
+    );
+
+    const images =
+      response.data?.data?.images ||
+      response.data?.data ||
+      [];
+
+    const coverImages = images.filter((img: any) =>
+      String(img.docName || img.imgName || "")
+        .toLowerCase()
+        .includes("_cover")
+    );
+
+    if (!coverImages.length) {
+      setPreviousCoverUuid(null);
+      onManualPhotoChange?.(null);
+      return;
+    }
+
+    const latestImage = [...coverImages].sort(
+      (a: any, b: any) =>
+        new Date(b.docUploadTime).getTime() -
+        new Date(a.docUploadTime).getTime()
+    )[0];
+
+    const uuid = latestImage.docUuid || latestImage.imgUuid;
+    if (!uuid) return;
+
+    const fileResponse = await axios.get(
+      `${API_BASE_URL}/restore/getFileByReferenceNoAndUid`,
+      {
+        params: {
+          uuid,
+          referenceNo,
+          uploadType: "images",
+        },
+      }
+    );
+
+    const base64 = fileResponse.data?.data?.base64Data;
+    if (!base64) return;
+
+    const type = (latestImage.docType || latestImage.imgType || "jpeg")
+      .toLowerCase();
+
+    const dataUrl = `data:image/${type === "jpg" ? "jpeg" : type};base64,${base64}`;
+    setSurveyPhoto(dataUrl);
+    onManualPhotoChange?.(dataUrl);
+
+    setPreviousCoverUuid(uuid);
+
+  } catch (error) {
+    console.error("Cover image fetch error:", error);
+  }
+};
+
+
+const handleImageChange = async (
+  e: React.ChangeEvent<HTMLInputElement>
+) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Please upload a valid image");
+    e.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Image size must be less than 5MB");
+    e.target.value = "";
+    return;
+  }
+
+  try {
+    setIsUploading(true);
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("referenceNo", referenceNo);
+    formData.append("uploadType", "images");
+
+    // 1. Upload image
+    const uploadResponse = await axios.post(
+      `${API_BASE_URL}/restore/uploadFile`,
+      formData
+    );
+
+    const uuid = uploadResponse.data?.uuid;
+
+    if (!uuid) {
+      throw new Error("Upload UUID not received");
+    }
+
+    const fileType = file.type.split("/")[1] || "jpeg";
+
+    // 2. Save as cover image
+    const payload = {
+      vehicleNumber: effectiveAssetDetail,
+      insurenceGenId: Number(effectiveCattleIntimationGenId),
+      referenceNo,
+      companyGenId: effectiveCompanyGenId,
+      applicationType: nonMotorType || "cattle",
+      images: [
+        {
+          imgUuid: uuid,
+          imgName: `${uuid.split(".")[0]}_cover.${fileType}`,
+          imgType: fileType,
+          imgUploadTime: new Date().toISOString(),
+          imgTime: new Date().toISOString(),
+        },
+      ],
+      video: [],
+      documents: [],
+      action: "submit",
+    };
+
+    await axios.post(
+      `${API_BASE_URL}/surveyWizad/finalDocumentSubmission`,
+      payload
+    );
+
+    // 3. Delete only previous cover image
+    if (previousCoverUuid && previousCoverUuid !== uuid) {
+      await axios.post(
+        `${API_BASE_URL}/restore/deleteFileByReferenceNoAndUid`,
+        null,
+        {
+          params: {
+            uuid: previousCoverUuid,
             referenceNo,
-            companyGenId: FINAL_DOCUMENT_COMPANY_ID,
-            applicationType: nonMotorType || "cattle",
-            images: [
-              {
-                imgUuid: uuid,
-                imgName: `${uuid.split(".")[0]}_cover.${fileType}`,
-                imgType: fileType,
-                imgUploadTime: new Date().toISOString(),
-                imgTime: new Date().toISOString(),
-              },
-            ],
-            video: [],
-            documents: [],
-            action: "submit",
-          };
-
-          console.log("🔥 FINAL SUBMIT WILL RUN NOW:", payload);
-
-          await axios.post(
-            `${API_BASE_URL}/surveyWizad/finalDocumentSubmission`,
-            payload,
-          );
-
-          console.log("✅ FINAL SUBMIT SUCCESS");
-        } catch (error) {
-          console.error("❌ Final submission failed:", error);
+            uploadType: "images",
+          },
         }
-      };
-      const deletePreviousImage = async (uuid: string) => {
-        try {
-          await axios.post(
-            `${API_BASE_URL}/restore/deleteFileByReferenceNoAndUid`,
-            null,
-            {
-              params: {
-                uuid,
-                referenceNo,
-                uploadType: "images",
-              },
-            },
-          );
-        } catch (error) {
-          console.error("Delete failed:", error);
-        }
-      };
-      const fetchLatestImage = async () => {
-        try {
-          console.log("🚀 Fetching latest Cover Page image...");
+      );
+    }
 
-          const response = await axios.get(
-            `${API_BASE_URL}/surveyWizad/finalDocumentView`,
-            {
-              params: {
-                companyGenId: FINAL_DOCUMENT_COMPANY_ID,
-                insurenceGenId: effectiveCattleIntimationGenId,
-                vehicleNumber: effectiveAssetDetail,
-                requestFor: "images",
-              },
-            },
-          );
+    // 4. Fetch saved image
+    await fetchCoverImage();
 
-          console.log("🔥 FINAL DOCUMENT VIEW STATUS:", response.status);
-          console.log("🔥 FINAL DOCUMENT VIEW FULL RESPONSE:", response.data);
-          console.log("🔥 FINAL DOCUMENT VIEW PARAMS:", {
-            companyGenId,
-            cattleIntimationGenId,
-            assetDetail,
-            referenceNo,
-          });
+    alert("Cover page image saved successfully");
 
-          const images =
-            response.data?.data?.images || response.data?.data || [];
+  } catch (error: any) {
+    console.error(
+      "Cover image upload failed:",
+      error?.response?.data || error
+    );
 
-          console.log("📦 FINAL DOCUMENT VIEW IMAGES:", images);
+    alert("Cover image upload failed");
 
-          console.log("📦 Images found:", images);
-
-          if (!Array.isArray(images) || images.length === 0) {
-            console.log("⚠️ No images found");
-            return;
-          }
-
-          // Prefer the dedicated cover image, then non-map images, then any image
-          const coverImage = images.find((img: any) =>
-            String(img.docName || "").toLowerCase().includes("_cover"),
-          );
-          const nonMapImages = images.filter(
-            (img: any) =>
-              !String(img.docName || "").toLowerCase().includes("_map"),
-          );
-          const latestImage =
-            coverImage ||
-            [...nonMapImages].sort(
-              (a: any, b: any) =>
-                new Date(b.docUploadTime).getTime() -
-                new Date(a.docUploadTime).getTime(),
-            )[0] ||
-            [...images].sort(
-              (a: any, b: any) =>
-                new Date(b.docUploadTime).getTime() -
-                new Date(a.docUploadTime).getTime(),
-            )[0];
-
-          console.log("🖼️ Latest image:", latestImage);
-
-          // IMPORTANT: finalDocumentView only returns metadata.
-          // We need to fetch the actual file using docUuid.
-          const uuid = latestImage.docUuid;
-
-          if (!uuid) {
-            console.error("❌ No docUuid found");
-            return;
-          }
-
-          console.log("🔑 Fetching file using UUID:", uuid);
-
-          const fileResponse = await axios.get(
-            `${API_BASE_URL}/restore/getFileByReferenceNoAndUid`,
-            {
-              params: {
-                uuid: uuid,
-                referenceNo: referenceNo,
-                uploadType: "images",
-              },
-            },
-          );
-
-          console.log("📥 File response:", fileResponse.data);
-
-          const base64Data = fileResponse.data?.data?.base64Data;
-
-          if (!base64Data) {
-            console.error("❌ No base64Data returned for image");
-            return;
-          }
-
-          const fileType = latestImage.docType || "jpeg";
-
-          const imageUrl = `data:image/${fileType};base64,${base64Data}`;
-
-          console.log("✅ Cover Page image loaded:", imageUrl.substring(0, 80));
-
-          setSurveyPhoto(imageUrl);
-          setImageUuid(uuid);
-          setPreviousUuid(uuid);
-        } catch (error: any) {
-          console.error(
-            "❌ Error in fetchLatestImage:",
-            error?.response?.data || error,
-          );
-        }
-      };
-      useEffect(() => {
-        if (
-          referenceNo &&
-          effectiveCompanyGenId &&
-          effectiveCattleIntimationGenId &&
-          effectiveAssetDetail
-        ) {
-          fetchLatestImage();
-        }
-      }, [
-        referenceNo,
-        effectiveCompanyGenId,
-        effectiveCattleIntimationGenId,
-        effectiveAssetDetail,
-      ]);
+  } finally {
+    setIsUploading(false);
+    e.target.value = "";
+  }
+};
 
       const handleImageUpload = useCallback(
         (
@@ -907,7 +1523,7 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         property: "Miscellaneous (Property) SURVEY REPORT",
         liability: "ENGINEERING SURVEY REPORT",
         marine: "Miscellaneous (Marine) SURVEY REPORT",
-        
+        fire: "Miscellaneous (Fire) SURVEY REPORT",
       };
 
       const displayClaimNo =
@@ -924,6 +1540,8 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
       const displayAssetDetail =
         cattleIntimationDetails?.assetDetail || apiPayload.assetDetail || "";
 
+        const displayedSurveyPhoto =
+  manualPhotoOverride || surveyPhoto;
       return (
         <>
           <style>{`
@@ -980,15 +1598,17 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
         }
 
         /* Left column */
-        .left-column {
-          padding: 10mm 6mm 0 8mm;
-          position: relative;
-          background: white;
-          height: 100%;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-        }
+/* 1. Reduce bottom padding so content can go closer to the edge */
+.left-column {
+  padding: 8mm 6mm 3mm 8mm;   /* changed bottom from 14mm/8mm -> 3mm */
+  position: relative;
+  background: white;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
 
         /* Grey vertical bar */
         .grey-vertical-bar {
@@ -1245,29 +1865,31 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
           box-shadow: 0 4px 8px rgba(0,0,0,0.08);
         }
 
-        /* Photo container */
-        .photo-container {
-          width: 143mm;
-          height: 105mm;
-          border: 1.5px solid var(--border-gray);
-          margin: 0 0 2mm 0;
-          position: relative;
-          overflow: hidden;
-          background: #f8f8f8;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 2mm;
-          cursor: pointer;
-          box-shadow: 0 4px 8px rgba(0,0,0,0.08);
-        }
+        /* Photo container — strictly fixed box, never grows or shrinks */
+.photo-container {
+  width: 143mm;
+  height: 88mm;
+  min-height: 88mm;
+  max-height: 88mm;
+  flex: 0 0 88mm;
+  border: 1.5px solid var(--border-gray);
+  margin: 0 0 2mm 0;
+  position: relative;
+  overflow: hidden;
+  background: #f8f8f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2mm;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
 
-        .photo-image {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+.photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;    /* Change to 'cover' if you want no empty sidebars */
   display: block;
 }
 
@@ -1276,21 +1898,6 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
           color: var(--medium-gray);
           font-size: 3.2mm;
         }
-
-        /* Task company info */
-        .task-company-info {
-  width: 143mm;
-  text-align: center;
-  font-size: 3.4mm;
-  color: var(--medium-gray);
-  line-height: 1.3;
-  padding: 2mm 0;
-  position: relative;
-  bottom: auto;
-  left: auto;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
 
         .task-company-name {
           font-family: 'Montserrat', sans-serif;
@@ -1489,11 +2096,24 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
           padding: 1.5mm;
         }
 
-        /* Content spacer */
-        .content-spacer {
-          flex: 1;
-          min-height: 15mm;
-        }
+/* Remove flex pushing — let spacer stay empty */
+.content-spacer {
+  display: none;
+}
+
+/* Lock company info strictly at the bottom of the left column (above copyright) */
+.task-company-info {
+  position: absolute;
+  bottom: 3mm;       /* lowered from 10mm -> 5mm (try 3mm if you want it even closer to the edge) */
+  left: 8mm;
+  width: 143mm;
+  text-align: center;
+  font-size: 3.4mm;
+  color: var(--medium-gray);
+  line-height: 1.3;
+  padding: 0;
+  box-sizing: border-box;
+}
 
         /* Hidden file inputs */
         .hidden-input {
@@ -1718,34 +2338,45 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
                 </div>
                 <div className="year-in-front">{apiPayload.reportYear}</div>
               </div>
-
               {/* Photo Section */}
-              <div
-                className="photo-container"
-                onClick={
-                  !readOnly ? () => photoInputRef.current?.click() : undefined
-                }
-              >
-                {surveyPhoto ? (
-                  <img src={surveyPhoto} alt="Survey" className="photo-image" />
-                ) : (
-                  <div className="photo-placeholder">
-                    <div style={{ marginBottom: "1.5mm", fontSize: "6mm" }}>
-                      📷
-                    </div>
-                    <div style={{ fontWeight: 600, marginBottom: "1mm" }}>
-                      Survey Photo
-                    </div>
-                    <div style={{ fontSize: "2.5mm", marginTop: "0.8mm" }}>
-                      Drag & drop or click to upload
-                      <br />
-                      <span style={{ fontSize: "2.2mm" }}>
-                        Max size: 5MB • Formats: JPG, PNG, WebP
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+<div
+  className="photo-container"
+  onClick={
+    !readOnly ? () => photoInputRef.current?.click() : undefined
+  }
+>
+  {displayedSurveyPhoto ? (
+    <img
+      src={displayedSurveyPhoto}
+      alt="Survey"
+      className="photo-image"
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+        display: "block",
+      }}
+    />
+  ) : (
+    <div className="photo-placeholder">
+      <div style={{ marginBottom: "1.5mm", fontSize: "6mm" }}>
+        📷
+      </div>
+
+      <div style={{ fontWeight: 600, marginBottom: "1mm" }}>
+        Survey Photo
+      </div>
+
+      <div style={{ fontSize: "2.5mm", marginTop: "0.8mm" }}>
+        Drag & drop or click to upload
+        <br />
+        <span style={{ fontSize: "2.2mm" }}>
+          Max size: 5MB • Formats: JPG, PNG, WebP
+        </span>
+      </div>
+    </div>
+  )}
+</div>
 
               {/* Spacer */}
               <div className="content-spacer"></div>
@@ -1792,13 +2423,37 @@ const CoverPage: React.FC<CoverPageProps> = React.memo(
               >
                {/* Company Logo - Display from Company Registration */}
 <div className="logo-container">
-  {companyRegistration.logoBase64 ? (
+  {coverNonMotorType?.toLowerCase() === "fire" ? (
+    <div
+      className="dummy-logo"
+      style={{
+        background: "linear-gradient(135deg, #0a2a5a 0%, #1e4f91 100%)",
+        color: "white",
+        borderRadius: "1mm",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        textAlign: "center",
+        padding: "2mm",
+        fontWeight: 700,
+        fontSize: "4mm",
+        letterSpacing: "0.3mm",
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+      }}
+    >
+      {companyRegistration.fullName || "SURVEY COMPANY"}
+    </div>
+  ) : companyRegistration.logoBase64 || fetchedCompanyLogo ? (
     <img
-      src={
-        companyRegistration.logoBase64.startsWith("data:image")
-          ? companyRegistration.logoBase64
-          : `data:image/png;base64,${companyRegistration.logoBase64}`
-      }
+      src={(() => {
+        const logo =
+          companyRegistration.logoBase64 || fetchedCompanyLogo || "";
+        return logo.startsWith("data:image")
+          ? logo
+          : `data:image/png;base64,${logo}`;
+      })()}
       alt="Company Logo"
       className="logo-img"
     />

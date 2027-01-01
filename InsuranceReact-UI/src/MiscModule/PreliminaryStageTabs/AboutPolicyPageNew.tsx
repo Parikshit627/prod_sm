@@ -15,7 +15,8 @@ import {
 import { generatePdfFromElement } from "../helperFunction/pdfGenerator";
 import axios from "axios";
 import { API_BASE_URL } from "../../api-constants/baseUrls";
-
+import html2canvas from "html2canvas-pro";
+import { jsPDF } from "jspdf";
 interface AboutPolicyPageProps {
   uuid: string;
   fieldData?: AboutPolicyFieldData;
@@ -107,6 +108,12 @@ const AboutPolicyPageNew = forwardRef<AboutPolicyPageRef, AboutPolicyPageProps>(
     ref,
   ) => {
     const dispatch = useDispatch();
+    //kishore start 21-12-2026
+    const nonMotorType = useSelector(
+      (state: RootState) => (state as any).miscIntimation?.nonMotorType,
+    );
+    const isFire = nonMotorType?.toLowerCase() === "fire";
+    //kishore end 21-12-2026
     const mapSnapshotData = useSelector(
       (state: RootState) => state?.mapSnapshot?.snapshots?.[uuid],
     );
@@ -422,7 +429,14 @@ const getFieldHighlightClass = (fieldKey: string) =>
           ? res.data.data
           : res.data?.data?.images || [];
 
-        console.log("ALL IMAGES:", images);
+        console.log(
+  "ALL IMAGE NAMES:",
+  images.map((img: any) => ({
+    docName: img.docName,
+    imgName: img.imgName,
+    docUuid: img.docUuid,
+  })),
+);
 
         // STEP 2: Filter only _map images
         const mapImages = images.filter(
@@ -662,7 +676,7 @@ const handleCoordinatesBlur = async () => {
           placeholder: HTMLElement;
         }> = [];
         try {
-          const inputs = container.querySelectorAll("input, select");
+          const inputs = container.querySelectorAll("input, select, textarea");
 
           inputs.forEach((input) => {
             const element = input as HTMLInputElement | HTMLSelectElement;
@@ -673,7 +687,8 @@ const handleCoordinatesBlur = async () => {
 
             if (!parent) return;
 
-            const span = document.createElement("span");
+            const isTextarea = element.tagName.toLowerCase() === "textarea";
+            const span = document.createElement(isTextarea ? "div" : "span");
             span.textContent = value;
 
             const computedStyle = window.getComputedStyle(element);
@@ -693,10 +708,16 @@ const handleCoordinatesBlur = async () => {
                 : computedStyle.display;
 
             span.style.width = computedStyle.width;
-            span.style.height = computedStyle.height;
+            span.style.height = "auto";
             span.style.minWidth = computedStyle.minWidth;
-            span.style.minHeight = computedStyle.minHeight;
+            span.style.minHeight = computedStyle.height;
             span.style.maxWidth = computedStyle.maxWidth;
+
+            // Preserve the rounded box borders on Policy / Active? / Close Proximity? / 64 VB?
+            span.style.border = computedStyle.border;
+            span.style.borderRadius = computedStyle.borderRadius;
+            span.style.backgroundColor = computedStyle.backgroundColor;
+            span.style.textAlign = computedStyle.textAlign;
 
             span.style.boxSizing = computedStyle.boxSizing;
 
@@ -714,7 +735,15 @@ const handleCoordinatesBlur = async () => {
 
             // Keep original classes
             span.className = element.className;
-
+            if (isTextarea) {
+              span.style.whiteSpace = "pre-wrap";
+              span.style.wordBreak = "break-word";
+              span.style.overflow = "visible";
+              span.style.height = "auto";
+              span.style.minHeight = "20mm";
+              span.style.display = "block";
+              span.style.border = "none";
+            }
             parent.removeChild(element);
             parent.insertBefore(span, nextSibling);
 
@@ -725,6 +754,59 @@ const handleCoordinatesBlur = async () => {
               placeholder: span,
             });
           });
+          //kishore start 21-12-2026
+          const innerContainer = container.querySelector<HTMLElement>(":scope > div");
+          const prevInnerStyle = innerContainer?.getAttribute("style") || "";
+
+          if (isFire && innerContainer) {
+  container.classList.add("fire-pdf-export"); // enable PDF-only styles
+  try {
+    innerContainer.style.width = "176mm";
+    innerContainer.style.maxWidth = "176mm";
+    innerContainer.style.margin = "0";
+    innerContainer.style.padding = "0";
+    innerContainer.style.height = "auto";
+    innerContainer.style.overflow = "visible";
+    innerContainer.style.boxSizing = "border-box";
+
+    const canvas = await html2canvas(innerContainer, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+    });
+
+    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+    const pdf = new jsPDF({
+      orientation: "p",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const targetWidth = 186;
+    const topMargin = 10;
+
+    let imgWidth = targetWidth;
+    let imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    const maxImgHeight = pageHeight - topMargin * 2;
+    if (imgHeight > maxImgHeight) {
+      imgHeight = maxImgHeight;
+      imgWidth = (canvas.width * imgHeight) / canvas.height;
+    }
+
+    const xOffset = (pageWidth - imgWidth) / 2;
+    pdf.addImage(imgData, "JPEG", xOffset, topMargin, imgWidth, imgHeight);
+
+    innerContainer.setAttribute("style", prevInnerStyle);
+    return pdf.output("datauristring");
+  } finally {
+    container.classList.remove("fire-pdf-export"); // restore UI immediately
+  }
+}
+
           const result = await generatePdfFromElement({
             element: '[data-tab="about-policy"]',
             scale: 2,
@@ -735,7 +817,9 @@ const handleCoordinatesBlur = async () => {
             enableLogging: true,
             logPrefix: "[AboutPolicyPageNew]",
           });
+
           return result.base64;
+          //kishore end 21-12-2026
         } finally {
           replacements.forEach(
             ({ parent, element, nextSibling, placeholder }) => {
@@ -937,7 +1021,7 @@ const handleCoordinatesBlur = async () => {
     };
     return (
   <div
-    className="w-full h-full"
+    className={`w-full h-full ${isFire ? "fire-about-policy" : ""}`}
     data-tab="about-policy"
     inert={readOnly}
     style={readOnly ? { pointerEvents: "none" } : undefined}
@@ -994,6 +1078,64 @@ const handleCoordinatesBlur = async () => {
             [data-tab="about-policy"] table tr {
               border-collapse: collapse !important;
               border-style: solid !important;
+            }
+
+            /* Live UI stays 100% untouched; these ONLY run during PDF capture */
+            .fire-pdf-export > div {
+              width: 100% !important;
+              max-width: 100% !important;
+              margin: 0 !important;
+              padding: 4mm 0 0 0 !important;
+              height: auto !important;
+              overflow: visible !important;
+              box-sizing: border-box !important;
+            }
+            .fire-pdf-export table {
+              border-collapse: separate !important;
+              border-spacing: 0 !important;
+              border-top: 1px solid #888 !important;
+              border-left: 1px solid #888 !important;
+            }
+            .fire-pdf-export table td {
+              border-right: 1px solid #888 !important;
+              border-bottom: 1px solid #888 !important;
+              height: auto !important;
+              min-height: 18px !important;
+              line-height: 1.25 !important;
+              padding: 2px 6px !important;
+              font-size: 12pt !important;
+            }
+            .fire-pdf-export table td span,
+            .fire-pdf-export table td input {
+              font-size: 12pt !important;
+            }
+            .fire-pdf-export .bg-green-600 {
+              display: none !important;
+            }
+            .fire-pdf-export img[alt="Map Location"] {
+              width: 100% !important;
+              height: 100% !important;
+              object-fit: cover !important;
+              display: block !important;
+            }
+            .fire-pdf-export [data-map-box="true"] {
+              padding-bottom: 58% !important;
+            }
+            .fire-pdf-export main > div:last-child > div:last-child {
+              height: auto !important;
+              min-height: 28mm !important;
+              padding: 6px 8px !important;
+              box-sizing: border-box !important;
+              overflow: visible !important;
+              font-size: 11pt !important;
+              line-height: 1.38 !important;
+            }
+            .fire-pdf-export main > div:last-child > div:last-child div,
+            .fire-pdf-export main > div:last-child > div:last-child textarea {
+              font-size: 11pt !important;
+              line-height: 1.38 !important;
+              height: auto !important;
+              overflow: visible !important;
             }
           `,
             }}
@@ -2409,6 +2551,7 @@ className={`w-full border-0 ${getFieldHighlightClass("total-sum-insured")} outli
                   </div>
                 </div>
                 <div
+                  data-map-box="true"
                   className={`border border-[#888] bg-[#f9f9f9] relative w-full cursor-pointer hover:bg-gray-100 transition-all ${isDragging ? "border-[#0b54a0] border-2 bg-blue-50" : ""}`}
                   style={{ paddingBottom: "60%" }}
                   onDragOver={handleDragOver}
@@ -2541,10 +2684,11 @@ className={`w-full border-0 ${getFieldHighlightClass("total-sum-insured")} outli
               <div
                 className="w-full border border-[#888] bg-[#f9f9f9] mt-[5px] hover:bg-gray-100 transition-colors"
                 style={{
-                  height: "32mm",
-                  padding: "8px 10px",
+                  height: isFire ? "28mm" : "32mm",
+                  padding: "6px 10px",
                   fontSize: "10.5pt",
-                  overflow: "hidden",
+                  overflow: "visible",
+                  boxSizing: "border-box",
                 }}
               >
                 <textarea

@@ -52,7 +52,7 @@ export default function ChecklistSection({ idxLabel }: { idxLabel: string | numb
       ring={{ state: ringState, text: ringState === 'done' ? '✓' : String(c.filled) }}
       fraction={`${c.filled}/${c.total}`}
       complete={ringState === 'done'}
-      locked={state.submitted}
+      locked={state.readOnly}
     >
       <div className="checklist-subgroup">
         <span className="checklist-subgroup-hdr">Add-on Covers ({aoChecklist.length}) — relevant to this loss?</span>
@@ -69,3 +69,4 @@ export default function ChecklistSection({ idxLabel }: { idxLabel: string | numb
     </AccordionItem>
   );
 }
+
